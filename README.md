@@ -1,6 +1,8 @@
 # Edurima
 
-An animated, responsive coming-soon page using the original Edurima logo. The brand lockup is the supplied original artwork. A small CSS engineer assembles learning blocks, with reduced-motion support, a pause control, and a coffee-boost interaction. All platform features are planned; no courses, checkout, accounts, or labs are implemented yet.
+An animated, responsive coming-soon page preserving the original Edurima logo, wordmark, and slogan. The header has social links and direct navigation to an interactive construction yard with a moving crane, engineer, and scaffolding.
+
+The local mini-game places nine blocks across courses, workshops, and labs. Rapid boosts earn up to a 3× streak; completion triggers a celebration and allows replay. Reset, pause/resume, keyboard-native buttons, and reduced-motion support are included. The game score is browser-session state, not actual platform development progress. No courses, checkout, accounts, or live labs are implemented yet.
 
 ## Preview locally
 

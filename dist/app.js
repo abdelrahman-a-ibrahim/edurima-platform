@@ -1,24 +1,118 @@
-const stage = document.querySelector('#brand-stage');
+const yard = document.querySelector('#build-zone');
+const scene = document.querySelector('#construction-scene');
 const status = document.querySelector('#build-status');
 const boost = document.querySelector('#build-button');
 const label = document.querySelector('#button-label');
 const pause = document.querySelector('#motion-toggle');
+const reset = document.querySelector('#reset-button');
+const blocks = [...document.querySelectorAll('[data-block]')];
+const progress = document.querySelector('#game-progress');
+const progressFill = document.querySelector('#progress-fill');
+const progressLabel = document.querySelector('#progress-label');
+const scoreLabel = document.querySelector('#score');
+const streakLabel = document.querySelector('#streak');
+const reward = document.querySelector('#floating-reward');
+const confetti = document.querySelector('#confetti');
+const engineer = document.querySelector('#engineer');
+const caption = document.querySelector('.scene-caption > span');
+let placed = 0;
+let score = 0;
+let streak = 1;
+let lastBoost = 0;
+let streakTimer;
+let boostTimer;
+let rewardTimer;
 document.querySelector('#year').textContent = new Date().getFullYear();
+
+function render() {
+  progress.setAttribute('aria-valuenow', String(placed));
+  progressFill.style.width = `${placed / 9 * 100}%`;
+  progressLabel.textContent = `${placed} / 9 blocks`;
+  scoreLabel.textContent = String(score).padStart(3, '0');
+  streakLabel.textContent = `×${streak}`;
+}
+
+function restart() {
+  clearTimeout(streakTimer);
+  clearTimeout(boostTimer);
+  clearTimeout(rewardTimer);
+  placed = 0;
+  score = 0;
+  streak = 1;
+  lastBoost = 0;
+  blocks.forEach(block => block.classList.remove('built', 'dropping'));
+  yard.classList.remove('complete', 'boosting');
+  confetti.replaceChildren();
+  reward.classList.remove('show');
+  engineer.style.translate = '0px 0px';
+  label.textContent = 'Boost the build';
+  caption.textContent = '01 / LAY THE FOUNDATIONS';
+  status.textContent = 'Fresh blueprints. Fresh coffee. Ready for another build?';
+  render();
+}
+
+function celebrate() {
+  yard.classList.add('complete');
+  label.textContent = 'Build another round';
+  caption.textContent = 'MINI BUILD COMPLETE / NICE WORK, ENGINEER';
+  status.textContent = `Shukran, engineer! Mini build complete. ${score} points. Shall we go again?`;
+  const pieces = Array.from({ length: 32 }, (_, i) => {
+    const piece = document.createElement('span');
+    piece.style.left = `${(i * 31 + 7) % 100}%`;
+    piece.style.animationDelay = `${i % 8 * .06}s`;
+    piece.style.rotate = `${i * 19}deg`;
+    return piece;
+  });
+  confetti.replaceChildren(...pieces);
+}
+
 boost.addEventListener('click', () => {
-  if (boost.disabled) return;
-  boost.disabled = true;
-  label.textContent = 'One extra shot of espresso…';
-  status.textContent = 'Coffee acquired. Building enthusiasm: maximum.';
-  stage.classList.add('boost');
-  setTimeout(() => {
-    stage.classList.remove('boost');
-    status.textContent = 'Shukran! One step closer to your next chapter.';
-    label.textContent = 'Another coffee?';
-    boost.disabled = false;
-  }, 4000);
+  if (placed === 9) {
+    restart();
+    return;
+  }
+  const now = performance.now();
+  streak = lastBoost && now - lastBoost < 1800 ? Math.min(streak + 1, 3) : 1;
+  lastBoost = now;
+  const points = 25 * streak;
+  score += points;
+  const block = blocks[placed];
+  block.classList.add('built', 'dropping');
+  placed += 1;
+  engineer.style.translate = `${Math.floor((placed - 1) / 3) * 196 + 60}px 0px`;
+  yard.classList.add('boosting');
+  reward.textContent = `+${points}${streak > 1 ? ` · ×${streak}` : ''}`;
+  reward.classList.remove('show');
+  // Restart the short visual reward for every tap, including rapid streaks.
+  void reward.offsetWidth;
+  reward.classList.add('show');
+  render();
+  clearTimeout(streakTimer);
+  clearTimeout(boostTimer);
+  clearTimeout(rewardTimer);
+  streakTimer = setTimeout(() => { streak = 1; render(); }, 1800);
+  boostTimer = setTimeout(() => yard.classList.remove('boosting'), 1100);
+  rewardTimer = setTimeout(() => reward.classList.remove('show'), 900);
+  const messages = [
+    'First block placed. That’s how every big idea starts.',
+    'Our engineer approves. Keep the coffee coming!',
+    'Course foundations: done. Next stop, the workshops.',
+    'Workshop walls going up. Room for all your questions.',
+    'Nice work! Definitely adding “construction” to your skill set.',
+    'Workshops assembled. Time to wire up the live labs.',
+    'Labs taking shape. Permission to break things: granted.',
+    'One more block. Our engineer is doing a little happy dance.'
+  ];
+  if (placed === 9) {
+    celebrate();
+  } else {
+    status.textContent = messages[placed - 1];
+    caption.textContent = placed < 3 ? '01 / LAY THE FOUNDATIONS' : placed < 6 ? '02 / ASSEMBLE THE WORKSHOPS' : '03 / CONNECT THE LABS';
+  }
 });
+reset.addEventListener('click', restart);
 pause.addEventListener('click', () => {
-  const paused = stage.classList.toggle('paused');
+  const paused = yard.classList.toggle('paused');
   pause.setAttribute('aria-pressed', String(paused));
   pause.setAttribute('aria-label', paused ? 'Resume animation' : 'Pause animation');
   pause.textContent = paused ? '▶' : 'Ⅱ';
