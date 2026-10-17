@@ -1,6 +1,6 @@
 # Edurima
 
-An animated, responsive coming-soon page using the original Edurima logo. The illustration is native SVG/CSS, with reduced-motion support, a pause control, and a playful interactive demo build. The blueprint describes planned features; no courses, checkout, accounts, or labs are implemented yet.
+An animated, responsive coming-soon page using the original Edurima logo. The brand lockup is the supplied original artwork. A small CSS engineer assembles learning blocks, with reduced-motion support, a pause control, and a coffee-boost interaction. All platform features are planned; no courses, checkout, accounts, or labs are implemented yet.
 
 ## Preview locally
 
@@ -29,7 +29,7 @@ Open http://localhost:8000. Health endpoint: `/api/health`.
 
 Deploy the contents of `dist/` to static hosting. If a Hostinger hosting plan supports custom HTML, these same files can go into its public web directory. Buying a domain alone does not provide hosting.
 
-The Sites deployment is a review preview and starts private. A public launch needs public hosting access and DNS configured for both `edurima.com` and `www.edurima.com`. Use the exact A/CNAME and validation records supplied by the selected host; do not invent IP addresses. Preserve email MX/TXT records. Configure a canonical hostname redirect and confirm HTTPS on both names before announcing launch.
+The Sites deployment is public and requires no ChatGPT login. A custom-domain launch still needs DNS configured for both `edurima.com` and `www.edurima.com`. Use the exact A/CNAME and validation records supplied by the selected host; do not invent IP addresses. Preserve email MX/TXT records. Configure a canonical hostname redirect and confirm HTTPS on both names before announcing launch.
 
 Hostinger DNS guide: https://www.hostinger.com/support/dns/
 
@@ -39,4 +39,4 @@ FastAPI is a suitable backend for identity integration, courses, learning tracks
 
 Use a specialist video provider for transcoding, streaming, and multi-DRM rather than serving videos directly from FastAPI. Signed short-lived playback access, account/session controls, and user-specific watermarks can deter sharing, but cannot guarantee protection against all recording, especially external cameras. DRM support and capture restrictions vary by device/browser.
 
-Start with a modular application; extract services when real scaling or isolation requirements justify it. Google Fonts are optional external requests; the page falls back to local system fonts.
+Start with a modular application; extract services when real scaling or isolation requirements justify it. The page uses system fonts and the supplied original brand lockup. Only the surrounding transparent SVG canvas was cropped for placement.
