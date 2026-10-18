@@ -1,8 +1,10 @@
 # Edurima
 
-An animated, responsive coming-soon page preserving the original Edurima logo, wordmark, and slogan. The header has social links and direct navigation to an interactive construction yard with a moving crane, engineer, and scaffolding. A raised brand panel presents the exact original artwork, and a navy game console groups segmented progress, score and streak cards, boost, pause, and restart controls.
+A responsive coming-soon academy website with the original Edurima logo, wordmark, and slogan. The visual direction takes inspiration from the supplied Udacity screenshot: a clean navigation bar, large brand-led typography, a cinematic full-width engineering hero, and clear calls to action. The navy, electric blue, and teal palette remains Edurima's.
 
-The local mini-game places nine blocks across courses, workshops, and labs. Rapid boosts earn up to a 3× streak; completion triggers a celebration and allows replay. Reset, pause/resume, keyboard-native buttons, and reduced-motion support are included. The game score is browser-session state, not actual platform development progress. No courses, checkout, accounts, or live labs are implemented yet.
+The custom hero image was created with the built-in ImageGen tool; see `docs/hero-art.md` for the exact prompt and local asset path. The original brand artwork was not regenerated or recolored.
+
+The coming academy section introduces planned courses, tracks, labs, and workshops. No courses, checkout, accounts, or live labs are implemented yet. The retained mini-game places nine blocks, supports up to a 3× streak, completion celebrations, replay, reset, pause/resume, and reduced-motion preferences. Its score is session-local game state, not actual development progress.
 
 ## Preview locally
 

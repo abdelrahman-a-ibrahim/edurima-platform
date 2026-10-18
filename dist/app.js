@@ -113,6 +113,7 @@ boost.addEventListener('click', () => {
 reset.addEventListener('click', restart);
 pause.addEventListener('click', () => {
   const paused = yard.classList.toggle('paused');
+  document.body?.classList.toggle('motion-paused', paused);
   pause.setAttribute('aria-pressed', String(paused));
   pause.setAttribute('aria-label', paused ? 'Resume animation' : 'Pause animation');
   pause.textContent = paused ? '▶' : 'Ⅱ';
