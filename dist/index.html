@@ -4,7 +4,7 @@
 <meta name="description" content="Edurima — Real-world DevOps, Cloud & System Design. Our engineering learning platform is under construction. Understand. Build. Grow.">
 <meta property="og:title" content="Edurima — Understand. Build. Grow."><meta property="og:description" content="Your next chapter is under construction. Come give our little engineer a boost."><meta property="og:type" content="website">
 <title>Edurima — Understand. Build. Grow.</title>
-<link rel="icon" href="/assets/logo.svg?v=3" type="image/svg+xml"><link rel="stylesheet" href="/styles.css?v=3"><script src="/app.js?v=3" defer></script>
+<link rel="icon" href="/assets/logo.svg?v=3" type="image/svg+xml"><link rel="stylesheet" href="/styles.css?v=4"><script src="/app.js?v=4" defer></script>
 </head><body>
 <a class="skip-link" href="#main">Skip to content</a>
 <div class="site-shell">
@@ -21,7 +21,16 @@
  <section class="build-zone" id="build-zone" aria-labelledby="yard-title">
   <div class="yard-header"><div><span class="yard-symbol" aria-hidden="true">⌘</span><h2 id="yard-title">The Edurima build yard</h2><span class="yard-divider"></span><span class="live-label"><span class="live-dot"></span> WORK IN PROGRESS</span></div><span class="game-label">INTERACTIVE MINI BUILD</span></div>
   <div class="construction-scene" id="construction-scene">
-   <div class="brand-display"><img src="/assets/brand-lockup.svg" width="720" height="215" alt="Edurima. Understand. Build. Grow."></div>
+   <div class="brand-showcase">
+    <span class="brand-orbit orbit-one" aria-hidden="true"></span><span class="brand-orbit orbit-two" aria-hidden="true"></span>
+    <div class="brand-display">
+     <div class="brand-frame-label" aria-hidden="true"><span><i></i> LEARNING, ENGINEERED.</span><span class="brand-edition">EDURIMA / 01</span></div>
+     <img src="/assets/brand-lockup.svg" width="720" height="215" alt="Edurima. Understand. Build. Grow.">
+     <span class="frame-corner corner-one" aria-hidden="true"></span><span class="frame-corner corner-two" aria-hidden="true"></span>
+     <div class="brand-frame-footer" aria-hidden="true"><span class="frame-rule"></span><span>BUILT FOR THE WAY ENGINEERS LEARN</span><span class="frame-rule"></span></div>
+    </div>
+    <div class="brand-base" aria-hidden="true"></div>
+   </div>
    <div class="scene-caption"><span>01 / LAY THE FOUNDATIONS</span><span class="on-site">ENGINEER ON SITE <span class="live-dot"></span></span></div>
    <svg class="scene" viewBox="0 0 900 294" role="img" aria-labelledby="scene-title scene-description"><title id="scene-title">The Edurima academy under construction</title><desc id="scene-description">A moving crane, scaffolding, and a friendly engineer assemble courses, workshops, and live labs. Use the boost button below to place nine blocks and finish the mini build.</desc>
     <defs><linearGradient id="beam" x1="0" y1="0" x2="1" y2="1"><stop stop-color="#0a5cff"/><stop offset="1" stop-color="#003eb9"/></linearGradient></defs>
@@ -37,13 +46,16 @@
    </svg>
    <div class="floating-reward" id="floating-reward" aria-hidden="true">+25</div><div class="confetti" id="confetti" aria-hidden="true"></div>
   </div>
+  <div class="build-console">
+  <div class="console-heading"><span><i></i> YOUR BUILD STATION</span><span class="console-invitation">A little curiosity goes a long way <span aria-hidden="true">↗</span></span></div>
   <div class="build-toolbar" role="group" aria-label="Mini build controls">
-   <div class="game-progress"><div><span>YOUR MINI BUILD</span><strong id="progress-label">0 / 9 blocks</strong></div><div class="progress-track" role="progressbar" aria-label="Mini build blocks placed" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0" id="game-progress"><span id="progress-fill"></span></div></div>
-   <div class="game-stats"><div><span class="stat-label">SCORE</span><strong id="score">000</strong></div><div><span class="stat-label">STREAK</span><strong id="streak">×1</strong></div></div>
-   <button id="build-button" class="boost-button"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7Z"/></svg><span id="button-label">Boost the build</span><span class="boost-plus" aria-hidden="true">+</span></button>
-   <div class="utility-controls"><button id="motion-toggle" aria-label="Pause animation" aria-pressed="false">Ⅱ</button><button id="reset-button" aria-label="Restart mini build">↻</button></div>
+   <div class="game-progress"><div><span>BLUEPRINT PROGRESS</span><strong id="progress-label">0 / 9 blocks</strong></div><div class="progress-track" role="progressbar" aria-label="Mini build blocks placed" aria-valuemin="0" aria-valuemax="9" aria-valuenow="0" id="game-progress"><span id="progress-fill"></span></div><span class="progress-footnote">One boost. One block. One step closer.</span></div>
+   <div class="game-stats"><div class="score-card"><span class="stat-label"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m10 2 2.4 4.8 5.3.8-3.8 3.7.9 5.3-4.8-2.5-4.8 2.5.9-5.3L2.3 7.6l5.3-.8Z"/></svg>SCORE</span><strong id="score">000</strong></div><div class="streak-card"><span class="stat-label"><svg viewBox="0 0 20 20" aria-hidden="true"><path d="m11 2-7 9h5l-1 7 8-10h-5Z"/></svg>STREAK</span><strong id="streak">×1</strong></div></div>
+   <button id="build-button" class="boost-button"><span class="boost-icon"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="m13 2-9 12h7l-1 8 10-13h-7Z"/></svg></span><span class="boost-copy"><span id="button-label">Boost the build</span><span class="boost-description" aria-hidden="true">LET’S MAKE SOMETHING</span></span><span class="boost-plus" aria-hidden="true">+</span></button>
+   <div class="utility-controls"><button id="motion-toggle" aria-label="Pause animation" aria-pressed="false" title="Pause animation">Ⅱ</button><button id="reset-button" aria-label="Restart mini build" title="Restart mini build">↻</button></div>
   </div>
-  <div class="game-message"><span class="message-spark" aria-hidden="true">✧</span><p id="build-status" role="status" aria-live="polite">Our engineer needs a hand. Tap boost to place the first block.</p><span class="game-hint">Tap again quickly for a streak</span></div>
+  <div class="game-message"><span class="message-spark" aria-hidden="true">✧</span><p id="build-status" role="status" aria-live="polite">Our engineer needs a hand. Tap boost to place the first block.</p><span class="game-hint"><span aria-hidden="true">⚡</span> Quick taps = bigger streaks</span></div>
+  </div>
  </section>
  <div class="below-yard"><p><span class="live-dot"></span> The real academy is still in the making. This little build is yours to play with.</p><span>Yalla Edurima. <b>Let’s build.</b></span></div>
  <div class="topics" aria-label="Learning topics"><span>DevOps</span><i></i><span>Cloud</span><i></i><span>Kubernetes</span><i></i><span>Automation</span><i></i><span>AI</span><i></i><span>System Design</span></div>

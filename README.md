@@ -1,6 +1,6 @@
 # Edurima
 
-An animated, responsive coming-soon page preserving the original Edurima logo, wordmark, and slogan. The header has social links and direct navigation to an interactive construction yard with a moving crane, engineer, and scaffolding.
+An animated, responsive coming-soon page preserving the original Edurima logo, wordmark, and slogan. The header has social links and direct navigation to an interactive construction yard with a moving crane, engineer, and scaffolding. A raised brand panel presents the exact original artwork, and a navy game console groups segmented progress, score and streak cards, boost, pause, and restart controls.
 
 The local mini-game places nine blocks across courses, workshops, and labs. Rapid boosts earn up to a 3× streak; completion triggers a celebration and allows replay. Reset, pause/resume, keyboard-native buttons, and reduced-motion support are included. The game score is browser-session state, not actual platform development progress. No courses, checkout, accounts, or live labs are implemented yet.
 
