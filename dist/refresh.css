@@ -3,8 +3,9 @@
 body { font-family: Inter, 'Avenir Next', system-ui, sans-serif; font-size: 16px; background: #f8faff; }
 .page-shell { max-width: 1184px; padding: 0 40px; }
 header { height: 100px; flex-wrap: nowrap; justify-content: space-between; padding: 0; border-bottom: 1px solid #dbe4ef; }
-.brand { width: 58px; min-height: 64px; justify-content: flex-start; border-radius: 10px; }
-.brand .brand-mark { width: 46px; height: 54px; }
+.brand { width: auto; min-height: 54px; justify-content: flex-start; gap: 13px; border-radius: 8px; }
+.brand .brand-mark { width: 36px; height: 42px; }
+.brand .brand-wordmark { width: 135px; height: auto; display: block; }
 header nav { width: auto; gap: 12px; }
 header nav .social-button { min-height: 46px; border-radius: 10px; padding: 11px 16px; font-size: 12px; gap: 9px; box-shadow: none; }
 header nav .youtube-button, header nav .linkedin-button { background: #fff; }
@@ -12,12 +13,8 @@ header nav .youtube-button, header nav .linkedin-button { background: #fff; }
 .announcement { padding: 45px 0 34px; }
 .construction-badge { font-size: 10px; letter-spacing: 1.3px; font-weight: 700; color: #066663; background: #eaf8f5; border-color: #bce1d8; padding: 9px 14px; margin-bottom: 25px; }
 .live-dot { width: 6px; height: 6px; background: #008982; }
-h1 { display: flex; align-items: center; justify-content: center; gap: 18px; font-size: clamp(34px, 4vw, 48px); letter-spacing: -1.8px; line-height: 1.2; font-weight: 600; }
-h1 .headline-lead { color: var(--navy); }
-.hero-wordmark { display: block; width: 265px; height: auto; }
-.hero-slogan { display: flex; justify-content: center; gap: 9px; margin: 18px 0 0; font-size: 18px; font-weight: 650; letter-spacing: -.25px; color: #174f7c; }
-.hero-slogan span:nth-child(2) { color: var(--blue); }
-.hero-slogan span:nth-child(3) { color: var(--teal-ink); }
+h1 { display: block; max-width: 850px; margin: 0 auto; font-size: clamp(36px, 4.5vw, 54px); letter-spacing: -2px; line-height: 1.12; font-weight: 650; text-wrap: balance; }
+h1>span { color: var(--blue); }
 .intro { font-size: 19px; color: #233e5d; line-height: 1.6; margin-top: 25px; font-weight: 500; }
 .specialisms { gap: 13px; font-size: 12px; letter-spacing: .7px; margin-top: 15px; color: #244565; }
 .specialisms i { width: 4px; height: 4px; }
@@ -79,15 +76,14 @@ footer em { color: #007575; }
 @media(max-width:760px) {
   .page-shell { padding: 0 22px; }
   header { height: 86px; gap: 16px; }
-  .brand, .brand .brand-mark { width: 40px; }
-  .brand .brand-mark { height: 47px; }
+  .brand { width: auto; gap: 10px; }
+  .brand .brand-mark { width: 31px; height: 37px; }
+  .brand .brand-wordmark { width: 115px; height: auto; }
   header nav { gap: 8px; }
   header nav .social-button { font-size: 11px; padding: 10px 12px; }
-  h1 { flex-direction: column; gap: 14px; font-size: 39px; letter-spacing: -1.5px; }
-  .hero-wordmark { width: 245px; }
+  h1 { font-size: clamp(32px, 5.4vw, 40px); letter-spacing: -1.3px; line-height: 1.16; }
   .announcement { padding: 34px 0 29px; }
   .construction-badge { font-size: 9px; letter-spacing: 1px; margin-bottom: 24px; }
-  .hero-slogan { font-size: 17px; margin-top: 17px; }
   .intro { font-size: 18px; max-width: 360px; margin: 22px auto 0; }
   .specialisms { font-size: 11px; gap: 10px; }
   .production-note { font-size: 13px; max-width: 340px; margin: 13px auto 0; }
@@ -128,7 +124,12 @@ footer em { color: #007575; }
 }
 @media(max-width:480px) {
   .page-shell { padding: 0 17px; }
-  header nav .social-button { padding: 10px; gap: 7px; }
+  .brand { gap: 8px; }
+  .brand .brand-mark { width: 27px; height: 32px; }
+  .brand .brand-wordmark { width: 101px; }
+  header { gap: 8px; }
+  header nav { gap: 6px; }
+  header nav .social-button { padding: 10px 8px; gap: 6px; }
   header nav .social-button>span:not(.sr-only) { font-size: 0; }
   header nav .youtube-button>span:first-of-type::after { content: 'YouTube'; font-size: 11px; }
   header nav .linkedin-button>span:first-of-type::after { content: 'LinkedIn'; font-size: 11px; }
@@ -139,4 +140,10 @@ footer em { color: #007575; }
   .expertise h2 { font-size: 25px; }
   .requests-soon { font-size: 9px; }
   footer { gap: 12px; font-size: 10px; }
+}
+
+@media(max-width:360px) {
+  header nav .social-button svg { width: 14px; height: 14px; }
+  header nav .social-button { padding: 10px 6px; gap: 4px; }
+  .brand .brand-wordmark { width: 88px; }
 }
