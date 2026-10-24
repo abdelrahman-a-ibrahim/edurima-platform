@@ -4,8 +4,11 @@ body { font-family: Inter, 'Avenir Next', system-ui, sans-serif; font-size: 16px
 .page-shell { max-width: 1184px; padding: 0 40px; }
 header { height: 100px; flex-wrap: nowrap; justify-content: space-between; padding: 0; border-bottom: 1px solid #dbe4ef; }
 .brand { width: auto; min-height: 54px; justify-content: flex-start; gap: 13px; border-radius: 8px; }
-.brand .brand-mark { width: 36px; height: 42px; }
-.brand .brand-wordmark { width: 135px; height: auto; display: block; }
+.brand .brand-mark { width: 44px; height: 52px; }
+.brand .brand-wordmark { width: 156px; height: auto; display: block; }
+.brand-type { align-items: flex-start; gap: 6px; }
+.brand-slogan { font-size: 10.5px; font-weight: 650; letter-spacing: -.15px; line-height: 1.2; }
+.brand-slogan>span:nth-child(3) { color: var(--teal-ink); }
 header nav { width: auto; gap: 12px; }
 header nav .social-button { min-height: 46px; border-radius: 10px; padding: 11px 16px; font-size: 12px; gap: 9px; box-shadow: none; }
 header nav .youtube-button, header nav .linkedin-button { background: #fff; }
@@ -77,8 +80,10 @@ footer em { color: #007575; }
   .page-shell { padding: 0 22px; }
   header { height: 86px; gap: 16px; }
   .brand { width: auto; gap: 10px; }
-  .brand .brand-mark { width: 31px; height: 37px; }
-  .brand .brand-wordmark { width: 115px; height: auto; }
+  .brand .brand-mark { width: 35px; height: 42px; }
+  .brand .brand-wordmark { width: 124px; height: auto; }
+  .brand-type { gap: 4px; }
+  .brand-slogan { font-size: 9px; letter-spacing: -.2px; }
   header nav { gap: 8px; }
   header nav .social-button { font-size: 11px; padding: 10px 12px; }
   h1 { font-size: clamp(32px, 5.4vw, 40px); letter-spacing: -1.3px; line-height: 1.16; }
@@ -125,8 +130,9 @@ footer em { color: #007575; }
 @media(max-width:480px) {
   .page-shell { padding: 0 17px; }
   .brand { gap: 8px; }
-  .brand .brand-mark { width: 27px; height: 32px; }
-  .brand .brand-wordmark { width: 101px; }
+  .brand .brand-mark { width: 31px; height: 37px; }
+  .brand .brand-wordmark { width: 115px; }
+  .brand-slogan { font-size: 8.5px; }
   header { gap: 8px; }
   header nav { gap: 6px; }
   header nav .social-button { padding: 10px 8px; gap: 6px; }
@@ -145,5 +151,7 @@ footer em { color: #007575; }
 @media(max-width:360px) {
   header nav .social-button svg { width: 14px; height: 14px; }
   header nav .social-button { padding: 10px 6px; gap: 4px; }
-  .brand .brand-wordmark { width: 88px; }
+  .brand .brand-wordmark { width: 106px; }
+  .brand .brand-mark { width: 27px; height: 34px; }
+  .brand-slogan { font-size: 8px; }
 }
