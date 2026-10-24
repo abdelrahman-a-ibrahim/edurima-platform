@@ -1,6 +1,6 @@
 # Edurima
 
-A simple, responsive coming-soon page: original Edurima branding, an explicit platform-under-construction announcement, three pillars (courses, live workshops, interactive labs), and the construction boost game as the main experience.
+A simple, responsive coming-soon page: an original-mark/vector-wordmark brand lockup with a readable slogan, an explicit platform-under-construction announcement, production experience in cloud, infrastructure, and AI, three learning pillars (courses, live workshops, interactive labs), and the construction boost game. A coming-soon expert services section introduces consultations, cloud and infrastructure reviews, private courses, and tailored employee training including in-person sessions. Service requests are explicitly not open yet; there is no booking or enquiry form.
 
 The game places nine blocks and supports scoring, up to a 3× streak, celebrations, replay, reset, pause/resume, keyboard-native buttons, and reduced-motion preferences. Scores are session-local game state, not platform development progress. No courses, checkout, accounts, or live labs are implemented yet.
 
