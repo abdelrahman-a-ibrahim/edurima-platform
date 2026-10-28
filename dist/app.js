@@ -35,7 +35,7 @@ function render() {
   streakLabel.textContent = `×${streak}`;
   label.textContent = t(placed === 9 ? 'Build another round' : 'Boost the build');
   caption.textContent = t(captionText);
-  status.textContent = placed === 9 ? (window.EdurimaLocale.language === 'ar' ? `شكراً يا مهندس! اكتمل البناء. ${score} نقطة. نبدأ من جديد؟` : `Shukran, engineer! Mini build complete. ${score} points. Shall we go again?`) : t(message);
+  status.textContent = placed === 9 ? (window.EdurimaLocale.language === 'ar' ? `شكراً لمساهمتك! اكتمل البناء بنجاح. ${score} نقطة. هل ترغب في البدء مجدداً؟` : `Shukran, engineer! Mini build complete. ${score} points. Shall we go again?`) : t(message);
   const pauseText = t(yard.classList.contains('paused') ? 'Resume animation' : 'Pause animation');
   pause.setAttribute('aria-label', pauseText);
   pause.title = pauseText;

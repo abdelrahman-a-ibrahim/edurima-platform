@@ -72,7 +72,7 @@ window.EdurimaArabic = {
   "Switch to light mode": "التبديل إلى الوضع الفاتح",
   "Fresh blueprints. Fresh coffee. Ready for another build?": "مخططات جديدة وقهوة جديدة. مستعد لجولة أخرى؟",
   "Build another round": "ابنِ جولة أخرى",
-  "MINI BUILD COMPLETE / NICE WORK, ENGINEER": "اكتمل البناء / أحسنت يا مهندس",
+  "MINI BUILD COMPLETE / NICE WORK, ENGINEER": "اكتمل البناء بنجاح",
   "First block placed. That’s how every big idea starts.": "وضعنا أول وحدة. هكذا تبدأ كل فكرة كبيرة.",
   "Our engineer approves. Keep the coffee coming!": "مهندسنا مبسوط. لا تنسَ القهوة!",
   "Course foundations: done. Next stop, the workshops.": "أساسات الدورات جاهزة. المحطة التالية: ورش العمل.",
