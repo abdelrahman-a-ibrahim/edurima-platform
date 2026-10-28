@@ -57,3 +57,5 @@ The header includes a light/dark toggle and an English/Arabic switch. Both choic
 - `dist/app.js` translates game state and feedback without resetting the current build when changing language.
 
 The original English wordmark is retained in both languages. The Arabic font is bundled locally, with its license in `dist/assets/NotoSansArabic-OFL.txt`.
+
+Arabic startup runs before the page is revealed, preventing an English text flash on reload. The critical startup guard is inline in `dist/index.html`, and the dictionary/locale scripts run synchronously at the end of the body. If localization fails, DOMContentLoaded restores readable English content. Check this path with `node checks/locale-startup.cjs`.

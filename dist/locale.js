@@ -46,4 +46,5 @@
     renderTheme();
   });
   setLanguage(root.lang);
+  delete root.dataset.localePending;
 })();
