@@ -15,6 +15,9 @@ const reward = document.querySelector('#floating-reward');
 const confetti = document.querySelector('#confetti');
 const engineer = document.querySelector('#engineer');
 const caption = document.querySelector('.scene-caption > span');
+const t = text => window.EdurimaLocale.t(text);
+let message = 'Our engineer needs a hand. Tap boost to place the first block.';
+let captionText = '01 / LAY THE FOUNDATIONS';
 let placed = 0;
 let score = 0;
 let streak = 1;
@@ -27,9 +30,15 @@ document.querySelector('#year').textContent = new Date().getFullYear();
 function render() {
   progress.setAttribute('aria-valuenow', String(placed));
   progressFill.style.width = `${placed / 9 * 100}%`;
-  progressLabel.textContent = `${placed} / 9 blocks`;
+  progressLabel.textContent = `${placed} / 9 ${window.EdurimaLocale.language === 'ar' ? 'وحدات' : 'blocks'}`;
   scoreLabel.textContent = String(score).padStart(3, '0');
   streakLabel.textContent = `×${streak}`;
+  label.textContent = t(placed === 9 ? 'Build another round' : 'Boost the build');
+  caption.textContent = t(captionText);
+  status.textContent = placed === 9 ? (window.EdurimaLocale.language === 'ar' ? `شكراً يا مهندس! اكتمل البناء. ${score} نقطة. نبدأ من جديد؟` : `Shukran, engineer! Mini build complete. ${score} points. Shall we go again?`) : t(message);
+  const pauseText = t(yard.classList.contains('paused') ? 'Resume animation' : 'Pause animation');
+  pause.setAttribute('aria-label', pauseText);
+  pause.title = pauseText;
 }
 
 function restart() {
@@ -45,17 +54,15 @@ function restart() {
   confetti.replaceChildren();
   reward.classList.remove('show');
   engineer.style.translate = '0px 0px';
-  label.textContent = 'Boost the build';
-  caption.textContent = '01 / LAY THE FOUNDATIONS';
-  status.textContent = 'Fresh blueprints. Fresh coffee. Ready for another build?';
+  captionText = '01 / LAY THE FOUNDATIONS';
+  message = 'Fresh blueprints. Fresh coffee. Ready for another build?';
   render();
 }
 
 function celebrate() {
   yard.classList.add('complete');
-  label.textContent = 'Build another round';
-  caption.textContent = 'MINI BUILD COMPLETE / NICE WORK, ENGINEER';
-  status.textContent = `Shukran, engineer! Mini build complete. ${score} points. Shall we go again?`;
+  captionText = 'MINI BUILD COMPLETE / NICE WORK, ENGINEER';
+  render();
   const pieces = Array.from({ length: 32 }, (_, i) => {
     const piece = document.createElement('span');
     piece.style.left = `${(i * 31 + 7) % 100}%`;
@@ -106,8 +113,9 @@ boost.addEventListener('click', () => {
   if (placed === 9) {
     celebrate();
   } else {
-    status.textContent = messages[placed - 1];
-    caption.textContent = placed < 3 ? '01 / LAY THE FOUNDATIONS' : placed < 6 ? '02 / ASSEMBLE THE WORKSHOPS' : '03 / CONNECT THE LABS';
+    message = messages[placed - 1];
+    captionText = placed < 3 ? '01 / LAY THE FOUNDATIONS' : placed < 6 ? '02 / ASSEMBLE THE WORKSHOPS' : '03 / CONNECT THE LABS';
+    render();
   }
 });
 reset.addEventListener('click', restart);
@@ -115,6 +123,9 @@ pause.addEventListener('click', () => {
   const paused = yard.classList.toggle('paused');
   document.body?.classList.toggle('motion-paused', paused);
   pause.setAttribute('aria-pressed', String(paused));
-  pause.setAttribute('aria-label', paused ? 'Resume animation' : 'Pause animation');
+  render();
   pause.textContent = paused ? '▶' : 'Ⅱ';
 });
+
+document.addEventListener('edurima:languagechange', render);
+render();

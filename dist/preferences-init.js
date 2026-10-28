@@ -1,0 +1,11 @@
+// Apply saved preferences before the page paints; storage may be unavailable.
+(() => {
+  let theme = 'light', language = 'en';
+  try {
+    theme = localStorage.getItem('edurima-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    language = localStorage.getItem('edurima-language') || 'en';
+  } catch (_) {}
+  document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';
+  document.documentElement.lang = language === 'ar' ? 'ar' : 'en';
+  document.documentElement.dir = language === 'ar' ? 'rtl' : 'ltr';
+})();

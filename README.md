@@ -44,3 +44,16 @@ FastAPI is a suitable backend for identity integration, courses, learning tracks
 Use a specialist video provider for transcoding, streaming, and multi-DRM rather than serving videos directly from FastAPI. Signed short-lived playback access, account/session controls, and user-specific watermarks can deter sharing, but cannot guarantee protection against all recording, especially external cameras. DRM support and capture restrictions vary by device/browser.
 
 Start with a modular application; extract services when real scaling or isolation requirements justify it. The page uses system fonts and the supplied original brand lockup. Only the surrounding transparent SVG canvas was cropped for placement.
+
+
+## Appearance and language
+
+The header includes a light/dark toggle and an English/Arabic switch. Both choices are saved in browser localStorage (`edurima-theme` and `edurima-language`). On a first visit, the theme follows the system preference and the language starts in English. Preferences work without a backend or account.
+
+- `dist/preferences-init.js` applies preferences before first paint.
+- `dist/translations.js` contains the Arabic dictionary; English source text stays in the HTML.
+- `dist/locale.js` updates page text, accessible labels, language and direction.
+- `dist/preferences.css` contains theme colors, Arabic typography, responsive controls, and the wordmark/slogan alignment.
+- `dist/app.js` translates game state and feedback without resetting the current build when changing language.
+
+The original English wordmark is retained in both languages. The Arabic font is bundled locally, with its license in `dist/assets/NotoSansArabic-OFL.txt`.
