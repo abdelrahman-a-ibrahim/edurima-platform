@@ -41,7 +41,7 @@ window.EdurimaArabic = {
   "Our engineer needs a hand. Tap boost to place the first block.": "مهندسنا يحتاج مساعدتك. اضغط لتضع أول وحدة بناء.",
   "Quick taps = bigger streaks": "ضغطات أسرع = مضاعف أكبر",
   "A little game while we build the real thing.": "لعبة صغيرة إلى أن نكمل بناء المنصة.",
-  "Yalla Edurima.": "يلا إدوريما.",
+  "Yalla Edurima.": "يلا إديوريما.",
   "FOR INDIVIDUALS & COMPANIES": "للأفراد والشركات",
   "Expertise, on request.": "خبرة هندسية، عند الطلب.",
   "Coming soon": "قريباً",
