@@ -2,7 +2,7 @@ const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const vm = require('node:vm');
 const read = name => fs.readFileSync(`dist/${name}`, 'utf8');
-function page(language, blockedStorage = false) {
+function page(language, blockedStorage = false, theme = null, systemDark = false) {
   const callbacks = {}, buttons = {};
   for (const id of ['#language-toggle', '#theme-toggle']) buttons[id] = {
     attributes: {}, addEventListener() {},
@@ -18,7 +18,7 @@ function page(language, blockedStorage = false) {
     createTreeWalker() {let i=-1;return {nextNode(){return ++i<nodes.length;},get currentNode(){return nodes[i];}};}
   };
   const context = vm.createContext({document,NodeFilter:{SHOW_TEXT:4},Event:class {},
-    matchMedia:()=>({matches:false}),localStorage:{getItem(key){if(blockedStorage)throw Error('disabled');return key==='edurima-language'?language:null;},setItem(){}}
+    matchMedia:()=>({matches:systemDark}),localStorage:{getItem(key){if(blockedStorage)throw Error('disabled');return key==='edurima-language'?language:key==='edurima-theme'?theme:null;},setItem(){}}
   });
   context.window=context;
   const run = name=>vm.runInContext(read(name),context);
@@ -41,3 +41,10 @@ const failed=page('ar');failed.run('preferences-init.js');failed.callbacks.DOMCo
 assert.equal(failed.root.lang,'en');assert.equal(failed.root.dir,'ltr');assert.ok(!('localePending' in failed.root.dataset));
 const blocked=page('ar',true);blocked.run('preferences-init.js');assert.equal(blocked.root.lang,'en');assert.ok(!('localePending' in blocked.root.dataset));
 console.log('Locale startup checks passed: saved Arabic, English, failed assets, and blocked storage.');
+
+// Default stays light/English on a dark operating system; explicit choices persist.
+const firstVisit=page(null,false,null,true);firstVisit.run('preferences-init.js');
+assert.equal(firstVisit.root.dataset.theme,'light');assert.equal(firstVisit.root.lang,'en');
+const saved=page('ar',false,'dark',false);saved.run('preferences-init.js');
+assert.equal(saved.root.dataset.theme,'dark');assert.equal(saved.root.lang,'ar');
+console.log('Defaults checked: light/English regardless of system theme; saved choices preserved.');

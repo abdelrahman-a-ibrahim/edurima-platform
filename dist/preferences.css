@@ -68,3 +68,15 @@ body{background:var(--page);color:var(--ink)}
 @media(max-width:760px){.brand-type{--wordmark-width:124px}}
 @media(max-width:480px){.brand-type{--wordmark-width:115px}}
 @media(max-width:360px){.brand-type{--wordmark-width:106px}}
+
+/* Keep brand and header controls in fixed positions in both writing directions. */
+header,.header-actions,header nav,.preferences{direction:ltr}
+header nav .social-button{width:192px;justify-content:center}
+[lang=ar] header nav .social-button{direction:rtl}
+.brand{align-items:flex-start}
+.brand-type{padding-top:0}
+[data-theme=dark] .brand-type{padding-top:3px}
+.brand .brand-mark{height:56px;object-position:top left}
+@media(max-width:1050px){header nav .social-button{width:176px}}
+@media(max-width:760px){header nav .social-button{width:auto}.brand-type{padding-top:0}[data-theme=dark] .brand-type{padding-top:2px}.brand .brand-mark{height:45px}}
+@media(max-width:480px){.brand .brand-mark{height:42px}}

@@ -2,7 +2,7 @@
 (() => {
   let theme = 'light', language = 'en';
   try {
-    theme = localStorage.getItem('edurima-theme') || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+    theme = localStorage.getItem('edurima-theme') || 'light';
     language = localStorage.getItem('edurima-language') || 'en';
   } catch (_) {}
   document.documentElement.dataset.theme = theme === 'dark' ? 'dark' : 'light';

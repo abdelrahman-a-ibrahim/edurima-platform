@@ -48,7 +48,7 @@ Start with a modular application; extract services when real scaling or isolatio
 
 ## Appearance and language
 
-The header includes a light/dark toggle and an English/Arabic switch. Both choices are saved in browser localStorage (`edurima-theme` and `edurima-language`). On a first visit, the theme follows the system preference and the language starts in English. Preferences work without a backend or account.
+The header includes a light/dark toggle and an English/Arabic switch. Both choices are saved in browser localStorage (`edurima-theme` and `edurima-language`). On a first visit, the theme starts in light mode and the language starts in English, regardless of the system theme. Explicitly selected preferences are remembered. Preferences work without a backend or account.
 
 - `dist/preferences-init.js` applies preferences before first paint.
 - `dist/translations.js` contains the Arabic dictionary; English source text stays in the HTML.
