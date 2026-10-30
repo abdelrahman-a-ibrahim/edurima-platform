@@ -23,7 +23,7 @@ body{background:var(--page);color:var(--ink)}
 [data-theme=dark] .social-arrow,[data-theme=dark] .intro,[data-theme=dark] .production-note,[data-theme=dark] .game-note,[data-theme=dark] .expertise-intro,[data-theme=dark] .service-grid p,[data-theme=dark] .service-detail,[data-theme=dark] .service-footnote,[data-theme=dark] footer,[data-theme=dark] .section-eyebrow{color:var(--secondary)}
 [data-theme=dark] .specialisms,[data-theme=dark] .game-note span,[data-theme=dark] .service-footnote>span,[data-theme=dark] footer>span:last-child{color:var(--mint-ink)}
 [data-theme=dark] .brand-wordmark{filter:brightness(0) invert(1)}
-[data-theme=dark] .brand-mark{background:#f8faff;border-radius:9px;padding:3px}
+
 [data-theme=dark] .brand-slogan{color:#c4ddff}
 [data-theme=dark] .construction-badge,[data-theme=dark] .requests-soon{color:#7ee5d7;background:#0e302f;border-color:#285653}
 [data-theme=dark] .pillars li,[data-theme=dark] .pillars li+li,[data-theme=dark] .service-grid article,[data-theme=dark] .service-grid article+article{background:var(--surface);border-color:var(--stroke);color:var(--ink)}
@@ -75,11 +75,13 @@ header nav .social-button{width:192px;justify-content:center}
 [lang=ar] header nav .social-button{direction:rtl}
 .brand{align-items:flex-start}
 .brand-type{padding-top:0}
-[data-theme=dark] .brand-type{padding-top:3px}
+
 .brand .brand-mark{height:56px;object-position:top left}
 @media(max-width:1050px){header nav .social-button{width:176px}}
-@media(max-width:760px){header nav .social-button{width:auto}.brand-type{padding-top:0}[data-theme=dark] .brand-type{padding-top:2px}.brand .brand-mark{height:45px}}
+@media(max-width:760px){header nav .social-button{width:auto}.brand-type{padding-top:0}.brand .brand-mark{height:45px}}
 @media(max-width:480px){.brand .brand-mark{height:42px}}
 
-/* Fit the dark-mode backing to the SVG instead of leaving fixed-height space below it. */
-[data-theme=dark] .brand .brand-mark{height:auto;object-position:center}
+/* The backing is a separate layer: switching themes never resizes the artwork. */
+.brand-icon{position:relative;display:block;flex-shrink:0;isolation:isolate}
+.brand .brand-mark{position:relative;z-index:1;padding:0;background:transparent;border-radius:0}
+[data-theme=dark] .brand-icon::before{content:'';position:absolute;top:0;left:0;width:100%;aspect-ratio:232 / 273;border-radius:6px;background:#f8faff;box-shadow:0 0 0 3px #f8faff;z-index:0;pointer-events:none}
