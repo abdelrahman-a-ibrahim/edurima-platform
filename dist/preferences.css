@@ -80,3 +80,6 @@ header nav .social-button{width:192px;justify-content:center}
 @media(max-width:1050px){header nav .social-button{width:176px}}
 @media(max-width:760px){header nav .social-button{width:auto}.brand-type{padding-top:0}[data-theme=dark] .brand-type{padding-top:2px}.brand .brand-mark{height:45px}}
 @media(max-width:480px){.brand .brand-mark{height:42px}}
+
+/* Fit the dark-mode backing to the SVG instead of leaving fixed-height space below it. */
+[data-theme=dark] .brand .brand-mark{height:auto;object-position:center}
