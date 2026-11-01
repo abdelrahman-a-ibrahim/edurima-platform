@@ -1,5 +1,5 @@
 window.EdurimaArabic = {
-  "Edurima — Under construction": "إديوريما — المنصة قيد البناء",
+  "Edurima is coming soon": "إديوريما قريباً",
   "Skip to content": "انتقل إلى المحتوى",
   "Understand.": "افهم.",
   "Build.": "ابنِ.",

@@ -30,7 +30,7 @@
     root.dir = root.lang === 'ar' ? 'rtl' : 'ltr';
     textNodes.forEach(({node, original, key}) => { node.nodeValue = root.lang === 'ar' ? original.replace(key, dictionary[key]) : original; });
     attributes.forEach(({element, name, original}) => element.setAttribute(name, t(original)));
-    document.title = t('Edurima — Under construction');
+    document.title = t('Edurima is coming soon');
     languageButton.textContent = root.lang === 'ar' ? 'English' : 'العربية';
     languageButton.lang = root.lang === 'ar' ? 'en' : 'ar';
     languageButton.setAttribute('aria-label', root.lang === 'ar' ? 'Switch to English' : 'التبديل إلى العربية');
