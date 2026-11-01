@@ -86,14 +86,13 @@ header nav .social-button{width:192px;justify-content:center}
 .brand .brand-mark{position:relative;z-index:1;padding:0;background:transparent;border-radius:0}
 [data-theme=dark] .brand-icon::before{content:'';position:absolute;top:0;left:0;width:100%;aspect-ratio:232 / 273;border-radius:6px;background:#f8faff;box-shadow:0 0 0 3px #f8faff;z-index:0;pointer-events:none}
 
-/* Four social channels, with a two-column layout on smaller screens. */
-header nav{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:8px}
+/* Three evenly spaced social channels across screen sizes. */
+header nav{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
 header nav .social-button{width:auto;padding:10px 11px;font-size:11px;gap:7px;background:var(--surface);color:var(--ink);border-color:var(--stroke)}
 .facebook-button svg rect{fill:#1877f2;stroke:none}
 .facebook-button svg path{fill:#fff;stroke:none}
-.tiktok-button svg path{fill:currentColor;stroke:none}
-header nav .facebook-button:hover,header nav .tiktok-button:hover{border-color:var(--accent);background:var(--page);color:var(--accent);translate:0 -1px}
-@media(max-width:1050px){header nav{grid-template-columns:repeat(2,minmax(0,1fr))}header nav .social-button{width:auto}}
+header nav .facebook-button:hover{border-color:var(--accent);background:var(--page);color:var(--accent);translate:0 -1px}
+@media(max-width:1050px){header nav{grid-template-columns:repeat(3,minmax(0,1fr))}header nav .social-button{width:auto}}
 @media(max-width:760px){header nav{width:100%;gap:8px}header nav .social-button{min-height:44px;justify-content:center}}
 
 /* Compact social links with readable platform names and smaller icons. */

@@ -82,9 +82,7 @@ window.EdurimaArabic = {
   "Labs taking shape. Permission to break things: granted.": "المختبرات تتشكل. مسموح لك أن تجرّب وتخطئ!",
   "One more block. Our engineer is doing a little happy dance.": "وحدة أخيرة. مهندسنا يحتفل من الآن!",
   "Follow on Facebook": "تابعنا على فيسبوك",
-  "Follow on TikTok": "تابعنا على تيك توك",
   "YouTube": "يوتيوب",
   "LinkedIn": "لينكدإن",
-  "Facebook": "فيسبوك",
-  "TikTok": "تيك توك"
+  "Facebook": "فيسبوك"
 };
