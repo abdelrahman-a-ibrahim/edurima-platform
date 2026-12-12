@@ -22,6 +22,8 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `observability.py` | Prometheus RED metrics, `/metrics`, optional OpenTelemetry tracing |
 | `tenants/models.py` | `Tenant`: the academies using the platform (Edurima = tenant #1) |
 | `db/types.py` | `CaseInsensitiveText` (citext) and `one_of()` CHECK-constraint helper |
+| `queue/` | Transactional outbox, PostgreSQL job queue, handler registry (see `queue/README.md`) |
+| `cache/` | Key-value store port (Valkey or memory) and distributed rate limiter (see `cache/README.md`) |
 | `health.py` | `/healthz` (liveness) and `/readyz` (database reachable) |
 
 ## Public interface
@@ -36,7 +38,6 @@ from edurima.core.errors import NotFoundError
 ## Connections
 - **Used by:** `edurima.main` (app assembly) and every module under `edurima.modules`.
 - **Depends on:** PostgreSQL (via `DATABASE_URL`), optionally an OTLP collector.
-- Coming: queue and outbox (#137, #138), cache and rate limiting (#139).
 
 ## Data
 Owns the `tenants` table. Every other table references it through `TenantMixin` (`tenant_id`, `ON DELETE RESTRICT`).
@@ -50,6 +51,7 @@ Owns the `tenants` table. Every other table references it through `TenantMixin` 
 | `DATABASE_READ_URL` | unset | Optional read replica |
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `5` / `5` | Per-pod pool (kept small on purpose) |
 | `DEFAULT_TENANT_ID` | Edurima's tenant | Tenant for every request until #37 |
+| `REDIS_URL` | unset | Valkey/Redis; required in production |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Enables tracing when set |
 
 ## How to test

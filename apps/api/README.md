@@ -17,6 +17,9 @@ apps/api/
 │   ├── __init__.py       Package version
 │   ├── main.py           App factory (create_app) and the uvicorn entry point
 │   ├── models.py         Registers every module's models for Alembic
+│   ├── worker.py         Background worker (python -m edurima.worker)
+│   ├── handlers.py       Registers every module's job handlers
+│   ├── seed.py           Dev/staging seed data
 │   ├── core/             Config, database, tenancy, errors, logging, metrics, health (see core/README.md)
 │   └── modules/          One folder per business module (auth, catalog, cohorts, billing,
 │                         media, notifications, admin), each with its own README
@@ -46,6 +49,7 @@ uv run uvicorn edurima.main:app --reload # run locally on http://localhost:8000
 uv run pytest                            # tests with coverage
 uv run ruff check . && uv run ruff format --check .   # lint and format check
 uv run mypy                              # strict type checking
+uv run lint-imports                      # module boundary contracts
 uv run alembic upgrade head              # apply migrations to DATABASE_URL
 uv run python scripts/export_openapi.py  # refresh openapi.json after API changes
 uv run python -m edurima.seed            # dev/staging seed data (idempotent)

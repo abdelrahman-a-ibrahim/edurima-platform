@@ -41,6 +41,15 @@ services:
       valkey: { condition: service_started }
       mailpit: { condition: service_started }
 
+  # Background worker: relays outbox events and runs queued jobs (emails, reminders ...).
+  worker:
+    build: { context: apps/api, target: dev }
+    env_file: [.env]
+    command: ["python", "-m", "edurima.worker"]
+    volumes: ["./apps/api/src:/app/src"]
+    depends_on:
+      postgres: { condition: service_healthy }
+
   # Web with hot reload (Next.js dev server).
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile, target: dev }
