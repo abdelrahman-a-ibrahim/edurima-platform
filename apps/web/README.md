@@ -45,10 +45,10 @@ Web pages only. No other package imports from `apps/web`.
 
 ## Configuration
 
-| Variable | Meaning |
-| --- | --- |
-| `NEXT_PUBLIC_API_URL` | API URL used by the browser |
-| `API_INTERNAL_URL` | API URL used by the Next.js server (in-cluster) |
+| Variable              | Meaning                                         |
+| --------------------- | ----------------------------------------------- |
+| `NEXT_PUBLIC_API_URL` | API URL used by the browser                     |
+| `API_INTERNAL_URL`    | API URL used by the Next.js server (in-cluster) |
 
 Variables starting with `NEXT_PUBLIC_` reach the browser and must never contain secrets.
 
