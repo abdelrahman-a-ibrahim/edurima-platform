@@ -93,6 +93,8 @@ Edurima itself is **tenant #1** on its own platform. Once the academy has paying
 | 6–12 Jan | Admin panel, QA, beta with 5 students |
 | **15 Jan 2027** | **Launch**: seats on sale; first session late January |
 
+**Full diagram of phases → epics → dev tasks: [`docs/roadmap.md`](docs/roadmap.md).**
+
 Every ticket lives in [GitHub Issues](../../issues), labelled with its phase and assigned to the matching milestone. Phase-1 features are **epics** broken into concrete dev tasks (sub-issues).
 
 ---
