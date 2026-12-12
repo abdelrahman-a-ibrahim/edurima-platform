@@ -1,0 +1,81 @@
+# Security principles
+
+These rules are **binding**. The target is **OWASP ASVS level 2** for the API and web app, and least privilege everywhere. Every layer assumes the layer in front of it can fail (defence in depth).
+
+## 1. Network and edge
+
+- **Cloudflare in front of everything:** DDoS protection, WAF managed rules, bot protection on login and checkout, TLS 1.2+ only, HSTS.
+- **Origin is hidden:** the VM accepts web traffic only through a **Cloudflare Tunnel** (no public 80/443) or from Cloudflare IP ranges only.
+- **No public SSH:** admin access goes through Tailscale (zero-trust VPN). SSH keys only, root login disabled.
+- **OS hardening:** unattended security updates, ufw default-deny, fail2ban, CIS-style baseline in cloud-init.
+
+## 2. Kubernetes (k3s)
+
+- **Pod Security Standards: `restricted`** on app namespaces: non-root, read-only root filesystem, no privilege escalation, dropped capabilities, seccomp `RuntimeDefault`.
+- **NetworkPolicies default-deny:** only explicitly allowed flows (web → api, api → db/pgbouncer, api → valkey, egress allow-list for providers).
+- **RBAC least privilege:** per-app service accounts, no cluster-admin for workloads; Argo CD scoped to its namespaces.
+- **Secrets:** Sealed Secrets in git, etcd secrets encryption on, rotation runbook. Later: External Secrets + a cloud secret manager.
+- **Policy as code:** Kyverno blocks images without digests and privileged pods, and enforces resource limits.
+- **Runtime and image scanning:** Trivy Operator for in-cluster vulnerability reports; Falco for runtime alerts (phase 2).
+
+## 3. Supply chain and CI/CD
+
+- Branch protection on `main`: PR required, checks must pass, no force pushes.
+- GitHub secret scanning and push protection, Dependabot/Renovate, `pip-audit` and `pnpm audit`, Trivy image scan (fail on HIGH/CRITICAL), Semgrep SAST.
+- Base images pinned by digest; images signed with **cosign** and an SBOM attached; Kyverno verifies signatures before running.
+- GitHub Actions use **OIDC** for cloud access (no long-lived keys) and pinned action SHAs.
+
+## 4. Application (API and web)
+
+- **Authentication:** argon2id hashing, email verification, breached-password check (HIBP k-anonymity), lockout and rate limits, **TOTP MFA required for admins and instructors**.
+- **Sessions:** short-lived access token + rotating refresh token in `HttpOnly; Secure; SameSite=Lax` cookies; refresh-token reuse detection; "log out all devices".
+- **Authorization:** every query scoped by `tenant_id` and owner. Object-level checks on every endpoint prevent IDOR (one student reading another's data); tests cover them.
+- **Input/output:** Pydantic validation on every input; ORM-parameterised SQL only; strict CSP, no inline scripts; output encoding by React.
+- **CSRF** protection on cookie-authenticated writes; strict CORS allow-list.
+- **File uploads** (InstaPay proof, admin videos): type and size validation, stored in **private** buckets, served only via signed URLs, antivirus scan (ClamAV) for user uploads.
+- **Audit log:** every admin action (mark paid, refund, enrollment change, price change) recorded with who, what, when, and IP.
+- **Errors:** no stack traces or internal details in responses; problem+json with a request ID.
+
+## 5. Payments
+
+- Card data never touches our servers (Paymob hosted checkout) → minimal PCI scope (SAQ A).
+- **The server decides the price**; the client sends only the item ID and coupon code.
+- Webhooks: HMAC verification, replay protection, idempotency on the provider reference, and reconciliation against the provider API.
+- Manual InstaPay approvals need an admin with MFA and are audit-logged.
+
+## 6. Data protection and privacy
+
+- TLS everywhere, including in-cluster for the database. Encryption at rest for volumes, R2 and backups (encrypted with age before upload).
+- Collect the minimum personal data; retention policy; export and delete on request.
+- Compliance: Egypt's **Personal Data Protection Law (No. 151 of 2020)** and GDPR basics for international students; privacy policy and cookie notice.
+
+## 7. Content protection: live sessions, recordings, course material
+
+**The goal:** make piracy hard, and make any leak **traceable to the student who leaked it**. No technology can fully stop someone filming a screen with a phone, so we combine prevention, deterrence and enforcement.
+
+### Live sessions
+- **No public meeting links.** Students click "Join" on the platform; the API checks enrollment and the time window and issues a **personal, short-lived token**.
+- Delivery: self-hosted **Jitsi with JWT authentication** (or LiveKit), so rooms only accept valid tokens and a shared link is useless to anyone else.
+- One active join per student; the instructor sees names and can remove anyone.
+
+### Recordings and videos
+- **Never on public or unlisted YouTube.** Videos live in **private R2**, streamed as **HLS with AES-128 encryption**. The decryption key is served by the API only to enrolled, logged-in users.
+- **Short-lived signed URLs** (minutes), bound to the user's session and checked at the edge by a Cloudflare Worker.
+- **Dynamic visible watermark:** the student's name, email and phone, semi-transparent, moving position on the player. It deters screen recording and identifies the leaker.
+- **Concurrent stream limit:** at most 2 active devices per account; new logins revoke old sessions beyond the limit.
+- **Abuse detection:** alert on one account streaming from many IPs or countries, or unusual download volume.
+- No download button; right-click and devtools hints disabled. These are minor speed bumps, not real protection.
+- **Later, if piracy appears:** DRM (Widevine/FairPlay) through a provider such as Bunny Stream, which blocks screen capture on most browsers, and forensic (invisible) watermarking.
+
+### Course materials (slides, labs)
+- Served via signed URLs only; PDFs stamped with the student's name and email at download time.
+
+### Enforcement
+- Terms of service forbid sharing; a leak leads to account termination with no refund.
+- Takedown process for leaked content (Telegram channels, Google Drive, YouTube), using the watermark to identify the source account.
+
+## 8. Detection and response
+
+- Security dashboards and alerts: failed-login spikes, admin actions, webhook signature failures, WAF events.
+- Incident response runbook: contain → rotate secrets → restore → notify affected users.
+- **Before launch:** ASVS review and an internal pentest of auth, payments and content access. **Before selling the LMS:** an external penetration test.

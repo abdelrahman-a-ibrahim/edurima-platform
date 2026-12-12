@@ -8,5 +8,5 @@ Read `README.md` first for the business and architecture.
 2. **Documentation:** follow `docs/standards/documentation.md`. A README in every module (purpose, features, public interface, connections, data, config, tests); a comment above every logical code block; docstrings on every file, class and function.
 3. **Full production-grade stack:** don't downgrade the architecture (k3s, Argo CD, GitOps) to save time. Keep dates by moving fast and cutting features, not by cutting engineering quality.
 4. **Bilingual:** every user-facing string exists in English and Arabic; layouts must work right-to-left.
-5. **Security:** never commit secrets; the server decides prices; verify webhooks; argon2 for passwords.
+5. **Security:** follow `docs/architecture/security.md` (OWASP ASVS L2, least privilege, defence in depth). Never commit secrets; the server decides prices; verify webhooks; argon2id; tenant and object-level authorization on every query; paid content only through signed, watermarked, enrollment-checked access.
 6. **Commits:** Conventional Commits; link the issue (`Closes #N`).

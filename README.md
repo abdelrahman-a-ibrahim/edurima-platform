@@ -167,6 +167,7 @@ Everything about servers, DNS, storage and deployments is code. The whole enviro
 ### `docs/`
 
 - [`docs/architecture/scalability.md`](docs/architecture/scalability.md): **binding** scalability and portability rules: stateless services, provider adapters, the data-layer design, and the scale-up path to AWS.
+- [`docs/architecture/security.md`](docs/architecture/security.md): **binding** security rules: edge, Kubernetes, supply chain, app, payments, privacy, and content protection for live sessions and recordings.
 - [`docs/standards/documentation.md`](docs/standards/documentation.md): **binding** documentation rules: a README per module and a comment above every code block.
 - [`docs/adr/`](docs/adr/): Architecture Decision Records (why we chose X over Y).
 - Runbooks (restore the database, rotate a secret, handle an incident) are added with the infrastructure tickets.
@@ -343,6 +344,8 @@ python3 -m http.server 8080 --directory apps/temp-landing-page/dist
 ---
 
 ## 13. Security and secrets
+
+The full, binding rules, including how live sessions and recordings are protected from piracy, are in [`docs/architecture/security.md`](docs/architecture/security.md). Summary:
 
 - **Never commit secrets.** `.env*`, keys, kubeconfigs and `*.tfvars` are git-ignored. Cluster secrets are stored encrypted (Sealed Secrets / SOPS).
 - **Passwords** are hashed with argon2. Sessions use httpOnly cookies with short-lived tokens and refresh rotation.
