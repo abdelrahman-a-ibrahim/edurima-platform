@@ -31,3 +31,5 @@ coverage/
 .terraform/
 *.tfstate
 *.tfstate.*
+.coverage
+coverage.xml

@@ -1,0 +1,63 @@
+# -----------------------------------------------------------------------------
+# API CI: lint, format check, strict typing and tests against real Postgres.
+# Runs on PRs and pushes to main that touch the API (ticket #59).
+# -----------------------------------------------------------------------------
+name: api
+
+on:
+  pull_request:
+    paths: ["apps/api/**", ".github/workflows/api.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/api/**", ".github/workflows/api.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: api-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    defaults:
+      run:
+        working-directory: apps/api
+    services:
+      # Real PostgreSQL so database tests behave like production.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: edurima
+          POSTGRES_PASSWORD: edurima-ci-only
+          POSTGRES_DB: edurima_test
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U edurima" --health-interval 5s --health-retries 10
+    env:
+      DATABASE_URL: postgresql+asyncpg://edurima:edurima-ci-only@localhost:5432/edurima_test
+    steps:
+      - uses: actions/checkout@v4
+
+      # uv installs Python 3.12 and caches dependencies between runs.
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - name: Install dependencies
+        run: uv sync --frozen
+
+      - name: Lint (ruff)
+        run: uv run ruff check .
+
+      - name: Format check (ruff)
+        run: uv run ruff format --check .
+
+      - name: Type check (mypy strict)
+        run: uv run mypy
+
+      - name: Tests (pytest + coverage)
+        run: uv run pytest

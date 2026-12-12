@@ -1,0 +1,54 @@
+# -----------------------------------------------------------------------------
+# Web CI: lint, format check, type check, unit tests and production build.
+# Runs on PRs and pushes to main that touch the web app (ticket #60).
+# -----------------------------------------------------------------------------
+name: web
+
+on:
+  pull_request:
+    paths: ["apps/web/**", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".github/workflows/web.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/web/**", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".github/workflows/web.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: web-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    env:
+      NEXT_TELEMETRY_DISABLED: 1
+    steps:
+      - uses: actions/checkout@v4
+
+      # pnpm version comes from "packageManager" in the root package.json.
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: pnpm install --frozen-lockfile
+
+      - name: Lint (eslint)
+        run: pnpm --filter @edurima/web lint
+
+      - name: Format check (prettier)
+        run: pnpm --filter @edurima/web format:check
+
+      - name: Type check
+        run: pnpm --filter @edurima/web typecheck
+
+      - name: Unit tests (vitest)
+        run: pnpm --filter @edurima/web test
+
+      - name: Production build
+        run: pnpm --filter @edurima/web build

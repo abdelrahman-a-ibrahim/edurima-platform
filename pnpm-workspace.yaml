@@ -1,0 +1,7 @@
+# pnpm workspace: every JavaScript/TypeScript package in the monorepo.
+packages:
+  - apps/web
+# Native build scripts that pnpm may run (others are blocked for supply-chain safety).
+allowBuilds:
+  sharp: true
+  unrs-resolver: true

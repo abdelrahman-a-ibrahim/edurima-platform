@@ -1,0 +1,6 @@
+{
+  "name": "edurima-platform",
+  "private": true,
+  "description": "Edurima monorepo root (pnpm workspace). See README.md.",
+  "packageManager": "pnpm@12.29.0"
+}
