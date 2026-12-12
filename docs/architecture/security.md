@@ -65,7 +65,23 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 - **Concurrent stream limit:** at most 2 active devices per account; new logins revoke old sessions beyond the limit.
 - **Abuse detection:** alert on one account streaming from many IPs or countries, or unusual download volume.
 - No download button; right-click and devtools hints disabled. These are minor speed bumps, not real protection.
-- **Later, if piracy appears:** DRM (Widevine/FairPlay) through a provider such as Bunny Stream, which blocks screen capture on most browsers, and forensic (invisible) watermarking.
+- **Anti screen-recording:** see the next section (DRM, mobile and desktop apps with OS-level capture blocking).
+
+### Anti screen-recording layer
+A web page **cannot detect** screen-recording software: browsers expose no such API, by design. What actually works:
+
+| Layer | Where | Effect | Cost |
+| --- | --- | --- | --- |
+| **DRM** (Widevine, FairPlay, PlayReady) via a multi-DRM video provider | Web | On many browser/OS combinations (e.g. Safari/FairPlay, Edge/PlayReady, Android with hardware Widevine) the protected video appears **black** in screenshots and recordings. Coverage is not 100% on every desktop browser. | Paid provider; enabled once revenue covers it (10× rule) |
+| **Mobile app** (React Native / Expo) | Android | `FLAG_SECURE`: the OS blocks screenshots and screen recording of the player. Reliable. | Free |
+| **Mobile app** | iOS | Detects capture (`UIScreen.isCaptured` / capture notifications): pause playback, show a warning, log the event against the account. Reliable. | Free |
+| **Desktop app** (Electron/Tauri) | Windows, macOS | Window content protection (`setContentProtection`, `WDA_EXCLUDEFROMCAPTURE`): recorders capture a black window. | Free |
+| **Moving visible watermark** + forensic watermark | All | Doesn't block, but identifies the leaker, including phone-camera recordings that nothing can block | Visible: free; forensic: paid, later |
+| Soft web signals | Web | Pause when the tab is hidden or loses focus, devtools hints, concurrent-device limit. Deterrence only. | Free |
+
+**Policy for premium content:** once the apps exist, the highest-value recordings can be set to **"app only"** (watched only in the mobile or desktop app), where blocking is enforced by the OS. Capture events are logged and repeated attempts lead to account review.
+
+**Live sessions:** WebRTC (Jitsi) can't be DRM-protected. Protection is the personal JWT join, the moving watermark overlay on our join page, attendance tracking, and the "app only" option later.
 
 ### Course materials (slides, labs)
 - Served via signed URLs only; PDFs stamped with the student's name and email at download time.
