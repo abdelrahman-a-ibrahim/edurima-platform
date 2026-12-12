@@ -1,0 +1,170 @@
+"""Checkout, order status and the admin payments queue.
+
+Student endpoints require login (and the CSRF header for writes). Admin
+endpoints additionally require the ``admin`` role.
+"""
+
+from typing import Annotated
+from uuid import UUID
+
+from fastapi import APIRouter, Depends, Header, Query, Request
+from sqlalchemy import select
+
+from edurima.core.config import Settings
+from edurima.core.db.deps import ReadSession, WriteSession
+from edurima.core.errors import UnauthorizedError
+from edurima.core.tenancy import current_tenant
+from edurima.modules.auth.deps import (
+    AppSettings,
+    CurrentUser,
+    Principal,
+    enforce_rate_limit,
+    require_role,
+)
+from edurima.modules.auth.service import get_user_contact
+from edurima.modules.billing import service
+from edurima.modules.billing.models import ORDER_STATUSES, Order
+from edurima.modules.billing.schemas import (
+    AdminOrderOut,
+    CheckoutIn,
+    MarkPaidOut,
+    OrderOut,
+    PaymentOut,
+    PaymentReferenceIn,
+)
+
+router = APIRouter(tags=["billing"])
+
+AdminUser = Annotated[Principal, Depends(require_role("admin"))]
+
+
+def _payment(order: Order, settings: Settings) -> PaymentOut | None:
+    """Rebuild payment instructions for a pending order (works for retries too)."""
+    if order.status != "pending":
+        return None
+    if order.provider == "instapay":
+        return PaymentOut(
+            instructions={
+                "method": "instapay",
+                "pay_to": settings.instapay_handle,
+                "amount_minor": order.amount_minor,
+                "currency": order.currency,
+                "reference_code": order.provider_ref,
+            }
+        )
+    return None
+
+
+def _order_out(order: Order, settings: Settings) -> OrderOut:
+    return OrderOut(
+        id=order.id,
+        status=order.status,
+        item_type=order.item_type,
+        item_id=order.item_id,
+        currency=order.currency,
+        subtotal_minor=order.subtotal_minor,
+        discount_minor=order.discount_minor,
+        amount_minor=order.amount_minor,
+        provider=order.provider,
+        customer_reference=order.customer_reference,
+        expires_at=order.expires_at,
+        paid_at=order.paid_at,
+        payment=_payment(order, settings),
+    )
+
+
+@router.post("/checkout", status_code=201)
+async def checkout(
+    body: CheckoutIn,
+    request: Request,
+    user: CurrentUser,
+    session: WriteSession,
+    settings: AppSettings,
+    idempotency_key: Annotated[str, Header(min_length=8, max_length=80)],
+) -> OrderOut:
+    """Reserve a seat and return the pending order with payment instructions.
+
+    Requires an ``Idempotency-Key`` header: retrying with the same key returns
+    the same order instead of creating a second one.
+    """
+    await enforce_rate_limit(
+        request, f"checkout:user:{user.user_id}", limit=10, window_seconds=3600
+    )
+    contact = await get_user_contact(session, user.user_id)
+    if contact is None:
+        raise UnauthorizedError()
+    outcome = await service.checkout(
+        session,
+        settings,
+        buyer=service.Buyer(contact.user_id, contact.email, contact.full_name),
+        cohort_id=body.cohort_id,
+        currency=body.currency,
+        provider_name=body.provider,
+        coupon_code=body.coupon_code,
+        idempotency_key=idempotency_key,
+    )
+    return _order_out(outcome.order, settings)
+
+
+@router.get("/orders/{order_id}")
+async def get_order(
+    order_id: UUID, user: CurrentUser, session: ReadSession, settings: AppSettings
+) -> OrderOut:
+    """Return one of the caller's orders (others' orders look like 404)."""
+    return _order_out(await service.get_order(session, order_id, user_id=user.user_id), settings)
+
+
+@router.post("/orders/{order_id}/payment-reference")
+async def submit_payment_reference(
+    order_id: UUID,
+    body: PaymentReferenceIn,
+    user: CurrentUser,
+    session: WriteSession,
+    settings: AppSettings,
+) -> OrderOut:
+    """Attach the InstaPay transfer reference so an admin can match the payment."""
+    order = await service.submit_payment_reference(
+        session, order_id, user_id=user.user_id, reference=body.reference
+    )
+    return _order_out(order, settings)
+
+
+# --- Admin payments queue (#107, part of #111) ------------------------------------------
+@router.get("/admin/orders")
+async def admin_list_orders(
+    admin: AdminUser,
+    session: ReadSession,
+    status: Annotated[str, Query(pattern="^(" + "|".join(ORDER_STATUSES) + ")$")] = "pending",
+    limit: Annotated[int, Query(ge=1, le=100)] = 50,
+) -> list[AdminOrderOut]:
+    """List orders by status, oldest first (the InstaPay confirmation queue)."""
+    rows = await session.scalars(
+        select(Order)
+        .where(Order.tenant_id == current_tenant(), Order.status == status)
+        .order_by(Order.id)
+        .limit(limit)
+    )
+    return [
+        AdminOrderOut(
+            id=o.id,
+            user_id=o.user_id,
+            status=o.status,
+            item_id=o.item_id,
+            currency=o.currency,
+            amount_minor=o.amount_minor,
+            provider=o.provider,
+            provider_ref=o.provider_ref,
+            customer_reference=o.customer_reference,
+            created_at=o.created_at,
+            expires_at=o.expires_at,
+        )
+        for o in rows
+    ]
+
+
+@router.post("/admin/orders/{order_id}/mark-paid")
+async def admin_mark_paid(order_id: UUID, admin: AdminUser, session: WriteSession) -> MarkPaidOut:
+    """Confirm an InstaPay transfer arrived: enrolls the student (idempotent)."""
+    changed = await service.mark_paid(session, order_id, provider_ref=None)
+    order = await service.get_order(session, order_id, user_id=None)
+    return MarkPaidOut(changed=changed, status=order.status)

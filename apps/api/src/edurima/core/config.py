@@ -80,6 +80,13 @@ class Settings(BaseSettings):
     # Reject passwords found in known breaches (Have I Been Pwned, k-anonymity).
     hibp_enabled: bool = True
 
+    # --- Billing -----------------------------------------------------------------
+    # InstaPay address students transfer to (shown on the payment instructions).
+    instapay_handle: str = "edurima@instapay"
+    # How long a pending order holds a seat. InstaPay needs time for a manual check.
+    instapay_hold_hours: int = 48
+    card_hold_minutes: int = 15
+
     # --- Tenancy ----------------------------------------------------------------
     default_tenant_id: UUID = DEFAULT_TENANT_ID
 

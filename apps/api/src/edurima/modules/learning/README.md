@@ -9,7 +9,7 @@ Who may access what. An **enrollment** grants one user access to one cohort (liv
 - `models.py`: `Enrollment` (user, exactly one target cohort or course, status active/cancelled/refunded, source paid/manual/free, paying order).
 
 ## Public interface
-- `service.py` (to be added in #100 and #128): `grant_access`, `has_access`, `revoke_access`.
+- `service.py`: `has_cohort_access`, `grant_cohort_access` (idempotent).
 
 ## Connections
 - Depends on: `edurima.core`.

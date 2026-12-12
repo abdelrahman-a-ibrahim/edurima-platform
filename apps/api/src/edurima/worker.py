@@ -15,7 +15,9 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from edurima.core.config import get_settings
 from edurima.core.db.session import create_database
 from edurima.core.logging import configure_logging, get_logger
+from edurima.core.queue.periodic import PeriodicRunner
 from edurima.core.queue.postgres import claim_jobs, relay_outbox, run_job
+from edurima.core.queue.registry import periodic_tasks
 from edurima.handlers import register_all_handlers
 
 log = get_logger(__name__)
@@ -50,10 +52,12 @@ async def main() -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, stop.set)
 
+    periodic = PeriodicRunner(periodic_tasks(), settings.default_tenant_id)
     log.info("worker_started")
     try:
         while not stop.is_set():
             done = await work_once(db.write_factory)
+            done += await periodic.run_due(db.write_factory)
             # Idle: wait a bit (or until shutdown is requested).
             if done == 0:
                 with contextlib.suppress(TimeoutError):

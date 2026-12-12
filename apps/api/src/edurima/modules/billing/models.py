@@ -75,6 +75,8 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     # The provider's transaction/intention reference (Paymob id, InstaPay reference ...).
     provider_ref: Mapped[str | None] = mapped_column(String(120))
     idempotency_key: Mapped[str] = mapped_column(String(80))
+    # What the student told us about their payment (e.g. InstaPay transfer reference).
+    customer_reference: Mapped[str | None] = mapped_column(String(120))
     # Seat hold expiry for pending orders (e.g. 15 minutes after checkout).
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

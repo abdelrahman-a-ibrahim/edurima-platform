@@ -434,3 +434,24 @@ async def confirm_password_reset(
     user.email_verified_at = user.email_verified_at or _now()
     # A reset usually means the old password may be compromised: end all sessions.
     await logout_everywhere(session, user.id)
+
+
+# --- Public helpers for other modules -----------------------------------------------
+@dataclass(frozen=True)
+class UserContact:
+    """Name and email of a user, for receipts and payment providers."""
+
+    user_id: UUID
+    email: str
+    full_name: str
+    locale: str
+
+
+async def get_user_contact(session: AsyncSession, user_id: UUID) -> UserContact | None:
+    """Return a user's contact details in the current tenant (None if unknown)."""
+    user = await session.scalar(
+        select(User).where(User.tenant_id == current_tenant(), User.id == user_id)
+    )
+    if user is None:
+        return None
+    return UserContact(user.id, user.email, user.full_name, user.locale)
