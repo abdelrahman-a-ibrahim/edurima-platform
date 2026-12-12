@@ -1,4 +1,4 @@
-"""User accounts.
+"""User accounts, one-time tokens and refresh tokens.
 
 A user belongs to one tenant; the same email can exist in two different
 academies. Emails are case-insensitive. Passwords are stored only as argon2id
@@ -6,8 +6,10 @@ hashes (``password_hash`` is empty for Google-only accounts).
 """
 
 from datetime import datetime
+from uuid import UUID
 
-from sqlalchemy import Boolean, DateTime, String, UniqueConstraint
+from sqlalchemy import Boolean, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from edurima.core.db.base import Base, IdMixin, TenantMixin, TimestampMixin
@@ -39,3 +41,50 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
     # TOTP MFA (#149): the secret is stored encrypted, never in plain text.
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     mfa_secret_encrypted: Mapped[str | None] = mapped_column(String(255))
+
+
+ONE_TIME_PURPOSES = ("verify_email", "reset_password")
+
+
+class OneTimeToken(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A single-use token for email verification or password reset.
+
+    Only the SHA-256 hash is stored; the plain token exists only in the email
+    link. A token is valid if unused and not expired.
+    """
+
+    __tablename__ = "auth_one_time_tokens"
+    __table_args__ = (one_of("purpose", ONE_TIME_PURPOSES, "purpose"),)
+
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    purpose: Mapped[str] = mapped_column(String(20))
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class RefreshToken(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A rotating refresh token (stored hashed), part of one login "family".
+
+    Every refresh replaces the token with a new one in the same family. If an
+    already-replaced token is presented again, it was stolen and replayed: the
+    whole family is revoked, logging out both the attacker and the user (#151).
+    """
+
+    __tablename__ = "auth_refresh_tokens"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    # All tokens descending from one login share a family id (= session id).
+    family_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), index=True)
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Set when this token was exchanged for a new one (rotation).
+    replaced_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set when the family was revoked (logout, reuse detected, password reset).
+    revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    user_agent: Mapped[str | None] = mapped_column(String(300))
+    ip_address: Mapped[str | None] = mapped_column(String(64))

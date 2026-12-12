@@ -33,10 +33,13 @@ class AppError(Exception):
     code: str = "bad_request"
     title: str = "Bad request"
 
-    def __init__(self, detail: str | None = None, **extra: Any) -> None:
-        """Create the error with an optional detail message and extra fields."""
+    def __init__(
+        self, detail: str | None = None, *, headers: dict[str, str] | None = None, **extra: Any
+    ) -> None:
+        """Create the error with an optional detail, response headers and extra fields."""
         super().__init__(detail or self.title)
         self.detail = detail or self.title
+        self.headers = headers or {}
         self.extra = extra
 
 
@@ -60,6 +63,38 @@ class ConflictError(AppError):
     title = "Conflict"
 
 
+class UnauthorizedError(AppError):
+    """No valid credentials were provided."""
+
+    status_code = status.HTTP_401_UNAUTHORIZED
+    code = "not_authenticated"
+    title = "Not authenticated"
+
+
+class ForbiddenError(AppError):
+    """The caller is authenticated but not allowed to do this."""
+
+    status_code = status.HTTP_403_FORBIDDEN
+    code = "forbidden"
+    title = "Forbidden"
+
+
+class TooManyRequestsError(AppError):
+    """Rate limit exceeded; ``Retry-After`` tells the client when to try again."""
+
+    status_code = status.HTTP_429_TOO_MANY_REQUESTS
+    code = "rate_limited"
+    title = "Too many requests"
+
+    def __init__(self, retry_after_seconds: int) -> None:
+        """Create the error with the number of seconds to wait."""
+        super().__init__(
+            "Too many attempts. Please wait and try again.",
+            headers={"Retry-After": str(retry_after_seconds)},
+            retry_after=retry_after_seconds,
+        )
+
+
 class TenantMissingError(AppError):
     """Tenant data was accessed outside a tenant context (a programming error)."""
 
@@ -69,7 +104,13 @@ class TenantMissingError(AppError):
 
 
 def _problem(
-    request: Request, status_code: int, code: str, title: str, detail: str, **extra: Any
+    request: Request,
+    status_code: int,
+    code: str,
+    title: str,
+    detail: str,
+    headers: dict[str, str] | None = None,
+    **extra: Any,
 ) -> JSONResponse:
     """Build a problem+json response including the request ID."""
     body: dict[str, Any] = {
@@ -81,7 +122,24 @@ def _problem(
         "request_id": getattr(request.state, "request_id", None),
         **extra,
     }
-    return JSONResponse(body, status_code=status_code, media_type=PROBLEM_JSON)
+    return JSONResponse(body, status_code=status_code, media_type=PROBLEM_JSON, headers=headers)
+
+
+def problem_response(request: Request, error: AppError) -> JSONResponse:
+    """Build the problem+json response for ``error`` without raising it.
+
+    Used when an endpoint must reject a request but still commit its
+    transaction (e.g. revoking a session after token reuse is detected).
+    """
+    return _problem(
+        request,
+        error.status_code,
+        error.code,
+        error.title,
+        error.detail,
+        error.headers,
+        **error.extra,
+    )
 
 
 def register_error_handlers(app: FastAPI) -> None:
@@ -94,7 +152,9 @@ def register_error_handlers(app: FastAPI) -> None:
         if exc.status_code >= 500:
             log.error("app_error", code=exc.code, detail=exc.detail)
             return _problem(request, exc.status_code, exc.code, exc.title, "Internal error.")
-        return _problem(request, exc.status_code, exc.code, exc.title, exc.detail, **exc.extra)
+        return _problem(
+            request, exc.status_code, exc.code, exc.title, exc.detail, exc.headers, **exc.extra
+        )
 
     # Input validation errors from FastAPI/Pydantic: list the invalid fields.
     @app.exception_handler(RequestValidationError)

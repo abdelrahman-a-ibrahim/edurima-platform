@@ -9,7 +9,7 @@ from functools import lru_cache
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, PostgresDsn, model_validator
+from pydantic import Field, PostgresDsn, SecretStr, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The tenant that represents Edurima itself. Until multi-tenancy (#37) resolves
@@ -67,6 +67,19 @@ class Settings(BaseSettings):
     # Public URL of the web app, used to build links in emails.
     web_base_url: str = "http://localhost:3000"
 
+    # --- Auth ------------------------------------------------------------------
+    # Secret for signing access tokens (HS256). Must be long and random in production.
+    jwt_secret: SecretStr = SecretStr("dev-only-insecure-jwt-secret-change-me-0123456789")
+    access_token_minutes: int = 15
+    refresh_token_days: int = 30
+    # Cookies are Secure (HTTPS-only) everywhere except local/test over plain HTTP.
+    cookie_secure: bool = True
+    cookie_domain: str | None = None
+    # Behind Cloudflare, trust CF-Connecting-IP for the client IP (rate limits).
+    trust_proxy_headers: bool = False
+    # Reject passwords found in known breaches (Have I Been Pwned, k-anonymity).
+    hibp_enabled: bool = True
+
     # --- Tenancy ----------------------------------------------------------------
     default_tenant_id: UUID = DEFAULT_TENANT_ID
 
@@ -80,6 +93,13 @@ class Settings(BaseSettings):
         """Fail fast if production would run with per-process state."""
         if self.edurima_env == "prod" and not self.redis_url:
             raise ValueError("REDIS_URL is required in production")
+        # Never run production with the development signing secret or insecure cookies.
+        if self.edurima_env == "prod":
+            secret = self.jwt_secret.get_secret_value()
+            if len(secret) < 32 or secret.startswith("dev-only"):
+                raise ValueError("JWT_SECRET must be a strong random value in production")
+            if not self.cookie_secure:
+                raise ValueError("COOKIE_SECURE must be true in production")
         return self
 
     @property
