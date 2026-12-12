@@ -69,8 +69,12 @@ async def _latest_token(topic: str, email: str) -> str | None:
 
 @pytest.fixture
 def auth_settings(settings: Settings) -> Settings:
-    # Plain-HTTP test client, no calls to the real HIBP API.
-    return settings.model_copy(update={"cookie_secure": False, "hibp_enabled": False})
+    # Plain-HTTP test client, no calls to the real HIBP API, and a fresh in-memory
+    # rate-limit store per app so limits don't leak between tests (the shared
+    # Valkey limiter has its own tests in tests/core/test_cache.py).
+    return settings.model_copy(
+        update={"cookie_secure": False, "hibp_enabled": False, "redis_url": None}
+    )
 
 
 @pytest.fixture
