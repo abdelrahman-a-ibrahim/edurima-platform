@@ -1,0 +1,110 @@
+"""Metrics (Prometheus) and tracing (OpenTelemetry).
+
+- ``MetricsMiddleware`` records request count and latency per route template
+  (``/cohorts/{slug}``, not the raw path, so cardinality stays bounded).
+- ``metrics_response`` renders the Prometheus exposition format for ``/metrics``.
+- ``configure_tracing`` enables OTLP tracing only when an endpoint is configured,
+  so any OpenTelemetry-compatible backend (self-hosted or cloud) can be used.
+"""
+
+import time
+
+from fastapi import FastAPI
+from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from starlette.requests import Request
+from starlette.responses import Response
+from starlette.types import ASGIApp, Message, Receive, Scope, Send
+
+from edurima.core.config import Settings
+
+# RED metrics: Rate and Errors (counter by status), Duration (histogram).
+REQUESTS = Counter("http_requests_total", "HTTP requests handled", ["method", "route", "status"])
+LATENCY = Histogram(
+    "http_request_duration_seconds",
+    "HTTP request latency",
+    ["method", "route"],
+    buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5),
+)
+
+
+def _route_template(scope: Scope) -> str:
+    """Return the matched route's path template, or "unmatched" (keeps labels bounded).
+
+    FastAPI stores the matched route in ``scope["route"]`` while routing, so this
+    is read after the request has been handled.
+    """
+    route = scope.get("route")
+    return str(getattr(route, "path_format", None) or getattr(route, "path", None) or "unmatched")
+
+
+class MetricsMiddleware:
+    """Record Prometheus request metrics for every HTTP request."""
+
+    def __init__(self, app: ASGIApp) -> None:
+        """Wrap the ASGI ``app``."""
+        self.app = app
+
+    async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
+        """Time the request and record count and duration."""
+        if scope["type"] != "http":
+            await self.app(scope, receive, send)
+            return
+
+        method = scope["method"]
+        status_code = 500  # assume failure until the response starts
+        start = time.perf_counter()
+
+        # Capture the status code when the response starts.
+        async def capture(message: Message) -> None:
+            nonlocal status_code
+            if message["type"] == "http.response.start":
+                status_code = message["status"]
+            await send(message)
+
+        try:
+            await self.app(scope, receive, capture)
+        finally:
+            # The route template is known only after routing has run.
+            route = _route_template(scope)
+            LATENCY.labels(method, route).observe(time.perf_counter() - start)
+            REQUESTS.labels(method, route, str(status_code)).inc()
+
+
+async def metrics_response(_: Request) -> Response:
+    """Serve all registered metrics in the Prometheus text format."""
+    return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+def configure_tracing(app: FastAPI, settings: Settings) -> None:
+    """Enable OpenTelemetry tracing when ``OTEL_EXPORTER_OTLP_ENDPOINT`` is set.
+
+    Args:
+        app: The FastAPI app to instrument.
+        settings: Settings providing the endpoint and service name.
+    """
+    # No endpoint configured: tracing stays off (zero overhead, no collector needed).
+    if not settings.otel_exporter_otlp_endpoint:
+        return
+
+    # Imported lazily so the OTel SDK is only loaded when tracing is enabled.
+    from opentelemetry import trace
+    from opentelemetry.exporter.otlp.proto.http.trace_exporter import OTLPSpanExporter
+    from opentelemetry.instrumentation.fastapi import FastAPIInstrumentor
+    from opentelemetry.sdk.resources import Resource
+    from opentelemetry.sdk.trace import TracerProvider
+    from opentelemetry.sdk.trace.export import BatchSpanProcessor
+
+    # Describe this service so traces are grouped correctly in the backend.
+    provider = TracerProvider(
+        resource=Resource.create(
+            {"service.name": settings.service_name, "deployment.environment": settings.edurima_env}
+        )
+    )
+    # Export spans in batches over OTLP/HTTP.
+    provider.add_span_processor(
+        BatchSpanProcessor(
+            OTLPSpanExporter(endpoint=f"{settings.otel_exporter_otlp_endpoint}/v1/traces")
+        )
+    )
+    trace.set_tracer_provider(provider)
+    FastAPIInstrumentor.instrument_app(app, excluded_urls="healthz,readyz,metrics")

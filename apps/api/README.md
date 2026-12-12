@@ -6,7 +6,7 @@ The backend for the Edurima platform: a **modular monolith** built with FastAPI.
 It is **not** responsible for rendering pages (that's `apps/web`) or serving video bytes (object storage and CDN do that).
 
 ## Features
-- Today: application factory and a root status endpoint (`GET /`).
+- Today: app factory, config, async database layer with read/write sessions, tenant isolation, problem+json errors, request IDs, JSON logs, Prometheus metrics, optional tracing, `/healthz` and `/readyz`, keyset pagination, Alembic migrations.
 - Coming (see the [roadmap](../../docs/roadmap.md)): config and module layout (#66), database and tenancy (#67, #68), health and metrics (#70), auth (#9), cohorts (#28), billing (#16), notifications (#20).
 
 ## Layout
@@ -16,9 +16,14 @@ apps/api/
 ├── src/edurima/
 │   ├── __init__.py       Package version
 │   ├── main.py           App factory (create_app) and the uvicorn entry point
-│   ├── core/             (#66) config, database, tenancy, queue, cache, logging
-│   └── modules/          (#66) one folder per business module, each with its own README
-├── tests/                pytest tests
+│   ├── models.py         Registers every module's models for Alembic
+│   ├── core/             Config, database, tenancy, errors, logging, metrics, health (see core/README.md)
+│   └── modules/          One folder per business module (auth, catalog, cohorts, billing,
+│                         media, notifications, admin), each with its own README
+├── migrations/           Alembic migrations (async); alembic.ini at apps/api/
+├── scripts/              export_openapi.py: writes openapi.json for the web client
+├── openapi.json          Committed API schema (CI checks it is current)
+├── tests/                pytest tests (DB tests skip when no PostgreSQL is reachable)
 └── Dockerfile            Production and development images
 ```
 
@@ -41,5 +46,7 @@ uv run uvicorn edurima.main:app --reload # run locally on http://localhost:8000
 uv run pytest                            # tests with coverage
 uv run ruff check . && uv run ruff format --check .   # lint and format check
 uv run mypy                              # strict type checking
+uv run alembic upgrade head              # apply migrations to DATABASE_URL
+uv run python scripts/export_openapi.py  # refresh openapi.json after API changes
 ```
 Or run the whole stack with `make dev` from the repository root.

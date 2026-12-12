@@ -1,0 +1,65 @@
+"""Application settings, read only from environment variables (12-factor).
+
+Every configurable value lives here so that moving between local, staging,
+production or another cloud is a configuration change, never a code change.
+See ``.env.example`` at the repository root for the documented variables.
+"""
+
+from functools import lru_cache
+from typing import Literal
+from uuid import UUID
+
+from pydantic import Field, PostgresDsn
+from pydantic_settings import BaseSettings, SettingsConfigDict
+
+# The tenant that represents Edurima itself. Until multi-tenancy (#37) resolves
+# tenants by domain, every request belongs to this tenant.
+DEFAULT_TENANT_ID = UUID("00000000-0000-7000-8000-000000000001")
+
+
+class Settings(BaseSettings):
+    """Typed configuration for the API.
+
+    Values come from environment variables (case-insensitive). Required values
+    without defaults make the app fail fast at startup with a clear error.
+    """
+
+    model_config = SettingsConfigDict(env_file=None, extra="ignore", case_sensitive=False)
+
+    # --- General ----------------------------------------------------------------
+    edurima_env: Literal["local", "test", "staging", "prod"] = "local"
+    service_name: str = "edurima-api"
+    log_level: str = "INFO"
+    # When true, logs are rendered for humans instead of JSON (local only).
+    log_pretty: bool = False
+
+    # --- Database ---------------------------------------------------------------
+    # Primary (read/write) database. In Kubernetes this points at PgBouncer.
+    database_url: PostgresDsn = Field(
+        default=PostgresDsn("postgresql+asyncpg://edurima:edurima-dev-only@localhost:5432/edurima")
+    )
+    # Optional read replica; when unset, reads use the primary.
+    database_read_url: PostgresDsn | None = None
+    # Small pools per pod: many pods share connections through PgBouncer.
+    db_pool_size: int = 5
+    db_max_overflow: int = 5
+    db_echo: bool = False
+
+    # --- Tenancy ----------------------------------------------------------------
+    default_tenant_id: UUID = DEFAULT_TENANT_ID
+
+    # --- Observability ----------------------------------------------------------
+    # OTLP/HTTP endpoint for traces (e.g. http://otel-collector:4318). Tracing is
+    # disabled when unset, so local runs need no collector.
+    otel_exporter_otlp_endpoint: str | None = None
+
+    @property
+    def is_production(self) -> bool:
+        """True in the production environment."""
+        return self.edurima_env == "prod"
+
+
+@lru_cache
+def get_settings() -> Settings:
+    """Return the process-wide settings (read once, then cached)."""
+    return Settings()
