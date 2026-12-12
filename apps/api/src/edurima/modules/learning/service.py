@@ -44,3 +44,28 @@ async def grant_cohort_access(
     )
     await session.flush()
     return True
+
+
+async def list_cohort_members(session: AsyncSession, cohort_id: UUID) -> list[UUID]:
+    """Return the user ids with an active enrollment in the cohort."""
+    rows = await session.scalars(
+        select(Enrollment.user_id).where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.cohort_id == cohort_id,
+            Enrollment.status == "active",
+        )
+    )
+    return list(rows)
+
+
+async def list_user_cohorts(session: AsyncSession, user_id: UUID) -> list[UUID]:
+    """Return the cohort ids the user is actively enrolled in."""
+    rows = await session.scalars(
+        select(Enrollment.cohort_id).where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.user_id == user_id,
+            Enrollment.status == "active",
+            Enrollment.cohort_id.is_not(None),
+        )
+    )
+    return [r for r in rows if r is not None]

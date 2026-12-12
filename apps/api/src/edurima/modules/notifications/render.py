@@ -29,6 +29,14 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Confirm your Edurima email",
         "ar": "أكّد بريدك الإلكتروني على Edurima",
     },
+    "session_reminder_24h": {
+        "en": "Tomorrow on Edurima: your live session",
+        "ar": "غدًا على Edurima: جلستك المباشرة",
+    },
+    "session_reminder_1h": {
+        "en": "Starting in 1 hour: your Edurima live session",
+        "ar": "تبدأ خلال ساعة: جلستك المباشرة على Edurima",
+    },
     "reset_password": {
         "en": "Reset your Edurima password",
         "ar": "إعادة تعيين كلمة مرور Edurima",

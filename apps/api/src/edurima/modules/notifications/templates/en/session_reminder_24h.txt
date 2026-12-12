@@ -1,0 +1,8 @@
+Hi {{ name }},
+
+Your live session "{{ session_title }}" ({{ cohort_name }}) starts within 24 hours:
+{{ starts_local }} ({{ timezone }})
+
+{{ link }}
+
+The join button appears 15 minutes before the start.

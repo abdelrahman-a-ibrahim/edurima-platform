@@ -9,7 +9,8 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `mailer.py`: `Mailer` port with `SmtpMailer` (Mailpit locally, Brevo in production, any SMTP relay later) and `MemoryMailer` (tests). Multipart text + HTML.
 - `render.py`: Jinja2 templates per language (`templates/en`, `templates/ar`), RTL layout for Arabic, autoescaping, strict variables, subjects per language.
 - `handlers.py`: jobs `notifications.send_verification_email` and `notifications.send_password_reset_email`.
-- Templates: `verify_email`, `reset_password` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
+- `notifications.send_session_reminder` (enqueued by `cohorts`, 24 h and 1 h).
+- Templates: `verify_email`, `reset_password`, `session_reminder_24h`, `session_reminder_1h` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
 
 ## Public interface
 None for other modules. Publish an event instead (see [events catalogue](../../../../../../docs/architecture/events.md)).

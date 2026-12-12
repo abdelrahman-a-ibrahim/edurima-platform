@@ -376,6 +376,36 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "JoinOut": {
+        "description": "Everything the web page needs to open the Jitsi room.",
+        "properties": {
+          "domain": {
+            "title": "Domain",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "jwt": {
+            "title": "Jwt",
+            "type": "string"
+          },
+          "room": {
+            "title": "Room",
+            "type": "string"
+          }
+        },
+        "required": [
+          "domain",
+          "room",
+          "jwt",
+          "expires_at"
+        ],
+        "title": "JoinOut",
+        "type": "object"
+      },
       "LoginIn": {
         "description": "Email and password login.",
         "properties": {
@@ -434,6 +464,54 @@
           "usd_minor"
         ],
         "title": "Money",
+        "type": "object"
+      },
+      "MyCohortOut": {
+        "description": "A cohort on the student's dashboard.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionStatusOut"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "name_en",
+          "name_ar",
+          "status",
+          "timezone",
+          "sessions"
+        ],
+        "title": "MyCohortOut",
         "type": "object"
       },
       "OrderOut": {
@@ -637,6 +715,62 @@
           "duration_minutes"
         ],
         "title": "SessionOut",
+        "type": "object"
+      },
+      "SessionStatusOut": {
+        "description": "A session as an enrolled student sees it.",
+        "properties": {
+          "duration_minutes": {
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "join_available": {
+            "title": "Join Available",
+            "type": "boolean"
+          },
+          "join_reason": {
+            "title": "Join Reason",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "title_en",
+          "title_ar",
+          "starts_at",
+          "duration_minutes",
+          "status",
+          "join_available",
+          "join_reason"
+        ],
+        "title": "SessionStatusOut",
         "type": "object"
       },
       "SignupIn": {
@@ -1410,6 +1544,80 @@
         ]
       }
     },
+    "/instructor/sessions/{session_id}/end": {
+      "post": {
+        "description": "Instructor ends the session; joining closes for everyone.",
+        "operationId": "end_session_instructor_sessions__session_id__end_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End Session",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
+    "/instructor/sessions/{session_id}/start": {
+      "post": {
+        "description": "Instructor marks the session live.",
+        "operationId": "start_session_instructor_sessions__session_id__start_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Session",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
     "/me": {
       "get": {
         "description": "Return the logged-in user's profile.",
@@ -1429,6 +1637,74 @@
         "summary": "Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/me/cohorts": {
+      "get": {
+        "description": "The student's cohorts with their full schedule and join status.",
+        "operationId": "my_cohorts_me_cohorts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyCohortOut"
+                  },
+                  "title": "Response My Cohorts Me Cohorts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Cohorts",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
+    "/me/cohorts/{cohort_id}/calendar.ics": {
+      "get": {
+        "description": "Download the cohort schedule for Google Calendar, Outlook or Apple Calendar.",
+        "operationId": "cohort_calendar_me_cohorts__cohort_id__calendar_ics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cohort Calendar",
+        "tags": [
+          "live sessions"
         ]
       }
     },
@@ -1547,6 +1823,50 @@
         "summary": "Readyz",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/sessions/{session_id}/join": {
+      "post": {
+        "description": "Issue a personal, short-lived Jitsi entry ticket (call again on every reconnect).",
+        "operationId": "join_session_sessions__session_id__join_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoinOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Join Session",
+        "tags": [
+          "live sessions"
         ]
       }
     }
