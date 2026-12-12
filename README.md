@@ -222,7 +222,7 @@ flowchart LR
 | Delivery | **Argo CD** (GitOps), **GitHub Actions**, **GHCR** | Every deploy is a git commit, and rollbacks are a revert; images are built for ARM64 and AMD64 |
 | Ingress / TLS | Traefik, cert-manager, Let's Encrypt | Free, automatic HTTPS |
 | Secrets | Sealed Secrets (or SOPS) | Secrets can be stored encrypted in git and stay safe |
-| Video | **Cloudflare R2** + HLS (ffmpeg) + a signed-URL Worker | 10 GB free and **no egress fees**, which matters most for video |
+| Video | **Cloudflare R2** + encrypted HLS (ffmpeg) + a signed-URL Worker + moving watermark | 10 GB free and **no egress fees**, which matters most for video |
 | Email | Brevo SMTP (free tier) | Transactional email: verification, receipts, new-lesson alerts |
 | Payments | **Paymob** (Egypt), manual **InstaPay**, **Paddle** later (USD) | Paymob covers local cards, wallets and Fawry; Stripe does not onboard Egyptian businesses |
 | Observability | Prometheus, Grafana, Loki, Uptime Kuma, OpenTelemetry | Metrics, logs, traces and uptime alerts, all self-hosted |
@@ -269,7 +269,7 @@ All providers sit behind a single **`PaymentProvider` interface**, so a new gate
 
 ## 8. Video and content delivery
 
-Phase 1 cohort recordings are stored as unlisted YouTube links on each session. In phase 2 they move into this pipeline and become the recorded course:
+Paid content is **never** put on YouTube or any public host. Phase 1 cohort recordings are stored in private R2 and played only through our watermarked player with short-lived signed URLs. Phase 2 adds the full pipeline below, and the recordings become the recorded course. Live sessions run on self-hosted Jitsi with a personal join token per student. See [security §7](docs/architecture/security.md#7-content-protection-live-sessions-recordings-course-material).
 
 
 1. An admin uploads an MP4 **directly to R2** through a presigned URL. The file never passes through the API.
