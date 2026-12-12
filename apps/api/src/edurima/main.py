@@ -19,6 +19,7 @@ from edurima.core.health import router as health_router
 from edurima.core.logging import configure_logging
 from edurima.core.middleware import RequestContextMiddleware
 from edurima.core.observability import MetricsMiddleware, configure_tracing, metrics_response
+from edurima.modules.auth.router import router as auth_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -72,7 +73,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(health_router)
     app.add_route("/metrics", metrics_response, include_in_schema=False)
 
-    # Business module routers are registered here as modules are built (#9, #12, #28 ...).
+    # Business module routers (each module exposes one router).
+    app.include_router(auth_router)
 
     # Tracing is enabled only when an OTLP endpoint is configured.
     configure_tracing(app, settings)

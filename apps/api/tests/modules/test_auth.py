@@ -1,0 +1,351 @@
+"""Auth end to end over HTTP against a real database (#76-#81, #150, #151).
+
+Each test uses unique emails so tests never interfere. Verification and reset
+tokens are read from the outbox (what the email would contain).
+"""
+
+import asyncio
+from collections.abc import Iterator
+from datetime import timedelta
+from typing import Any
+from uuid import uuid4
+
+import pytest
+from fastapi import Depends
+from fastapi.testclient import TestClient
+from sqlalchemy import select
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from edurima.core.config import DEFAULT_TENANT_ID, Settings
+from edurima.core.queue.models import OutboxEvent
+from edurima.core.tenants.models import Tenant
+from edurima.main import create_app
+from edurima.modules.auth import service
+from edurima.modules.auth.deps import Principal, require_role
+from edurima.modules.auth.tokens import issue_access_token
+from tests.conftest import TEST_DATABASE_URL, requires_db
+
+pytestmark = requires_db
+
+PASSWORD = "Very-Strong-Pass-2027!"
+
+
+def _run(coro: Any) -> Any:
+    """Run an async DB helper from a sync test."""
+    return asyncio.run(coro)
+
+
+async def _ensure_default_tenant() -> None:
+    engine = create_async_engine(TEST_DATABASE_URL)
+    async with engine.begin() as conn:
+        exists = await conn.scalar(select(Tenant.id).where(Tenant.id == DEFAULT_TENANT_ID))
+        if not exists:
+            await conn.execute(
+                Tenant.__table__.insert().values(
+                    id=DEFAULT_TENANT_ID,
+                    name="Edurima",
+                    slug="edurima",
+                    default_locale="ar",
+                    default_currency="EGP",
+                    branding={},
+                )
+            )
+    await engine.dispose()
+
+
+async def _latest_token(topic: str, email: str) -> str | None:
+    """Return the token in the newest outbox event for ``email`` (None if none)."""
+    engine = create_async_engine(TEST_DATABASE_URL)
+    async with engine.connect() as conn:
+        payload = await conn.scalar(
+            select(OutboxEvent.payload)
+            .where(OutboxEvent.topic == topic, OutboxEvent.payload["email"].astext == email)
+            .order_by(OutboxEvent.id.desc())
+            .limit(1)
+        )
+    await engine.dispose()
+    return payload["token"] if payload else None
+
+
+@pytest.fixture
+def auth_settings(settings: Settings) -> Settings:
+    # Plain-HTTP test client, no calls to the real HIBP API, and a fresh in-memory
+    # rate-limit store per app so limits don't leak between tests (the shared
+    # Valkey limiter has its own tests in tests/core/test_cache.py).
+    return settings.model_copy(
+        update={"cookie_secure": False, "hibp_enabled": False, "redis_url": None}
+    )
+
+
+@pytest.fixture
+def client(auth_settings: Settings) -> Iterator[TestClient]:
+    _run(_ensure_default_tenant())
+    app = create_app(auth_settings)
+
+    # A test-only admin route to check role enforcement.
+    @app.get("/test/admin-only")
+    async def admin_only(p: Principal = Depends(require_role("admin"))) -> dict[str, str]:  # noqa: B008
+        return {"role": p.role}
+
+    with TestClient(app) as c:
+        yield c
+
+
+def _email() -> str:
+    return f"student-{uuid4().hex[:10]}@example.com"
+
+
+def _signup_and_verify(client: TestClient, email: str) -> None:
+    assert (
+        client.post(
+            "/auth/signup", json={"email": email, "password": PASSWORD, "full_name": "Ahmed"}
+        ).status_code
+        == 202
+    )
+    token = _run(_latest_token("auth.verification_requested", email))
+    assert client.post("/auth/verify", json={"token": token}).status_code == 200
+
+
+def _login(client: TestClient, email: str, password: str = PASSWORD) -> Any:
+    return client.post("/auth/login", json={"email": email, "password": password})
+
+
+# --- Sign-up and verification ------------------------------------------------------
+def test_signup_sends_verification_and_blocks_login_until_verified(client: TestClient) -> None:
+    email = _email()
+    r = client.post(
+        "/auth/signup",
+        json={"email": email, "password": PASSWORD, "full_name": "Ahmed", "locale": "en"},
+    )
+    assert r.status_code == 202 and r.json() == {"status": "accepted"}
+
+    # Correct password, but the email isn't verified yet.
+    assert _login(client, email).json()["code"] == "email_not_verified"
+
+    # The emailed token verifies the account, exactly once.
+    token = _run(_latest_token("auth.verification_requested", email))
+    assert client.post("/auth/verify", json={"token": token}).json()["email_verified"] is True
+    assert client.post("/auth/verify", json={"token": token}).json()["code"] == "invalid_token"
+    assert _login(client, email).status_code == 200
+
+
+def test_signup_does_not_reveal_existing_accounts(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    # Same response for an existing verified account; nothing new is emailed.
+    before = _run(_latest_token("auth.verification_requested", email))
+    r = client.post(
+        "/auth/signup",
+        json={"email": email.upper(), "password": PASSWORD, "full_name": "Someone else"},
+    )
+    assert r.status_code == 202 and r.json() == {"status": "accepted"}
+    assert _run(_latest_token("auth.verification_requested", email)) == before
+
+
+def test_password_containing_email_is_rejected(client: TestClient) -> None:
+    r = client.post(
+        "/auth/signup",
+        json={"email": "ahmedsalah@example.com", "password": "ahmedsalah-2027", "full_name": "A"},
+    )
+    assert r.status_code == 422 and r.json()["reason"] == "similar_to_email"
+
+
+def test_short_password_is_rejected(client: TestClient) -> None:
+    r = client.post("/auth/signup", json={"email": _email(), "password": "short", "full_name": "A"})
+    assert r.status_code == 422 and r.json()["code"] == "validation_error"
+
+
+def test_breached_password_is_rejected(
+    auth_settings: Settings, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    _run(_ensure_default_tenant())
+
+    async def always_breached(password: str, *, timeout: float = 2.0) -> bool:
+        return True
+
+    monkeypatch.setattr(service, "is_breached", always_breached)
+    app = create_app(auth_settings.model_copy(update={"hibp_enabled": True}))
+    with TestClient(app) as c:
+        r = c.post("/auth/signup", json={"email": _email(), "password": PASSWORD, "full_name": "A"})
+    assert r.status_code == 422 and r.json()["reason"] == "breached"
+
+
+# --- Login, cookies, CSRF, roles -----------------------------------------------------
+def test_wrong_password_and_unknown_email_look_identical(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    wrong = _login(client, email, "Wrong-Password-123")
+    unknown = _login(client, _email())
+    assert wrong.status_code == unknown.status_code == 401
+    assert wrong.json()["code"] == unknown.json()["code"] == "invalid_credentials"
+
+
+def test_login_sets_secure_cookie_set_and_me_works(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    r = _login(client, email)
+    cookies = r.headers.get_list("set-cookie")
+    access = next(c for c in cookies if c.startswith("edurima_access="))
+    refresh = next(c for c in cookies if c.startswith("edurima_refresh="))
+    csrf = next(c for c in cookies if c.startswith("edurima_csrf="))
+    # Tokens are invisible to JavaScript; the refresh token is only sent to /auth.
+    assert "HttpOnly" in access and "HttpOnly" in refresh and "HttpOnly" not in csrf
+    assert "Path=/auth" in refresh and "SameSite=lax" in access
+    assert client.get("/me").json()["email"] == email
+
+
+def test_state_changing_request_needs_csrf_header(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    _login(client, email)
+    # Cookie alone (what a forged cross-site request would carry) is refused.
+    assert client.post("/auth/logout-all").json()["reason"] == "csrf"
+    # With the header copied from the CSRF cookie, it works.
+    csrf = client.cookies.get("edurima_csrf")
+    assert client.post("/auth/logout-all", headers={"X-CSRF-Token": csrf}).status_code == 204
+
+
+def test_bearer_token_and_roles(client: TestClient, auth_settings: Settings) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    user_id = _login(client, email).json()["id"]
+    client.cookies.clear()
+    # Students can't reach admin routes; admins can.
+    student = issue_access_token(
+        auth_settings,
+        user_id=uuid4(),
+        tenant_id=DEFAULT_TENANT_ID,
+        role="student",
+        session_id=uuid4(),
+    )
+    admin = issue_access_token(
+        auth_settings,
+        user_id=uuid4(),
+        tenant_id=DEFAULT_TENANT_ID,
+        role="admin",
+        session_id=uuid4(),
+    )
+    assert (
+        client.get("/test/admin-only", headers={"Authorization": f"Bearer {student}"}).status_code
+        == 403
+    )
+    assert (
+        client.get("/test/admin-only", headers={"Authorization": f"Bearer {admin}"}).status_code
+        == 200
+    )
+    assert user_id
+
+
+def test_token_from_another_tenant_is_rejected(client: TestClient, auth_settings: Settings) -> None:
+    foreign = issue_access_token(
+        auth_settings, user_id=uuid4(), tenant_id=uuid4(), role="admin", session_id=uuid4()
+    )
+    assert (
+        client.get("/test/admin-only", headers={"Authorization": f"Bearer {foreign}"}).status_code
+        == 401
+    )
+
+
+def test_tampered_token_is_rejected(client: TestClient, auth_settings: Settings) -> None:
+    token = issue_access_token(
+        auth_settings,
+        user_id=uuid4(),
+        tenant_id=DEFAULT_TENANT_ID,
+        role="student",
+        session_id=uuid4(),
+    )
+    tampered = token[:-4] + ("AAAA" if not token.endswith("AAAA") else "BBBB")
+    assert client.get("/me", headers={"Authorization": f"Bearer {tampered}"}).status_code == 401
+
+
+# --- Refresh rotation and reuse detection ---------------------------------------------
+def _cookie_from(response: Any, name: str) -> str:
+    """Read a cookie value from a response's Set-Cookie headers."""
+    header = next(c for c in response.headers.get_list("set-cookie") if c.startswith(f"{name}="))
+    return str(header.split(";", 1)[0].split("=", 1)[1])
+
+
+def _refresh(client: TestClient, token: str) -> Any:
+    """Call /auth/refresh with exactly this refresh token (bypassing the cookie jar)."""
+    client.cookies.clear()
+    return client.post("/auth/refresh", headers={"Cookie": f"edurima_refresh={token}"})
+
+
+def test_refresh_rotates_and_replay_revokes_the_session(
+    client: TestClient, monkeypatch: pytest.MonkeyPatch
+) -> None:
+    monkeypatch.setattr(service, "REFRESH_REUSE_GRACE", timedelta(0))
+    email = _email()
+    _signup_and_verify(client, email)
+    first = _cookie_from(_login(client, email), "edurima_refresh")
+
+    # Normal rotation: a new refresh token replaces the old one.
+    rotated = _refresh(client, first)
+    assert rotated.status_code == 200
+    second = _cookie_from(rotated, "edurima_refresh")
+    assert second != first
+
+    # An attacker replays the stolen first token: rejected, and the whole session dies...
+    assert _refresh(client, first).status_code == 401
+    # ...so even the legitimate newest token stops working.
+    assert _refresh(client, second).status_code == 401
+
+
+def test_concurrent_tab_refresh_is_not_treated_as_theft(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    first = _cookie_from(_login(client, email), "edurima_refresh")
+    rotated = _refresh(client, first)
+    assert rotated.status_code == 200
+    second = _cookie_from(rotated, "edurima_refresh")
+    # Another tab used the same token a moment later: rejected, but no revocation.
+    assert _refresh(client, first).status_code == 401
+    assert _refresh(client, second).status_code == 200
+
+
+def test_logout_ends_the_session(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    token = _cookie_from(_login(client, email), "edurima_refresh")
+    assert client.post("/auth/logout").status_code == 204
+    assert _refresh(client, token).status_code == 401
+
+
+# --- Password reset ---------------------------------------------------------------------
+def test_password_reset_flow_signs_out_everywhere(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    old_refresh = _cookie_from(_login(client, email), "edurima_refresh")
+
+    assert client.post("/auth/password-reset", json={"email": email}).status_code == 202
+    token = _run(_latest_token("auth.password_reset_requested", email))
+    new_password = "Another-Strong-Pass-2028!"
+    r = client.post(
+        "/auth/password-reset/confirm", json={"token": token, "new_password": new_password}
+    )
+    assert r.status_code == 204
+
+    # Old sessions are gone, the old password fails, the new one works, the link is used up.
+    assert _refresh(client, old_refresh).status_code == 401
+    assert _login(client, email).status_code == 401
+    assert _login(client, email, new_password).status_code == 200
+    again = client.post(
+        "/auth/password-reset/confirm", json={"token": token, "new_password": new_password}
+    )
+    assert again.json()["code"] == "invalid_token"
+
+
+def test_password_reset_for_unknown_email_reveals_nothing(client: TestClient) -> None:
+    email = _email()
+    r = client.post("/auth/password-reset", json={"email": email})
+    assert r.status_code == 202 and r.json() == {"status": "accepted"}
+    assert _run(_latest_token("auth.password_reset_requested", email)) is None
+
+
+# --- Rate limiting ---------------------------------------------------------------------
+def test_login_attempts_are_rate_limited_per_email(client: TestClient) -> None:
+    email = _email()
+    statuses = [_login(client, email, "Wrong-Password-123").status_code for _ in range(6)]
+    assert statuses[:5] == [401] * 5
+    last = _login(client, email, "Wrong-Password-123")
+    assert last.status_code == 429 and int(last.headers["Retry-After"]) > 0

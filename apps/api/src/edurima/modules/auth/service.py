@@ -1,0 +1,436 @@
+"""Auth business logic: accounts, email verification, sessions, password reset.
+
+The HTTP layer (``router.py``) handles cookies and rate limits; everything that
+decides *whether* something is allowed lives here, so it can be reused by other
+entry points later (mobile app, admin tools) and tested without HTTP.
+
+Security properties:
+- No account enumeration: sign-up, resend and forgot-password answer the same
+  whether or not the email exists; failed logins take the same time either way.
+- One-time tokens are random, stored hashed, single-use and short-lived; issuing
+  a new one invalidates the previous ones.
+- Refresh tokens rotate on every use; replaying an old one revokes the session.
+"""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from edurima.core.config import Settings
+from edurima.core.errors import AppError
+from edurima.core.ids import new_id
+from edurima.core.logging import get_logger
+from edurima.core.queue.outbox import publish_event
+from edurima.core.tenancy import current_tenant
+from edurima.modules.auth.breach import is_breached
+from edurima.modules.auth.models import OneTimeToken, RefreshToken, User
+from edurima.modules.auth.passwords import hash_password, needs_rehash, verify_password
+from edurima.modules.auth.tokens import hash_token, issue_access_token, new_opaque_token
+
+log = get_logger(__name__)
+
+VERIFY_TTL = timedelta(hours=48)
+RESET_TTL = timedelta(minutes=30)
+# Two browser tabs may refresh at the same moment; within this window a reused
+# token is treated as a race, not as theft.
+REFRESH_REUSE_GRACE = timedelta(seconds=10)
+
+# Hash of a random password, verified against when the email doesn't exist, so
+# "unknown email" and "wrong password" take the same time (no timing oracle).
+_DUMMY_HASH = hash_password(new_opaque_token())
+
+
+# --- Errors (codes are stable: the web app translates by code) -----------------
+class InvalidCredentialsError(AppError):
+    """Email or password is wrong (deliberately not saying which)."""
+
+    status_code = 401
+    code = "invalid_credentials"
+    title = "Invalid email or password"
+
+
+class EmailNotVerifiedError(AppError):
+    """The password was right but the email isn't verified yet."""
+
+    status_code = 403
+    code = "email_not_verified"
+    title = "Email not verified"
+
+
+class AccountDisabledError(AppError):
+    """The account was disabled by an admin."""
+
+    status_code = 403
+    code = "account_disabled"
+    title = "Account disabled"
+
+
+class InvalidTokenError(AppError):
+    """The link is invalid, expired or already used."""
+
+    status_code = 400
+    code = "invalid_token"
+    title = "This link is invalid or has expired"
+
+
+class WeakPasswordError(AppError):
+    """The password is too weak (breached or based on the email)."""
+
+    status_code = 422
+    code = "weak_password"
+    title = "Password is too weak"
+
+
+# --- Helpers -----------------------------------------------------------------
+def _now() -> datetime:
+    return datetime.now(UTC)
+
+
+async def _user_by_email(session: AsyncSession, email: str) -> User | None:
+    """Find a user by email (case-insensitive) in the current tenant."""
+    result = await session.scalar(
+        select(User).where(User.tenant_id == current_tenant(), User.email == email)
+    )
+    return result
+
+
+async def validate_password(settings: Settings, password: str, email: str) -> None:
+    """Reject passwords that contain the email name or appear in known breaches.
+
+    Raises:
+        WeakPasswordError: With ``reason`` "similar_to_email" or "breached".
+    """
+    # The part before "@" is the first thing attackers try.
+    local_part = email.split("@", 1)[0].lower()
+    if len(local_part) >= 4 and local_part in password.lower():
+        raise WeakPasswordError(
+            "Don't use your email address in your password.", reason="similar_to_email"
+        )
+    if settings.hibp_enabled and await is_breached(password):
+        raise WeakPasswordError(
+            "This password appeared in a data breach. Choose another.", reason="breached"
+        )
+
+
+async def _issue_one_time_token(
+    session: AsyncSession, user: User, purpose: str, ttl: timedelta
+) -> str:
+    """Create a new single-use token for ``user`` and invalidate older ones.
+
+    Returns:
+        The plain token (only ever sent by email; the database keeps its hash).
+    """
+    # Only the newest link works: mark previous unused tokens of this purpose as used.
+    await session.execute(
+        update(OneTimeToken)
+        .where(
+            OneTimeToken.user_id == user.id,
+            OneTimeToken.purpose == purpose,
+            OneTimeToken.used_at.is_(None),
+        )
+        .values(used_at=_now())
+    )
+    token = new_opaque_token()
+    session.add(
+        OneTimeToken(
+            tenant_id=user.tenant_id,
+            user_id=user.id,
+            purpose=purpose,
+            token_hash=hash_token(token),
+            expires_at=_now() + ttl,
+        )
+    )
+    await session.flush()
+    return token
+
+
+async def _consume_one_time_token(session: AsyncSession, token: str, purpose: str) -> User:
+    """Validate and use up a token; return its user.
+
+    Raises:
+        InvalidTokenError: Unknown, expired, already used, or wrong purpose.
+    """
+    # Lock the row so two concurrent requests can't both use the same token.
+    record = await session.scalar(
+        select(OneTimeToken)
+        .where(
+            OneTimeToken.tenant_id == current_tenant(),
+            OneTimeToken.token_hash == hash_token(token),
+            OneTimeToken.purpose == purpose,
+        )
+        .with_for_update()
+    )
+    if record is None or record.used_at is not None or record.expires_at <= _now():
+        raise InvalidTokenError()
+    record.used_at = _now()
+    user = await session.get(User, record.user_id)
+    if user is None or not user.is_active:
+        raise InvalidTokenError()
+    return user
+
+
+async def _send_verification(session: AsyncSession, user: User) -> None:
+    """Issue a verification token and publish the event that emails it."""
+    token = await _issue_one_time_token(session, user, "verify_email", VERIFY_TTL)
+    await publish_event(
+        session,
+        "auth.verification_requested",
+        {
+            "user_id": str(user.id),
+            "email": user.email,
+            "name": user.full_name,
+            "locale": user.locale,
+            "token": token,
+            "expires_hours": int(VERIFY_TTL.total_seconds() // 3600),
+        },
+    )
+
+
+# --- Accounts ----------------------------------------------------------------
+async def signup(
+    session: AsyncSession,
+    settings: Settings,
+    *,
+    email: str,
+    password: str,
+    full_name: str,
+    locale: str,
+) -> None:
+    """Create an unverified account and send the verification email.
+
+    If the email already exists, nothing is created (an unverified account gets
+    a fresh verification email), and the caller returns the same response.
+    """
+    existing = await _user_by_email(session, email)
+    if existing is not None:
+        # Help people who lost the first email, without revealing anything to others.
+        if existing.email_verified_at is None and existing.is_active:
+            await _send_verification(session, existing)
+        return
+
+    await validate_password(settings, password, email)
+    user = User(
+        tenant_id=current_tenant(),
+        email=email,
+        password_hash=hash_password(password),
+        full_name=full_name.strip(),
+        locale=locale,
+        role="student",
+    )
+    session.add(user)
+    await session.flush()
+    await _send_verification(session, user)
+
+
+async def verify_email(session: AsyncSession, token: str) -> User:
+    """Mark the user's email verified using the token from the email link."""
+    user = await _consume_one_time_token(session, token, "verify_email")
+    user.email_verified_at = user.email_verified_at or _now()
+    return user
+
+
+async def resend_verification(session: AsyncSession, email: str) -> None:
+    """Send a new verification email if the account exists and isn't verified."""
+    user = await _user_by_email(session, email)
+    if user is not None and user.is_active and user.email_verified_at is None:
+        await _send_verification(session, user)
+
+
+# --- Sessions ------------------------------------------------------------------
+@dataclass
+class IssuedSession:
+    """Tokens handed to the client after login or refresh."""
+
+    user: User
+    access_token: str
+    refresh_token: str
+    session_id: UUID
+
+
+async def _new_refresh_token(
+    session: AsyncSession,
+    settings: Settings,
+    user: User,
+    family_id: UUID,
+    user_agent: str | None,
+    ip: str | None,
+) -> str:
+    """Store a new hashed refresh token in ``family_id`` and return the plain token."""
+    token = new_opaque_token()
+    session.add(
+        RefreshToken(
+            tenant_id=user.tenant_id,
+            user_id=user.id,
+            family_id=family_id,
+            token_hash=hash_token(token),
+            expires_at=_now() + timedelta(days=settings.refresh_token_days),
+            user_agent=(user_agent or "")[:300] or None,
+            ip_address=ip,
+        )
+    )
+    await session.flush()
+    return token
+
+
+def _access_token(settings: Settings, user: User, family_id: UUID) -> str:
+    return issue_access_token(
+        settings, user_id=user.id, tenant_id=user.tenant_id, role=user.role, session_id=family_id
+    )
+
+
+async def login(
+    session: AsyncSession,
+    settings: Settings,
+    *,
+    email: str,
+    password: str,
+    user_agent: str | None,
+    ip: str | None,
+) -> IssuedSession:
+    """Check credentials and start a new session (refresh-token family).
+
+    Raises:
+        InvalidCredentialsError, AccountDisabledError, EmailNotVerifiedError.
+    """
+    user = await _user_by_email(session, email)
+    # Always run one hash verification so timing doesn't reveal whether the email exists.
+    if user is None or user.password_hash is None:
+        verify_password(_DUMMY_HASH, password)
+        raise InvalidCredentialsError()
+    if not verify_password(user.password_hash, password):
+        raise InvalidCredentialsError()
+    if not user.is_active:
+        raise AccountDisabledError()
+    if user.email_verified_at is None:
+        raise EmailNotVerifiedError()
+
+    # Upgrade the stored hash if hashing parameters were strengthened since.
+    if needs_rehash(user.password_hash):
+        user.password_hash = hash_password(password)
+    user.last_login_at = _now()
+
+    family_id = new_id()
+    refresh = await _new_refresh_token(session, settings, user, family_id, user_agent, ip)
+    return IssuedSession(user, _access_token(settings, user, family_id), refresh, family_id)
+
+
+async def revoke_family(session: AsyncSession, family_id: UUID) -> None:
+    """Revoke every token of a session family (logout or theft detected)."""
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.family_id == family_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=_now())
+    )
+
+
+async def refresh(
+    session: AsyncSession,
+    settings: Settings,
+    *,
+    refresh_token: str,
+    user_agent: str | None,
+    ip: str | None,
+) -> IssuedSession | None:
+    """Exchange a refresh token for new tokens (rotation with reuse detection).
+
+    Returns None when the refresh is rejected (unknown, expired, revoked or
+    replayed token). Rejections don't raise, because a replayed token must revoke
+    the session AND that revocation must commit: the caller answers 401 while
+    letting the transaction commit.
+    """
+    # Lock the token row: concurrent refreshes of the same token are serialised.
+    record = await session.scalar(
+        select(RefreshToken)
+        .where(
+            RefreshToken.tenant_id == current_tenant(),
+            RefreshToken.token_hash == hash_token(refresh_token),
+        )
+        .with_for_update()
+    )
+    if record is None or record.revoked_at is not None or record.expires_at <= _now():
+        return None
+
+    # Already rotated: either a race between tabs (just now) or a stolen token replayed.
+    if record.replaced_at is not None:
+        if _now() - record.replaced_at > REFRESH_REUSE_GRACE:
+            log.warning(
+                "refresh_token_reuse_detected",
+                family_id=str(record.family_id),
+                user_id=str(record.user_id),
+            )
+            await revoke_family(session, record.family_id)
+        return None
+
+    user = await session.get(User, record.user_id)
+    if user is None or not user.is_active:
+        await revoke_family(session, record.family_id)
+        return None
+
+    # Rotate: retire the presented token and issue its successor in the same family.
+    record.replaced_at = _now()
+    new_refresh = await _new_refresh_token(
+        session, settings, user, record.family_id, user_agent, ip
+    )
+    return IssuedSession(
+        user, _access_token(settings, user, record.family_id), new_refresh, record.family_id
+    )
+
+
+async def logout(session: AsyncSession, refresh_token: str | None) -> None:
+    """End the session that owns ``refresh_token`` (no error if unknown)."""
+    if not refresh_token:
+        return
+    record = await session.scalar(
+        select(RefreshToken).where(
+            RefreshToken.tenant_id == current_tenant(),
+            RefreshToken.token_hash == hash_token(refresh_token),
+        )
+    )
+    if record is not None:
+        await revoke_family(session, record.family_id)
+
+
+async def logout_everywhere(session: AsyncSession, user_id: UUID) -> None:
+    """Revoke all of the user's sessions on every device."""
+    await session.execute(
+        update(RefreshToken)
+        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
+        .values(revoked_at=_now())
+    )
+
+
+# --- Password reset --------------------------------------------------------------
+async def request_password_reset(session: AsyncSession, email: str) -> None:
+    """Email a reset link if the account exists and is active (silent otherwise)."""
+    user = await _user_by_email(session, email)
+    if user is None or not user.is_active:
+        return
+    token = await _issue_one_time_token(session, user, "reset_password", RESET_TTL)
+    await publish_event(
+        session,
+        "auth.password_reset_requested",
+        {
+            "user_id": str(user.id),
+            "email": user.email,
+            "name": user.full_name,
+            "locale": user.locale,
+            "token": token,
+            "expires_minutes": int(RESET_TTL.total_seconds() // 60),
+        },
+    )
+
+
+async def confirm_password_reset(
+    session: AsyncSession, settings: Settings, *, token: str, new_password: str
+) -> None:
+    """Set a new password and sign the user out everywhere."""
+    user = await _consume_one_time_token(session, token, "reset_password")
+    await validate_password(settings, new_password, user.email)
+    user.password_hash = hash_password(new_password)
+    # Receiving the email proves ownership of the address.
+    user.email_verified_at = user.email_verified_at or _now()
+    # A reset usually means the old password may be compromised: end all sessions.
+    await logout_everywhere(session, user.id)
