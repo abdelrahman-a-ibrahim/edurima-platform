@@ -1,0 +1,54 @@
+"""Render bilingual email templates.
+
+Templates live in ``templates/<locale>/<name>.html`` and ``.txt``. Each HTML
+template extends ``templates/<locale>/base.html``, which sets the language and
+text direction (Arabic is right-to-left). Autoescaping is on, so user-supplied
+values (names) can never inject HTML.
+"""
+
+from pathlib import Path
+from typing import Any
+
+from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
+
+TEMPLATES_DIR = Path(__file__).parent / "templates"
+LOCALES = ("en", "ar")
+
+# StrictUndefined: a missing variable is an error, not a silently empty string.
+_env = Environment(
+    loader=FileSystemLoader(TEMPLATES_DIR),
+    autoescape=select_autoescape(["html"]),
+    undefined=StrictUndefined,
+    trim_blocks=True,
+    lstrip_blocks=True,
+)
+
+# Subject lines per template and locale.
+SUBJECTS: dict[str, dict[str, str]] = {
+    "verify_email": {
+        "en": "Confirm your Edurima email",
+        "ar": "أكّد بريدك الإلكتروني على Edurima",
+    },
+    "reset_password": {
+        "en": "Reset your Edurima password",
+        "ar": "إعادة تعيين كلمة مرور Edurima",
+    },
+}
+
+
+def render(template: str, locale: str, context: dict[str, Any]) -> tuple[str, str, str]:
+    """Render ``template`` in ``locale``.
+
+    Args:
+        template: Template name, e.g. "verify_email".
+        locale: "en" or "ar" (anything else falls back to Arabic, Edurima's default).
+        context: Variables used by the template.
+
+    Returns:
+        ``(subject, html, text)``.
+    """
+    locale = locale if locale in LOCALES else "ar"
+    subject = SUBJECTS[template][locale]
+    html = _env.get_template(f"{locale}/{template}.html").render(subject=subject, **context)
+    text = _env.get_template(f"{locale}/{template}.txt").render(subject=subject, **context)
+    return subject, html, text

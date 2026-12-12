@@ -1,0 +1,6 @@
+Hi {{ name }},
+
+Please confirm your email address to finish creating your Edurima account:
+{{ link }}
+
+This link expires in {{ expires_hours }} hours. If you didn't create an account, ignore this email.

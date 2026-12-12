@@ -1,0 +1,10 @@
+# Domain events catalogue
+
+Modules communicate through events published with the transactional outbox (`core.queue.outbox.publish_event`). Each event is delivered at least once to every subscribing job, so **handlers must be idempotent**. Payloads hold ids and small values only. Event and job payloads are **redacted** after use, so one-time tokens don't stay at rest.
+
+| Topic | Published by | Payload | Subscribers (job kind) |
+| --- | --- | --- | --- |
+| `auth.verification_requested` | auth (sign-up, resend) | `user_id`, `email`, `name`, `locale`, `token`, `expires_hours` | `notifications.send_verification_email` |
+| `auth.password_reset_requested` | auth (forgot password) | `user_id`, `email`, `name`, `locale`, `token`, `expires_minutes` | `notifications.send_password_reset_email` |
+
+Add a row whenever a new topic or subscriber is introduced (same PR).

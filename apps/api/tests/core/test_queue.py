@@ -84,6 +84,11 @@ async def test_committed_event_reaches_subscriber_exactly_once(factory) -> None:
     assert await run_job(factory, jobs[0]) == "done"
     assert received["test.record"][0]["order_id"] == "o-1"
 
+    # Once used, payloads are redacted in both tables (no secrets at rest).
+    async with factory() as s:
+        assert (await s.scalar(select(Job))).payload == {"redacted": True}  # type: ignore[union-attr]
+        assert (await s.scalar(select(OutboxEvent))).payload == {"redacted": True}  # type: ignore[union-attr]
+
 
 async def test_rolled_back_transaction_publishes_nothing(factory) -> None:  # type: ignore[no-untyped-def]
     tenant = await _tenant(factory)

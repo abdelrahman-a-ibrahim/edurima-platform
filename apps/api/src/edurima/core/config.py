@@ -51,6 +51,22 @@ class Settings(BaseSettings):
     # shared across replicas), so production refuses to start without it.
     redis_url: str | None = None
 
+    # --- Email -----------------------------------------------------------------
+    # SMTP relay (Mailpit locally, Brevo in production). "memory" = don't send,
+    # keep messages in-process (tests).
+    mail_backend: Literal["smtp", "memory"] = "smtp"
+    smtp_host: str = "localhost"
+    smtp_port: int = 1025
+    smtp_username: str | None = None
+    smtp_password: str | None = None
+    # STARTTLS on submission port 587 in production; off for local Mailpit.
+    smtp_starttls: bool = False
+    mail_from: str = "Edurima <no-reply@edurima.com>"
+
+    # --- Web app ---------------------------------------------------------------
+    # Public URL of the web app, used to build links in emails.
+    web_base_url: str = "http://localhost:3000"
+
     # --- Tenancy ----------------------------------------------------------------
     default_tenant_id: UUID = DEFAULT_TENANT_ID
 
