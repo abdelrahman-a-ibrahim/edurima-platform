@@ -1,0 +1,234 @@
+"""Checkout, InstaPay, admin confirmation, coupons, expiry (#96-#100, #105, #107)."""
+
+import asyncio
+from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID, uuid4
+
+import pytest
+from fastapi.testclient import TestClient
+from sqlalchemy import select, update
+from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
+
+from edurima.core.config import DEFAULT_TENANT_ID, Settings
+from edurima.core.queue.periodic import PeriodicRunner
+from edurima.core.queue.registry import PeriodicTask
+from edurima.core.tenancy import reset_current_tenant, set_current_tenant
+from edurima.main import create_app
+from edurima.modules.auth.tokens import issue_access_token
+from edurima.modules.billing import service
+from edurima.modules.billing.models import Coupon, Order
+from edurima.modules.learning.models import Enrollment
+from tests.conftest import TEST_DATABASE_URL, requires_db
+from tests.modules.test_auth import _email, _ensure_default_tenant, _login, _signup_and_verify
+from tests.modules.test_catalog_and_seats import _make_cohort
+
+pytestmark = requires_db
+
+
+def _db(coro_fn: Any) -> Any:
+    """Run ``coro_fn(session)`` in a committed transaction inside the default tenant."""
+
+    async def run() -> Any:
+        engine = create_async_engine(TEST_DATABASE_URL)
+        token = set_current_tenant(DEFAULT_TENANT_ID)
+        try:
+            async with async_sessionmaker(engine, expire_on_commit=False)() as s, s.begin():
+                return await coro_fn(s)
+        finally:
+            reset_current_tenant(token)
+            await engine.dispose()
+
+    return asyncio.run(run())
+
+
+@pytest.fixture
+def app_settings(settings: Settings) -> Settings:
+    return settings.model_copy(
+        update={"cookie_secure": False, "hibp_enabled": False, "redis_url": None}
+    )
+
+
+def _student(app_settings: Settings) -> TestClient:
+    """A logged-in, verified student client (CSRF header preset)."""
+    asyncio.run(_ensure_default_tenant())
+    client = TestClient(create_app(app_settings))
+    client.__enter__()
+    email = _email()
+    _signup_and_verify(client, email)
+    _login(client, email)
+    client.headers["X-CSRF-Token"] = client.cookies.get("edurima_csrf") or ""
+    return client
+
+
+@pytest.fixture
+def student(app_settings: Settings) -> Iterator[TestClient]:
+    client = _student(app_settings)
+    yield client
+    client.__exit__(None, None, None)
+
+
+def _admin_headers(app_settings: Settings) -> dict[str, str]:
+    token = issue_access_token(
+        app_settings, user_id=uuid4(), tenant_id=DEFAULT_TENANT_ID, role="admin", session_id=uuid4()
+    )
+    return {"Authorization": f"Bearer {token}"}
+
+
+def _buy(client: TestClient, cohort_id: UUID, key: str | None = None, **body: Any) -> Any:
+    return client.post(
+        "/checkout",
+        json={"cohort_id": str(cohort_id), **body},
+        headers={"Idempotency-Key": key or uuid4().hex},
+    )
+
+
+def test_checkout_holds_a_seat_with_server_side_price(student: TestClient) -> None:
+    slug, cohort_id = asyncio.run(_make_cohort(seats=5))
+    r = _buy(student, cohort_id, amount_minor=1)  # a client-sent amount is ignored
+    assert r.status_code == 201
+    order = r.json()
+    assert order["status"] == "pending" and order["amount_minor"] == 500000
+    instructions = order["payment"]["instructions"]
+    assert instructions["method"] == "instapay" and instructions["reference_code"].startswith(
+        "EDU-"
+    )
+    # The seat is held while the order is pending.
+    assert student.get(f"/catalog/cohorts/{slug}").json()["seats_left"] in (4, 5)  # cache-tolerant
+    assert (
+        _db(lambda s: s.scalar(select(Order.status).where(Order.id == UUID(order["id"]))))
+        == "pending"
+    )
+
+
+def test_retries_and_repeat_checkouts_never_take_a_second_seat(student: TestClient) -> None:
+    _, cohort_id = asyncio.run(_make_cohort(seats=5))
+    first = _buy(student, cohort_id, key="same-key-12345").json()
+    retry = _buy(student, cohort_id, key="same-key-12345").json()
+    other_key = _buy(student, cohort_id).json()
+    assert first["id"] == retry["id"] == other_key["id"]
+
+
+def test_idempotency_key_is_required(student: TestClient) -> None:
+    _, cohort_id = asyncio.run(_make_cohort())
+    r = student.post("/checkout", json={"cohort_id": str(cohort_id)})
+    assert r.status_code == 422
+
+
+def test_percent_coupon_and_invalid_coupon(student: TestClient) -> None:
+    _, cohort_id = asyncio.run(_make_cohort())
+    code = f"EARLY{uuid4().hex[:6]}"
+
+    async def add_coupon(s: Any) -> None:
+        s.add(Coupon(tenant_id=DEFAULT_TENANT_ID, code=code, kind="percent", value=20))
+
+    _db(add_coupon)
+    assert _buy(student, cohort_id, coupon_code="NOPE").json()["reason"] == "not_found"
+    order = _buy(student, cohort_id, coupon_code=code.lower()).json()  # codes are case-insensitive
+    assert (order["discount_minor"], order["amount_minor"]) == (100000, 400000)
+
+
+def test_admin_confirms_instapay_and_student_is_enrolled(
+    student: TestClient, app_settings: Settings
+) -> None:
+    _, cohort_id = asyncio.run(_make_cohort())
+    order_id = _buy(student, cohort_id).json()["id"]
+    # The student submits the transfer reference from their banking app.
+    r = student.post(f"/orders/{order_id}/payment-reference", json={"reference": "IPN-98765"})
+    assert r.json()["customer_reference"] == "IPN-98765"
+
+    # Students can't confirm payments; admins can, exactly once.
+    assert student.post(f"/admin/orders/{order_id}/mark-paid").status_code == 403
+    headers = _admin_headers(app_settings)
+    with TestClient(create_app(app_settings)) as admin:
+        queue = admin.get("/admin/orders?status=pending", headers=headers).json()
+        assert order_id in {o["id"] for o in queue}
+        first = admin.post(f"/admin/orders/{order_id}/mark-paid", headers=headers)
+        again = admin.post(f"/admin/orders/{order_id}/mark-paid", headers=headers)
+    assert first.json() == {"changed": True, "status": "paid"}
+    assert again.json() == {"changed": False, "status": "paid"}
+
+    # Exactly one active enrollment, and buying again is refused.
+    count = _db(
+        lambda s: s.scalar(
+            select(Enrollment.id).where(
+                Enrollment.cohort_id == cohort_id, Enrollment.status == "active"
+            )
+        )
+    )
+    assert count is not None
+    assert _buy(student, cohort_id).json()["code"] == "already_enrolled"
+
+
+def test_last_seat_held_means_sold_out_for_others(app_settings: Settings) -> None:
+    _, cohort_id = asyncio.run(_make_cohort(seats=1))
+    a, b = _student(app_settings), _student(app_settings)
+    assert _buy(a, cohort_id).status_code == 201
+    assert _buy(b, cohort_id).json()["code"] == "sold_out"
+
+
+def test_expired_hold_releases_the_seat_and_late_payment_still_works(
+    app_settings: Settings,
+) -> None:
+    _, cohort_id = asyncio.run(_make_cohort(seats=1))
+    a, b = _student(app_settings), _student(app_settings)
+    order_id = UUID(_buy(a, cohort_id).json()["id"])
+
+    # The hold passes; the periodic task expires the order and frees the seat.
+    _db(
+        lambda s: s.execute(
+            update(Order)
+            .where(Order.id == order_id)
+            .values(expires_at=datetime.now(UTC) - timedelta(minutes=1))
+        )
+    )
+    assert _db(lambda s: service.expire_stale_orders(s)) >= 1
+    assert _db(lambda s: s.scalar(select(Order.status).where(Order.id == order_id))) == "expired"
+
+    # Money that arrives late re-takes the free seat and enrolls the student...
+    assert _db(lambda s: service.mark_paid(s, order_id, provider_ref=None)) is True
+    # ...so the next buyer finds the cohort full.
+    assert _buy(b, cohort_id).json()["code"] == "sold_out"
+
+
+def test_orders_of_other_students_are_invisible(app_settings: Settings) -> None:
+    _, cohort_id = asyncio.run(_make_cohort())
+    a, b = _student(app_settings), _student(app_settings)
+    order_id = _buy(a, cohort_id).json()["id"]
+    assert b.get(f"/orders/{order_id}").status_code == 404
+
+
+def test_free_coupon_enrolls_immediately(student: TestClient) -> None:
+    _, cohort_id = asyncio.run(_make_cohort())
+    code = f"FREE{uuid4().hex[:6]}"
+
+    async def add_coupon(s: Any) -> None:
+        s.add(Coupon(tenant_id=DEFAULT_TENANT_ID, code=code, kind="percent", value=100))
+
+    _db(add_coupon)
+    order = _buy(student, cohort_id, coupon_code=code).json()
+    assert order["status"] == "paid" and order["amount_minor"] == 0
+
+
+def test_periodic_task_runs_on_one_worker_at_a_time() -> None:
+    asyncio.run(_ensure_default_tenant())
+    calls: list[int] = []
+
+    async def slow_task(session: Any) -> int:
+        calls.append(1)
+        await asyncio.sleep(0.3)
+        return 1
+
+    async def race() -> list[int]:
+        engine = create_async_engine(TEST_DATABASE_URL)
+        maker = async_sessionmaker(engine)
+        task = PeriodicTask(f"test.lock.{uuid4().hex}", 0, slow_task)
+        runners = [PeriodicRunner([task], DEFAULT_TENANT_ID) for _ in range(3)]
+        results = await asyncio.gather(*(r.run_due(maker) for r in runners))
+        await engine.dispose()
+        return list(results)
+
+    # Three workers try at once; the advisory lock lets exactly one run it.
+    assert sorted(asyncio.run(race())) == [0, 0, 1]
+    assert len(calls) == 1

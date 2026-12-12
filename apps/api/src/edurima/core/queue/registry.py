@@ -65,3 +65,34 @@ def handler(kind: str) -> Handler | None:
 def subscribers(topic: str) -> list[str]:
     """Return the job kinds subscribed to ``topic``."""
     return list(_subscriptions.get(topic, []))
+
+
+# --- Periodic tasks ---------------------------------------------------------------
+PeriodicFunc = Callable[[AsyncSession], Awaitable[int]]
+
+
+@dataclass
+class PeriodicTask:
+    """A function the worker runs every ``every_seconds`` (one worker at a time)."""
+
+    name: str
+    every_seconds: int
+    func: PeriodicFunc
+
+
+_periodic: dict[str, PeriodicTask] = {}
+
+
+def periodic_task(name: str, every_seconds: int) -> Callable[[PeriodicFunc], PeriodicFunc]:
+    """Register the decorated coroutine ``func(session) -> processed_count`` as periodic."""
+
+    def decorator(func: PeriodicFunc) -> PeriodicFunc:
+        _periodic[name] = PeriodicTask(name, every_seconds, func)
+        return func
+
+    return decorator
+
+
+def periodic_tasks() -> list[PeriodicTask]:
+    """Return all registered periodic tasks."""
+    return list(_periodic.values())

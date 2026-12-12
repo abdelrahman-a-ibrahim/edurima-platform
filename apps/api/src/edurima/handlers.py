@@ -7,4 +7,5 @@ reacts to events has a ``handlers`` module imported here.
 
 def register_all_handlers() -> None:
     """Import all handler modules so their decorators and subscriptions register."""
+    import edurima.modules.billing.handlers
     import edurima.modules.notifications.handlers  # noqa: F401

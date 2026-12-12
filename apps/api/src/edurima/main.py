@@ -20,6 +20,7 @@ from edurima.core.logging import configure_logging
 from edurima.core.middleware import RequestContextMiddleware
 from edurima.core.observability import MetricsMiddleware, configure_tracing, metrics_response
 from edurima.modules.auth.router import router as auth_router
+from edurima.modules.billing.router import router as billing_router
 from edurima.modules.cohorts.router import router as catalog_router
 
 
@@ -77,6 +78,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Business module routers (each module exposes one router).
     app.include_router(auth_router)
     app.include_router(catalog_router)
+    app.include_router(billing_router)
 
     # Tracing is enabled only when an OTLP endpoint is configured.
     configure_tracing(app, settings)

@@ -1,0 +1,92 @@
+"""Server-side pricing and coupon validation (#98, #99).
+
+The client only says *what* it wants to buy and which coupon to try; the price
+is always computed here from the database. Never trust a client-sent amount.
+"""
+
+from dataclasses import dataclass
+from datetime import UTC, datetime
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from edurima.core.errors import AppError
+from edurima.core.tenancy import current_tenant
+from edurima.modules.billing.models import Coupon, Order
+
+
+class CouponError(AppError):
+    """The coupon can't be used (the reason is in ``reason``)."""
+
+    status_code = 422
+    code = "invalid_coupon"
+    title = "This coupon can't be used"
+
+
+@dataclass(frozen=True)
+class Quote:
+    """Computed price of one item for one customer."""
+
+    currency: str
+    subtotal_minor: int
+    discount_minor: int
+    amount_minor: int
+    coupon_id: UUID | None
+
+
+async def _validate_coupon(
+    session: AsyncSession, code: str, *, user_id: UUID, item_id: UUID, currency: str
+) -> Coupon:
+    """Return the usable coupon for ``code`` or raise ``CouponError`` with a reason."""
+    now = datetime.now(UTC)
+    coupon = await session.scalar(
+        select(Coupon).where(Coupon.tenant_id == current_tenant(), Coupon.code == code)
+    )
+    # Each check has its own reason so the web app can show a precise message.
+    if coupon is None or not coupon.is_active:
+        raise CouponError(reason="not_found")
+    if coupon.starts_at and coupon.starts_at > now:
+        raise CouponError(reason="not_started")
+    if coupon.expires_at and coupon.expires_at <= now:
+        raise CouponError(reason="expired")
+    if coupon.max_uses is not None and coupon.used_count >= coupon.max_uses:
+        raise CouponError(reason="used_up")
+    if coupon.applies_to_item_id and coupon.applies_to_item_id != item_id:
+        raise CouponError(reason="not_applicable")
+    if coupon.kind == "fixed" and coupon.currency != currency:
+        raise CouponError(reason="wrong_currency")
+
+    # Per-user limit counts this user's paid orders that used the coupon.
+    used_by_user = await session.scalar(
+        select(func.count())
+        .select_from(Order)
+        .where(Order.coupon_id == coupon.id, Order.user_id == user_id, Order.status == "paid")
+    )
+    if (used_by_user or 0) >= coupon.per_user_limit:
+        raise CouponError(reason="already_used")
+    return coupon
+
+
+async def quote(
+    session: AsyncSession,
+    *,
+    base_price_minor: int,
+    currency: str,
+    user_id: UUID,
+    item_id: UUID,
+    coupon_code: str | None,
+) -> Quote:
+    """Compute the final price, applying a coupon when given."""
+    if not coupon_code:
+        return Quote(currency, base_price_minor, 0, base_price_minor, None)
+
+    coupon = await _validate_coupon(
+        session, coupon_code.strip(), user_id=user_id, item_id=item_id, currency=currency
+    )
+    # Percent discounts round down to whole minor units; never below zero.
+    if coupon.kind == "percent":
+        discount = base_price_minor * coupon.value // 100
+    else:
+        discount = min(coupon.value, base_price_minor)
+    return Quote(currency, base_price_minor, discount, base_price_minor - discount, coupon.id)

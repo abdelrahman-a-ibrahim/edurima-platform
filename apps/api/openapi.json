@@ -1,6 +1,138 @@
 {
   "components": {
     "schemas": {
+      "AdminOrderOut": {
+        "description": "An order as an admin sees it in the payments queue.",
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Reference"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_id": {
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "provider_ref": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Provider Ref"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "user_id",
+          "status",
+          "item_id",
+          "currency",
+          "amount_minor",
+          "provider",
+          "provider_ref",
+          "customer_reference",
+          "created_at",
+          "expires_at"
+        ],
+        "title": "AdminOrderOut",
+        "type": "object"
+      },
+      "CheckoutIn": {
+        "description": "Buy a seat. Only *what* to buy; the server computes the price.",
+        "properties": {
+          "cohort_id": {
+            "format": "uuid",
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "coupon_code": {
+            "anyOf": [
+              {
+                "maxLength": 40,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Coupon Code"
+          },
+          "currency": {
+            "default": "EGP",
+            "enum": [
+              "EGP",
+              "USD"
+            ],
+            "title": "Currency",
+            "type": "string"
+          },
+          "provider": {
+            "const": "instapay",
+            "default": "instapay",
+            "title": "Provider",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cohort_id"
+        ],
+        "title": "CheckoutIn",
+        "type": "object"
+      },
       "CohortDetailOut": {
         "description": "Everything the cohort page shows.",
         "properties": {
@@ -266,6 +398,25 @@
         "title": "LoginIn",
         "type": "object"
       },
+      "MarkPaidOut": {
+        "description": "Result of an admin confirming a payment.",
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "changed",
+          "status"
+        ],
+        "title": "MarkPaidOut",
+        "type": "object"
+      },
       "Money": {
         "description": "Prices in minor units (piasters / cents); the client formats them.",
         "properties": {
@@ -283,6 +434,151 @@
           "usd_minor"
         ],
         "title": "Money",
+        "type": "object"
+      },
+      "OrderOut": {
+        "description": "An order as its owner sees it.",
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "customer_reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Reference"
+          },
+          "discount_minor": {
+            "title": "Discount Minor",
+            "type": "integer"
+          },
+          "expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Expires At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "item_id": {
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "item_type": {
+            "title": "Item Type",
+            "type": "string"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
+          },
+          "payment": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PaymentOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "provider": {
+            "title": "Provider",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "subtotal_minor": {
+            "title": "Subtotal Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "item_type",
+          "item_id",
+          "currency",
+          "subtotal_minor",
+          "discount_minor",
+          "amount_minor",
+          "provider",
+          "customer_reference",
+          "expires_at",
+          "paid_at",
+          "payment"
+        ],
+        "title": "OrderOut",
+        "type": "object"
+      },
+      "PaymentOut": {
+        "description": "How to complete payment: a redirect URL or transfer instructions.",
+        "properties": {
+          "instructions": {
+            "additionalProperties": true,
+            "default": {},
+            "title": "Instructions",
+            "type": "object"
+          },
+          "redirect_url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Redirect Url"
+          }
+        },
+        "title": "PaymentOut",
+        "type": "object"
+      },
+      "PaymentReferenceIn": {
+        "description": "The student's transfer reference (from their banking app).",
+        "properties": {
+          "reference": {
+            "maxLength": 120,
+            "minLength": 3,
+            "title": "Reference",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reference"
+        ],
+        "title": "PaymentReferenceIn",
         "type": "object"
       },
       "ResetConfirmIn": {
@@ -523,6 +819,111 @@
         "summary": "Root",
         "tags": [
           "meta"
+        ]
+      }
+    },
+    "/admin/orders": {
+      "get": {
+        "description": "List orders by status, oldest first (the InstaPay confirmation queue).",
+        "operationId": "admin_list_orders_admin_orders_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "pending",
+              "pattern": "^(pending|paid|failed|expired|refunded)$",
+              "title": "Status",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminOrderOut"
+                  },
+                  "title": "Response Admin List Orders Admin Orders Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin List Orders",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/orders/{order_id}/mark-paid": {
+      "post": {
+        "description": "Confirm an InstaPay transfer arrived: enrolls the student (idempotent).",
+        "operationId": "admin_mark_paid_admin_orders__order_id__mark_paid_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MarkPaidOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Mark Paid",
+        "tags": [
+          "billing"
         ]
       }
     },
@@ -928,6 +1329,61 @@
         ]
       }
     },
+    "/checkout": {
+      "post": {
+        "description": "Reserve a seat and return the pending order with payment instructions.\n\nRequires an ``Idempotency-Key`` header: retrying with the same key returns\nthe same order instead of creating a second one.",
+        "operationId": "checkout_checkout_post",
+        "parameters": [
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 8,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CheckoutIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Checkout",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/healthz": {
       "get": {
         "description": "Liveness: return ok as long as the process can serve requests.",
@@ -973,6 +1429,104 @@
         "summary": "Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/orders/{order_id}": {
+      "get": {
+        "description": "Return one of the caller's orders (others' orders look like 404).",
+        "operationId": "get_order_orders__order_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Order",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/orders/{order_id}/payment-reference": {
+      "post": {
+        "description": "Attach the InstaPay transfer reference so an admin can match the payment.",
+        "operationId": "submit_payment_reference_orders__order_id__payment_reference_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentReferenceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Submit Payment Reference",
+        "tags": [
+          "billing"
         ]
       }
     },

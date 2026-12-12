@@ -1,27 +1,39 @@
 # `billing` module
 
-> Status: data model in place (#72-#74). Built in #16, #17, #19.
+> Status: billing core, InstaPay and the admin payments queue are done (#96-#100, #105, #107). Coming: Paymob (#17), payment-proof uploads (#152), receipts (#110), Paddle (#31).
 
 ## Purpose
-Money: orders and their state machine, coupons, checkout, the PaymentProvider port and its adapters (InstaPay, Paymob, later Paddle), webhooks and reconciliation.
+Everything about money: what something costs, holding a seat while the student pays, confirming payment, and granting access once paid. Prices are always computed on the server.
 
 ## Features
-- `models.py`: `Order` (item, currency, subtotal/discount/amount in minor units, provider and provider reference, idempotency key, seat-hold expiry) and `Coupon` (percent or fixed, validity window, usage limits).
+| Feature | How it works |
+| --- | --- |
+| Provider port (#96) | `ports.PaymentProvider`: `create_checkout` returns a redirect URL or instructions plus a provider reference. Adapters live in `providers/`, selected by `providers/registry.py`. |
+| InstaPay (#105) | Zero fees. Instructions show the InstaPay address, the exact amount and a unique code like `EDU-7K3M9Q`; the student submits their transfer reference; an admin confirms. Holds the seat 48 h. |
+| State machine (#97) | `pending → paid / failed / expired`, `paid → refunded`, plus `expired → paid` for late payments. Transitions are idempotent (`state.py`). |
+| Checkout (#98) | Requires `Idempotency-Key`. Refuses if already enrolled; reuses a live pending order; computes the price from the database (cohort override, else course); applies a coupon; reserves the seat atomically; creates the pending order. |
+| Coupons (#99) | Percent or fixed, start and expiry, total uses, per-user limit, optional item restriction, case-insensitive codes; each failure has a precise `reason`. Uses are counted when paid. |
+| Paid → enrolled (#100) | `mark_paid` in one transaction: order paid, enrollment granted (idempotent), coupon use counted, `billing.order_paid` published. Late payments re-take a seat if one is free. |
+| Expiry | Periodic task (every 60 s, one worker at a time via an advisory lock) expires unpaid holds and releases their seats. |
+| Admin queue (#107) | `GET /admin/orders?status=pending` and `POST /admin/orders/{id}/mark-paid` (admin role). |
 
 ## Public interface
-- `service.py`: functions other modules may call (to be added).
-- `router.py`: HTTP endpoints (to be added).
-- `events.py`: domain events published through the outbox (to be added).
+HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment-reference`, `GET /admin/orders`, `POST /admin/orders/{id}/mark-paid`. No Python interface for other modules yet; other modules react to `billing.order_paid`.
 
 ## Connections
-- Depends on: `edurima.core` (config, db, tenancy, errors, logging).
-- Used by: (filled in as the module is built).
+- **Calls:** `cohorts.service` (get cohort, reserve and release seats), `catalog.service` (course prices), `learning.service` (enrollment checks and grants), `auth.service` (buyer contact), `auth.deps` (login, roles).
+- **Publishes:** `billing.order_paid` (see the [events catalogue](../../../../../../docs/architecture/events.md)).
+- **Runs in the worker:** `billing.expire_stale_orders` (periodic).
 
 ## Data
-`orders`: amounts must add up (`amount = subtotal - discount`); a provider reference maps to one order (webhook dedupe); `(tenant, user, idempotency_key)` unique. `coupons`: unique code per tenant (case-insensitive); value bounds enforced. All tables carry `tenant_id`.
+`orders` (amounts in minor units, provider reference unique per provider, idempotency key unique per user, seat-hold `expires_at`, `customer_reference`) and `coupons`. See the data-model constraints in `models.py`.
 
 ## Configuration
-(none yet)
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `INSTAPAY_HANDLE` | `edurima@instapay` | Where students transfer money |
+| `INSTAPAY_HOLD_HOURS` | `48` | Seat hold for InstaPay orders |
+| `CARD_HOLD_MINUTES` | `15` | Seat hold for card payments (Paymob) |
 
 ## How to test
-`uv run pytest tests/modules/billing` (tests are added with the module).
+`uv run pytest tests/modules/test_billing.py`: server-side pricing, idempotent retries, coupons, admin confirmation (once), sold-out holds, expiry and late payment, privacy of orders, free orders, and periodic tasks running on one worker at a time.
