@@ -53,6 +53,11 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 
 **The goal:** make piracy hard, and make any leak **traceable to the student who leaked it**. No technology can fully stop someone filming a screen with a phone, so we combine prevention, deterrence and enforcement.
 
+### Access rights vs. technical tokens (important)
+- **Access rights** come from the enrollment and last as long as it does: unlimited replays of recordings, rejoining live sessions after a disconnect, pausing and resuming at any time.
+- **Technical tokens** (join JWTs, signed media URLs, DRM licences) are short-lived tickets that the client **renews silently in the background** while the user is entitled. Their lifetime is **never** tied to the session length or the video length. They only stop a copied link from working elsewhere.
+- **Live join window:** from 15 minutes before the start until the **instructor ends the session** (not the scheduled end), plus a grace period. Overruns never kick anyone out; reconnects get a fresh token automatically.
+
 ### Live sessions
 - **No public meeting links.** Students click "Join" on the platform; the API checks enrollment and the time window and issues a **personal, short-lived token**.
 - Delivery: self-hosted **Jitsi with JWT authentication** (or LiveKit), so rooms only accept valid tokens and a shared link is useless to anyone else.
