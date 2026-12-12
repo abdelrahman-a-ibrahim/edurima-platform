@@ -1,3 +1,9 @@
+> **TEMPORARY. This is the coming-soon landing page for edurima.com.**
+> It stays live only until the platform's own public pages (`apps/web`) launch. Then this folder is deleted.
+> - Deployed as static files from `dist/` through OpenAI Sites (see `.openai/hosting.json` and `hosting/README.md`). It is not part of the platform CI/CD.
+> - DNS for edurima.com is at Hostinger. Planned move to Cloudflare: see the DNS ticket.
+> - Imported from the archived `edurima-website` repo with full git history.
+
 # Edurima
 
 A simple, responsive coming-soon page: an original-mark/vector-wordmark brand lockup with a readable slogan, an explicit platform-under-construction announcement, production experience in cloud, infrastructure, and AI, three learning pillars (courses, live workshops, interactive labs), and the construction boost game. A coming-soon expert services section introduces consultations, cloud and infrastructure reviews, private courses, and tailored employee training including in-person sessions. Service requests are explicitly not open yet; there is no booking or enquiry form.

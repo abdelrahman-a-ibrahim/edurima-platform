@@ -21,10 +21,11 @@ Edurima's own learning platform: recorded courses first, then live cohorts, hand
 ## Layout (planned)
 
 ```
-apps/api      FastAPI service
-apps/web      Next.js frontend
-infra/        Terraform (OCI, Cloudflare), k8s manifests / Helm, Argo CD apps
-docs/         ADRs and runbooks
+apps/api                FastAPI service
+apps/web                Next.js frontend
+apps/temp-landing-page  TEMPORARY coming-soon page now live on edurima.com; deleted when apps/web launches
+infra/                  Terraform (OCI, Cloudflare), k8s manifests / Helm, Argo CD apps
+docs/                   ADRs and runbooks
 ```
 
 ## Labels
