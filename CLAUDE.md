@@ -1,0 +1,12 @@
+# Instructions for AI assistants working in this repo
+
+Read `README.md` first for the business and architecture.
+
+## Non-negotiable rules
+
+1. **Scalability and portability:** follow `docs/architecture/scalability.md`. Stateless services; provider SDKs only inside `adapters/`; S3 API, PostgreSQL and the Kubernetes API as the portable seams; UUIDv7 ids; `tenant_id` on every table; heavy work goes through the queue, never the request path.
+2. **Documentation:** follow `docs/standards/documentation.md`. A README in every module (purpose, features, public interface, connections, data, config, tests); a comment above every logical code block; docstrings on every file, class and function.
+3. **Full production-grade stack:** don't downgrade the architecture (k3s, Argo CD, GitOps) to save time. Keep dates by moving fast and cutting features, not by cutting engineering quality.
+4. **Bilingual:** every user-facing string exists in English and Arabic; layouts must work right-to-left.
+5. **Security:** never commit secrets; the server decides prices; verify webhooks; argon2 for passwords.
+6. **Commits:** Conventional Commits; link the issue (`Closes #N`).

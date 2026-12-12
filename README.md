@@ -111,7 +111,7 @@ edurima-platform/
 │   ├── terraform/            Oracle Cloud VM, Cloudflare DNS and R2
 │   ├── k8s/                  Kubernetes manifests / Helm values per app
 │   └── argocd/               Argo CD "app-of-apps" (what runs in which environment)
-├── docs/                     (planned) architecture decisions (ADRs) and runbooks
+├── docs/                     Scalability rules, documentation standard, ADRs, runbooks
 ├── .github/workflows/        (planned, #5) CI pipelines
 ├── .gitignore
 └── README.md                 This file
@@ -126,12 +126,16 @@ The FastAPI service that holds all business logic. It is a **modular monolith**:
 | Module | Responsibility |
 | --- | --- |
 | `auth` | Sign-up, login, email verification, password reset, roles, sessions |
-| `catalog` | Courses, lessons, pricing, publishing |
-| `learning` | Enrollments, lesson access, weekly drip, progress |
+| `catalog` | Courses, pricing, publishing |
+| `cohorts` | Cohorts, sessions, seats, waitlist, join links |
+| `learning` | Enrollments, lesson access, weekly drip, progress (phase 2) |
 | `billing` | Orders, coupons, the payment-provider adapters (Paymob, InstaPay, Paddle) |
 | `media` | Video upload, transcoding jobs, signed playback URLs |
+| `notifications` | Emails, calendar invites, session reminders (through the queue) |
 | `admin` | Endpoints for the admin panel |
-| `core` | Config, database, tenancy, logging, metrics |
+| `core` | Config, database, tenancy, queue and outbox, cache, logging, metrics |
+
+Modules own their tables and talk to each other only through service interfaces or events, and provider SDKs live only in `adapters/`. Each module has its own README. See [scalability rules](docs/architecture/scalability.md).
 
 ### `apps/web` (planned): the frontend
 
@@ -160,9 +164,14 @@ Everything about servers, DNS, storage and deployments is code. The whole enviro
 - **`k8s/`** holds the Kubernetes manifests and Helm values for the API, the web app, PostgreSQL, monitoring and the video-transcoding jobs.
 - **`argocd/`** describes which apps run in `staging` and `prod`. Argo CD watches this folder and applies changes automatically (GitOps).
 
-### `docs/` (planned)
+### `docs/`
 
-Architecture Decision Records (why we chose X over Y) and runbooks (how to restore the database, rotate a secret, handle an incident).
+- [`docs/architecture/scalability.md`](docs/architecture/scalability.md): **binding** scalability and portability rules: stateless services, provider adapters, the data-layer design, and the scale-up path to AWS.
+- [`docs/standards/documentation.md`](docs/standards/documentation.md): **binding** documentation rules: a README per module and a comment above every code block.
+- [`docs/adr/`](docs/adr/): Architecture Decision Records (why we chose X over Y).
+- Runbooks (restore the database, rotate a secret, handle an incident) are added with the infrastructure tickets.
+
+`CLAUDE.md` summarises these rules for AI assistants working in the repo, and `.github/pull_request_template.md` enforces them in every PR.
 
 ---
 
