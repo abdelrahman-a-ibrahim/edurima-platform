@@ -1,0 +1,135 @@
+"""Public catalog endpoints (no login needed), prefix ``/catalog``.
+
+Read-heavy and the same for every visitor, so responses are cached in the
+shared store for a short time. Seat counts on cached pages can be up to
+``CACHE_TTL_SECONDS`` old; that's only for display, because checkout always
+reserves seats atomically in the database.
+"""
+
+import json
+from typing import Any
+
+from fastapi import APIRouter, Query, Request
+
+from edurima.core.db.deps import ReadSession
+from edurima.core.errors import NotFoundError
+from edurima.core.pagination import decode_cursor, encode_cursor
+from edurima.core.tenancy import current_tenant
+from edurima.modules.catalog.service import CourseInfo, get_courses
+from edurima.modules.cohorts import service
+from edurima.modules.cohorts.schemas import (
+    CohortDetailOut,
+    CohortPageOut,
+    CohortSummaryOut,
+    Money,
+    SessionOut,
+)
+
+router = APIRouter(prefix="/catalog", tags=["catalog"])
+
+CACHE_TTL_SECONDS = 30
+
+
+def _summary(cohort: service.CohortInfo, course: CourseInfo) -> CohortSummaryOut:
+    """Combine cohort and course data; cohort price overrides win."""
+    return CohortSummaryOut(
+        slug=cohort.slug,
+        name_en=cohort.name_en,
+        name_ar=cohort.name_ar,
+        course_slug=course.slug,
+        course_title_en=course.title_en,
+        course_title_ar=course.title_ar,
+        summary_en=course.summary_en,
+        summary_ar=course.summary_ar,
+        teaching_language=course.teaching_language,
+        status=cohort.status,
+        starts_on=cohort.starts_on,
+        timezone=cohort.timezone,
+        seat_limit=cohort.seat_limit,
+        seats_left=cohort.seats_left,
+        price=Money(
+            egp_minor=cohort.price_egp_minor
+            if cohort.price_egp_minor is not None
+            else course.price_egp_minor,
+            usd_minor=cohort.price_usd_minor
+            if cohort.price_usd_minor is not None
+            else course.price_usd_minor,
+        ),
+    )
+
+
+async def _cached(request: Request, key: str) -> Any | None:
+    """Return a cached JSON value for this tenant, or None."""
+    raw = await request.app.state.store.get(f"cache:{current_tenant()}:{key}")
+    return json.loads(raw) if raw else None
+
+
+async def _cache(request: Request, key: str, value: Any) -> None:
+    """Cache a JSON-serialisable value for this tenant."""
+    await request.app.state.store.set(
+        f"cache:{current_tenant()}:{key}", json.dumps(value, default=str), CACHE_TTL_SECONDS
+    )
+
+
+@router.get("/cohorts")
+async def list_cohorts(
+    request: Request,
+    session: ReadSession,
+    limit: int = Query(default=20, ge=1, le=50),
+    cursor: str | None = None,
+) -> CohortPageOut:
+    """List cohorts open for sale (and full or running ones), with prices and seats left."""
+    key = f"cohorts:list:{limit}:{cursor or ''}"
+    if (hit := await _cached(request, key)) is not None:
+        return CohortPageOut.model_validate(hit)
+
+    # Fetch one extra row to know whether another page exists.
+    cohorts = await service.list_listed_cohorts(
+        session, limit=limit + 1, after_id=decode_cursor(cursor) if cursor else None
+    )
+    page, has_more = cohorts[:limit], len(cohorts) > limit
+    # Only cohorts whose course is published appear publicly.
+    courses = await get_courses(session, {c.course_id for c in page})
+    items = [
+        _summary(c, courses[c.course_id])
+        for c in page
+        if c.course_id in courses and courses[c.course_id].status == "published"
+    ]
+    result = CohortPageOut(
+        items=items, next_cursor=encode_cursor(page[-1].id) if has_more and page else None
+    )
+    await _cache(request, key, result.model_dump(mode="json"))
+    return result
+
+
+@router.get("/cohorts/{slug}")
+async def get_cohort(slug: str, request: Request, session: ReadSession) -> CohortDetailOut:
+    """Return one cohort's page: description, schedule, price and seats left."""
+    key = f"cohorts:detail:{slug}"
+    if (hit := await _cached(request, key)) is not None:
+        return CohortDetailOut.model_validate(hit)
+
+    cohort = await service.get_listed_cohort_by_slug(session, slug)
+    course = (await get_courses(session, {cohort.course_id})).get(cohort.course_id)
+    # Hide cohorts of unpublished courses as if they didn't exist.
+    if course is None or course.status != "published":
+        raise NotFoundError("Cohort not found.")
+    sessions = await service.get_schedule(session, cohort.id)
+    result = CohortDetailOut(
+        **_summary(cohort, course).model_dump(),
+        description_en=course.description_en,
+        description_ar=course.description_ar,
+        sessions=[
+            SessionOut(
+                position=s.position,
+                title_en=s.title_en,
+                title_ar=s.title_ar,
+                starts_at=s.starts_at,
+                duration_minutes=s.duration_minutes,
+            )
+            for s in sessions
+            if s.status != "cancelled"
+        ],
+    )
+    await _cache(request, key, result.model_dump(mode="json"))
+    return result

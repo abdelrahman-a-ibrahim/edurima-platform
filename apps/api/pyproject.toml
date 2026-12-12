@@ -110,3 +110,7 @@ modules = [
     "edurima.modules.media",
     "edurima.modules.notifications",
 ]
+# Allowed cross-module calls: only into another module's public `service`.
+ignore_imports = [
+    "edurima.modules.cohorts.router -> edurima.modules.catalog.service",
+]

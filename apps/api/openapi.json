@@ -1,6 +1,221 @@
 {
   "components": {
     "schemas": {
+      "CohortDetailOut": {
+        "description": "Everything the cohort page shows.",
+        "properties": {
+          "course_slug": {
+            "title": "Course Slug",
+            "type": "string"
+          },
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "seat_limit": {
+            "title": "Seat Limit",
+            "type": "integer"
+          },
+          "seats_left": {
+            "title": "Seats Left",
+            "type": "integer"
+          },
+          "sessions": {
+            "items": {
+              "$ref": "#/components/schemas/SessionOut"
+            },
+            "title": "Sessions",
+            "type": "array"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "teaching_language": {
+            "title": "Teaching Language",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name_en",
+          "name_ar",
+          "course_slug",
+          "course_title_en",
+          "course_title_ar",
+          "summary_en",
+          "summary_ar",
+          "teaching_language",
+          "status",
+          "starts_on",
+          "timezone",
+          "seat_limit",
+          "seats_left",
+          "price",
+          "description_en",
+          "description_ar",
+          "sessions"
+        ],
+        "title": "CohortDetailOut",
+        "type": "object"
+      },
+      "CohortPageOut": {
+        "description": "A page of catalog cards plus the cursor for the next page.",
+        "properties": {
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/CohortSummaryOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "next_cursor": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Cursor"
+          }
+        },
+        "required": [
+          "items",
+          "next_cursor"
+        ],
+        "title": "CohortPageOut",
+        "type": "object"
+      },
+      "CohortSummaryOut": {
+        "description": "One cohort card in the catalog.",
+        "properties": {
+          "course_slug": {
+            "title": "Course Slug",
+            "type": "string"
+          },
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "seat_limit": {
+            "title": "Seat Limit",
+            "type": "integer"
+          },
+          "seats_left": {
+            "title": "Seats Left",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "teaching_language": {
+            "title": "Teaching Language",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name_en",
+          "name_ar",
+          "course_slug",
+          "course_title_en",
+          "course_title_ar",
+          "summary_en",
+          "summary_ar",
+          "teaching_language",
+          "status",
+          "starts_on",
+          "timezone",
+          "seat_limit",
+          "seats_left",
+          "price"
+        ],
+        "title": "CohortSummaryOut",
+        "type": "object"
+      },
       "EmailIn": {
         "description": "A request that needs only an email (resend verification, forgot password).",
         "properties": {
@@ -51,6 +266,25 @@
         "title": "LoginIn",
         "type": "object"
       },
+      "Money": {
+        "description": "Prices in minor units (piasters / cents); the client formats them.",
+        "properties": {
+          "egp_minor": {
+            "title": "Egp Minor",
+            "type": "integer"
+          },
+          "usd_minor": {
+            "title": "Usd Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "egp_minor",
+          "usd_minor"
+        ],
+        "title": "Money",
+        "type": "object"
+      },
       "ResetConfirmIn": {
         "description": "Set a new password using a reset token.",
         "properties": {
@@ -72,6 +306,41 @@
           "new_password"
         ],
         "title": "ResetConfirmIn",
+        "type": "object"
+      },
+      "SessionOut": {
+        "description": "A scheduled session (times in UTC; the web app converts to local time).",
+        "properties": {
+          "duration_minutes": {
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "title_en",
+          "title_ar",
+          "starts_at",
+          "duration_minutes"
+        ],
+        "title": "SessionOut",
         "type": "object"
       },
       "SignupIn": {
@@ -551,6 +820,111 @@
         "summary": "Resend Verification",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/catalog/cohorts": {
+      "get": {
+        "description": "List cohorts open for sale (and full or running ones), with prices and seats left.",
+        "operationId": "list_cohorts_catalog_cohorts_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 20,
+              "maximum": 50,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          },
+          {
+            "in": "query",
+            "name": "cursor",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cursor"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortPageOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "List Cohorts",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/catalog/cohorts/{slug}": {
+      "get": {
+        "description": "Return one cohort's page: description, schedule, price and seats left.",
+        "operationId": "get_cohort_catalog_cohorts__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CohortDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Cohort",
+        "tags": [
+          "catalog"
         ]
       }
     },
