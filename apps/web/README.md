@@ -8,14 +8,23 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 
 ## Features
 
-- Today: app skeleton, placeholder home page, test, lint and format tooling, standalone production build.
-- Coming (see the [roadmap](../../docs/roadmap.md)): EN/AR routing with RTL (#83), design system (#84), app shell (#85), typed API client (#86), auth pages (#11), catalog and cohort pages (#12), checkout (#104), student dashboard (#129), admin panel (#21).
+- **Languages (#83):** every page lives under `/ar/...` or `/en/...`. `src/proxy.ts` redirects other URLs using the saved choice (cookie) or the browser's languages; Arabic is the default. `<html lang dir>` follows the locale (Arabic is RTL). Strings live in `src/i18n/dictionaries/{en,ar}.json` (a test enforces identical keys). Built-in Next.js approach, no i18n library.
+- **Design system (#84):** brand tokens in `globals.css` (same palette as the landing page) with a dark theme (`dark` class, saved in localStorage, applied before paint); fonts: Geist (Latin) and bundled Noto Sans Arabic; `components/ui/button.tsx`; use logical utilities (`ms-*`, `pe-*`, `start-*`) so RTL works automatically.
+- **App shell (#85):** header (logo, navigation, language and theme switches, login) and footer (legal links), skip-to-content link.
+- **Typed API client (#86):** `src/lib/api/schema.d.ts` is generated from `apps/api/openapi.json` (`pnpm gen:api`; CI fails if stale). `lib/api/client.ts` (browser: cookies, CSRF header, refresh-and-retry on 401) and `lib/api/server.ts` (Server Components: public or cookie-forwarding client). `lib/api/errors.ts` translates API error codes.
+- **Route guards (#87):** `lib/session.ts`: `getCurrentUser`, `requireUser`, `requireRole` (redirect to login with `next`). The dashboard placeholder shows the pattern (dynamic part inside `<Suspense>`, as Cache Components requires).
+- Coming (see the [roadmap](../../docs/roadmap.md)): auth pages (#11), catalog and cohort pages (#12), checkout (#104), student dashboard (#129), admin panel (#21).
 
 ## Layout
 
 ```
 apps/web/
-├── src/app/            App Router: routes, layouts, pages (+ colocated *.test.tsx)
+├── src/app/[lang]/     App Router: localised routes, root layout, pages
+├── src/proxy.ts        Locale redirect (formerly middleware)
+├── src/i18n/           Locales, dictionaries (en.json, ar.json), loader
+├── src/components/     Header, footer, switches, ui/ primitives
+├── src/lib/            API clients, error mapping, session guards, cn()
+├── src/fonts/          Bundled Noto Sans Arabic (+ OFL license)
 ├── public/             Static files served as-is
 ├── next.config.ts      Next.js config (standalone output for Docker)
 ├── vitest.config.ts    Unit/component test config (jsdom)
@@ -36,7 +45,12 @@ Web pages only. No other package imports from `apps/web`.
 
 ## Configuration
 
-Environment variables (documented in the root `.env.example`). Variables exposed to the browser must start with `NEXT_PUBLIC_` and must never contain secrets.
+| Variable | Meaning |
+| --- | --- |
+| `NEXT_PUBLIC_API_URL` | API URL used by the browser |
+| `API_INTERNAL_URL` | API URL used by the Next.js server (in-cluster) |
+
+Variables starting with `NEXT_PUBLIC_` reach the browser and must never contain secrets.
 
 ## How to run and test
 
@@ -47,6 +61,7 @@ pnpm --filter @edurima/web test    # Vitest
 pnpm --filter @edurima/web lint
 pnpm --filter @edurima/web typecheck
 pnpm --filter @edurima/web build
+pnpm --filter @edurima/web gen:api   # after API changes
 ```
 
 Or run the whole stack with `make dev` from the repository root.

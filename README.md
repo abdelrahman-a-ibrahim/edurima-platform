@@ -218,7 +218,7 @@ flowchart LR
 | Layer | Choice | Why |
 | --- | --- | --- |
 | Backend | **Python 3.12, FastAPI**, SQLAlchemy 2, Alembic, Pydantic v2 | Fast to build, typed, automatic OpenAPI docs; Python is the team's strongest language |
-| Frontend | **Next.js** (App Router, TypeScript), **next-intl**, Tailwind, shadcn/ui | Server-side rendering for SEO, a mature i18n/RTL story, and the biggest ecosystem, which matters when the LMS is sold |
+| Frontend | **Next.js 16** (App Router, Cache Components, TypeScript), built-in i18n (`[lang]` routes + proxy + dictionaries), Tailwind v4 | Server-side rendering for SEO, a mature i18n/RTL story, and the biggest ecosystem, which matters when the LMS is sold |
 | Database | **PostgreSQL 16** via the CloudNativePG operator | Reliable and relational; row-level security later enforces tenant isolation |
 | Runtime | **k3s** on an Oracle Cloud Always Free ARM VM | Production-grade Kubernetes on a free VM; the same cluster later hosts student labs |
 | Delivery | **Argo CD** (GitOps), **GitHub Actions**, **GHCR** | Every deploy is a git commit, and rollbacks are a revert; images are built for ARM64 and AMD64 |

@@ -6,7 +6,7 @@ name: web
 
 on:
   pull_request:
-    paths: ["apps/web/**", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".github/workflows/web.yml"]
+    paths: ["apps/web/**", "apps/api/openapi.json", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".github/workflows/web.yml"]
   push:
     branches: [main]
     paths: ["apps/web/**", "pnpm-lock.yaml", "pnpm-workspace.yaml", ".github/workflows/web.yml"]
@@ -37,6 +37,10 @@ jobs:
 
       - name: Install dependencies
         run: pnpm install --frozen-lockfile
+
+      # The typed client must match the API's committed OpenAPI schema.
+      - name: API types are up to date
+        run: pnpm --filter @edurima/web gen:api && git diff --exit-code apps/web/src/lib/api/schema.d.ts
 
       - name: Lint (eslint)
         run: pnpm --filter @edurima/web lint
