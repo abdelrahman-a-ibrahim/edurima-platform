@@ -110,6 +110,9 @@ async def relay_outbox(factory: async_sessionmaker[AsyncSession], batch: int = 1
                     dedupe_key=f"{event.id}:{kind}",
                 )
             event.published_at = _now()
+            # The payload now lives in the jobs; drop it from the event so secrets
+            # (e.g. one-time tokens) don't linger in the outbox table.
+            event.payload = {"redacted": True}
         return len(events)
 
 
@@ -172,8 +175,11 @@ async def run_job(factory: async_sessionmaker[AsyncSession], job: Job) -> str:
         async with factory() as session, session.begin():
             ctx = registry.JobContext(job.id, job.tenant_id, job.attempts, session)
             await func(ctx, job.payload)
+            # Mark done and redact the payload: completed jobs keep no secrets at rest.
             await session.execute(
-                update(Job).where(Job.id == job.id).values(status="done", locked_until=None)
+                update(Job)
+                .where(Job.id == job.id)
+                .values(status="done", locked_until=None, payload={"redacted": True})
             )
         log.info("job_done", job_id=str(job.id), kind=job.kind, attempt=job.attempts)
         return "done"

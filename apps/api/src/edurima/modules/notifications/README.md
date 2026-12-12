@@ -1,27 +1,36 @@
 # `notifications` module
 
-> Status: skeleton. Built in #20, #131, #132.
+> Status: email service in place (#109, #110). Calendar invites (#131) and session reminders (#132) come next.
 
 ## Purpose
-Outgoing messages: emails (through the queue), calendar invites, session reminders.
+Everything Edurima sends to people: emails today; calendar invites and reminders next. It reacts to other modules' **events**; no module calls it directly, which keeps modules independent.
 
 ## Features
-- (none yet)
+- `mailer.py`: `Mailer` port with `SmtpMailer` (Mailpit locally, Brevo in production, any SMTP relay later) and `MemoryMailer` (tests). Multipart text + HTML.
+- `render.py`: Jinja2 templates per language (`templates/en`, `templates/ar`), RTL layout for Arabic, autoescaping, strict variables, subjects per language.
+- `handlers.py`: jobs `notifications.send_verification_email` and `notifications.send_password_reset_email`.
+- Templates: `verify_email`, `reset_password` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
 
 ## Public interface
-- `service.py`: functions other modules may call (to be added).
-- `router.py`: HTTP endpoints (to be added).
-- `events.py`: domain events published through the outbox (to be added).
+None for other modules. Publish an event instead (see [events catalogue](../../../../../../docs/architecture/events.md)).
 
 ## Connections
-- Depends on: `edurima.core` (config, db, tenancy, errors, logging).
-- Used by: (filled in as the module is built).
+- Subscribes to: `auth.verification_requested`, `auth.password_reset_requested`.
+- Depends on: `edurima.core` (queue registry, config); an SMTP relay.
+- Runs in: the worker process (`python -m edurima.worker`), never in API requests.
 
 ## Data
-Planned tables: notification_log. All carry `tenant_id`.
+No tables. Job payloads are redacted by the queue after sending.
 
 ## Configuration
-(none yet)
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `MAIL_BACKEND` | `smtp` | `smtp` or `memory` |
+| `SMTP_HOST` / `SMTP_PORT` | `localhost` / `1025` | Relay address (Mailpit locally) |
+| `SMTP_USERNAME` / `SMTP_PASSWORD` | unset | Relay credentials (sealed secret in production) |
+| `SMTP_STARTTLS` | `false` | `true` for Brevo on port 587 |
+| `MAIL_FROM` | `Edurima <no-reply@edurima.com>` | Sender |
+| `WEB_BASE_URL` | `http://localhost:3000` | Used to build links |
 
 ## How to test
-`uv run pytest tests/modules/notifications` (tests are added with the module).
+`uv run pytest tests/test_notifications.py`. Locally, `make dev` and open Mailpit at http://localhost:8025 to see real rendered emails.
