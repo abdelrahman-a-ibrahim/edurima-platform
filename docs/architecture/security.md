@@ -66,7 +66,7 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 ### Recordings and videos
 - **Never on public or unlisted YouTube.** Videos live in **private R2**, streamed as **HLS with AES-128 encryption**. The decryption key is served by the API only to enrolled, logged-in users.
 - **Short-lived signed URLs** (minutes), bound to the user's session and checked at the edge by a Cloudflare Worker.
-- **Dynamic visible watermark:** the student's name, email and phone, semi-transparent, moving position on the player. It deters screen recording and identifies the leaker.
+- **No visible watermark (product decision, 2026-12-13).** Viewing must stay clean and comfortable. Leaks are traced with an **invisible forensic watermark** instead (see below).
 - **Concurrent stream limit:** at most 2 active devices per account; new logins revoke old sessions beyond the limit.
 - **Abuse detection:** alert on one account streaming from many IPs or countries, or unusual download volume.
 - No download button; right-click and devtools hints disabled. These are minor speed bumps, not real protection.
@@ -81,19 +81,21 @@ A web page **cannot detect** screen-recording software: browsers expose no such 
 | **Mobile app** (React Native / Expo) | Android | `FLAG_SECURE`: the OS blocks screenshots and screen recording of the player. Reliable. | Free |
 | **Mobile app** | iOS | Detects capture (`UIScreen.isCaptured` / capture notifications): pause playback, show a warning, log the event against the account. Reliable. | Free |
 | **Desktop app** (Electron/Tauri) | Windows, macOS | Window content protection (`setContentProtection`, `WDA_EXCLUDEFROMCAPTURE`): recorders capture a black window. | Free |
-| **Moving visible watermark** + forensic watermark | All | Doesn't block, but identifies the leaker, including phone-camera recordings that nothing can block | Visible: free; forensic: paid, later |
+| **Invisible forensic watermark** (A/B segment variants) | All recordings | Nothing visible to the student. Each viewer gets a unique sequence of two imperceptibly different HLS segment variants that encodes their account, so a leaked copy, even a phone-camera recording of the screen, can be traced to the account. | Free to build (ffmpeg + our packager; about 2× storage); a paid provider is an alternative |
 | Soft web signals | Web | Pause when the tab is hidden or loses focus, devtools hints, concurrent-device limit. Deterrence only. | Free |
 
 **Policy for premium content:** once the apps exist, the highest-value recordings can be set to **"app only"** (watched only in the mobile or desktop app), where blocking is enforced by the OS. Capture events are logged and repeated attempts lead to account review.
 
-**Live sessions:** WebRTC (Jitsi) can't be DRM-protected. Protection is the personal JWT join, the moving watermark overlay on our join page, attendance tracking, and the "app only" option later.
+**Content protection = invisible watermark + recording blocker.** No visible marks anywhere. Recordings get the forensic watermark and the recording blocker (DRM on the web, OS-level blocking in the apps).
+
+**Live sessions:** WebRTC (Jitsi) can't be DRM-protected or forensically watermarked in real time. Protection is the personal JWT join, attendance tracking and the terms of service. Once the apps exist, live sessions can be joined **in-app only**, where OS-level capture blocking applies. Honest limit: at launch (web only) a live session can't be blocked from being recorded.
 
 ### Course materials (slides, labs)
-- Served via signed URLs only; PDFs stamped with the student's name and email at download time.
+- Served via signed URLs only; PDFs carry an **invisible** per-student mark (metadata plus hidden text) added at download time.
 
 ### Enforcement
 - Terms of service forbid sharing; a leak leads to account termination with no refund.
-- Takedown process for leaked content (Telegram channels, Google Drive, YouTube), using the watermark to identify the source account.
+- Takedown process for leaked content (Telegram channels, Google Drive, YouTube), using the forensic watermark to identify the source account.
 
 ## 8. Detection and response
 
