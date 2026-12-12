@@ -28,7 +28,7 @@ async def healthz() -> dict[str, str]:
 
 @router.get("/readyz")
 async def readyz(request: Request) -> JSONResponse:
-    """Readiness: check the database (and later Valkey) with a short timeout."""
+    """Readiness: check the database and, when configured, Valkey, with short timeouts."""
     checks: dict[str, str] = {}
 
     # Database: run a trivial query on the primary.
@@ -39,6 +39,15 @@ async def readyz(request: Request) -> JSONResponse:
         checks["database"] = "ok"
     except Exception:  # noqa: BLE001 (any failure means "not ready")
         checks["database"] = "unavailable"
+
+    # Valkey/Redis: only checked when configured (memory store is always "up").
+    if request.app.state.settings.redis_url:
+        try:
+            async with asyncio.timeout(_CHECK_TIMEOUT_SECONDS):
+                ok = await request.app.state.store.ping()
+            checks["cache"] = "ok" if ok else "unavailable"
+        except Exception:  # noqa: BLE001
+            checks["cache"] = "unavailable"
 
     # Ready only if every check passed; 503 tells Kubernetes to stop routing traffic here.
     ready = all(v == "ok" for v in checks.values())

@@ -11,6 +11,7 @@ from contextlib import asynccontextmanager
 from fastapi import FastAPI
 
 from edurima import __version__
+from edurima.core.cache.port import ValkeyStore, create_store
 from edurima.core.config import Settings, get_settings
 from edurima.core.db.session import create_database
 from edurima.core.errors import register_error_handlers
@@ -33,14 +34,18 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     settings = settings or get_settings()
     configure_logging(settings.log_level, pretty=settings.log_pretty)
 
-    # Lifespan: create the database pools on startup, close them on shutdown.
+    # Lifespan: create the database pools and the key-value store on startup,
+    # close them on shutdown.
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db = create_database(settings)
+        app.state.store = create_store(settings)
         try:
             yield
         finally:
             await app.state.db.dispose()
+            if isinstance(app.state.store, ValkeyStore):
+                await app.state.store.close()
 
     app = FastAPI(
         title="Edurima API",

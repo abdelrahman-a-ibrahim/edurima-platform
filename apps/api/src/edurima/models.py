@@ -8,6 +8,7 @@ module's ``models`` import here whenever it gets tables.
 
 def import_all_models() -> None:
     """Import all model modules (order doesn't matter; FKs resolve by table name)."""
+    import edurima.core.queue.models
     import edurima.core.tenants.models
     import edurima.modules.auth.models
     import edurima.modules.billing.models

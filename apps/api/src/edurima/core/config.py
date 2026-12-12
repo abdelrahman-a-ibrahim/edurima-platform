@@ -9,7 +9,7 @@ from functools import lru_cache
 from typing import Literal
 from uuid import UUID
 
-from pydantic import Field, PostgresDsn
+from pydantic import Field, PostgresDsn, model_validator
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 # The tenant that represents Edurima itself. Until multi-tenancy (#37) resolves
@@ -45,6 +45,12 @@ class Settings(BaseSettings):
     db_max_overflow: int = 5
     db_echo: bool = False
 
+    # --- Cache / rate limiting -------------------------------------------------
+    # Valkey/Redis URL. When unset, an in-process memory store is used: fine for
+    # tests and a single local process, NOT for production (limits wouldn't be
+    # shared across replicas), so production refuses to start without it.
+    redis_url: str | None = None
+
     # --- Tenancy ----------------------------------------------------------------
     default_tenant_id: UUID = DEFAULT_TENANT_ID
 
@@ -52,6 +58,13 @@ class Settings(BaseSettings):
     # OTLP/HTTP endpoint for traces (e.g. http://otel-collector:4318). Tracing is
     # disabled when unset, so local runs need no collector.
     otel_exporter_otlp_endpoint: str | None = None
+
+    @model_validator(mode="after")
+    def _require_shared_stores_in_production(self) -> "Settings":
+        """Fail fast if production would run with per-process state."""
+        if self.edurima_env == "prod" and not self.redis_url:
+            raise ValueError("REDIS_URL is required in production")
+        return self
 
     @property
     def is_production(self) -> bool:

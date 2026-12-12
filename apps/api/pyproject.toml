@@ -19,6 +19,7 @@ dependencies = [
     "opentelemetry-sdk>=1.46.1",
     "prometheus-client>=0.26.0",
     "pydantic-settings>=2.16.4",
+    "redis>=5.2",
     "sqlalchemy[asyncio]>=2.0",
     "structlog>=26.1.0",
     "uuid-utils>=0.9",
@@ -34,6 +35,7 @@ dev = [
     "httpx>=0.27",
     "ruff>=0.7",
     "mypy>=1.13",
+    "import-linter>=2.17",
 ]
 
 [build-system]
@@ -75,3 +77,31 @@ pythonpath = ["."]
 asyncio_mode = "auto"
 asyncio_default_fixture_loop_scope = "function"
 addopts = "--cov=edurima --cov-report=term-missing"
+
+# --- Module boundaries (import-linter, #141) ---------------------------------
+# Run with `uv run lint-imports`. Keeps the modular monolith splittable later.
+[tool.importlinter]
+root_package = "edurima"
+
+# core is shared infrastructure: it must never depend on business modules.
+[[tool.importlinter.contracts]]
+name = "core does not import business modules"
+type = "forbidden"
+source_modules = ["edurima.core"]
+forbidden_modules = ["edurima.modules"]
+
+# Business modules are independent of each other. When one module needs another,
+# it may only use that module's public `service` or `events` (added as explicit
+# ignore entries, reviewed in the PR), never its models or internals.
+[[tool.importlinter.contracts]]
+name = "business modules are independent"
+type = "independence"
+modules = [
+    "edurima.modules.auth",
+    "edurima.modules.catalog",
+    "edurima.modules.cohorts",
+    "edurima.modules.billing",
+    "edurima.modules.learning",
+    "edurima.modules.media",
+    "edurima.modules.notifications",
+]

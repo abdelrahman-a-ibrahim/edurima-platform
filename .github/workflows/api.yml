@@ -36,8 +36,13 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U edurima" --health-interval 5s --health-retries 10
+      # Valkey so the Redis adapter and distributed rate limiting are tested for real.
+      valkey:
+        image: valkey/valkey:8-alpine
+        ports: ["6379:6379"]
     env:
       DATABASE_URL: postgresql+asyncpg://edurima:edurima-ci-only@localhost:5432/edurima_test
+      REDIS_URL: redis://localhost:6379/0
     steps:
       - uses: actions/checkout@v4
 
@@ -58,6 +63,9 @@ jobs:
 
       - name: Type check (mypy strict)
         run: uv run mypy
+
+      - name: Module boundaries (import-linter)
+        run: uv run lint-imports
 
       - name: Migrations apply cleanly (upgrade, downgrade, upgrade)
         run: uv run alembic upgrade head && uv run alembic downgrade base && uv run alembic upgrade head

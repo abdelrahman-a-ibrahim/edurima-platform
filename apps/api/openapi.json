@@ -60,7 +60,7 @@
     },
     "/readyz": {
       "get": {
-        "description": "Readiness: check the database (and later Valkey) with a short timeout.",
+        "description": "Readiness: check the database and, when configured, Valkey, with short timeouts.",
         "operationId": "readyz_readyz_get",
         "responses": {
           "200": {
