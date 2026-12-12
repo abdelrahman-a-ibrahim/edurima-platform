@@ -48,5 +48,6 @@ uv run ruff check . && uv run ruff format --check .   # lint and format check
 uv run mypy                              # strict type checking
 uv run alembic upgrade head              # apply migrations to DATABASE_URL
 uv run python scripts/export_openapi.py  # refresh openapi.json after API changes
+uv run python -m edurima.seed            # dev/staging seed data (idempotent)
 ```
 Or run the whole stack with `make dev` from the repository root.

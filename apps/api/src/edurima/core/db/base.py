@@ -10,7 +10,7 @@ Every table gets:
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import DateTime, MetaData, func
+from sqlalchemy import DateTime, ForeignKey, MetaData, func
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import DeclarativeBase, Mapped, declared_attr, mapped_column
 
@@ -55,5 +55,10 @@ class TenantMixin:
 
     @declared_attr
     def tenant_id(cls) -> Mapped[UUID]:  # noqa: N805 (SQLAlchemy declared_attr uses cls)
-        """Tenant foreign key column (the FK to ``tenants`` is added in #72)."""
-        return mapped_column(PG_UUID(as_uuid=True), nullable=False, index=True)
+        """Tenant foreign key column; a tenant with data can never be deleted by accident."""
+        return mapped_column(
+            PG_UUID(as_uuid=True),
+            ForeignKey("tenants.id", ondelete="RESTRICT"),
+            nullable=False,
+            index=True,
+        )

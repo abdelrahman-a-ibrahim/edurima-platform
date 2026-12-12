@@ -1,0 +1,60 @@
+"""Enrollments: a user's right to access a cohort (phase 1) or a course (phase 2).
+
+Access rights come only from an active enrollment. Enrollments are created by
+the billing flow when an order is paid, or manually by an admin (audited).
+"""
+
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from edurima.core.db.base import Base, IdMixin, TenantMixin, TimestampMixin
+from edurima.core.db.types import one_of
+
+ENROLLMENT_STATUSES = ("active", "cancelled", "refunded")
+ENROLLMENT_SOURCES = ("paid", "manual", "free")
+
+
+class Enrollment(IdMixin, TimestampMixin, TenantMixin, Base):
+    """Grants a user access to exactly one cohort or one course."""
+
+    __tablename__ = "enrollments"
+    __table_args__ = (
+        one_of("status", ENROLLMENT_STATUSES, "status"),
+        one_of("source", ENROLLMENT_SOURCES, "source"),
+        # Exactly one target: a cohort or a course, never both or neither.
+        CheckConstraint("num_nonnulls(cohort_id, course_id) = 1", name="one_target"),
+        # A user can hold at most one active enrollment per cohort / per course.
+        Index(
+            "uq_enrollments_active_cohort",
+            "user_id",
+            "cohort_id",
+            unique=True,
+            postgresql_where=text("status = 'active' AND cohort_id IS NOT NULL"),
+        ),
+        Index(
+            "uq_enrollments_active_course",
+            "user_id",
+            "course_id",
+            unique=True,
+            postgresql_where=text("status = 'active' AND course_id IS NOT NULL"),
+        ),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    cohort_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("cohorts.id", ondelete="RESTRICT"), index=True
+    )
+    course_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("courses.id", ondelete="RESTRICT"), index=True
+    )
+    status: Mapped[str] = mapped_column(String(16), default="active")
+    source: Mapped[str] = mapped_column(String(16), default="paid")
+    # The order that paid for this enrollment (None for manual or free).
+    order_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT")
+    )

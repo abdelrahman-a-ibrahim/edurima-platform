@@ -1,12 +1,12 @@
 # `catalog` module
 
-> Status: skeleton. Built in #12, #92.
+> Status: data model in place (#72-#74). Built in #12, #92.
 
 ## Purpose
 Courses and public listing: course and cohort data shown on public pages, pricing in EGP/USD, publishing.
 
 ## Features
-- (none yet)
+- `models.py`: `Course` (bilingual title, summary and description; kind live/recorded; status; prices in EGP and USD minor units).
 
 ## Public interface
 - `service.py`: functions other modules may call (to be added).
@@ -18,7 +18,7 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 - Used by: (filled in as the module is built).
 
 ## Data
-Planned tables: courses. All carry `tenant_id`.
+`courses`: unique `(tenant_id, slug)`; prices are non-negative integers (minor units). All tables carry `tenant_id`.
 
 ## Configuration
 (none yet)
