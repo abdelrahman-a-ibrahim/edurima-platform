@@ -1,0 +1,48 @@
+{
+  "meta": {
+    "title": "Edurima: AI, Cloud, DevOps and Infrastructure",
+    "description": "Learn AI, Cloud, DevOps and Infrastructure from real production experience, in Arabic and English."
+  },
+  "brand": { "slogan": "Understand. Build. Grow." },
+  "nav": {
+    "cohorts": "Live cohorts",
+    "dashboard": "My learning",
+    "login": "Log in",
+    "signup": "Sign up",
+    "logout": "Log out",
+    "admin": "Admin",
+    "language": "العربية",
+    "languageLabel": "Switch to Arabic",
+    "themeLabel": "Toggle dark mode",
+    "skipToContent": "Skip to content"
+  },
+  "home": {
+    "heroTitle": "Production experience, built into your learning.",
+    "heroBody": "Live cohorts on Kubernetes, Cloud, DevOps and AI, taught by an engineer who runs real production systems.",
+    "ctaCohorts": "Browse live cohorts",
+    "ctaSignup": "Create a free account"
+  },
+  "footer": {
+    "rights": "© 2026 Edurima. All rights reserved.",
+    "terms": "Terms",
+    "privacy": "Privacy",
+    "refunds": "Refund policy"
+  },
+  "errors": {
+    "generic": "Something went wrong. Please try again.",
+    "network": "Can't reach Edurima right now. Check your connection.",
+    "rate_limited": "Too many attempts. Please wait a moment and try again.",
+    "not_authenticated": "Please log in to continue.",
+    "forbidden": "You don't have access to this.",
+    "not_found": "We couldn't find that.",
+    "validation_error": "Please check the highlighted fields.",
+    "invalid_credentials": "Wrong email or password.",
+    "email_not_verified": "Please confirm your email first. Check your inbox.",
+    "account_disabled": "This account is disabled. Contact support.",
+    "invalid_token": "This link is invalid or has expired.",
+    "weak_password": "Choose a stronger password.",
+    "sold_out": "This cohort is full.",
+    "already_enrolled": "You're already enrolled in this cohort.",
+    "invalid_coupon": "This coupon can't be used."
+  }
+}
