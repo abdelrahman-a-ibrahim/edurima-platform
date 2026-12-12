@@ -1,0 +1,27 @@
+name: Epic (feature)
+description: A user-facing feature broken into dev tasks (sub-issues)
+title: "<feature name>"
+labels: ["type:epic"]
+body:
+  - type: textarea
+    id: goal
+    attributes:
+      label: Goal
+      description: What the user or business gets when this is done.
+    validations: { required: true }
+  - type: textarea
+    id: scope
+    attributes:
+      label: Scope
+      description: What is in and out of scope.
+    validations: { required: true }
+  - type: textarea
+    id: done
+    attributes:
+      label: Done when
+      description: The verifiable outcome for the whole feature.
+    validations: { required: true }
+  - type: textarea
+    id: notes
+    attributes:
+      label: Notes and links
