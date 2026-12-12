@@ -9,13 +9,13 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 - `models.py`: `Course` (bilingual title, summary and description; kind live/recorded; status; prices in EGP and USD minor units).
 
 ## Public interface
-- `service.py`: functions other modules may call (to be added).
+- `service.py` (other modules may import only this): `get_courses(session, ids)` returns `CourseInfo` dataclasses.
 - `router.py`: HTTP endpoints (to be added).
 - `events.py`: domain events published through the outbox (to be added).
 
 ## Connections
 - Depends on: `edurima.core` (config, db, tenancy, errors, logging).
-- Used by: (filled in as the module is built).
+- Used by: `cohorts` (catalog pages), `billing` (prices, #98).
 
 ## Data
 `courses`: unique `(tenant_id, slug)`; prices are non-negative integers (minor units). All tables carry `tenant_id`.
