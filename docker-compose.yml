@@ -1,0 +1,56 @@
+# -----------------------------------------------------------------------------
+# Local development stack. Start everything with `make dev`.
+# Mirrors production services (Postgres, Valkey, SMTP) so code behaves the same.
+# Never used in production: Kubernetes manifests live in infra/.
+# -----------------------------------------------------------------------------
+name: edurima
+
+services:
+  # PostgreSQL 16: the system of record (production uses CloudNativePG).
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_USER: edurima
+      POSTGRES_PASSWORD: edurima-dev-only   # local development only
+      POSTGRES_DB: edurima
+    ports: ["5432:5432"]
+    volumes: [pgdata:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U edurima"]
+      interval: 5s
+      retries: 10
+
+  # Valkey (Redis-compatible): cache and distributed rate limits.
+  valkey:
+    image: valkey/valkey:8-alpine
+    ports: ["6379:6379"]
+
+  # Mailpit: catches every email the API sends; inbox UI at http://localhost:8025.
+  mailpit:
+    image: axllent/mailpit:latest
+    ports: ["1025:1025", "8025:8025"]
+
+  # API with hot reload: source is mounted, uvicorn restarts on change.
+  api:
+    build: { context: apps/api, target: dev }
+    env_file: [.env]
+    ports: ["8000:8000"]
+    volumes: ["./apps/api/src:/app/src"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      valkey: { condition: service_started }
+      mailpit: { condition: service_started }
+
+  # Web with hot reload (Next.js dev server).
+  web:
+    build: { context: ., dockerfile: apps/web/Dockerfile, target: dev }
+    env_file: [.env]
+    ports: ["3000:3000"]
+    volumes:
+      - ./apps/web:/repo/apps/web
+      - /repo/apps/web/node_modules
+      - /repo/apps/web/.next
+    depends_on: [api]
+
+volumes:
+  pgdata:
