@@ -1,12 +1,12 @@
 # Edurima Platform
 
 > **Understand. Build. Grow.**
-> Edurima is a technical academy for **AI, Cloud, DevOps and Infrastructure**, taught from real production experience. This repository holds everything for Edurima's own learning platform: recorded courses, live cohorts, hands-on labs, and later a multi-tenant LMS that other academies can buy.
+> Edurima is a technical academy for **AI, Cloud, DevOps and Infrastructure**, taught from real production experience. This repository holds everything for Edurima's own learning platform: live cohorts, recorded courses, hands-on labs, and later a multi-tenant LMS that other academies can buy.
 
 | | |
 | --- | --- |
 | **Status** | Pre-launch. The planning and tickets are done; the platform code is starting now. |
-| **First milestone** | Recorded courses on sale **15 Jan 2027**, with pre-sale from 5 Jan 2027 |
+| **First milestone** | First paid **live Kubernetes cohort** on sale **15 Jan 2027**, with pre-sale from 5 Jan 2027 |
 | **Live today** | Coming-soon page at [edurima.com](https://www.edurima.com) (`apps/temp-landing-page`) |
 | **Languages** | English and Arabic (full right-to-left support) |
 | **Markets** | Egypt first (EGP), plus international students (USD) |
@@ -38,12 +38,14 @@
 
 | Offering | What the student gets | Status |
 | --- | --- | --- |
-| **Recorded courses** | Self-paced video courses. New modules release weekly (a "drip"). | Phase 1: launching 15 Jan 2027 |
-| **Live workshops and cohorts** | Scheduled live sessions in a group with a seat limit. Recordings come included. | Phase 2: Mar–Apr 2027 |
+| **Live workshops and cohorts** | Scheduled live sessions in a group with a seat limit. Recordings come included. | Phase 1: on sale 15 Jan 2027 |
+| **Recorded courses** | Self-paced video courses made from cohort recordings. New modules release weekly (a "drip"). | Phase 2: Feb–Mar 2027 |
 | **Hands-on labs** | A real, temporary Kubernetes environment in the browser, with auto-graded tasks | Phase 3: second half of 2027 |
 | **Expertise on request** | One-to-one consultations, cloud and infrastructure reviews, private and team training (including on-site for companies) | Request form in phase 2 |
 
-The first product is the **Kubernetes course**, built from the "Kubernetes with Abdelrahman" live series (six episodes: why Kubernetes, architecture, workloads and resources, networking and storage, cluster operations, production practices).
+The first product is a **paid live Kubernetes cohort**, built from the "Kubernetes with Abdelrahman" live series (six episodes: why Kubernetes, architecture, workloads and resources, networking and storage, cluster operations, production practices).
+
+**Why live first:** a cohort needs a syllabus and a schedule, not finished videos, so it can be sold right away. Every session is recorded, and **those recordings become the recorded course** in phase 2 with no separate recording effort.
 
 ### Who it is for
 
@@ -70,8 +72,8 @@ Edurima itself is **tenant #1** on its own platform. Once the academy has paying
 
 | Phase | Label | Goal | Target |
 | --- | --- | --- | --- |
-| 1 | `phase:1-launch` | Sell recorded courses: accounts, catalog, checkout, secure video, admin | **15 Jan 2027** |
-| 2 | `phase:2-live-cohorts` | Paid live cohorts, session reminders, USD checkout (Paddle), consulting requests | 30 Apr 2027 |
+| 1 | `phase:1-launch` | Sell live cohorts: accounts, cohort pages, checkout, gated join links, reminders, admin | **15 Jan 2027** |
+| 2 | `phase:2-recorded-courses` | Recorded courses from cohort recordings: video pipeline, secure playback, drip, USD checkout (Paddle), consulting requests | 31 Mar 2027 |
 | 3 | `phase:3-labs` | Browser-based Kubernetes labs on per-student namespaces | 31 Dec 2027 |
 | 4 | `phase:4-lms-product` | Multi-tenant LMS: tenant sign-up, custom domains, billing, white-label | 2028 |
 
@@ -82,16 +84,16 @@ Edurima itself is **tenant #1** on its own platform. Once the academy has paying
 | 13 Dec 2026 | Apply to Paymob (onboarding can take weeks) |
 | 13–20 Dec | Monorepo scaffold, infrastructure (VM, k3s, Argo CD, CI), PostgreSQL |
 | 14–27 Dec | API foundation, data model, auth |
-| 15 Dec – 10 Jan | Record course modules 1–3 (in parallel with the build) |
-| 21 Dec – 3 Jan | Web foundation, catalog and course pages (EN/AR) |
-| 26 Dec – 6 Jan | Video pipeline (upload, transcode, secure playback) |
+| 13 Dec – 3 Jan | Plan cohort #1: syllabus, schedule, price (owner task) |
+| 21 Dec – 3 Jan | Web foundation, catalog and cohort pages (EN/AR) |
+| 26 Dec – 6 Jan | Cohorts, sessions, gated join links, reminders, student dashboard |
 | 28 Dec – 7 Jan | Checkout: Paymob and InstaPay |
 | **31 Dec** | **Checkpoint:** if behind, cut scope, not the date |
 | **5 Jan 2027** | **Pre-sale opens** on edurima.com |
 | 6–12 Jan | Admin panel, QA, beta with 5 students |
-| **15 Jan 2027** | **Launch** |
+| **15 Jan 2027** | **Launch**: seats on sale; first session late January |
 
-Every ticket lives in [GitHub Issues](../../issues), labelled with its phase and assigned to the matching milestone.
+Every ticket lives in [GitHub Issues](../../issues), labelled with its phase and assigned to the matching milestone. Phase-1 features are **epics** broken into concrete dev tasks (sub-issues).
 
 ---
 
@@ -193,9 +195,9 @@ flowchart LR
     GH[GitHub Actions<br/>build images to GHCR] --> ARGO[Argo CD] --> VM
 ```
 
-**How a purchase works:** the student opens a course page → clicks buy → the API creates a **pending order** → the student pays on Paymob (or sends an InstaPay transfer) → Paymob calls the API's **webhook**, which is signature-verified → the order becomes **paid** → an **enrollment** is created → the student gets a receipt email and can watch released lessons.
+**How a purchase works:** the student opens a course page → clicks buy → the API creates a **pending order** → the student pays on Paymob (or sends an InstaPay transfer) → Paymob calls the API's **webhook**, which is signature-verified → the order becomes **paid** → an **enrollment** is created → the student gets a receipt email, a calendar invite and reminders, and sees each session's join link from 15 minutes before it starts.
 
-**How a video plays:** the player asks the API for a lesson → the API checks enrollment and the release date → it returns a **short-lived signed URL** → a Cloudflare Worker validates the signature and serves the HLS playlist and segments from R2. Without a valid, unexpired signature, nothing is served.
+**How a video plays (phase 2):** the player asks the API for a lesson → the API checks enrollment and the release date → it returns a **short-lived signed URL** → a Cloudflare Worker validates the signature and serves the HLS playlist and segments from R2. Without a valid, unexpired signature, nothing is served.
 
 ---
 
@@ -229,13 +231,14 @@ Text that students see is stored in both languages (`title_en`, `title_ar`), and
 | `tenants` | An academy using the platform (Edurima = #1): name, domain, branding, default currency | Launch |
 | `users` | Students, instructors, admins; locale preference; role | Launch |
 | `courses` | A product: recorded or live, bilingual title and description, prices, status | Launch |
-| `lessons` | A course unit: order, video, attachments, **`release_at`** for weekly drip | Launch |
-| `videos` | A file in R2: HLS status, duration | Launch |
-| `enrollments` | A user's access to a course; source = paid / manual / free | Launch |
+| `cohorts` | A live group: start date, seat limit, status (open / full / running / done) | Launch |
+| `sessions` | A scheduled live session: start time, duration, meeting link, recording link | Launch |
+| `enrollments` | A user's access to a cohort or course; source = paid / manual / free | Launch |
 | `orders` | A purchase attempt: amount, currency, provider, provider reference, status | Launch |
 | `coupons` | Discount codes (early-bird pre-sale) | Launch |
-| `progress` | Lessons a user completed | Launch if time allows |
-| `cohorts`, `sessions` | Live groups and their scheduled sessions | Phase 2 |
+| `lessons` | A recorded-course unit: order, video, attachments, **`release_at`** for weekly drip | Phase 2 |
+| `videos` | A file in R2: HLS status, duration | Phase 2 |
+| `progress` | Lessons a user completed | Phase 2 |
 | `lab_templates`, `lab_instances` | Lab definitions and running student environments | Phase 3 |
 
 **Order lifecycle:** `pending → paid → (refunded)`, or `pending → failed`. Transitions are idempotent, so the same webhook received twice never enrolls a student twice.
@@ -255,6 +258,9 @@ All providers sit behind a single **`PaymentProvider` interface**, so a new gate
 ---
 
 ## 8. Video and content delivery
+
+Phase 1 cohort recordings are stored as unlisted YouTube links on each session. In phase 2 they move into this pipeline and become the recorded course:
+
 
 1. An admin uploads an MP4 **directly to R2** through a presigned URL. The file never passes through the API.
 2. A **Kubernetes Job** runs ffmpeg to produce HLS at 360p, 720p and 1080p, plus thumbnails.
@@ -299,7 +305,8 @@ All providers sit behind a single **`PaymentProvider` interface**, so a new gate
 ## 11. How we work: tickets, labels, branches
 
 - **Tickets:** [GitHub Issues](../../issues). Each one says what to build and has a **"Done when"** line that defines finished.
-- **Phase labels:** `phase:1-launch`, `phase:2-live-cohorts`, `phase:3-labs`, `phase:4-lms-product`.
+- **Phase labels:** `phase:1-launch`, `phase:2-recorded-courses`, `phase:3-labs`, `phase:4-lms-product`.
+- **Area labels:** `area:backend`, `area:frontend`, `area:infra`, `area:content`. Features are `type:epic` issues; their concrete dev tasks are **sub-issues**, each about half a day to a day of work.
 - **Milestones:** one per phase, with a due date. They track progress toward each target.
 - **Board:** a GitHub Project with Todo / In progress / Done columns and a timeline view.
 - **Branches:** `main` is always deployable. Work happens on short-lived branches (`feat/<issue>-short-name`, `fix/...`) and merges through a pull request that links its issue (`Closes #12`).
