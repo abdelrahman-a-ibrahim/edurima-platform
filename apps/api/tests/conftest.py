@@ -7,12 +7,16 @@ any machine.
 
 import asyncio
 import os
+from collections.abc import AsyncIterator
+from uuid import UUID
 
 import pytest
 from sqlalchemy import text
-from sqlalchemy.ext.asyncio import create_async_engine
+from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from edurima.core.config import Settings
+from edurima.core.ids import new_id
+from edurima.core.tenants.models import Tenant
 
 TEST_DATABASE_URL = os.environ.get(
     "DATABASE_URL", "postgresql+asyncpg://edurima:edurima-dev-only@localhost:5432/edurima"
@@ -46,3 +50,21 @@ requires_db = pytest.mark.skipif(not DB_AVAILABLE, reason="no PostgreSQL at DATA
 def settings() -> Settings:
     """Settings for tests: test environment, test database, JSON logs off."""
     return Settings(edurima_env="test", database_url=TEST_DATABASE_URL, log_pretty=True)
+
+
+async def make_tenant(session: AsyncSession) -> UUID:
+    """Insert a throwaway tenant (rolled back with the test) and return its id."""
+    tenant_id = new_id()
+    session.add(Tenant(id=tenant_id, name="Test", slug=f"t-{tenant_id.hex[:12]}", branding={}))
+    await session.flush()
+    return tenant_id
+
+
+@pytest.fixture
+async def db_session() -> AsyncIterator[AsyncSession]:
+    """A session on the migrated test database; everything is rolled back afterwards."""
+    engine = create_async_engine(TEST_DATABASE_URL)
+    async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+        yield session
+        await session.rollback()
+    await engine.dispose()

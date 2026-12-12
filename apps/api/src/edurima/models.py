@@ -1,10 +1,16 @@
 """Model registry for Alembic.
 
 ``import_all_models`` imports every module that defines ORM models so their
-tables are registered on ``Base.metadata`` before autogenerate runs. Add each
-new module's ``models`` import here when the module gets tables (#72-#74).
+tables are registered on ``Base.metadata`` before autogenerate runs. Add a new
+module's ``models`` import here whenever it gets tables.
 """
 
 
 def import_all_models() -> None:
-    """Import all model modules (no tables exist yet; added in #72-#74)."""
+    """Import all model modules (order doesn't matter; FKs resolve by table name)."""
+    import edurima.core.tenants.models
+    import edurima.modules.auth.models
+    import edurima.modules.billing.models
+    import edurima.modules.catalog.models
+    import edurima.modules.cohorts.models
+    import edurima.modules.learning.models  # noqa: F401

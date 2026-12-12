@@ -1,12 +1,12 @@
 # `cohorts` module
 
-> Status: skeleton. Built in #28, #29.
+> Status: data model in place (#72-#74). Built in #28, #29.
 
 ## Purpose
 Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal Jitsi join tokens, recordings access, attendance.
 
 ## Features
-- (none yet)
+- `models.py`: `Cohort` (seat limit, seats taken, schedule time zone, optional price overrides) and `CohortSession` (position, start time, planned duration, status, private Jitsi room name, private recording key).
 
 ## Public interface
 - `service.py`: functions other modules may call (to be added).
@@ -18,7 +18,7 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - Used by: (filled in as the module is built).
 
 ## Data
-Planned tables: cohorts, sessions, attendance. All carry `tenant_id`.
+`cohorts`: the database refuses overbooking (`seats_taken <= seat_limit`). `cohort_sessions`: unique `(cohort_id, position)` and unique `room_name`. All tables carry `tenant_id`.
 
 ## Configuration
 (none yet)

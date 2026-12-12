@@ -20,6 +20,8 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `errors.py` | `AppError` hierarchy and RFC 7807 problem+json handlers (no internals leaked) |
 | `middleware.py` | Request ID (`X-Request-ID`) and tenant binding for every request |
 | `observability.py` | Prometheus RED metrics, `/metrics`, optional OpenTelemetry tracing |
+| `tenants/models.py` | `Tenant`: the academies using the platform (Edurima = tenant #1) |
+| `db/types.py` | `CaseInsensitiveText` (citext) and `one_of()` CHECK-constraint helper |
 | `health.py` | `/healthz` (liveness) and `/readyz` (database reachable) |
 
 ## Public interface
@@ -37,7 +39,7 @@ from edurima.core.errors import NotFoundError
 - Coming: queue and outbox (#137, #138), cache and rate limiting (#139).
 
 ## Data
-Owns no business tables. Provides the base classes all tables inherit.
+Owns the `tenants` table. Every other table references it through `TenantMixin` (`tenant_id`, `ON DELETE RESTRICT`).
 
 ## Configuration
 | Variable | Default | Meaning |

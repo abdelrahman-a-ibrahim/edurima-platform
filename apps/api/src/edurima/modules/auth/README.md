@@ -1,12 +1,13 @@
 # `auth` module
 
-> Status: skeleton. Built in #9, #149-#151.
+> Status: data model in place (#72-#74). Built in #9, #149-#151.
 
 ## Purpose
 Accounts and access: sign-up, email verification, login sessions (JWT + rotating refresh tokens), password reset, roles, MFA for admins and instructors.
 
 ## Features
-- (none yet)
+- `models.py`: `User` (email unique per tenant, case-insensitive; argon2id `password_hash`; role student/instructor/admin; locale; email verification; MFA fields).
+- `passwords.py`: `hash_password`, `verify_password`, `needs_rehash` (argon2id).
 
 ## Public interface
 - `service.py`: functions other modules may call (to be added).
@@ -18,7 +19,7 @@ Accounts and access: sign-up, email verification, login sessions (JWT + rotating
 - Used by: (filled in as the module is built).
 
 ## Data
-Planned tables: users (with tenants from core). All carry `tenant_id`.
+`users`: one row per account. Unique `(tenant_id, email)`; `role` and `locale` limited by CHECK constraints. All tables carry `tenant_id`.
 
 ## Configuration
 (none yet)
