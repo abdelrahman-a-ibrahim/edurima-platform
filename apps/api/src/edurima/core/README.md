@@ -1,0 +1,54 @@
+# `core`: shared infrastructure
+
+## Purpose
+Cross-cutting building blocks every business module uses: configuration, the database layer, tenancy, errors, logging, request middleware, observability, health checks, IDs and pagination.
+
+`core` contains **no business rules** and never imports from `edurima.modules`.
+
+## Features
+| File | What it provides |
+| --- | --- |
+| `config.py` | `Settings` from environment variables (12-factor); `get_settings()` |
+| `ids.py` | `new_id()`: UUIDv7 primary keys (time-ordered, safe to expose) |
+| `logging.py` | JSON structured logs (structlog) with request ID, tenant and user context |
+| `db/base.py` | `Base`, `IdMixin`, `TimestampMixin`, `TenantMixin`, stable constraint naming |
+| `db/session.py` | Async engines for write (primary) and read (replica or primary) |
+| `db/deps.py` | FastAPI dependencies `WriteSession`, `ReadSession` (one transaction per request) |
+| `tenancy.py` | Current-tenant context variable; `current_tenant()` raises if missing |
+| `repository.py` | `TenantRepository`: every query and insert is scoped to the current tenant; keyset pagination |
+| `pagination.py` | Opaque cursors and `Page` |
+| `errors.py` | `AppError` hierarchy and RFC 7807 problem+json handlers (no internals leaked) |
+| `middleware.py` | Request ID (`X-Request-ID`) and tenant binding for every request |
+| `observability.py` | Prometheus RED metrics, `/metrics`, optional OpenTelemetry tracing |
+| `health.py` | `/healthz` (liveness) and `/readyz` (database reachable) |
+
+## Public interface
+Business modules may import anything listed above. Typical use:
+```python
+from edurima.core.db.base import Base, IdMixin, TimestampMixin, TenantMixin
+from edurima.core.db.deps import WriteSession
+from edurima.core.repository import TenantRepository
+from edurima.core.errors import NotFoundError
+```
+
+## Connections
+- **Used by:** `edurima.main` (app assembly) and every module under `edurima.modules`.
+- **Depends on:** PostgreSQL (via `DATABASE_URL`), optionally an OTLP collector.
+- Coming: queue and outbox (#137, #138), cache and rate limiting (#139).
+
+## Data
+Owns no business tables. Provides the base classes all tables inherit.
+
+## Configuration
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `EDURIMA_ENV` | `local` | `local`, `test`, `staging` or `prod` |
+| `LOG_LEVEL` / `LOG_PRETTY` | `INFO` / `false` | Log level; human-readable logs locally |
+| `DATABASE_URL` | local dev URL | Primary database (PgBouncer in Kubernetes) |
+| `DATABASE_READ_URL` | unset | Optional read replica |
+| `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `5` / `5` | Per-pod pool (kept small on purpose) |
+| `DEFAULT_TENANT_ID` | Edurima's tenant | Tenant for every request until #37 |
+| `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Enables tracing when set |
+
+## How to test
+`uv run pytest tests/core`. Database tests need `DATABASE_URL` pointing at a disposable PostgreSQL; they are skipped when none is reachable.

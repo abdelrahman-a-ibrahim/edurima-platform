@@ -59,5 +59,8 @@ jobs:
       - name: Type check (mypy strict)
         run: uv run mypy
 
+      - name: Migrations apply cleanly (upgrade, downgrade, upgrade)
+        run: uv run alembic upgrade head && uv run alembic downgrade base && uv run alembic upgrade head
+
       - name: Tests (pytest + coverage)
         run: uv run pytest

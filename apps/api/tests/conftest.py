@@ -1,0 +1,48 @@
+"""Shared pytest fixtures.
+
+Database tests use the PostgreSQL at ``DATABASE_URL`` (CI provides one). When no
+database is reachable they are skipped, so the rest of the suite still runs on
+any machine.
+"""
+
+import asyncio
+import os
+
+import pytest
+from sqlalchemy import text
+from sqlalchemy.ext.asyncio import create_async_engine
+
+from edurima.core.config import Settings
+
+TEST_DATABASE_URL = os.environ.get(
+    "DATABASE_URL", "postgresql+asyncpg://edurima:edurima-dev-only@localhost:5432/edurima"
+)
+
+
+def _database_reachable(url: str) -> bool:
+    """Return True if a PostgreSQL server answers at ``url`` within 2 seconds."""
+
+    async def probe() -> bool:
+        engine = create_async_engine(url)
+        try:
+            async with asyncio.timeout(2), engine.connect() as conn:
+                await conn.execute(text("SELECT 1"))
+            return True
+        except Exception:  # noqa: BLE001
+            return False
+        finally:
+            await engine.dispose()
+
+    return asyncio.run(probe())
+
+
+DB_AVAILABLE = _database_reachable(TEST_DATABASE_URL)
+
+# Mark for tests that need a real database.
+requires_db = pytest.mark.skipif(not DB_AVAILABLE, reason="no PostgreSQL at DATABASE_URL")
+
+
+@pytest.fixture
+def settings() -> Settings:
+    """Settings for tests: test environment, test database, JSON logs off."""
+    return Settings(edurima_env="test", database_url=TEST_DATABASE_URL, log_pretty=True)

@@ -1,38 +1,76 @@
 """Application entry point.
 
-``create_app`` builds the FastAPI application. Uvicorn loads it with
-``uvicorn edurima.main:app`` (see the Dockerfile and docker-compose.yml).
-Later tickets (#66) move configuration, routers and middleware into
-``edurima.core`` and register each module's router here.
+``create_app`` assembles the FastAPI application from ``edurima.core`` pieces:
+settings, logging, database, middleware, error handlers, health and metrics,
+then registers each business module's router. Uvicorn loads ``edurima.main:app``.
 """
+
+from collections.abc import AsyncIterator
+from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
 
 from edurima import __version__
+from edurima.core.config import Settings, get_settings
+from edurima.core.db.session import create_database
+from edurima.core.errors import register_error_handlers
+from edurima.core.health import router as health_router
+from edurima.core.logging import configure_logging
+from edurima.core.middleware import RequestContextMiddleware
+from edurima.core.observability import MetricsMiddleware, configure_tracing, metrics_response
 
 
-def create_app() -> FastAPI:
+def create_app(settings: Settings | None = None) -> FastAPI:
     """Build and return the FastAPI application.
 
-    Using a factory (instead of a module-level app only) lets tests create
-    isolated app instances with their own settings.
+    Args:
+        settings: Settings to use; defaults to values from the environment.
+            Tests pass their own settings to get isolated app instances.
 
     Returns:
-        A configured FastAPI instance.
+        A fully configured FastAPI instance.
     """
-    # Create the app with metadata that shows up in the OpenAPI docs (/docs).
+    settings = settings or get_settings()
+    configure_logging(settings.log_level, pretty=settings.log_pretty)
+
+    # Lifespan: create the database pools on startup, close them on shutdown.
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncIterator[None]:
+        app.state.db = create_database(settings)
+        try:
+            yield
+        finally:
+            await app.state.db.dispose()
+
     app = FastAPI(
         title="Edurima API",
         version=__version__,
         description="Backend for the Edurima learning platform.",
+        lifespan=lifespan,
     )
+    app.state.settings = settings
 
-    # Root endpoint: a cheap way to check the service is up and which version runs.
+    # Middleware (the last added runs first): metrics wrap everything, then request context.
+    app.add_middleware(RequestContextMiddleware, default_tenant_id=settings.default_tenant_id)
+    app.add_middleware(MetricsMiddleware)
+
+    # Consistent problem+json errors.
+    register_error_handlers(app)
+
+    # Root status endpoint: service name and version.
     @app.get("/", tags=["meta"])
     async def root() -> dict[str, str]:
         """Return the service name, status and version."""
         return {"name": "edurima-api", "status": "ok", "version": __version__}
 
+    # Operational endpoints: probes and Prometheus scraping (not in the public API docs).
+    app.include_router(health_router)
+    app.add_route("/metrics", metrics_response, include_in_schema=False)
+
+    # Business module routers are registered here as modules are built (#9, #12, #28 ...).
+
+    # Tracing is enabled only when an OTLP endpoint is configured.
+    configure_tracing(app, settings)
     return app
 
 

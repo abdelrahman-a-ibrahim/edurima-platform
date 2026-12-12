@@ -1,0 +1,112 @@
+"""Request IDs, problem+json errors, health endpoints and metrics."""
+
+from fastapi import FastAPI
+from fastapi.testclient import TestClient
+from pydantic import BaseModel
+
+from edurima.core.config import Settings
+from edurima.core.errors import NotFoundError
+from edurima.main import create_app
+from tests.conftest import requires_db
+
+
+def _app_with_test_routes(settings: Settings) -> FastAPI:
+    """Build the real app plus a few routes that trigger each error type."""
+    app = create_app(settings)
+
+    class Payload(BaseModel):
+        name: str
+
+    @app.get("/test/not-found")
+    async def not_found() -> None:
+        raise NotFoundError("Cohort not found.")
+
+    @app.post("/test/validate")
+    async def validate(payload: Payload) -> Payload:
+        return payload
+
+    @app.get("/test/boom")
+    async def boom() -> None:
+        raise RuntimeError("secret internal detail")
+
+    return app
+
+
+def test_request_id_is_generated_and_returned(settings: Settings) -> None:
+    with TestClient(create_app(settings)) as client:
+        response = client.get("/healthz")
+    # A request ID is always present in the response.
+    assert len(response.headers["x-request-id"]) >= 8
+
+
+def test_valid_incoming_request_id_is_reused(settings: Settings) -> None:
+    with TestClient(create_app(settings)) as client:
+        response = client.get("/healthz", headers={"X-Request-ID": "edge-abc12345"})
+    assert response.headers["x-request-id"] == "edge-abc12345"
+
+
+def test_unsafe_incoming_request_id_is_replaced(settings: Settings) -> None:
+    with TestClient(create_app(settings)) as client:
+        response = client.get("/healthz", headers={"X-Request-ID": "<script>"})
+    assert response.headers["x-request-id"] != "<script>"
+
+
+def test_app_error_becomes_problem_json(settings: Settings) -> None:
+    with TestClient(_app_with_test_routes(settings)) as client:
+        response = client.get("/test/not-found")
+    # Status, content type and body follow RFC 7807, with our code and request ID.
+    assert response.status_code == 404
+    assert response.headers["content-type"] == "application/problem+json"
+    body = response.json()
+    assert body["code"] == "not_found"
+    assert body["detail"] == "Cohort not found."
+    assert body["request_id"] == response.headers["x-request-id"]
+
+
+def test_validation_error_lists_fields(settings: Settings) -> None:
+    with TestClient(_app_with_test_routes(settings)) as client:
+        response = client.post("/test/validate", json={})
+    assert response.status_code == 422
+    assert response.json()["errors"][0]["field"] == "body.name"
+
+
+def test_unexpected_error_hides_internals(settings: Settings) -> None:
+    app = _app_with_test_routes(settings)
+    with TestClient(app, raise_server_exceptions=False) as client:
+        response = client.get("/test/boom")
+    # The client gets a generic 500; the internal message never leaks.
+    assert response.status_code == 500
+    assert "secret" not in response.text
+
+
+def test_unknown_route_uses_problem_json(settings: Settings) -> None:
+    with TestClient(create_app(settings)) as client:
+        response = client.get("/does-not-exist")
+    assert response.status_code == 404
+    assert response.headers["content-type"] == "application/problem+json"
+
+
+def test_liveness_never_depends_on_the_database() -> None:
+    # Point at a port where nothing listens: liveness must still be OK.
+    broken = Settings(edurima_env="test", database_url="postgresql+asyncpg://x:y@127.0.0.1:1/x")
+    with TestClient(create_app(broken)) as client:
+        assert client.get("/healthz").status_code == 200
+        # ...while readiness correctly reports the database as unavailable.
+        ready = client.get("/readyz")
+    assert ready.status_code == 503
+    assert ready.json()["checks"]["database"] == "unavailable"
+
+
+@requires_db
+def test_readiness_ok_with_database(settings: Settings) -> None:
+    with TestClient(create_app(settings)) as client:
+        response = client.get("/readyz")
+    assert response.status_code == 200
+
+
+def test_metrics_use_route_templates(settings: Settings) -> None:
+    with TestClient(create_app(settings)) as client:
+        client.get("/healthz")
+        metrics = client.get("/metrics").text
+    # Requests are counted per route template, keeping label cardinality bounded.
+    assert 'http_requests_total{method="GET",route="/healthz",status="200"}' in metrics
