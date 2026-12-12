@@ -6,6 +6,9 @@
 Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal Jitsi join tokens, recordings access, attendance.
 
 ## Features
+- Live sessions (#29): `GET /me/cohorts` (the student's cohorts with schedule and join status), `POST /sessions/{id}/join` (personal 5-minute Jitsi JWT; locked display name; staff join as moderators and may enter early), `POST /instructor/sessions/{id}/start` and `/end`. The join window opens 15 minutes before the start and stays open until the instructor ends the session (12 h safety cap). Access requires an active enrollment; others get 404.
+- Calendar (#131): `GET /me/cohorts/{id}/calendar.ics` (RFC 5545, stable UIDs, 30-minute alarm, links to the dashboard only).
+- Reminders (#132): periodic task every 5 minutes enqueues one 24 h and one 1 h reminder per student per session (dedupe keys), sent by `notifications`.
 - Public catalog (no login): `GET /catalog/cohorts` (keyset-paginated cards) and `GET /catalog/cohorts/{slug}` (description, schedule, effective price, seats left). Only open/full/running cohorts of published courses are visible; cached 30 s in the shared store.
 - Atomic seats: `reserve_seat` takes a seat in one UPDATE (flips the cohort to `full` on the last seat); `release_seat` gives it back (reopens a full cohort). Concurrency-tested.
 - `models.py`: `Cohort` (seat limit, seats taken, schedule time zone, optional price overrides) and `CohortSession` (position, start time, planned duration, status, private Jitsi room name, private recording key).
@@ -18,13 +21,20 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 ## Connections
 - Depends on: `edurima.core` (config, db, tenancy, errors, logging).
 - Uses: `catalog.service.get_courses` (course titles, descriptions, default prices).
+- Uses: `learning.service` (enrollment checks, members), `auth.service` (names and emails), `auth.deps`.
 - Used by: `billing` (reserve and release seats at checkout, #98).
+- Enqueues: `notifications.send_session_reminder` jobs.
 
 ## Data
 `cohorts`: the database refuses overbooking (`seats_taken <= seat_limit`). `cohort_sessions`: unique `(cohort_id, position)` and unique `room_name`. All tables carry `tenant_id`.
 
 ## Configuration
-(none yet)
+| Variable | Default | Meaning |
+| --- | --- | --- |
+| `JITSI_DOMAIN` | `meet.edurima.com` | Self-hosted Jitsi |
+| `JITSI_APP_ID` / `JITSI_APP_SECRET` | dev values | JWT issuer and shared secret (production refuses the dev secret) |
+| `JOIN_OPENS_MINUTES_BEFORE` | `15` | When the Join button appears |
+| `JOIN_HARD_CLOSE_HOURS_AFTER_END` | `12` | Safety cap if a session is never ended |
 
 ## How to test
 `uv run pytest tests/modules/cohorts` (tests are added with the module).

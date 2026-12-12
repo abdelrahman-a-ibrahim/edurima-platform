@@ -53,8 +53,9 @@ class CohortInfo:
 
 @dataclass(frozen=True)
 class SessionInfo:
-    """Public schedule entry (never includes the room name or recording key)."""
+    """Schedule entry (never includes the room name or recording key)."""
 
+    id: UUID
     position: int
     title_en: str
     title_ar: str
@@ -135,7 +136,9 @@ async def get_schedule(session: AsyncSession, cohort_id: UUID) -> list[SessionIn
         .order_by(CohortSession.position)
     )
     return [
-        SessionInfo(s.position, s.title_en, s.title_ar, s.starts_at, s.duration_minutes, s.status)
+        SessionInfo(
+            s.id, s.position, s.title_en, s.title_ar, s.starts_at, s.duration_minutes, s.status
+        )
         for s in rows
     ]
 

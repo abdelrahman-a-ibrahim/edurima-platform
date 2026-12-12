@@ -87,6 +87,16 @@ class Settings(BaseSettings):
     instapay_hold_hours: int = 48
     card_hold_minutes: int = 15
 
+    # --- Live sessions (self-hosted Jitsi with JWT auth) ------------------------
+    jitsi_domain: str = "meet.edurima.com"
+    jitsi_app_id: str = "edurima"
+    # Shared with the Jitsi server (prosody token auth); a sealed secret in production.
+    jitsi_app_secret: SecretStr = SecretStr("dev-only-jitsi-secret-change-me-0123456789")
+    # Students may join this long before the start.
+    join_opens_minutes_before: int = 15
+    # Safety cap if an instructor forgets to end a session.
+    join_hard_close_hours_after_end: int = 12
+
     # --- Tenancy ----------------------------------------------------------------
     default_tenant_id: UUID = DEFAULT_TENANT_ID
 
@@ -105,6 +115,8 @@ class Settings(BaseSettings):
             secret = self.jwt_secret.get_secret_value()
             if len(secret) < 32 or secret.startswith("dev-only"):
                 raise ValueError("JWT_SECRET must be a strong random value in production")
+            if self.jitsi_app_secret.get_secret_value().startswith("dev-only"):
+                raise ValueError("JITSI_APP_SECRET must be set in production")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true in production")
         return self

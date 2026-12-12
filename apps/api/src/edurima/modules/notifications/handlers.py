@@ -45,6 +45,19 @@ async def send_password_reset_email(ctx: JobContext, payload: dict[str, Any]) ->
     )
 
 
+@job_handler("notifications.send_session_reminder")
+async def send_session_reminder(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Remind an enrolled student that a live session starts soon (enqueued by cohorts)."""
+    await _send(
+        f"session_reminder_{payload['kind']}",
+        payload,
+        {
+            k: payload[k]
+            for k in ("name", "session_title", "cohort_name", "starts_local", "timezone", "link")
+        },
+    )
+
+
 # Event subscriptions: which events trigger which emails.
 subscribe("auth.verification_requested", "notifications.send_verification_email")
 subscribe("auth.password_reset_requested", "notifications.send_password_reset_email")

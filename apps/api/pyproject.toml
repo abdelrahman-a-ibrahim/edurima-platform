@@ -117,6 +117,11 @@ ignore_imports = [
     "edurima.modules.billing.service -> edurima.modules.cohorts.service",
     "edurima.modules.billing.service -> edurima.modules.learning.service",
     "edurima.modules.billing.router -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.student_router -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.student_router -> edurima.modules.learning.service",
+    "edurima.modules.cohorts.student_router -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.handlers -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.handlers -> edurima.modules.learning.service",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).
     "edurima.modules.*.router -> edurima.modules.auth.deps",
 ]
