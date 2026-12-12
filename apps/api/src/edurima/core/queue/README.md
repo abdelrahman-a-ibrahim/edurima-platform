@@ -15,8 +15,10 @@ Reliable background work. Slow or failure-prone work (emails, reminders, grantin
 from edurima.core.queue.outbox import publish_event
 from edurima.core.queue.registry import job_handler, subscribe, JobContext
 
+
 @job_handler("notifications.send_receipt")
-async def send_receipt(ctx: JobContext, payload: dict) -> None: ...   # must be idempotent
+async def send_receipt(ctx: JobContext, payload: dict) -> None: ...  # must be idempotent
+
 
 subscribe("order.paid", "notifications.send_receipt")
 ```

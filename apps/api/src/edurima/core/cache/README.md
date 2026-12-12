@@ -11,7 +11,7 @@ Fast shared state for caching and **distributed** rate limiting (limits that hol
 
 ## Public interface
 ```python
-store = request.app.state.store           # created at startup by create_store(settings)
+store = request.app.state.store  # created at startup by create_store(settings)
 limiter = RateLimiter(store)
 result = await limiter.hit(f"login:ip:{ip}", limit=5, window_seconds=60)
 ```
