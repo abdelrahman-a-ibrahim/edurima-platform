@@ -1,38 +1,355 @@
 # Edurima Platform
 
-Edurima's own learning platform: recorded courses first, then live cohorts, hands-on labs, and later a multi-tenant LMS product. Edurima is tenant #1.
+> **Understand. Build. Grow.**
+> Edurima is a technical academy for **AI, Cloud, DevOps and Infrastructure**, taught from real production experience. This repository holds everything for Edurima's own learning platform: recorded courses, live cohorts, hands-on labs, and later a multi-tenant LMS that other academies can buy.
 
-- **Plan:** https://claude.ai/artifact/MXquFnzpyPCbMB2cpgYYMb
-- **First milestone:** recorded courses on sale **15 Feb 2027**, with pre-sale from 1 Feb.
-
-## Stack
-
-| Layer | Choice |
+| | |
 | --- | --- |
-| API | FastAPI, SQLAlchemy 2, Alembic, Pydantic v2 (Python 3.12) |
-| Web | Next.js (App Router, TypeScript), next-intl (EN/AR, RTL), Tailwind + shadcn/ui |
-| Database | PostgreSQL 16, with `tenant_id` on every table |
-| Video | Cloudflare R2, HLS (ffmpeg), signed URLs |
-| Payments | Paymob adapter + manual InstaPay; Paddle later |
-| Runtime | k3s on an Oracle Cloud Always Free ARM VM, deployed with Argo CD (GitOps) |
-| CI | GitHub Actions → GHCR (multi-arch images) |
-| Observability | Prometheus, Grafana, Loki, Uptime Kuma |
+| **Status** | Pre-launch. The planning and tickets are done; the platform code is starting now. |
+| **First milestone** | Recorded courses on sale **15 Jan 2027**, with pre-sale from 5 Jan 2027 |
+| **Live today** | Coming-soon page at [edurima.com](https://www.edurima.com) (`apps/temp-landing-page`) |
+| **Languages** | English and Arabic (full right-to-left support) |
+| **Markets** | Egypt first (EGP), plus international students (USD) |
 
-## Layout (planned)
+---
+
+## Contents
+
+1. [The business](#1-the-business)
+2. [Roadmap](#2-roadmap)
+3. [Repository layout](#3-repository-layout)
+4. [Architecture](#4-architecture)
+5. [Tech stack, and why](#5-tech-stack-and-why)
+6. [Core domain and data model](#6-core-domain-and-data-model)
+7. [Payments](#7-payments)
+8. [Video and content delivery](#8-video-and-content-delivery)
+9. [Environments, CI/CD and operations](#9-environments-cicd-and-operations)
+10. [Cost model](#10-cost-model)
+11. [How we work: tickets, labels, branches](#11-how-we-work-tickets-labels-branches)
+12. [Local development](#12-local-development)
+13. [Security and secrets](#13-security-and-secrets)
+14. [Glossary](#14-glossary)
+
+---
+
+## 1. The business
+
+### What Edurima sells
+
+| Offering | What the student gets | Status |
+| --- | --- | --- |
+| **Recorded courses** | Self-paced video courses. New modules release weekly (a "drip"). | Phase 1: launching 15 Jan 2027 |
+| **Live workshops and cohorts** | Scheduled live sessions in a group with a seat limit. Recordings come included. | Phase 2: Mar–Apr 2027 |
+| **Hands-on labs** | A real, temporary Kubernetes environment in the browser, with auto-graded tasks | Phase 3: second half of 2027 |
+| **Expertise on request** | One-to-one consultations, cloud and infrastructure reviews, private and team training (including on-site for companies) | Request form in phase 2 |
+
+The first product is the **Kubernetes course**, built from the "Kubernetes with Abdelrahman" live series (six episodes: why Kubernetes, architecture, workloads and resources, networking and storage, cluster operations, production practices).
+
+### Who it is for
+
+- **Individuals:** engineering students and working engineers who want production-grade cloud and DevOps skills, in Arabic or English.
+- **Companies:** teams that need training on their own stack, or a review of their infrastructure.
+
+### Why Edurima is different
+
+- **Taught by someone who runs production.** The founder is a Senior Site Reliability Engineer, CKAD certified, and an experienced instructor (Udacity, NTI, Cloud Native Base Camp).
+- **Arabic-first, not translated as an afterthought.** Every page, email and course page exists in both languages, with proper right-to-left layout.
+- **Hands-on.** Labs on real clusters are on the roadmap, which most Arabic-language platforms don't offer.
+
+### Long-term direction: the LMS product
+
+Edurima itself is **tenant #1** on its own platform. Once the academy has paying students, the same code becomes a **white-label, multi-tenant LMS** sold to other academies, with a strong focus on the Middle East (Arabic, local payment gateways). The design choices that make this possible are already in place from day 1 (see [§6](#6-core-domain-and-data-model)).
+
+### Year-1 financial principle
+
+**Fixed costs close to $0 until revenue arrives.** Everything runs on free tiers or self-hosted open-source software. The only real cost is a percentage fee per sale. We start paying for a service only once monthly revenue is at least **10× its cost**.
+
+---
+
+## 2. Roadmap
+
+| Phase | Label | Goal | Target |
+| --- | --- | --- | --- |
+| 1 | `phase:1-launch` | Sell recorded courses: accounts, catalog, checkout, secure video, admin | **15 Jan 2027** |
+| 2 | `phase:2-live-cohorts` | Paid live cohorts, session reminders, USD checkout (Paddle), consulting requests | 30 Apr 2027 |
+| 3 | `phase:3-labs` | Browser-based Kubernetes labs on per-student namespaces | 31 Dec 2027 |
+| 4 | `phase:4-lms-product` | Multi-tenant LMS: tenant sign-up, custom domains, billing, white-label | 2028 |
+
+**Phase 1 timeline (weekly):**
+
+| Window | Work |
+| --- | --- |
+| 13 Dec 2026 | Apply to Paymob (onboarding can take weeks) |
+| 13–20 Dec | Monorepo scaffold, infrastructure (VM, k3s, Argo CD, CI), PostgreSQL |
+| 14–27 Dec | API foundation, data model, auth |
+| 15 Dec – 10 Jan | Record course modules 1–3 (in parallel with the build) |
+| 21 Dec – 3 Jan | Web foundation, catalog and course pages (EN/AR) |
+| 26 Dec – 6 Jan | Video pipeline (upload, transcode, secure playback) |
+| 28 Dec – 7 Jan | Checkout: Paymob and InstaPay |
+| **31 Dec** | **Checkpoint:** if behind, cut scope, not the date |
+| **5 Jan 2027** | **Pre-sale opens** on edurima.com |
+| 6–12 Jan | Admin panel, QA, beta with 5 students |
+| **15 Jan 2027** | **Launch** |
+
+Every ticket lives in [GitHub Issues](../../issues), labelled with its phase and assigned to the matching milestone.
+
+---
+
+## 3. Repository layout
+
+This is a **monorepo**: every part of the platform lives here and is versioned together.
 
 ```
-apps/api                FastAPI service
-apps/web                Next.js frontend
-apps/temp-landing-page  TEMPORARY coming-soon page now live on edurima.com; deleted when apps/web launches
-infra/                  Terraform (OCI, Cloudflare), k8s manifests / Helm, Argo CD apps
-docs/                   ADRs and runbooks
+edurima-platform/
+├── apps/
+│   ├── api/                  (planned, #1, #7) FastAPI backend
+│   ├── web/                  (planned, #1, #10) Next.js frontend
+│   └── temp-landing-page/    TEMPORARY: the coming-soon page live on edurima.com today
+├── infra/                    (planned, #2–#6) infrastructure as code
+│   ├── terraform/            Oracle Cloud VM, Cloudflare DNS and R2
+│   ├── k8s/                  Kubernetes manifests / Helm values per app
+│   └── argocd/               Argo CD "app-of-apps" (what runs in which environment)
+├── docs/                     (planned) architecture decisions (ADRs) and runbooks
+├── .github/workflows/        (planned, #5) CI pipelines
+├── .gitignore
+└── README.md                 This file
 ```
 
-## Labels
+Folders marked *planned* are created by the ticket shown next to them.
 
-The `phase:*` labels map tickets to roadmap phases:
+### `apps/api` (planned): the backend
 
-- `phase:1-launch`: recorded courses, live by 15 Feb 2027
-- `phase:2-live-cohorts`: live workshops and cohorts, Mar–Apr 2027
-- `phase:3-labs`: hands-on Kubernetes labs, H2 2027
-- `phase:4-lms-product`: multi-tenant LMS for other academies, 2028
+The FastAPI service that holds all business logic. It is a **modular monolith**: one deployable service, split internally into modules with clear boundaries, so a module can be extracted into its own service later if scale demands it.
+
+| Module | Responsibility |
+| --- | --- |
+| `auth` | Sign-up, login, email verification, password reset, roles, sessions |
+| `catalog` | Courses, lessons, pricing, publishing |
+| `learning` | Enrollments, lesson access, weekly drip, progress |
+| `billing` | Orders, coupons, the payment-provider adapters (Paymob, InstaPay, Paddle) |
+| `media` | Video upload, transcoding jobs, signed playback URLs |
+| `admin` | Endpoints for the admin panel |
+| `core` | Config, database, tenancy, logging, metrics |
+
+### `apps/web` (planned): the frontend
+
+The Next.js app at **learn.edurima.com**: public catalog and course pages (rendered on the server for SEO), the student dashboard, the lesson player, checkout and the admin panel. URLs are `/en/...` and `/ar/...`. It talks only to the API, through a typed client generated from the API's OpenAPI schema.
+
+### `apps/temp-landing-page`: TEMPORARY
+
+The static coming-soon page currently live on **edurima.com**: bilingual EN/AR, light/dark theme, and a small "boost the build" mini-game. It was imported with its full git history from the now-archived `edurima-website` repo.
+
+- **How it is deployed:** the static files in `dist/` are published by hand through OpenAI Sites (`.openai/hosting.json`). It is **not** part of the platform CI/CD.
+- **What happens to it:** it gets a pre-sale call to action on 5 Jan 2027 (#25). It is **deleted** once `apps/web` serves Edurima's public pages.
+
+| Inside it | What it is |
+| --- | --- |
+| `dist/` | The live site: HTML, CSS, JS, EN/AR translations, assets |
+| `app/` | A minimal FastAPI starter that can serve the page locally. Not used in production. |
+| `checks/` | A Node script that checks the Arabic page loads without a flash of English |
+| `docs/` | Notes on hero artwork |
+| `hosting/` | How the domain, DNS and hosting are set up today, and how to move them |
+
+### `infra/` (planned): infrastructure as code
+
+Everything about servers, DNS, storage and deployments is code. The whole environment can be rebuilt from this folder.
+
+- **`terraform/`** creates the Oracle Cloud VM and network, Cloudflare DNS records and R2 buckets. Its state is stored in R2.
+- **`k8s/`** holds the Kubernetes manifests and Helm values for the API, the web app, PostgreSQL, monitoring and the video-transcoding jobs.
+- **`argocd/`** describes which apps run in `staging` and `prod`. Argo CD watches this folder and applies changes automatically (GitOps).
+
+### `docs/` (planned)
+
+Architecture Decision Records (why we chose X over Y) and runbooks (how to restore the database, rotate a secret, handle an incident).
+
+---
+
+## 4. Architecture
+
+```mermaid
+flowchart LR
+    S([Student browser<br/>EN / AR]) --> LP[edurima.com<br/>temp landing page]
+    S --> WEB
+    LP -- enroll --> WEB
+
+    subgraph VM[Oracle Cloud free ARM VM · k3s]
+        WEB[Next.js web<br/>learn.edurima.com] --> API[FastAPI API<br/>api.edurima.com]
+        API --> DB[(PostgreSQL<br/>CloudNativePG)]
+        API --> JOB[ffmpeg transcode<br/>Kubernetes Jobs]
+        MON[Prometheus · Grafana · Loki] -.-> API
+    end
+
+    subgraph CF[Cloudflare]
+        R2[(R2: videos<br/>+ backups)]
+        WK[Worker:<br/>signed URL check]
+    end
+
+    API -- signed URLs --> WK --> R2
+    JOB --> R2
+    DB -. nightly backups .-> R2
+    API <--> PAY[Paymob · InstaPay<br/>later Paddle]
+    API --> MAIL[Brevo SMTP]
+
+    GH[GitHub Actions<br/>build images to GHCR] --> ARGO[Argo CD] --> VM
+```
+
+**How a purchase works:** the student opens a course page → clicks buy → the API creates a **pending order** → the student pays on Paymob (or sends an InstaPay transfer) → Paymob calls the API's **webhook**, which is signature-verified → the order becomes **paid** → an **enrollment** is created → the student gets a receipt email and can watch released lessons.
+
+**How a video plays:** the player asks the API for a lesson → the API checks enrollment and the release date → it returns a **short-lived signed URL** → a Cloudflare Worker validates the signature and serves the HLS playlist and segments from R2. Without a valid, unexpired signature, nothing is served.
+
+---
+
+## 5. Tech stack, and why
+
+| Layer | Choice | Why |
+| --- | --- | --- |
+| Backend | **Python 3.12, FastAPI**, SQLAlchemy 2, Alembic, Pydantic v2 | Fast to build, typed, automatic OpenAPI docs; Python is the team's strongest language |
+| Frontend | **Next.js** (App Router, TypeScript), **next-intl**, Tailwind, shadcn/ui | Server-side rendering for SEO, a mature i18n/RTL story, and the biggest ecosystem, which matters when the LMS is sold |
+| Database | **PostgreSQL 16** via the CloudNativePG operator | Reliable and relational; row-level security later enforces tenant isolation |
+| Runtime | **k3s** on an Oracle Cloud Always Free ARM VM | Production-grade Kubernetes on a free VM; the same cluster later hosts student labs |
+| Delivery | **Argo CD** (GitOps), **GitHub Actions**, **GHCR** | Every deploy is a git commit, and rollbacks are a revert; images are built for ARM64 and AMD64 |
+| Ingress / TLS | Traefik, cert-manager, Let's Encrypt | Free, automatic HTTPS |
+| Secrets | Sealed Secrets (or SOPS) | Secrets can be stored encrypted in git and stay safe |
+| Video | **Cloudflare R2** + HLS (ffmpeg) + a signed-URL Worker | 10 GB free and **no egress fees**, which matters most for video |
+| Email | Brevo SMTP (free tier) | Transactional email: verification, receipts, new-lesson alerts |
+| Payments | **Paymob** (Egypt), manual **InstaPay**, **Paddle** later (USD) | Paymob covers local cards, wallets and Fawry; Stripe does not onboard Egyptian businesses |
+| Observability | Prometheus, Grafana, Loki, Uptime Kuma, OpenTelemetry | Metrics, logs, traces and uptime alerts, all self-hosted |
+| DNS / CDN | Cloudflare (moving from Hostinger, #42) | Free DNS and CDN, managed with Terraform |
+
+---
+
+## 6. Core domain and data model
+
+Every table has a **`tenant_id`**. Today there is one tenant (Edurima). In phase 4, PostgreSQL row-level security enforces isolation between academies, so selling the LMS needs no rewrite.
+
+Text that students see is stored in both languages (`title_en`, `title_ar`), and prices are stored in both currencies (`price_egp`, `price_usd`).
+
+| Entity | Meaning | Needed |
+| --- | --- | --- |
+| `tenants` | An academy using the platform (Edurima = #1): name, domain, branding, default currency | Launch |
+| `users` | Students, instructors, admins; locale preference; role | Launch |
+| `courses` | A product: recorded or live, bilingual title and description, prices, status | Launch |
+| `lessons` | A course unit: order, video, attachments, **`release_at`** for weekly drip | Launch |
+| `videos` | A file in R2: HLS status, duration | Launch |
+| `enrollments` | A user's access to a course; source = paid / manual / free | Launch |
+| `orders` | A purchase attempt: amount, currency, provider, provider reference, status | Launch |
+| `coupons` | Discount codes (early-bird pre-sale) | Launch |
+| `progress` | Lessons a user completed | Launch if time allows |
+| `cohorts`, `sessions` | Live groups and their scheduled sessions | Phase 2 |
+| `lab_templates`, `lab_instances` | Lab definitions and running student environments | Phase 3 |
+
+**Order lifecycle:** `pending → paid → (refunded)`, or `pending → failed`. Transitions are idempotent, so the same webhook received twice never enrolls a student twice.
+
+---
+
+## 7. Payments
+
+| Method | For | Fee (approximate) | Notes |
+| --- | --- | --- | --- |
+| **InstaPay / bank transfer** | Egypt | 0% | Manual: the student sends a reference and an admin marks the order paid. Works on day 1, even before Paymob is approved. |
+| **Paymob** | Egypt + foreign cards | ~2.75% + EGP 3 per local card payment, no monthly fee | Cards, mobile wallets, Fawry. Settles in EGP. Onboarding in progress (#18). |
+| **Paddle** (phase 2) | International, USD | 5% + $0.50 | Merchant of record: handles international sales tax |
+
+All providers sit behind a single **`PaymentProvider` interface**, so a new gateway is a new adapter, not a rewrite. In phase 4, each academy plugs in its own credentials.
+
+---
+
+## 8. Video and content delivery
+
+1. An admin uploads an MP4 **directly to R2** through a presigned URL. The file never passes through the API.
+2. A **Kubernetes Job** runs ffmpeg to produce HLS at 360p, 720p and 1080p, plus thumbnails.
+3. The lesson becomes playable when it's ready and its `release_at` date has passed (weekly drip).
+4. Playback uses **short-lived signed URLs**, checked at the edge by a Cloudflare Worker. Per-student watermarking and DRM (for example Bunny Stream) are options for later if piracy becomes a problem.
+
+---
+
+## 9. Environments, CI/CD and operations
+
+| Environment | URL | Deploys when |
+| --- | --- | --- |
+| Local | `localhost` | Docker Compose (#1) |
+| Staging | `staging.learn.edurima.com` | Every merge to `main` |
+| Production | `learn.edurima.com`, `api.edurima.com` | A promoted, tagged release |
+
+**Pipeline:** pull request → lint, type-check, tests and a Trivy image scan → merge → build multi-arch images and push them to GHCR → the manifest's image tag is updated in git → Argo CD syncs the cluster.
+
+**Operations:**
+- **Backups:** PostgreSQL base backups and WAL archiving go to R2. A restore is tested before launch (#6).
+- **Monitoring:** Grafana dashboards for API latency and errors, payments and video jobs; alerts within 2 minutes of an outage (#22).
+- **Disaster recovery:** the VM is disposable. Terraform plus Argo CD rebuild everything, then the database is restored from R2.
+
+---
+
+## 10. Cost model
+
+| Item | Year-1 cost |
+| --- | --- |
+| Server (Oracle Always Free ARM VM) | $0 |
+| Database, monitoring, CI/CD (self-hosted / GitHub free) | $0 |
+| Video storage and delivery (R2, 10 GB free, no egress fees) | $0 at launch size |
+| DNS, CDN, landing page | $0 |
+| Email (Brevo free tier) | $0 |
+| Domain | Already paid (Hostinger) |
+| **Per sale** | ~3% (Paymob) · 0% (InstaPay) · 5% + $0.50 (Paddle) |
+
+**Upgrade triggers:** move to a paid VM (Hetzner, about €5/month) after the first paying cohort. Add paid worker nodes when labs need capacity. Use paid video DRM only if piracy shows up.
+
+---
+
+## 11. How we work: tickets, labels, branches
+
+- **Tickets:** [GitHub Issues](../../issues). Each one says what to build and has a **"Done when"** line that defines finished.
+- **Phase labels:** `phase:1-launch`, `phase:2-live-cohorts`, `phase:3-labs`, `phase:4-lms-product`.
+- **Milestones:** one per phase, with a due date. They track progress toward each target.
+- **Board:** a GitHub Project with Todo / In progress / Done columns and a timeline view.
+- **Branches:** `main` is always deployable. Work happens on short-lived branches (`feat/<issue>-short-name`, `fix/...`) and merges through a pull request that links its issue (`Closes #12`).
+- **Commits:** [Conventional Commits](https://www.conventionalcommits.org/) (`feat:`, `fix:`, `chore:`, `docs:`).
+
+---
+
+## 12. Local development
+
+The application code is being scaffolded under ticket #1. Once it lands:
+
+```sh
+make dev      # Postgres + API + web with hot reload (Docker Compose)
+make test     # API and web test suites
+make lint     # ruff, mypy, eslint, prettier
+```
+
+To preview the temporary landing page today:
+
+```sh
+python3 -m http.server 8080 --directory apps/temp-landing-page/dist
+# open http://localhost:8080
+```
+
+---
+
+## 13. Security and secrets
+
+- **Never commit secrets.** `.env*`, keys, kubeconfigs and `*.tfvars` are git-ignored. Cluster secrets are stored encrypted (Sealed Secrets / SOPS).
+- **Passwords** are hashed with argon2. Sessions use httpOnly cookies with short-lived tokens and refresh rotation.
+- **Payment webhooks** are accepted only with a valid HMAC signature. The price always comes from the server, never from the browser.
+- **Before launch:** an OWASP ASVS level-1 review of auth and payments, rate limiting, security headers and dependency scanning (#23).
+- **Before the LMS is sold:** an external penetration test.
+
+---
+
+## 14. Glossary
+
+| Term | Meaning |
+| --- | --- |
+| **Cohort** | A group of students taking a live course together, on fixed dates |
+| **Drip** | Releasing lessons on a schedule (one module a week) instead of all at once |
+| **Tenant** | An academy using the platform. Edurima is tenant #1. |
+| **Multi-tenant / white-label** | One platform serving many academies, each with its own brand and domain |
+| **Merchant of record** | A payment company that legally sells on your behalf and handles international tax (Paddle) |
+| **HLS** | HTTP Live Streaming: video split into small segments at several qualities |
+| **GitOps** | The cluster's state is defined in git; Argo CD keeps the cluster in sync with it |
+| **k3s** | A lightweight, certified Kubernetes distribution suited to small servers |
+| **R2** | Cloudflare's S3-compatible object storage, with no egress fees |
+
+---
+
+© 2026 Edurima. Private repository, all rights reserved.
