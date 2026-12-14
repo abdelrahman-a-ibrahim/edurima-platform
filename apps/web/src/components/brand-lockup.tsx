@@ -2,6 +2,10 @@
  * Edurima brand lockup, identical to edurima.com: logo mark, wordmark and the
  * three-colour slogan (Understand · Build · Grow). The wordmark stays English in
  * both languages (it is the brand); the slogan is translated.
+ *
+ * The lockup is one fixed graphic, so it is always laid out left-to-right (mark
+ * right before the wordmark, slogan under it), even on Arabic pages. Only the
+ * Arabic slogan itself reads right-to-left inside that box.
  */
 import Image from "next/image";
 import Link from "next/link";
@@ -14,6 +18,7 @@ export function BrandLockup({ locale, t }: { locale: Locale; t: Dictionary }) {
     <Link
       href={`/${locale}`}
       aria-label={t.brand.homeLabel}
+      dir="ltr"
       className="flex shrink-0 items-center gap-3"
     >
       {/* Logo mark; gets a light backing in dark mode so the navy stays visible. */}
@@ -37,10 +42,11 @@ export function BrandLockup({ locale, t }: { locale: Locale; t: Dictionary }) {
         />
         {/* Same colours as the landing page slogan; the three words are spread to the
             wordmark's exact width (px-0.5 matches the wordmark's built-in side bearing).
-            Arabic keeps natural word spacing, aligned to the wordmark's start edge. */}
+            In Arabic the words read right-to-left across the same width. */}
         <span
           aria-hidden="true"
-          className="flex justify-between px-0.5 text-[11px] leading-none font-semibold rtl:justify-start rtl:gap-1.5 rtl:text-xs"
+          dir={locale === "ar" ? "rtl" : "ltr"}
+          className="flex justify-between px-0.5 text-[11px] leading-none font-semibold"
         >
           <span className="text-slogan-1">{t.brand.understand}</span>
           <span className="text-slogan-2">{t.brand.build}</span>
