@@ -117,8 +117,9 @@ export function BuildCluster({
         </g>
       </svg>
 
-      {/* Terminal card: code reads left-to-right in every language. */}
-      <Floating className="animate-float start-0 top-0 p-2 font-mono text-[9px] leading-4 sm:top-2 sm:p-3 sm:text-[11px] sm:leading-5">
+      {/* Terminal card: always on the outer side of the hero (away from the headline),
+          above the blocks' empty corner. Code reads left-to-right in every language. */}
+      <Floating className="animate-float -end-2 -top-12 p-2 font-mono text-[9px] leading-4 sm:-end-4 sm:-top-12 sm:p-3 sm:text-[11px] sm:leading-5">
         <div dir="ltr" className="text-start">
           <p className="text-ink-muted">$ kubectl get trainings</p>
           {TRAININGS.map(({ key, name }) => {
@@ -137,14 +138,14 @@ export function BuildCluster({
       </Floating>
 
       {/* Live session chip with a pulsing dot. */}
-      <Floating className="animate-float end-0 top-10 hidden items-center gap-2 px-3 py-2 text-xs [animation-delay:1.2s] sm:flex">
+      <Floating className="animate-float start-0 top-[24%] hidden items-center gap-2 px-3 py-2 text-xs [animation-delay:1.2s] sm:flex">
         <span className="bg-coral animate-ping-dot size-2.5 rounded-full" />
         <span className="text-coral font-bold">{liveText}</span>
         <span className="text-ink-muted">{liveSubtext}</span>
       </Floating>
 
       {/* Seats meter: blocks filling up, echoing the cluster. */}
-      <Floating className="animate-float end-6 bottom-2 flex items-center gap-2 px-3 py-2 text-xs [animation-delay:2.4s]">
+      <Floating className="animate-float inset-x-0 bottom-[5%] mx-auto flex w-fit items-center gap-2 px-3 py-2 text-xs [animation-delay:2.4s]">
         <span className="flex gap-0.5">
           {Array.from({ length: 8 }, (_, n) => (
             <span
