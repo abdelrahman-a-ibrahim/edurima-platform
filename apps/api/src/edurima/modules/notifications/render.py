@@ -27,19 +27,19 @@ _env = Environment(
 SUBJECTS: dict[str, dict[str, str]] = {
     "verify_email": {
         "en": "Confirm your Edurima email",
-        "ar": "أكّد بريدك الإلكتروني على Edurima",
+        "ar": "أكّد بريدك الإلكتروني على إديوريما",
     },
     "session_reminder_24h": {
         "en": "Tomorrow on Edurima: your live session",
-        "ar": "غدًا على Edurima: جلستك المباشرة",
+        "ar": "غدًا على إديوريما: محاضرتك المباشرة",
     },
     "session_reminder_1h": {
         "en": "Starting in 1 hour: your Edurima live session",
-        "ar": "تبدأ خلال ساعة: جلستك المباشرة على Edurima",
+        "ar": "تبدأ خلال ساعة: محاضرتك المباشرة على إديوريما",
     },
     "reset_password": {
         "en": "Reset your Edurima password",
-        "ar": "إعادة تعيين كلمة مرور Edurima",
+        "ar": "إعادة تعيين كلمة مرور إديوريما",
     },
 }
 

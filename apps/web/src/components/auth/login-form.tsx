@@ -1,0 +1,100 @@
+"use client";
+/**
+ * Login form (#89). On success, goes to the safe `next` page (or the
+ * dashboard) and refreshes server components so the header shows the account.
+ * If the email isn't confirmed yet, offers to resend the confirmation email.
+ */
+import { zodResolver } from "@hookform/resolvers/zod";
+import Link from "next/link";
+import { useRouter, useSearchParams } from "next/navigation";
+import { useState } from "react";
+import { useForm } from "react-hook-form";
+import { z } from "zod";
+
+import { Alert } from "@/components/forms/alert";
+import { Field } from "@/components/forms/field";
+import { Button } from "@/components/ui/button";
+import type { Locale } from "@/i18n/config";
+import { api } from "@/lib/api/client";
+import { errorMessage, type Problem } from "@/lib/api/errors";
+import { safeNext } from "@/lib/format";
+
+import type { AuthText } from "./types";
+
+export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
+  const schema = z.object({
+    email: z.string().email(t.auth.invalidEmail),
+    password: z.string().min(1, t.auth.required),
+  });
+  type Values = z.infer<typeof schema>;
+
+  const router = useRouter();
+  const next = safeNext(useSearchParams().get("next"), locale, `/${locale}/dashboard`);
+  const [problem, setProblem] = useState<Problem | null>(null);
+  const [resent, setResent] = useState(false);
+  const { register, handleSubmit, formState, getValues } = useForm<Values>({
+    resolver: zodResolver(schema),
+  });
+
+  // Log in; the API sets HttpOnly session cookies on success.
+  async function onSubmit(values: Values) {
+    setProblem(null);
+    const { response, error } = await api.POST("/auth/login", { body: values });
+    if (response.ok) {
+      router.replace(next);
+      router.refresh();
+    } else {
+      setProblem((error as Problem) ?? {});
+    }
+  }
+
+  // Ask for a new confirmation email (same answer whether or not the account exists).
+  async function resend() {
+    await api.POST("/auth/verify/resend", { body: { email: getValues("email") } });
+    setResent(true);
+  }
+
+  return (
+    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+      {problem && (
+        <Alert tone="error">
+          <p>{errorMessage(t, problem)}</p>
+          {problem.code === "email_not_verified" && !resent && (
+            <button type="button" onClick={resend} className="mt-2 font-semibold underline">
+              {t.auth.resendVerification}
+            </button>
+          )}
+        </Alert>
+      )}
+      {resent && <Alert tone="success">{t.auth.resendDone}</Alert>}
+      <Field
+        label={t.auth.email}
+        type="email"
+        autoComplete="email"
+        dir="ltr"
+        error={formState.errors.email?.message}
+        {...register("email")}
+      />
+      <Field
+        label={t.auth.password}
+        type="password"
+        autoComplete="current-password"
+        dir="ltr"
+        error={formState.errors.password?.message}
+        {...register("password")}
+      />
+      <Link href={`/${locale}/forgot-password`} className="text-accent text-sm">
+        {t.auth.forgotLink}
+      </Link>
+      <Button type="submit" disabled={formState.isSubmitting}>
+        {t.auth.loginSubmit}
+      </Button>
+      <p className="text-ink-muted text-sm">
+        {t.auth.loginNoAccount}{" "}
+        <Link href={`/${locale}/signup`} className="text-accent font-semibold">
+          {t.auth.signupSubmit}
+        </Link>
+      </p>
+    </form>
+  );
+}

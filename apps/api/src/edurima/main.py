@@ -9,6 +9,7 @@ from collections.abc import AsyncIterator
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
+from fastapi.middleware.cors import CORSMiddleware
 
 from edurima import __version__
 from edurima.core.cache.port import ValkeyStore, create_store
@@ -19,6 +20,7 @@ from edurima.core.health import router as health_router
 from edurima.core.logging import configure_logging
 from edurima.core.middleware import RequestContextMiddleware
 from edurima.core.observability import MetricsMiddleware, configure_tracing, metrics_response
+from edurima.models import import_all_models
 from edurima.modules.auth.router import router as auth_router
 from edurima.modules.billing.router import router as billing_router
 from edurima.modules.cohorts.router import router as catalog_router
@@ -37,6 +39,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     """
     settings = settings or get_settings()
     configure_logging(settings.log_level, pretty=settings.log_pretty)
+    # Load every model so cross-module foreign keys resolve before the first query.
+    import_all_models()
 
     # Lifespan: create the database pools and the key-value store on startup,
     # close them on shutdown.
@@ -58,6 +62,17 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         lifespan=lifespan,
     )
     app.state.settings = settings
+
+    # CORS: only the web app's own origins may call the API with cookies (#121).
+    app.add_middleware(
+        CORSMiddleware,
+        allow_origins=settings.cors_origins,
+        allow_credentials=True,
+        allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
+        allow_headers=["Content-Type", "X-CSRF-Token", "Idempotency-Key", "Authorization"],
+        expose_headers=["X-Request-ID", "Retry-After"],
+        max_age=600,
+    )
 
     # Middleware (the last added runs first): metrics wrap everything, then request context.
     app.add_middleware(RequestContextMiddleware, default_tenant_id=settings.default_tenant_id)

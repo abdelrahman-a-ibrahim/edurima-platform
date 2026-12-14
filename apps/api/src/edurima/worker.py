@@ -19,6 +19,7 @@ from edurima.core.queue.periodic import PeriodicRunner
 from edurima.core.queue.postgres import claim_jobs, relay_outbox, run_job
 from edurima.core.queue.registry import periodic_tasks
 from edurima.handlers import register_all_handlers
+from edurima.models import import_all_models
 
 log = get_logger(__name__)
 
@@ -39,11 +40,22 @@ async def work_once(db_factory: async_sessionmaker[AsyncSession], batch: int = 1
     return relayed + len(jobs)
 
 
+def bootstrap() -> None:
+    """Load every ORM model and register every job handler.
+
+    All models must be imported before the first query: foreign keys between
+    modules (e.g. outbox_events -> tenants) only resolve when both tables are
+    known to SQLAlchemy.
+    """
+    import_all_models()
+    register_all_handlers()
+
+
 async def main() -> None:
     """Loop until SIGTERM/SIGINT, sleeping briefly when idle."""
     settings = get_settings()
     configure_logging(settings.log_level, pretty=settings.log_pretty)
-    register_all_handlers()
+    bootstrap()
     db = create_database(settings)
 
     # Graceful shutdown: set a flag on SIGTERM/SIGINT; the loop exits after the batch.
