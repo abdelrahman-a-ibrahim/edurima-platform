@@ -1,11 +1,12 @@
 "use client";
 /**
- * Switch between Arabic and English while staying on the same page.
- * Saves the choice in a cookie so the proxy remembers it next time.
+ * Switch between Arabic and English while staying on the same page (pill
+ * button, as on edurima.com). Saves the choice in a cookie for the proxy.
  */
 import Link from "next/link";
 import { usePathname } from "next/navigation";
 
+import { buttonClass } from "@/components/ui/button";
 import { type Locale, LOCALE_COOKIE, switchLocalePath } from "@/i18n/config";
 
 export function LanguageSwitcher({
@@ -31,7 +32,7 @@ export function LanguageSwitcher({
       hrefLang={target}
       lang={target}
       aria-label={label}
-      className="text-ink hover:bg-surface rounded-lg px-3 py-2 text-sm font-semibold"
+      className={buttonClass("pill", "h-10")}
     >
       {text}
     </Link>

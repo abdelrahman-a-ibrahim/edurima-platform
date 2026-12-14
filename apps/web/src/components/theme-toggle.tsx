@@ -1,13 +1,17 @@
 "use client";
 /**
- * Light/dark switch. The choice is saved in localStorage ("edurima-theme") and
- * applied before paint by the inline script in the root layout, so there's no flash.
+ * Light/dark switch (pill button with moon/sun icon, as on edurima.com).
+ * The choice is saved in localStorage ("edurima-theme") and applied before
+ * paint by the inline script in the root layout, so there's no flash.
  */
 import { useSyncExternalStore } from "react";
 
+import { MoonIcon, SunIcon } from "@/components/icons";
+import { buttonClass } from "@/components/ui/button";
+
 const KEY = "edurima-theme";
 
-// Read the current theme from the <html> class (the source of truth after the boot script).
+// The <html> class is the source of truth; re-render when it changes.
 function subscribe(callback: () => void) {
   const observer = new MutationObserver(callback);
   observer.observe(document.documentElement, { attributes: true, attributeFilter: ["class"] });
@@ -15,7 +19,7 @@ function subscribe(callback: () => void) {
 }
 const isDark = () => document.documentElement.classList.contains("dark");
 
-export function ThemeToggle({ label }: { label: string }) {
+export function ThemeToggle({ toDark, toLight }: { toDark: string; toLight: string }) {
   const dark = useSyncExternalStore(subscribe, isDark, () => false);
 
   // Flip the class and remember the explicit choice.
@@ -29,11 +33,11 @@ export function ThemeToggle({ label }: { label: string }) {
     <button
       type="button"
       onClick={toggle}
-      aria-label={label}
+      aria-label={dark ? toLight : toDark}
       aria-pressed={dark}
-      className="text-ink hover:bg-surface rounded-lg p-2"
+      className={buttonClass("pill", "size-10 p-0")}
     >
-      <span aria-hidden="true">{dark ? "☀" : "☾"}</span>
+      {dark ? <SunIcon /> : <MoonIcon />}
     </button>
   );
 }

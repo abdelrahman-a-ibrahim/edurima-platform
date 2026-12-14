@@ -1,50 +1,95 @@
 /*
- * Global styles: Tailwind v4 plus Edurima's design tokens.
- * Colours come from the brand (same palette as the landing page). Dark mode is
- * driven by a `dark` class on <html> (set before paint by the theme script).
- * Use logical utilities (ms-*, me-*, ps-*, pe-*, start-*, end-*) instead of
- * left/right so every layout works in Arabic (RTL) without extra code.
+ * Edurima design system: "Blueprint & Blocks".
+ *
+ * Idea: Edurima teaches people to build real systems, so the UI borrows from
+ * engineering drawings (blueprint grid, ink outlines, isometric blocks) with a
+ * playful, hand-made edge (chunky offset shadows, marker highlights).
+ *
+ * Rules:
+ * - Colours only through the tokens below (light + dark).
+ * - Use logical utilities (ms-*, me-*, ps-*, pe-*, start-*, end-*, text-start)
+ *   instead of left/right, so every layout works in Arabic (RTL) for free.
+ * - Every animation must be disabled under prefers-reduced-motion.
  */
 @import "tailwindcss";
 
 @custom-variant dark (&:where(.dark, .dark *));
 
+/* --- Tokens: light ------------------------------------------------------- */
 :root {
   --page: #f8faff;
   --surface: #ffffff;
+  --surface-2: #eef3fb;
   --ink: #00132f;
   --ink-muted: #425973;
   --stroke: #d7e2ee;
   --accent: #0956ff;
   --accent-ink: #ffffff;
   --teal: #00aaa9;
+  --teal-ink: #007d7d;
+  --sun: #ffc83d;
+  --coral: #ff6b5b;
+  --success: #12b76a;
   --danger: #c0262d;
+  /* Slogan colours, as on edurima.com. */
+  --slogan-1: #174f7c;
+  --slogan-2: #0956ff;
+  --slogan-3: #007d7d;
+  /* Blueprint grid line colour. */
+  --grid: rgb(9 86 255 / 0.07);
+  /* Marker highlight behind key words. */
+  --marker: color-mix(in srgb, var(--sun) 75%, transparent);
 }
 
+/* --- Tokens: dark -------------------------------------------------------- */
 .dark {
   --page: #081526;
   --surface: #10233d;
+  --surface-2: #162c4a;
   --ink: #edf4ff;
   --ink-muted: #b8c9df;
   --stroke: #2b425f;
   --accent: #80adff;
   --accent-ink: #00132f;
   --teal: #65dbcd;
+  --teal-ink: #65dbcd;
+  --sun: #ffd76e;
+  --coral: #ff8a7d;
+  --success: #4ade80;
   --danger: #ff7a7f;
+  --slogan-1: #b8c9df;
+  --slogan-2: #80adff;
+  --slogan-3: #65dbcd;
+  --grid: rgb(128 173 255 / 0.07);
+  /* In dark mode a blue highlight keeps light text readable. */
+  --marker: color-mix(in srgb, #0956ff 70%, transparent);
 }
 
 @theme inline {
   --color-page: var(--page);
   --color-surface: var(--surface);
+  --color-surface-2: var(--surface-2);
   --color-ink: var(--ink);
   --color-ink-muted: var(--ink-muted);
   --color-stroke: var(--stroke);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-teal: var(--teal);
+  --color-teal-ink: var(--teal-ink);
+  --color-sun: var(--sun);
+  --color-coral: var(--coral);
+  --color-success: var(--success);
   --color-danger: var(--danger);
-  --font-sans: var(--font-latin), var(--font-arabic), system-ui, sans-serif;
-  --font-arabic: var(--font-noto-arabic);
+  --color-slogan-1: var(--slogan-1);
+  --color-slogan-2: var(--slogan-2);
+  --color-slogan-3: var(--slogan-3);
+  --font-sans: var(--font-latin), var(--font-noto-arabic), system-ui, sans-serif;
+  --font-display:
+    var(--font-display-latin), var(--font-display-arabic), var(--font-latin), sans-serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, monospace;
+  /* Chunky "cartoon" shadow used by buttons and cards. */
+  --shadow-chunky: 4px 4px 0 0 var(--ink);
+  --shadow-chunky-sm: 2px 2px 0 0 var(--ink);
 }
 
 html {
@@ -52,8 +97,106 @@ html {
   color: var(--ink);
 }
 
-/* Arabic text uses the Arabic font first for better shaping and line height. */
+/* Arabic text uses the Arabic fonts first for correct shaping and comfortable line height. */
 html[lang="ar"] body {
   font-family: var(--font-noto-arabic), var(--font-latin), system-ui, sans-serif;
-  line-height: 1.75;
+  line-height: 1.8;
+}
+html[lang="ar"] .font-display {
+  font-family: var(--font-display-arabic), var(--font-noto-arabic), sans-serif;
+}
+
+/* --- Signature utilities ------------------------------------------------- */
+
+/* Blueprint grid background (fades out at the bottom). */
+@utility bg-blueprint {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+  mask-image: linear-gradient(to bottom, black 60%, transparent);
+}
+
+/* Hand-drawn marker highlight behind a word (works in both directions). */
+@utility marker {
+  background-image: linear-gradient(
+    transparent 58%,
+    var(--marker) 58%,
+    var(--marker) 92%,
+    transparent 92%
+  );
+  padding-inline: 0.12em;
+  border-radius: 0.2em;
+  box-decoration-break: clone;
+}
+
+/* Chunky press effect: the element "sinks" into its offset shadow when pressed. */
+@utility press {
+  box-shadow: var(--shadow-chunky-sm);
+  transition:
+    transform 0.12s ease,
+    box-shadow 0.12s ease;
+  &:hover {
+    transform: translate(-1px, -1px);
+    box-shadow: 3px 3px 0 0 var(--ink);
+  }
+  &:active {
+    transform: translate(2px, 2px);
+    box-shadow: 0 0 0 0 var(--ink);
+  }
+}
+
+/* --- Motion -------------------------------------------------------------- */
+@keyframes block-drop {
+  0% {
+    transform: translateY(-60px);
+    opacity: 0;
+  }
+  60% {
+    transform: translateY(4px);
+    opacity: 1;
+  }
+  80% {
+    transform: translateY(-3px);
+  }
+  100% {
+    transform: translateY(0);
+  }
+}
+@keyframes float {
+  0%,
+  100% {
+    transform: translateY(0);
+  }
+  50% {
+    transform: translateY(-6px);
+  }
+}
+@keyframes ping-dot {
+  0% {
+    box-shadow: 0 0 0 0 color-mix(in srgb, var(--coral) 60%, transparent);
+  }
+  100% {
+    box-shadow: 0 0 0 8px transparent;
+  }
+}
+
+@utility animate-block-drop {
+  animation: block-drop 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 0.4s both;
+}
+@utility animate-float {
+  animation: float 5s ease-in-out infinite;
+}
+@utility animate-ping-dot {
+  animation: ping-dot 1.6s ease-out infinite;
+}
+
+/* Respect users who ask for less motion: no animations, no press movement. */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation: none !important;
+    transition: none !important;
+  }
 }

@@ -8,7 +8,7 @@
 import "../globals.css";
 
 import type { Metadata } from "next";
-import { Geist } from "next/font/google";
+import { Bricolage_Grotesque, Geist, Readex_Pro } from "next/font/google";
 import localFont from "next/font/local";
 import { notFound } from "next/navigation";
 
@@ -18,8 +18,14 @@ import { themeBootScript } from "@/components/theme-toggle";
 import { dir, isLocale, locales } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 
-// Latin font, self-hosted by Next at build time.
+// Fonts are self-hosted by Next at build time (no runtime requests to Google).
+// Body (Latin): Geist. Headings: Bricolage Grotesque (Latin), Readex Pro (Arabic).
 const latin = Geist({ variable: "--font-latin", subsets: ["latin"] });
+const displayLatin = Bricolage_Grotesque({ variable: "--font-display-latin", subsets: ["latin"] });
+const displayArabic = Readex_Pro({
+  variable: "--font-display-arabic",
+  subsets: ["arabic", "latin"],
+});
 
 // Arabic font bundled in the repo (license: src/fonts/NotoSansArabic-OFL.txt).
 const arabic = localFont({
@@ -55,7 +61,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     <html
       lang={lang}
       dir={dir(lang)}
-      className={`${latin.variable} ${arabic.variable} h-full antialiased`}
+      className={`${latin.variable} ${arabic.variable} ${displayLatin.variable} ${displayArabic.variable} h-full antialiased`}
       suppressHydrationWarning
     >
       <head>
