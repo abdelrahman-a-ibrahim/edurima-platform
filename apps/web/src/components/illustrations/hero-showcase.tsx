@@ -34,7 +34,7 @@ const TONES: Record<FeatureKey, string> = {
 };
 
 // How long each product stays on screen.
-const STEP_MS = 3500;
+const STEP_MS = 2500;
 
 /** A floating card positioned around the illustration (logical sides: mirrors in RTL). */
 function Floating({ className, children }: { className: string; children: ReactNode }) {
