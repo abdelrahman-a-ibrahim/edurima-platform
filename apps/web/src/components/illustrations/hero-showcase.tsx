@@ -6,8 +6,8 @@
  * - the terminal ("kubectl get trainings") highlights the current product's row,
  * - the status chip next to the blocks shows that product (LIVE or Soon),
  * - the chip under the blocks shows that product's key benefit.
- * Only two chips are ever shown, so the hero stays calm. Rotation pauses on
- * hover and is off entirely for people who prefer reduced motion.
+ * Only two chips are ever shown, so the hero stays calm. It keeps rotating
+ * (also on hover); it is off only for people who prefer reduced motion.
  */
 import { type ReactNode, useEffect, useState } from "react";
 
@@ -57,24 +57,19 @@ export function HeroShowcase({
   soonLabel: string;
 }) {
   const [index, setIndex] = useState(0);
-  const [paused, setPaused] = useState(false);
 
-  // Advance every STEP_MS unless paused or the visitor prefers reduced motion.
+  // Advance every STEP_MS, unless the visitor prefers reduced motion (accessibility).
   useEffect(() => {
-    if (paused || window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    if (window.matchMedia("(prefers-reduced-motion: reduce)").matches) return;
     const timer = window.setInterval(() => setIndex((i) => (i + 1) % items.length), STEP_MS);
     return () => window.clearInterval(timer);
-  }, [paused, items.length]);
+  }, [items.length]);
 
   const current = items[index];
   const live = current.status === "available";
 
   return (
-    <div
-      className="absolute inset-0"
-      onMouseEnter={() => setPaused(true)}
-      onMouseLeave={() => setPaused(false)}
-    >
+    <div className="absolute inset-0">
       {/* Terminal: outer side of the hero, above the blocks; current row highlighted. */}
       <Floating className="animate-float -end-2 -top-12 p-2 font-mono text-[9px] leading-4 sm:-end-4 sm:-top-12 sm:p-3 sm:text-[11px] sm:leading-5">
         <div dir="ltr" className="text-start">
