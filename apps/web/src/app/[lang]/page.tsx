@@ -66,11 +66,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
               ))}
             </ul>
           </div>
-          <BuildCluster
-            seatsText={h.chipSeats}
-            liveText={h.chipLive}
-            liveSubtext={h.chipLiveText}
-          />
+          <BuildCluster t={t} />
         </div>
       </section>
 

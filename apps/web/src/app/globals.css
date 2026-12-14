@@ -184,6 +184,20 @@ html[lang="ar"] .font-display {
   }
 }
 
+@keyframes fade-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+  }
+}
+
+@utility animate-fade-in {
+  animation: fade-in 0.45s ease-out both;
+}
 @utility animate-block-drop {
   animation: block-drop 0.9s cubic-bezier(0.3, 1.4, 0.5, 1) 0.4s both;
 }
