@@ -48,7 +48,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
             </h1>
             <p className="text-ink-muted max-w-xl text-lg">{h.body}</p>
             <div className="flex flex-wrap gap-3">
-              <ButtonLink href={`/${lang}/cohorts`}>
+              <ButtonLink href={`/${lang}/courses`}>
                 {h.ctaCohorts}
                 <ArrowForwardIcon />
               </ButtonLink>
