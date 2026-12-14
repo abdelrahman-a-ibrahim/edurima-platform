@@ -2,15 +2,15 @@
  * Site header, matching edurima.com: brand lockup with the coloured slogan on
  * one side; navigation, language and theme pills and the login button on the
  * other. Social links live in the footer to keep this bar focused.
- * The logged-in account menu replaces "Log in" with the auth pages (#11).
  */
 import Link from "next/link";
+import { Suspense } from "react";
 
 import { BrandLockup } from "@/components/brand-lockup";
+import { HeaderAccount, LoginButton } from "@/components/header-account";
 import { LanguageSwitcher } from "@/components/language-switcher";
 import { MobileMenu } from "@/components/mobile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
-import { ButtonLink } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 
@@ -42,9 +42,10 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
         <div className="ms-auto flex items-center gap-2">
           <LanguageSwitcher target={other} text={t.nav.language} label={t.nav.languageLabel} />
           <ThemeToggle toDark={t.nav.themeToDark} toLight={t.nav.themeToLight} />
-          <ButtonLink href={`/${locale}/login`} className="ms-2 hidden md:inline-flex">
-            {t.nav.login}
-          </ButtonLink>
+          {/* Account: "Log in", or "My learning" + log out (needs the session, so streamed). */}
+          <Suspense fallback={<LoginButton locale={locale} t={t} />}>
+            <HeaderAccount locale={locale} t={t} />
+          </Suspense>
           {/* Small screens: the links and login live in a menu. */}
           <MobileMenu
             label={t.nav.menu}

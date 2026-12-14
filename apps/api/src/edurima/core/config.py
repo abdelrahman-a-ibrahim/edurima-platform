@@ -66,6 +66,8 @@ class Settings(BaseSettings):
     # --- Web app ---------------------------------------------------------------
     # Public URL of the web app, used to build links in emails.
     web_base_url: str = "http://localhost:3000"
+    # Browser origins allowed to call the API with cookies (strict allow-list).
+    cors_origins: list[str] = ["http://localhost:3000"]
 
     # --- Auth ------------------------------------------------------------------
     # Secret for signing access tokens (HS256). Must be long and random in production.

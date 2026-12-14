@@ -1,6 +1,6 @@
 أهلاً {{ name }}،
 
-جلستك المباشرة "{{ session_title }}" ({{ cohort_name }}) تبدأ خلال 24 ساعة:
+محاضرتك المباشرة "{{ session_title }}" ({{ cohort_name }}) تبدأ خلال 24 ساعة:
 {{ starts_local }} ({{ timezone }})
 
 {{ link }}

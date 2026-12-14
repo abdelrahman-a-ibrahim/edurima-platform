@@ -15,7 +15,8 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 - **App shell (#85):** header (brand lockup, navigation, language and theme pills, login; a mobile menu on small screens) and footer (social channels, legal links), skip-to-content link.
 - **Typed API client (#86):** `src/lib/api/schema.d.ts` is generated from `apps/api/openapi.json` (`pnpm gen:api`; CI fails if stale). `lib/api/client.ts` (browser: cookies, CSRF header, refresh-and-retry on 401) and `lib/api/server.ts` (Server Components: public or cookie-forwarding client). `lib/api/errors.ts` translates API error codes.
 - **Route guards (#87):** `lib/session.ts`: `getCurrentUser`, `requireUser`, `requireRole` (redirect to login with `next`). The dashboard placeholder shows the pattern (dynamic part inside `<Suspense>`, as Cache Components requires).
-- Coming (see the [roadmap](../../docs/roadmap.md)): auth pages (#11), catalog and cohort pages (#12), checkout (#104), student dashboard (#129), admin panel (#21).
+- **Auth pages (#88-#91):** `/login`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password` (`components/auth/`, forms with zod + react-hook-form, server errors translated by code). The header shows "My learning" + log out when signed in (`HeaderAccount`, streamed inside Suspense).
+- Coming (see the [roadmap](../../docs/roadmap.md)): catalog and cohort pages (#12), checkout (#104), student dashboard (#129), admin panel (#21).
 
 ## Layout
 

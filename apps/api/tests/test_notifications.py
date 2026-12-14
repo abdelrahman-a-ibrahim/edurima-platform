@@ -30,7 +30,7 @@ def test_user_values_are_html_escaped() -> None:
 
 def test_unknown_locale_falls_back_to_arabic() -> None:
     subject, _, _ = render("verify_email", "fr", {"name": "A", "link": "l", "expires_hours": 1})
-    assert subject == "أكّد بريدك الإلكتروني على Edurima"
+    assert subject == "أكّد بريدك الإلكتروني على إديوريما"
 
 
 async def test_verification_handler_sends_localised_link(monkeypatch: pytest.MonkeyPatch) -> None:

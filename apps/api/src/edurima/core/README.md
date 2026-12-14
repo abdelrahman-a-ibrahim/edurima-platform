@@ -52,6 +52,7 @@ Owns the `tenants` table. Every other table references it through `TenantMixin` 
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `5` / `5` | Per-pod pool (kept small on purpose) |
 | `DEFAULT_TENANT_ID` | Edurima's tenant | Tenant for every request until #37 |
 | `REDIS_URL` | unset | Valkey/Redis; required in production |
+| `CORS_ORIGINS` | `["http://localhost:3000"]` | Browser origins allowed to call the API with cookies |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Enables tracing when set |
 
 ## How to test

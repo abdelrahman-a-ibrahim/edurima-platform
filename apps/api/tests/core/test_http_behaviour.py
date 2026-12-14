@@ -110,3 +110,23 @@ def test_metrics_use_route_templates(settings: Settings) -> None:
         metrics = client.get("/metrics").text
     # Requests are counted per route template, keeping label cardinality bounded.
     assert 'http_requests_total{method="GET",route="/healthz",status="200"}' in metrics
+
+
+def test_cors_allows_only_the_web_origin(settings: Settings) -> None:
+    with TestClient(create_app(settings)) as client:
+        allowed = client.options(
+            "/auth/login",
+            headers={
+                "Origin": "http://localhost:3000",
+                "Access-Control-Request-Method": "POST",
+                "Access-Control-Request-Headers": "X-CSRF-Token",
+            },
+        )
+        denied = client.options(
+            "/auth/login",
+            headers={"Origin": "https://evil.example", "Access-Control-Request-Method": "POST"},
+        )
+    # The web app may send credentials and the CSRF header; other sites get no CORS grant.
+    assert allowed.headers["access-control-allow-origin"] == "http://localhost:3000"
+    assert allowed.headers["access-control-allow-credentials"] == "true"
+    assert "access-control-allow-origin" not in denied.headers
