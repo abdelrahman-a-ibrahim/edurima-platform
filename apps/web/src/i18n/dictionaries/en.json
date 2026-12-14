@@ -65,7 +65,11 @@
     "refunds": "Refund policy",
     "follow": "Follow Edurima",
     "newTab": "(opens in a new tab)",
-    "tagline": "Production experience, built into your learning."
+    "tagline": "Production experience, built into your learning.",
+    "learn": "Learn",
+    "account": "Your account",
+    "legal": "Legal",
+    "socialLabel": "{name} (opens in a new tab)"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
