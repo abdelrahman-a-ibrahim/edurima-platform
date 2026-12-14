@@ -14,6 +14,14 @@ import { ButtonLink } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 
+// Main navigation: every product area (unlaunched ones open their coming-soon page).
+const MAIN_LINKS = [
+  { path: "/courses", label: "courses" },
+  { path: "/courses/workshops", label: "workshops" },
+  { path: "/labs", label: "labs" },
+  { path: "/consulting", label: "consulting" },
+] as const;
+
 export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
   const other: Locale = locale === "ar" ? "en" : "ar";
   return (
@@ -23,12 +31,11 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
 
         {/* Main navigation (on small screens it moves into the mobile menu). */}
         <nav className="hidden items-center gap-6 text-sm font-semibold md:flex" aria-label="Main">
-          <Link href={`/${locale}/cohorts`} className="hover:text-accent">
-            {t.nav.cohorts}
-          </Link>
-          <Link href={`/${locale}/dashboard`} className="hover:text-accent">
-            {t.nav.dashboard}
-          </Link>
+          {MAIN_LINKS.map((l) => (
+            <Link key={l.path} href={`/${locale}${l.path}`} className="hover:text-accent">
+              {t.nav[l.label]}
+            </Link>
+          ))}
         </nav>
 
         {/* Preferences and account actions, pushed to the far end (left in Arabic). */}
@@ -42,7 +49,7 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
           <MobileMenu
             label={t.nav.menu}
             links={[
-              { href: `/${locale}/cohorts`, label: t.nav.cohorts },
+              ...MAIN_LINKS.map((l) => ({ href: `/${locale}${l.path}`, label: t.nav[l.label] })),
               { href: `/${locale}/dashboard`, label: t.nav.dashboard },
             ]}
             login={{ href: `/${locale}/login`, label: t.nav.login }}

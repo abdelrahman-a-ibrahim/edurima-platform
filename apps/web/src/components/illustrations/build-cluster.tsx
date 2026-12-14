@@ -4,12 +4,16 @@
  * An isometric stack of blocks (nine on the base, like the build game on
  * edurima.com) with a sun-yellow block dropping into place: learning as
  * building, one block at a time. Drawn in code (no stock art), with thick ink
- * outlines for a hand-made, cartoon feel. Floating chips around it hint at
- * real production work: a terminal with healthy pods, a live session, seats.
+ * outlines for a hand-made, cartoon feel. Floating chips around it show the
+ * whole business at a glance: a terminal "kubectl get trainings" lists every
+ * product, Running when launched and Pending while still being built (driven by
+ * the feature flags), plus a live-courses chip and a seats meter.
  *
  * Decorative: the whole figure is aria-hidden; the hero text carries the message.
  */
 import type { ReactNode } from "react";
+
+import { type FeatureKey, features } from "@/config/features";
 
 // Size of one block edge in SVG units, and where the grid origin sits.
 const S = 52;
@@ -70,6 +74,15 @@ const BLOCKS: [number, number, number, Palette][] = [
   [1, 1, 1, "blue"],
 ];
 
+// Terminal rows: resource-style names (code stays English) for every product.
+const TRAININGS: { key: FeatureKey; name: string }[] = [
+  { key: "liveCourses", name: "live-courses" },
+  { key: "recordedCourses", name: "recorded-courses" },
+  { key: "workshops", name: "live-workshops" },
+  { key: "labs", name: "hands-on-labs" },
+  { key: "consulting", name: "team-training" },
+];
+
 /** A floating card positioned around the illustration (logical sides: mirrors in RTL). */
 function Floating({ className, children }: { className: string; children: ReactNode }) {
   return (
@@ -91,8 +104,8 @@ export function BuildCluster({
   liveSubtext: string;
 }) {
   return (
-    <div className="relative mx-auto aspect-[5/4] w-full max-w-lg" aria-hidden="true">
-      <svg viewBox="0 0 500 400" className="size-full overflow-visible">
+    <div className="relative mx-auto aspect-[5/5] w-full max-w-lg" aria-hidden="true">
+      <svg viewBox="0 -60 500 520" className="size-full overflow-visible">
         {/* Soft ground shadow under the cluster. */}
         <ellipse cx="250" cy="352" rx="190" ry="34" fill="var(--ink)" opacity="0.08" />
         {BLOCKS.map(([i, j, k, p]) => (
@@ -107,14 +120,19 @@ export function BuildCluster({
       {/* Terminal card: code reads left-to-right in every language. */}
       <Floating className="animate-float start-0 top-0 p-2 font-mono text-[9px] leading-4 sm:top-2 sm:p-3 sm:text-[11px] sm:leading-5">
         <div dir="ltr" className="text-start">
-          <p className="text-ink-muted">$ kubectl get pods</p>
-          {["api-7f9c", "web-5d2b", "worker-9a1e"].map((pod) => (
-            <p key={pod} className="flex items-center gap-2">
-              <span className="w-16 sm:w-20">{pod}</span>
-              <span className="bg-success size-2 rounded-full" />
-              <span className="text-success">Running</span>
-            </p>
-          ))}
+          <p className="text-ink-muted">$ kubectl get trainings</p>
+          {TRAININGS.map(({ key, name }) => {
+            const running = features[key] === "available";
+            return (
+              <p key={key} className="flex items-center gap-2">
+                <span className="w-28 sm:w-32">{name}</span>
+                <span className={`size-2 rounded-full ${running ? "bg-success" : "bg-sun"}`} />
+                <span className={running ? "text-success" : "text-ink-muted"}>
+                  {running ? "Running" : "Pending"}
+                </span>
+              </p>
+            );
+          })}
         </div>
       </Floating>
 
