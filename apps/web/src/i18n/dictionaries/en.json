@@ -23,7 +23,11 @@
     "skipToContent": "Skip to content",
     "themeToDark": "Switch to dark mode",
     "themeToLight": "Switch to light mode",
-    "menu": "Menu"
+    "menu": "Menu",
+    "courses": "Courses",
+    "workshops": "Workshops",
+    "labs": "Labs",
+    "consulting": "For teams"
   },
   "home": {
     "eyebrow": "Live courses and workshops in AI, Cloud, DevOps and Infrastructure",
@@ -38,7 +42,7 @@
     "proof3": "Lecture recordings included",
     "chipSeats": "Limited seats",
     "chipLive": "LIVE",
-    "chipLiveText": "Every week, together",
+    "chipLiveText": "Live courses",
     "stepsTitle": "How a live course works",
     "stepsBody": "Three steps, the same way real engineering teams learn.",
     "step1Title": "Understand",
@@ -82,5 +86,47 @@
     "sold_out": "This group is full.",
     "already_enrolled": "You're already enrolled in this group.",
     "invalid_coupon": "This coupon can't be used."
+  },
+  "products": {
+    "title": "Everything you need to grow as an engineer",
+    "body": "Start with live courses today. More ways to learn are on the way.",
+    "available": "Available now",
+    "soon": "Coming soon",
+    "explore": "Explore",
+    "preview": "Take a look",
+    "liveCourses": {
+      "name": "Live courses",
+      "body": "Learn live with a small group: lectures, hands-on tasks and recordings."
+    },
+    "recordedCourses": {
+      "name": "Recorded courses",
+      "body": "Learn at your own pace with full courses you can watch anytime."
+    },
+    "workshops": {
+      "name": "Live workshops",
+      "body": "Short, focused live sessions. Build one real thing in a few hours."
+    },
+    "labs": {
+      "name": "Hands-on labs",
+      "body": "Real environments in your browser to practise safely."
+    },
+    "consulting": {
+      "name": "For teams",
+      "body": "Consultations, infrastructure reviews and private team training."
+    }
+  },
+  "soon": {
+    "badge": "Under construction",
+    "title": "{name} is on the way",
+    "body": "We're building this right now. Create a free account and we'll let you know the moment it opens.",
+    "cta": "Sign up to get notified",
+    "alt": "Meanwhile, explore live courses"
+  },
+  "courses": {
+    "title": "Courses",
+    "body": "Live courses, recorded courses and workshops in AI, Cloud, DevOps and Infrastructure.",
+    "tabsLabel": "Course types",
+    "liveEmptyTitle": "The first live courses open very soon",
+    "liveEmptyBody": "Sign up and you'll be the first to know when booking opens, with early-bird prices."
   }
 }

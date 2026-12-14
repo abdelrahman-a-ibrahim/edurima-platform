@@ -4,12 +4,14 @@
  * Sections:
  * 1. Hero: headline with a marker highlight, calls to action, quick proof
  *    points, and the "build cluster" illustration on a blueprint grid.
- * 2. How a cohort works: Understand / Build / Grow, in the slogan colours.
- * 3. Instructor: why this academy is credible.
- * 4. Call to action band.
+ * 2. What Edurima offers: every product with its status (available / coming soon).
+ * 3. How a live course works: Understand / Build / Grow, in the slogan colours.
+ * 4. Instructor: why this academy is credible.
+ * 5. Call to action band.
  */
 import { notFound } from "next/navigation";
 
+import { ProductsGrid } from "@/components/catalog/products-grid";
 import { ArrowForwardIcon, CheckIcon } from "@/components/icons";
 import { BuildCluster } from "@/components/illustrations/build-cluster";
 import { ButtonLink } from "@/components/ui/button";
@@ -72,7 +74,16 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
-      {/* 2. How a cohort works ----------------------------------------------- */}
+      {/* 2. What Edurima offers --------------------------------------------- */}
+      <section className="mx-auto w-full max-w-6xl px-4 py-20">
+        <h2 className="font-display text-3xl font-extrabold sm:text-4xl">{t.products.title}</h2>
+        <p className="text-ink-muted mt-2 max-w-2xl">{t.products.body}</p>
+        <div className="mt-10">
+          <ProductsGrid locale={lang} t={t} />
+        </div>
+      </section>
+
+      {/* 3. How a live course works ------------------------------------------- */}
       <section className="border-stroke bg-surface-2/60 border-y">
         <div className="mx-auto max-w-6xl px-4 py-20">
           <h2 className="font-display text-3xl font-extrabold sm:text-4xl">{h.stepsTitle}</h2>
@@ -98,7 +109,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
-      {/* 3. Instructor ---------------------------------------------------------- */}
+      {/* 4. Instructor ---------------------------------------------------------- */}
       <section className="mx-auto w-full max-w-6xl px-4 py-20">
         <div className="border-ink bg-surface grid items-center gap-10 rounded-3xl border-2 p-8 shadow-[var(--shadow-chunky)] md:grid-cols-[auto_1fr] md:p-12">
           {/* Monogram block (a photo can replace it later). */}
@@ -126,7 +137,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
         </div>
       </section>
 
-      {/* 4. Call to action ------------------------------------------------------ */}
+      {/* 5. Call to action ------------------------------------------------------ */}
       <section className="px-4 pb-20">
         <div className="border-ink bg-accent relative mx-auto max-w-6xl overflow-hidden rounded-3xl border-2 px-8 py-14 text-white shadow-[var(--shadow-chunky)] dark:bg-[#0b3fb8]">
           {/* Decorative blocks in the corner. */}
