@@ -104,6 +104,9 @@ html[lang="ar"] body {
 }
 html[lang="ar"] .font-display {
   font-family: var(--font-display-arabic), var(--font-noto-arabic), sans-serif;
+  /* Arabic letters reach higher (diacritics) and lower than Latin: give lines room. */
+  line-height: 1.45;
+  letter-spacing: 0;
 }
 
 /* --- Signature utilities ------------------------------------------------- */
