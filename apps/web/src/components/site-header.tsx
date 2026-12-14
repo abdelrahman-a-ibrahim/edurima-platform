@@ -26,11 +26,11 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
   const other: Locale = locale === "ar" ? "en" : "ar";
   return (
     <header className="border-stroke bg-page/85 sticky top-0 z-40 border-b backdrop-blur-md">
-      <div className="mx-auto flex max-w-6xl items-center gap-6 px-4 py-4">
+      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-6 px-4 py-4">
         <BrandLockup locale={locale} t={t} />
 
-        {/* Main navigation (on small screens it moves into the mobile menu). */}
-        <nav className="hidden items-center gap-6 text-sm font-semibold md:flex" aria-label="Main">
+        {/* Main navigation, centred in the header (on small screens it moves into the mobile menu). */}
+        <nav className="hidden items-center gap-8 text-sm font-semibold md:flex" aria-label="Main">
           {MAIN_LINKS.map((l) => (
             <Link key={l.path} href={`/${locale}${l.path}`} className="hover:text-accent">
               {t.nav[l.label]}
@@ -38,8 +38,8 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
           ))}
         </nav>
 
-        {/* Preferences and account actions, pushed to the far end (left in Arabic). */}
-        <div className="ms-auto flex items-center gap-2">
+        {/* Preferences and account actions at the far end (left in Arabic). */}
+        <div className="col-start-3 flex items-center gap-2 justify-self-end">
           <LanguageSwitcher target={other} text={t.nav.language} label={t.nav.languageLabel} />
           <ThemeToggle toDark={t.nav.themeToDark} toLight={t.nav.themeToLight} />
           {/* Account: "Log in", or "My learning" + log out (needs the session, so streamed). */}

@@ -36,7 +36,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       {/* 1. Hero ------------------------------------------------------------ */}
       <section className="relative overflow-hidden">
         <div className="bg-blueprint pointer-events-none absolute inset-0" aria-hidden="true" />
-        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-16 md:grid-cols-[1.1fr_1fr] md:py-24">
+        <div className="relative mx-auto grid max-w-6xl items-center gap-12 px-4 py-12 md:grid-cols-[1.1fr_1fr] md:py-16">
           <div className="flex flex-col items-start gap-6">
             {/* Eyebrow pill with a "healthy" status dot. */}
             <p className="border-stroke bg-surface text-ink-muted inline-flex items-center gap-2 rounded-full border px-3 py-1 text-xs font-semibold">
@@ -71,20 +71,20 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
 
       {/* 2. What Edurima offers --------------------------------------------- */}
-      <section className="mx-auto w-full max-w-6xl px-4 py-20">
+      <section className="mx-auto w-full max-w-6xl px-4 pt-6 pb-12 md:pt-8 md:pb-14">
         <h2 className="font-display text-3xl font-extrabold sm:text-4xl">{t.products.title}</h2>
         <p className="text-ink-muted mt-2 max-w-2xl">{t.products.body}</p>
-        <div className="mt-10">
+        <div className="mt-8">
           <ProductsGrid locale={lang} t={t} />
         </div>
       </section>
 
       {/* 3. How a live course works ------------------------------------------- */}
       <section className="border-stroke bg-surface-2/60 border-y">
-        <div className="mx-auto max-w-6xl px-4 py-20">
+        <div className="mx-auto max-w-6xl px-4 py-12 md:py-14">
           <h2 className="font-display text-3xl font-extrabold sm:text-4xl">{h.stepsTitle}</h2>
           <p className="text-ink-muted mt-2 max-w-2xl">{h.stepsBody}</p>
-          <ol className="mt-10 grid gap-6 md:grid-cols-3">
+          <ol className="mt-8 grid gap-6 md:grid-cols-3">
             {steps.map((s) => (
               <li
                 key={s.n}
@@ -106,7 +106,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
 
       {/* 4. Instructor ---------------------------------------------------------- */}
-      <section className="mx-auto w-full max-w-6xl px-4 py-20">
+      <section className="mx-auto w-full max-w-6xl px-4 py-12 md:py-14">
         <div className="border-ink bg-surface grid items-center gap-10 rounded-3xl border-2 p-8 shadow-[var(--shadow-chunky)] md:grid-cols-[auto_1fr] md:p-12">
           {/* Monogram block (a photo can replace it later). */}
           <div
@@ -134,8 +134,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
 
       {/* 5. Call to action ------------------------------------------------------ */}
-      <section className="px-4 pb-20">
-        <div className="border-ink bg-accent relative mx-auto max-w-6xl overflow-hidden rounded-3xl border-2 px-8 py-14 text-white shadow-[var(--shadow-chunky)] dark:bg-[#0b3fb8]">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-14">
+        <div className="border-ink bg-accent relative overflow-hidden rounded-3xl border-2 px-8 py-14 text-white shadow-[var(--shadow-chunky)] dark:bg-[#0b3fb8]">
           {/* Decorative blocks in the corner. */}
           <div
             className="absolute -end-6 -top-6 flex rotate-12 gap-2 opacity-90"

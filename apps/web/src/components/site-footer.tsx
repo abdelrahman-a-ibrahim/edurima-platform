@@ -24,16 +24,16 @@ const SOCIALS: { name: string; href: string; icon: ReactNode }[] = [
 export function SiteFooter({ locale, t }: { locale: Locale; t: Dictionary }) {
   return (
     <footer className="border-stroke bg-surface mt-auto border-t">
-      <div className="mx-auto grid max-w-6xl gap-8 px-4 py-10 md:grid-cols-2">
+      <div className="mx-auto grid max-w-6xl items-center gap-8 px-4 py-10 md:grid-cols-2">
         {/* Brand line and slogan. */}
         <div className="flex flex-col gap-2">
           <p className="font-display text-xl font-bold">Edurima</p>
           <p className="text-ink-muted max-w-sm text-sm">{t.footer.tagline}</p>
         </div>
 
-        {/* Social channels (open in a new tab, announced to screen readers). */}
-        <div className="flex flex-col gap-3 md:items-end">
-          <p className="text-sm font-semibold">{t.footer.follow}</p>
+        {/* Social channels: label and buttons on one line (open in a new tab, announced to screen readers). */}
+        <div className="flex flex-wrap items-center gap-3 md:justify-end">
+          <p className="text-ink-muted text-sm font-semibold">{t.footer.follow}</p>
           <nav className="flex flex-wrap gap-2" aria-label={t.footer.follow}>
             {SOCIALS.map((s) => (
               <a
