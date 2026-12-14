@@ -1,7 +1,7 @@
 {
   "meta": {
     "title": "Edurima: AI, Cloud, DevOps and Infrastructure",
-    "description": "Learn AI, Cloud, DevOps and Infrastructure from real production experience, in Arabic and English."
+    "description": "Live courses, workshops and recorded courses in AI, Cloud, DevOps and Infrastructure, taught from real production experience, in Arabic and English."
   },
   "brand": {
     "slogan": "Understand. Build. Grow.",
@@ -11,7 +11,7 @@
     "homeLabel": "Edurima: Understand. Build. Grow. Home"
   },
   "nav": {
-    "cohorts": "Live cohorts",
+    "cohorts": "Courses",
     "dashboard": "My learning",
     "login": "Log in",
     "signup": "Sign up",
@@ -26,35 +26,35 @@
     "menu": "Menu"
   },
   "home": {
-    "eyebrow": "Live cohorts in AI, Cloud, DevOps and Infrastructure",
+    "eyebrow": "Live courses and workshops in AI, Cloud, DevOps and Infrastructure",
     "titleBefore": "Learn the",
     "titleHighlight": "production",
     "titleAfter": "skills nobody teaches in class.",
-    "body": "Small live cohorts, real systems, real failures. Taught by a Senior SRE who keeps large platforms running every day, in Arabic and English.",
-    "ctaCohorts": "Browse live cohorts",
+    "body": "Live online courses with small groups, real systems and real failures. Taught by a Senior SRE who keeps large platforms running every day, in Arabic and English.",
+    "ctaCohorts": "Explore courses",
     "ctaSignup": "Create a free account",
-    "proof1": "Live, small groups",
+    "proof1": "Small live groups",
     "proof2": "Arabic & English",
-    "proof3": "Recordings included",
-    "chipSeats": "Seats are limited",
+    "proof3": "Lecture recordings included",
+    "chipSeats": "Limited seats",
     "chipLive": "LIVE",
     "chipLiveText": "Every week, together",
-    "stepsTitle": "How a cohort works",
+    "stepsTitle": "How a live course works",
     "stepsBody": "Three steps, the same way real engineering teams learn.",
     "step1Title": "Understand",
-    "step1Body": "Live sessions explain how production systems really behave, with time for your questions.",
+    "step1Body": "Live lectures explain how production systems really behave, with time for your questions.",
     "step2Title": "Build",
     "step2Body": "Hands-on tasks on real tools: you deploy, break and fix things yourself.",
     "step3Title": "Grow",
-    "step3Body": "Keep every recording, join a community of engineers, and level up your career.",
+    "step3Body": "Keep every lecture recording, join a community of engineers, and level up your career.",
     "teacherEyebrow": "Your instructor",
     "teacherTitle": "Taught by someone who runs production.",
     "teacherBody": "Abdelrahman is a Senior Site Reliability Engineer working on large-scale Kubernetes, Kafka and AWS platforms, a certified Kubernetes developer (CKAD), and has taught engineers at Udacity and NTI.",
     "teacherFact1": "7+ years in production engineering",
     "teacherFact2": "CKAD certified",
     "teacherFact3": "Udacity & NTI instructor",
-    "ctaTitle": "Your next cohort starts soon.",
-    "ctaBody": "Seats are limited so everyone gets attention. Create your account and be first to know.",
+    "ctaTitle": "The next group starts soon.",
+    "ctaBody": "Each group is small so everyone gets attention. Sign up and be the first to know.",
     "ctaButton": "Get started"
   },
   "footer": {
@@ -79,8 +79,8 @@
     "account_disabled": "This account is disabled. Contact support.",
     "invalid_token": "This link is invalid or has expired.",
     "weak_password": "Choose a stronger password.",
-    "sold_out": "This cohort is full.",
-    "already_enrolled": "You're already enrolled in this cohort.",
+    "sold_out": "This group is full.",
+    "already_enrolled": "You're already enrolled in this group.",
     "invalid_coupon": "This coupon can't be used."
   }
 }
