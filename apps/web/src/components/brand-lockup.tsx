@@ -25,7 +25,7 @@ export function BrandLockup({ locale, t }: { locale: Locale; t: Dictionary }) {
         priority
         className="h-11 w-auto dark:rounded-lg dark:bg-white dark:p-1"
       />
-      <span className="flex flex-col items-start gap-1">
+      <span className="flex w-[130px] flex-col gap-1">
         {/* The wordmark is a dark SVG; render it white in dark mode. */}
         <Image
           src="/brand/wordmark.svg"
@@ -33,12 +33,17 @@ export function BrandLockup({ locale, t }: { locale: Locale; t: Dictionary }) {
           width={135}
           height={29}
           priority
-          className="h-7 w-auto dark:brightness-0 dark:invert"
+          className="h-7 w-[130px] dark:brightness-0 dark:invert"
         />
-        {/* Same colours as the landing page slogan. */}
-        <span aria-hidden="true" className="text-[11px] leading-none font-semibold">
-          <span className="text-slogan-1">{t.brand.understand}</span>{" "}
-          <span className="text-slogan-2">{t.brand.build}</span>{" "}
+        {/* Same colours as the landing page slogan; the three words are spread to the
+            wordmark's exact width (px-0.5 matches the wordmark's built-in side bearing).
+            Arabic keeps natural word spacing, aligned to the wordmark's start edge. */}
+        <span
+          aria-hidden="true"
+          className="flex justify-between px-0.5 text-[11px] leading-none font-semibold rtl:justify-start rtl:gap-1.5 rtl:text-xs"
+        >
+          <span className="text-slogan-1">{t.brand.understand}</span>
+          <span className="text-slogan-2">{t.brand.build}</span>
           <span className="text-slogan-3">{t.brand.grow}</span>
         </span>
       </span>
