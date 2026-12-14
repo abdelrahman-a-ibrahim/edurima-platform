@@ -19,7 +19,7 @@ export function BrandLockup({ locale, t }: { locale: Locale; t: Dictionary }) {
       href={`/${locale}`}
       aria-label={t.brand.homeLabel}
       dir="ltr"
-      className="flex shrink-0 items-center gap-3"
+      className="flex shrink-0 items-center gap-1.5"
     >
       {/* Logo mark; gets a light backing in dark mode so the navy stays visible. */}
       <Image
