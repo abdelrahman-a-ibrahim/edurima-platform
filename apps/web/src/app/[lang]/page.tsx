@@ -71,7 +71,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
 
       {/* 2. What Edurima offers --------------------------------------------- */}
-      <section className="mx-auto w-full max-w-6xl px-4 pt-6 pb-12 md:pt-8 md:pb-14">
+      <section className="mx-auto w-full max-w-6xl px-4 pt-10 pb-14 md:pt-12 md:pb-[72px]">
         <h2 className="font-display text-3xl font-extrabold sm:text-4xl">{t.products.title}</h2>
         <p className="text-ink-muted mt-2 max-w-2xl">{t.products.body}</p>
         <div className="mt-8">
@@ -81,7 +81,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
       {/* 3. How a live course works ------------------------------------------- */}
       <section className="border-stroke bg-surface-2/60 border-y">
-        <div className="mx-auto max-w-6xl px-4 py-12 md:py-14">
+        <div className="mx-auto max-w-6xl px-4 py-14 md:py-[72px]">
           <h2 className="font-display text-3xl font-extrabold sm:text-4xl">{h.stepsTitle}</h2>
           <p className="text-ink-muted mt-2 max-w-2xl">{h.stepsBody}</p>
           <ol className="mt-8 grid gap-6 md:grid-cols-3">
@@ -106,7 +106,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
 
       {/* 4. Instructor ---------------------------------------------------------- */}
-      <section className="mx-auto w-full max-w-6xl px-4 py-12 md:py-14">
+      <section className="mx-auto w-full max-w-6xl px-4 py-14 md:py-[72px]">
         <div className="border-ink bg-surface grid items-center gap-10 rounded-3xl border-2 p-8 shadow-[var(--shadow-chunky)] md:grid-cols-[auto_1fr] md:p-12">
           {/* Monogram block (a photo can replace it later). */}
           <div
@@ -134,7 +134,7 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
       </section>
 
       {/* 5. Call to action ------------------------------------------------------ */}
-      <section className="mx-auto w-full max-w-6xl px-4 pb-14">
+      <section className="mx-auto w-full max-w-6xl px-4 pb-[72px]">
         <div className="border-ink bg-accent relative overflow-hidden rounded-3xl border-2 px-8 py-14 text-white shadow-[var(--shadow-chunky)] dark:bg-[#0b3fb8]">
           {/* Decorative blocks in the corner. */}
           <div
