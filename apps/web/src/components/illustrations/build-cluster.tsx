@@ -7,13 +7,15 @@
  * outlines for a hand-made, cartoon feel. Floating chips around it show the
  * whole business at a glance: a terminal "kubectl get trainings" lists every
  * product, Running when launched and Pending while still being built (driven by
- * the feature flags), plus a live-courses chip and a seats meter.
+ * the feature flags), plus chips that rotate through every product (see
+ * hero-showcase.tsx).
  *
  * Decorative: the whole figure is aria-hidden; the hero text carries the message.
  */
-import type { ReactNode } from "react";
-
 import { type FeatureKey, features } from "@/config/features";
+import type { Dictionary } from "@/i18n/get-dictionary";
+
+import { HeroShowcase, type ShowcaseItem } from "./hero-showcase";
 
 // Size of one block edge in SVG units, and where the grid origin sits.
 const S = 52;
@@ -83,26 +85,18 @@ const TRAININGS: { key: FeatureKey; name: string }[] = [
   { key: "consulting", name: "team-training" },
 ];
 
-/** A floating card positioned around the illustration (logical sides: mirrors in RTL). */
-function Floating({ className, children }: { className: string; children: ReactNode }) {
-  return (
-    <div
-      className={`border-ink bg-surface absolute rounded-xl border-2 shadow-[var(--shadow-chunky-sm)] ${className}`}
-    >
-      {children}
-    </div>
-  );
-}
+export function BuildCluster({ t }: { t: Pick<Dictionary, "hero" | "products"> }) {
+  // One entry per product, with its live status from the feature flags.
+  const items: ShowcaseItem[] = TRAININGS.map(({ key, name }) => ({
+    key,
+    resource: name,
+    name: t.products[key].name,
+    perk: t.hero.perks[key],
+    status: features[key],
+  }));
+  const liveLabel = t.hero.live;
+  const soonLabel = t.hero.soon;
 
-export function BuildCluster({
-  seatsText,
-  liveText,
-  liveSubtext,
-}: {
-  seatsText: string;
-  liveText: string;
-  liveSubtext: string;
-}) {
   return (
     <div className="relative mx-auto aspect-[5/5] w-full max-w-lg" aria-hidden="true">
       <svg viewBox="0 -60 500 520" className="size-full overflow-visible">
@@ -117,45 +111,8 @@ export function BuildCluster({
         </g>
       </svg>
 
-      {/* Terminal card: always on the outer side of the hero (away from the headline),
-          above the blocks' empty corner. Code reads left-to-right in every language. */}
-      <Floating className="animate-float -end-2 -top-12 p-2 font-mono text-[9px] leading-4 sm:-end-4 sm:-top-12 sm:p-3 sm:text-[11px] sm:leading-5">
-        <div dir="ltr" className="text-start">
-          <p className="text-ink-muted">$ kubectl get trainings</p>
-          {TRAININGS.map(({ key, name }) => {
-            const running = features[key] === "available";
-            return (
-              <p key={key} className="flex items-center gap-2">
-                <span className="w-28 sm:w-32">{name}</span>
-                <span className={`size-2 rounded-full ${running ? "bg-success" : "bg-sun"}`} />
-                <span className={running ? "text-success" : "text-ink-muted"}>
-                  {running ? "Running" : "Pending"}
-                </span>
-              </p>
-            );
-          })}
-        </div>
-      </Floating>
-
-      {/* Live session chip with a pulsing dot. */}
-      <Floating className="animate-float start-0 top-[24%] hidden items-center gap-2 px-3 py-2 text-xs [animation-delay:1.2s] sm:flex">
-        <span className="bg-coral animate-ping-dot size-2.5 rounded-full" />
-        <span className="text-coral font-bold">{liveText}</span>
-        <span className="text-ink-muted">{liveSubtext}</span>
-      </Floating>
-
-      {/* Seats meter: blocks filling up, echoing the cluster. */}
-      <Floating className="animate-float inset-x-0 bottom-[5%] mx-auto flex w-fit items-center gap-2 px-3 py-2 text-xs [animation-delay:2.4s]">
-        <span className="flex gap-0.5">
-          {Array.from({ length: 8 }, (_, n) => (
-            <span
-              key={n}
-              className={`border-ink size-2.5 rounded-[3px] border ${n < 6 ? "bg-teal" : "bg-surface"}`}
-            />
-          ))}
-        </span>
-        <span className="font-semibold">{seatsText}</span>
-      </Floating>
+      {/* Floating cards that present every product in turn (client component). */}
+      <HeroShowcase items={items} liveLabel={liveLabel} soonLabel={soonLabel} />
     </div>
   );
 }

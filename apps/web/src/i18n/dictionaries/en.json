@@ -40,9 +40,6 @@
     "proof1": "Live & recorded courses",
     "proof2": "Arabic & English",
     "proof3": "For individuals & teams",
-    "chipSeats": "Limited seats",
-    "chipLive": "LIVE",
-    "chipLiveText": "Live courses",
     "stepsTitle": "How you learn with Edurima",
     "stepsBody": "Three steps, the same way real engineering teams learn.",
     "step1Title": "Understand",
@@ -128,5 +125,16 @@
     "tabsLabel": "Course types",
     "liveEmptyTitle": "The first live courses open very soon",
     "liveEmptyBody": "Sign up and you'll be the first to know when booking opens, with early-bird prices."
+  },
+  "hero": {
+    "live": "LIVE",
+    "soon": "Soon",
+    "perks": {
+      "liveCourses": "Limited seats per group",
+      "recordedCourses": "Learn at your own pace",
+      "workshops": "Build it in a few hours",
+      "labs": "Real environments in your browser",
+      "consulting": "Private training for your team"
+    }
   }
 }
