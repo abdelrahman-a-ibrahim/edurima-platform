@@ -5,14 +5,18 @@
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>{{ subject }}</title>
   </head>
-  <!-- Inline styles only: most email clients ignore <style> blocks. -->
-  <body style="margin:0;padding:24px;background:#f5f6f8;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#111827;">
-    <table role="presentation" width="100%" style="max-width:560px;margin:0 auto;background:#ffffff;border-radius:12px;padding:32px;" dir="ltr">
-      <tr><td>
-        <p style="font-size:20px;font-weight:700;margin:0 0 24px;">Edurima</p>
+  <!-- Inline styles and tables only: Gmail and Outlook ignore <style> blocks and most CSS layout. -->
+  <body style="margin:0;padding:24px 12px;background:#f5f8fc;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#0b1b33;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="max-width:560px;margin:0 auto;background:#ffffff;border:2px solid #0b1b33;border-radius:16px;" dir="ltr">
+      <!-- Brand header: same wordmark and three-colour slogan in both languages (logo block, #209). -->
+      <tr><td dir="ltr" style="padding:24px 32px 0;text-align:left;">
+        <span style="font-size:22px;font-weight:800;color:#0b1b33;">Edurima</span><br>
+        <span style="font-size:11px;font-weight:600;"><span style="color:#174f7c;">Understand.</span> <span style="color:#0956ff;">Build.</span> <span style="color:#007d7d;">Grow.</span></span>
+      </td></tr>
+      <tr><td style="padding:24px 32px 32px;font-size:15px;line-height:1.6;">
         {% block content %}{% endblock %}
-        <p style="font-size:12px;color:#6b7280;margin-top:32px;">{% block footer %}{% endblock %}</p>
       </td></tr>
     </table>
+    <p style="max-width:560px;margin:16px auto 0;font-size:12px;color:#5b6b80;text-align:center;">{% block footer %}Edurima · learn.edurima.com{% endblock %}</p>
   </body>
 </html>

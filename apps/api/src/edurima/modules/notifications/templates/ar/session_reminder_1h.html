@@ -1,9 +1,9 @@
 {% extends "ar/base.html" %}
+{% from "macros.html" import button %}
 {% block content %}
 <p>أهلاً {{ name }}،</p>
 <p>محاضرتك المباشرة <strong>{{ session_title }}</strong> ({{ cohort_name }}) تبدأ خلال ساعة تقريبًا:</p>
 <p style="font-size:18px;font-weight:600;">{{ starts_local }} ({{ timezone }})</p>
-<p style="margin:28px 0;"><a href="{{ link }}" style="background:#2563eb;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;">انضم من لوحة التحكم</a></p>
+{{ button(link, "ادخل من «تعلّمي»") }}
 <p style="font-size:13px;color:#6b7280;">يظهر زر الانضمام قبل البداية بـ 15 دقيقة.</p>
 {% endblock %}
-{% block footer %}إديوريما: افهم. ابنِ. تطوّر.{% endblock %}

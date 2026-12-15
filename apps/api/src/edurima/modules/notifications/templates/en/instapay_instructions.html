@@ -1,0 +1,19 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>Your seat in <strong>{{ course_title }}</strong> ({{ cohort_name }}) is held until <strong>{{ hold_until }}</strong>. Pay with InstaPay in 3 steps:</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:16px 0;background:#f5f8fc;border-radius:12px;">
+  <tr><td style="padding:16px 20px;">
+    <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">1. Send to</p>
+    <p style="margin:0 0 14px;font-size:18px;font-weight:700;" dir="ltr">{{ pay_to }}</p>
+    <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">2. The exact amount</p>
+    <p style="margin:0 0 14px;font-size:18px;font-weight:700;">{{ amount }}</p>
+    <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">3. Write this code in the transfer note</p>
+    <p style="margin:0;font-size:18px;font-weight:700;font-family:Consolas,Menlo,monospace;" dir="ltr">{{ reference_code }}</p>
+  </td></tr>
+</table>
+<p>Then send us the transaction reference from your receipt on your order page:</p>
+{{ button(link, "Open my order") }}
+<p style="font-size:13px;color:#5b6b80;">We confirm transfers within a few hours and email you as soon as you're in. Order number: {{ order_number }}.</p>
+{% endblock %}

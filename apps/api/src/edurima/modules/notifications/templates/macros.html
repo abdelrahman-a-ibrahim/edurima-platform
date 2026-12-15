@@ -1,0 +1,12 @@
+{#
+  Shared email pieces.
+  button(): a "bulletproof" button. Outlook desktop ignores padding on links,
+  so the colour sits on a table cell and the link fills it.
+#}
+{% macro button(href, label) -%}
+<table role="presentation" cellspacing="0" cellpadding="0" border="0" style="margin:28px 0;">
+  <tr><td bgcolor="#0956ff" style="background:#0956ff;border-radius:10px;">
+    <a href="{{ href }}" style="display:inline-block;padding:13px 24px;font-weight:700;color:#ffffff;text-decoration:none;border-radius:10px;">{{ label }}</a>
+  </td></tr>
+</table>
+{%- endmacro %}

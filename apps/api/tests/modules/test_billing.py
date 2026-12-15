@@ -158,6 +158,18 @@ def test_admin_confirms_instapay_and_student_is_enrolled(
     assert first.json() == {"changed": True, "status": "paid"}
     assert again.json() == {"changed": False, "status": "paid"}
 
+    # Checkout queued the InstaPay instructions email once (#110).
+    instructions = _db(
+        lambda s: s.scalars(
+            select(Job.payload).where(
+                Job.kind == "notifications.send_instapay_instructions",
+                Job.payload["order_id"].astext == order_id,
+            )
+        )
+    )
+    rows = list(instructions)
+    assert len(rows) == 1 and rows[0]["reference_code"].startswith("EDU-")
+
     # Exactly one receipt email is queued, even though "paid" was confirmed twice.
     receipts = _db(
         lambda s: s.scalars(
@@ -167,7 +179,10 @@ def test_admin_confirms_instapay_and_student_is_enrolled(
             )
         )
     )
-    assert len(list(receipts)) == 1
+    receipt_rows = list(receipts)
+    assert len(receipt_rows) == 1
+    # The receipt doubles as the welcome: it carries the lecture schedule.
+    assert receipt_rows[0]["schedule"] and receipt_rows[0]["timezone"]
 
     # Exactly one active enrollment, and buying again is refused.
     count = _db(

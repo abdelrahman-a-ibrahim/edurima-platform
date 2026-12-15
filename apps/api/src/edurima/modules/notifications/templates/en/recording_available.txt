@@ -1,0 +1,4 @@
+Hi {{ name }},
+
+The recording of {{ session_title }} ({{ cohort_name }}) is ready. Watch it as often as you like:
+{{ link }}

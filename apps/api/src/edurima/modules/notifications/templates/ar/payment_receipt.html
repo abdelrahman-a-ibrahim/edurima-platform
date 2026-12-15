@@ -1,12 +1,22 @@
 {% extends "ar/base.html" %}
+{% from "macros.html" import button %}
 {% block content %}
 <p>أهلًا {{ name }}،</p>
 <p>وصلنا الدفع، وأصبحت الآن في <strong>{{ course_title }}</strong> ({{ cohort_name }}).</p>
 <table role="presentation" style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;">
-  <tr><td style="padding:6px 0;color:#6b7280;">رقم الطلب</td><td style="padding:6px 0;font-weight:600;" dir="ltr">{{ order_number }}</td></tr>
+  <tr><td style="padding:6px 0;color:#6b7280;">رقم الطلب</td><td style="padding:6px 0;font-weight:600;"><span dir="ltr">{{ order_number }}</span></td></tr>
   <tr><td style="padding:6px 0;color:#6b7280;">المبلغ المدفوع</td><td style="padding:6px 0;font-weight:600;">{{ amount }}</td></tr>
-  <tr><td style="padding:6px 0;color:#6b7280;">التاريخ</td><td style="padding:6px 0;font-weight:600;" dir="ltr">{{ paid_on }}</td></tr>
+  <tr><td style="padding:6px 0;color:#6b7280;">التاريخ</td><td style="padding:6px 0;font-weight:600;"><span dir="ltr">{{ paid_on }}</span></td></tr>
 </table>
-<p style="margin:28px 0;"><a href="{{ link }}" style="background:#2563eb;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;">افتح «تعلّمي»</a></p>
+{% if schedule %}
+<p style="margin:24px 0 8px;font-weight:700;">مواعيد محاضراتك (بتوقيت {{ timezone }})</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:14px;">
+  {% for row in schedule %}
+  <tr><td style="padding:8px 0;border-top:1px solid #d7e2ee;width:28px;color:#0956ff;font-weight:700;">{{ loop.index }}</td><td style="padding:8px 0;border-top:1px solid #d7e2ee;"><strong>{{ row.title }}</strong><br><span style="color:#5b6b80;">{{ row.when }}</span></td></tr>
+  {% endfor %}
+</table>
+<p style="font-size:13px;color:#5b6b80;">ادخل من «تعلّمي»: يظهر زر الدخول قبل كل محاضرة بقليل.</p>
+{% endif %}
+{{ button(link, "افتح «تعلّمي»") }}
 <p style="font-size:13px;color:#6b7280;">احتفظ بهذه الرسالة، فهي إيصال الدفع. ستجد مواعيد المحاضرات وأزرار الدخول في «تعلّمي».</p>
 {% endblock %}

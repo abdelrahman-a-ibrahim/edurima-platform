@@ -6,6 +6,11 @@
 المبلغ المدفوع: {{ amount }}
 التاريخ: {{ paid_on }}
 
+{% if schedule %}
+مواعيد محاضراتك (بتوقيت {{ timezone }}):
+{% for row in schedule %}{{ loop.index }}. {{ row.title }}: {{ row.when }}
+{% endfor %}
+{% endif %}
 افتح «تعلّمي»: {{ link }}
 
 احتفظ بهذه الرسالة، فهي إيصال الدفع.

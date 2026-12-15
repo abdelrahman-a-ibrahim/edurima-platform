@@ -1,0 +1,19 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>حجزنا لك مكانك في <strong>{{ course_title }}</strong> ({{ cohort_name }}) حتى <strong>{{ hold_until }}</strong>. ادفع عبر إنستاباي في 3 خطوات:</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:16px 0;background:#f5f8fc;border-radius:12px;">
+  <tr><td style="padding:16px 20px;">
+    <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">1. حوّل إلى</p>
+    <p style="margin:0 0 14px;font-size:18px;font-weight:700;" dir="ltr" align="right">{{ pay_to }}</p>
+    <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">2. المبلغ بالضبط</p>
+    <p style="margin:0 0 14px;font-size:18px;font-weight:700;">{{ amount }}</p>
+    <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">3. اكتب هذا الكود في ملاحظة التحويل</p>
+    <p style="margin:0;font-size:18px;font-weight:700;font-family:Consolas,Menlo,monospace;" dir="ltr" align="right">{{ reference_code }}</p>
+  </td></tr>
+</table>
+<p>بعدها أرسل لنا الرقم المرجعي من إيصال التحويل في صفحة طلبك:</p>
+{{ button(link, "افتح طلبي") }}
+<p style="font-size:13px;color:#5b6b80;">نؤكّد التحويلات خلال ساعات قليلة، ونرسل لك بريدًا فور انضمامك. رقم الطلب: <span dir="ltr">{{ order_number }}</span>.</p>
+{% endblock %}

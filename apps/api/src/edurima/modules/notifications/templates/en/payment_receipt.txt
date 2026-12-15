@@ -6,6 +6,11 @@ Order number: {{ order_number }}
 Amount paid: {{ amount }}
 Date: {{ paid_on }}
 
+{% if schedule %}
+Your lecture schedule ({{ timezone }} time):
+{% for row in schedule %}{{ loop.index }}. {{ row.title }}: {{ row.when }}
+{% endfor %}
+{% endif %}
 Open My learning: {{ link }}
 
 Keep this email: it is your receipt.
