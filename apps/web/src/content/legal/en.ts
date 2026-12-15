@@ -1,6 +1,16 @@
 /**
  * Legal texts in English (#24). Arabic lives in `ar.ts`; both say the same
  * thing (the Arabic is written natively, not translated word for word).
+ *
+ * References (#215): the refund windows follow Maven's guarantee for live
+ * cohorts (full refund until the midpoint for courses under 4 weeks, until the
+ * end of week 2 for longer ones; workshops any time before they start;
+ * self-paced: 14 days and under 25% completed; case by case outside the
+ * window; abuse limits; up to 10 business days, original payment method).
+ * The 14-day self-paced rule also matches Cloud Native Basecamp and Egypt's
+ * Consumer Protection Law 181/2018; Udemy uses 30 days with abuse limits.
+ * The AI-tools ban and activity logs follow Cloud Native Basecamp's terms
+ * (arts. 3-5). Still to be reviewed by a lawyer before launch.
  */
 import { LEGAL_EMAIL, type LegalDoc, type LegalDocKey } from "./types";
 
@@ -58,6 +68,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
             list: [
               "Record, screenshot, download, copy or re-upload live sessions, recordings, slides, labs or any course material, by any tool.",
               "Share, sell or publish course material, or your join links, with anyone.",
+              "Upload, paste or feed course material into AI tools (to transcribe, summarise, translate or anything else).",
               "Share your account or use another person's account.",
               "Get around the platform's protections or access limits.",
               "Harass other learners or instructors, or disrupt a session.",
@@ -70,6 +81,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         heading: "How we protect our content",
         body: [
           "To protect our instructors' work, the Service uses technical measures that can identify the account a leaked copy came from, including invisible identifiers in video and blocking of screen recording in our apps.",
+          "We keep activity logs (sign-ins, IP addresses and viewing activity) to detect account sharing and misuse.",
           "If we find that you broke the rules above, we may suspend or close your account without a refund, remove your access to all courses, and take legal action to protect our rights, including under Egypt's Intellectual Property Law No. 82 of 2002.",
         ],
       },
@@ -223,7 +235,8 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
   // -------------------------------------------------------------- Refunds
   refunds: {
     title: "Refund policy",
-    summary: "When you can get your money back, how much, and how long it takes.",
+    summary:
+      "Learn without risk: a full refund within clear windows, the same way leading learning platforms do it.",
     sections: [
       {
         id: "live",
@@ -231,9 +244,10 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         body: [
           {
             list: [
-              "Up to 7 days before the first lecture: full refund.",
-              "From 7 days before the start until the second lecture begins: 50% refund.",
-              "After the second lecture begins: no refund. You can ask to move to a later group of the same course instead, once, if seats are available.",
+              "Before the course starts: full refund.",
+              "Courses shorter than 4 weeks: full refund until the midpoint of the course schedule.",
+              "Courses of 4 weeks or longer: full refund until the end of the second week.",
+              "After that, requests are reviewed case by case and a refund isn't guaranteed.",
             ],
           },
         ],
@@ -241,34 +255,47 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
       {
         id: "workshops",
         heading: "Live workshops",
-        body: ["Full refund up to 48 hours before the workshop starts; no refund after that."],
+        body: ["Full refund any time before the workshop starts."],
       },
       {
         id: "recorded",
         heading: "Recorded courses",
         body: [
-          "Full refund within 7 days of purchase if you have watched less than 20% of the course.",
+          "Full refund within 14 days of purchase, as long as you have completed less than 25% of the course.",
         ],
       },
       {
         id: "ours",
-        heading: "If we cancel or change a course",
+        heading: "If we cancel or don't deliver",
         body: [
-          "If we cancel a course or group, or move its start by more than 14 days, you choose: a full refund or a seat in another group.",
+          "If we cancel a course or workshop, or cancel lectures without rescheduling them, you get a full refund, or a partial refund for the part that wasn't delivered.",
         ],
       },
       {
         id: "none",
-        heading: "When there's no refund",
+        heading: "When we may refuse a refund",
         body: [
-          "There's no refund for accounts suspended or closed for breaking our terms of service (for example sharing an account or leaking course material).",
+          {
+            list: [
+              "Accounts suspended or closed for breaking our terms of service (for example sharing an account or leaking course material).",
+              "Repeated or excessive refund requests: we may limit or refuse them.",
+              "A lower price after you bought: price changes aren't refunded.",
+            ],
+          },
         ],
       },
       {
         id: "how",
         heading: "How to ask and how long it takes",
         body: [
-          `Write to ${LEGAL_EMAIL} from the email on your account, with your order number. We reply within 3 working days. Approved refunds go back the way you paid (card, or the same InstaPay account) within 14 days. Transfer fees charged by banks, if any, aren't refundable.`,
+          `Write to ${LEGAL_EMAIL} from the email on your account, with your order number. Refunds go back to the original payment method (card, or the same InstaPay account) and can take up to 10 business days. Transfer fees charged by banks, if any, aren't refundable.`,
+        ],
+      },
+      {
+        id: "law",
+        heading: "Your legal rights",
+        body: [
+          "Nothing in this policy limits your rights under Egypt's Consumer Protection Law No. 181 of 2018.",
         ],
       },
     ],
