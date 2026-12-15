@@ -4,6 +4,9 @@
  * languages, start date, time zone, seats and optional price overrides
  * (entered in pounds/dollars, stored in piasters/cents).
  *
+ * Names fill in from the course and start date ("Kubernetes, 24 January 2027
+ * group") until someone types their own, so groups in one month never look alike.
+ *
  * Creating opens the new cohort's page so lectures can be added next.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
@@ -20,7 +23,7 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, withRefresh } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
 import type { Problem } from "@/lib/api/errors";
-import { formatMoney, interpolate } from "@/lib/format";
+import { formatMoney, groupName, interpolate } from "@/lib/format";
 
 import { adminProblem } from "./problem";
 import { Select } from "./select";
@@ -86,22 +89,48 @@ export function CohortForm({
   const router = useRouter();
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saved, setSaved] = useState(false);
-  const { register, handleSubmit, formState, setError, watch } = useForm<Values>({
-    resolver: zodResolver(schema),
-    defaultValues: {
-      course_id: cohort?.course_id ?? courses[0]?.id ?? "",
-      slug: cohort?.slug ?? "",
-      name_en: cohort?.name_en ?? "",
-      name_ar: cohort?.name_ar ?? "",
-      starts_on: cohort?.starts_on ?? "",
-      timezone: cohort?.timezone ?? "Africa/Cairo",
-      seat_limit: cohort?.seat_limit ?? 30,
-      price_egp: fromMinor(cohort?.price_egp_minor),
-      price_usd: fromMinor(cohort?.price_usd_minor),
-    },
-  });
+  const { register, handleSubmit, formState, setError, setValue, getValues, watch } =
+    useForm<Values>({
+      resolver: zodResolver(schema),
+      defaultValues: {
+        course_id: cohort?.course_id ?? courses[0]?.id ?? "",
+        slug: cohort?.slug ?? "",
+        name_en: cohort?.name_en ?? "",
+        name_ar: cohort?.name_ar ?? "",
+        starts_on: cohort?.starts_on ?? "",
+        timezone: cohort?.timezone ?? "Africa/Cairo",
+        seat_limit: cohort?.seat_limit ?? 30,
+        price_egp: fromMinor(cohort?.price_egp_minor),
+        price_usd: fromMinor(cohort?.price_usd_minor),
+      },
+    });
   // eslint-disable-next-line react-hooks/incompatible-library -- watch() for the price hint only.
   const course = courses.find((c) => c.id === watch("course_id"));
+
+  // Names as filled in from the course and date; typed names are never overwritten.
+  const suggest = (courseId: string, startsOn: string) => {
+    const picked = courses.find((c) => c.id === courseId);
+    if (!picked || !startsOn) return { en: "", ar: "" };
+    return {
+      en: groupName(picked.title_en, startsOn, "en"),
+      ar: groupName(picked.title_ar, startsOn, "ar"),
+    };
+  };
+  const [suggested, setSuggested] = useState(() =>
+    suggest(cohort?.course_id ?? "", cohort?.starts_on ?? ""),
+  );
+  function refreshNames() {
+    const [courseId, startsOn] = getValues(["course_id", "starts_on"]);
+    const next = suggest(courseId, startsOn);
+    if (!next.en) return;
+    for (const lang of ["en", "ar"] as const) {
+      const current = getValues(`name_${lang}`).trim();
+      if (current === "" || current === suggested[lang]) {
+        setValue(`name_${lang}`, next[lang], { shouldValidate: true });
+      }
+    }
+    setSuggested(next);
+  }
 
   // Create (POST) or update (PATCH); show rule violations next to the right field.
   async function onSubmit(raw: Values) {
@@ -151,7 +180,7 @@ export function CohortForm({
       {problem && <Alert tone="error">{adminProblem(t, problem)}</Alert>}
       {saved && <Alert tone="success">{a.saved}</Alert>}
 
-      <Select label={a.course} {...register("course_id")}>
+      <Select label={a.course} {...register("course_id", { onChange: refreshNames })}>
         {courses.map((c) => (
           <option key={c.id} value={c.id}>
             {locale === "ar" ? c.title_ar : c.title_en}
@@ -161,12 +190,14 @@ export function CohortForm({
       <div className="grid gap-4 sm:grid-cols-2">
         <Field
           label={a.nameEn}
+          hint={a.nameHint}
           dir="ltr"
           error={formState.errors.name_en?.message}
           {...register("name_en")}
         />
         <Field
           label={a.nameAr}
+          hint={a.nameHint}
           dir="rtl"
           error={formState.errors.name_ar?.message}
           {...register("name_ar")}
@@ -186,7 +217,7 @@ export function CohortForm({
           hint={a.startsOnHint}
           type="date"
           error={formState.errors.starts_on?.message}
-          {...register("starts_on")}
+          {...register("starts_on", { onChange: refreshNames })}
         />
         <Select label={a.timezone} dir="ltr" {...register("timezone")}>
           {TIME_ZONES.map((z) => (

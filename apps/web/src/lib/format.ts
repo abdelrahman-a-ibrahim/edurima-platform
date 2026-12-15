@@ -73,6 +73,21 @@ export function formatDateTime(value: string, locale: string, timeZone: string):
   return formatDate(value, locale, timeZone) + sep + formatTime(value, locale, timeZone);
 }
 
+/**
+ * Default name of a group: the course and its full start date, because several
+ * groups can start in the same month. Western digits in both languages, e.g.
+ * "Kubernetes, 24 January 2027 group" / "Kubernetes، مجموعة 24 يناير 2027".
+ */
+export function groupName(courseTitle: string, startsOn: string, locale: string): string {
+  const day = new Intl.DateTimeFormat(locale === "ar" ? "ar-EG-u-nu-latn" : "en-GB", {
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(startsOn));
+  return locale === "ar" ? `${courseTitle}، مجموعة ${day}` : `${courseTitle}, ${day} group`;
+}
+
 /** Plain amount for typing into banking apps: 4500 or 4500.50 (no currency, no separators). */
 export function plainAmount(minor: number): string {
   return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2);

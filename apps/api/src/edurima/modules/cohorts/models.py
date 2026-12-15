@@ -1,7 +1,7 @@
 """Live cohorts and their sessions.
 
 A cohort is one run of a live course with a fixed seat limit (e.g. "Kubernetes,
-January 2027 cohort"). Each cohort has scheduled live sessions. Seat accounting
+24 January 2027 group"). Each cohort has scheduled live sessions. Seat accounting
 uses ``seats_taken`` updated in the same transaction as the enrollment, with a
 CHECK constraint so the database itself refuses overbooking.
 """

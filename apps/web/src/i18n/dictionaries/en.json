@@ -453,7 +453,8 @@
     "minutes": "{n} min",
     "noCourse": "Course not in the list?",
     "titleArHint": "Leave empty to use the English title. Technical titles stay in English.",
-    "startsOnHint": "Booking closes by itself one hour before the first lecture."
+    "startsOnHint": "Booking closes by itself one hour before the first lecture.",
+    "nameHint": "Fills in from the start date. If two groups start on the same day, add the time."
   },
   "adminEnrollments": {
     "title": "Enrollments",

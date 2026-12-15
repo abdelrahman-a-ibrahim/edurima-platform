@@ -62,8 +62,8 @@ def test_create_publish_and_use_a_course_without_the_database(
             json={
                 "course_id": course["id"],
                 "slug": f"mcp-dec-{uuid4().hex[:6]}",
-                "name_en": "December group",
-                "name_ar": "مجموعة ديسمبر",
+                "name_en": "20 December 2026 group",
+                "name_ar": "مجموعة 20 ديسمبر 2026",
                 "starts_on": "2027-02-01",
                 "seat_limit": 15,
             },

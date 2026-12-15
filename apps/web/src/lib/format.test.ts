@@ -15,6 +15,7 @@ import {
   utcToZoned,
   zonedToUtcIso,
   safeNext,
+  groupName,
 } from "./format";
 
 describe("formatMoney", () => {
@@ -87,5 +88,15 @@ describe("zonedToUtcIso / utcToZoned", () => {
       date: "2027-01-24",
       time: "20:00",
     });
+  });
+});
+
+describe("groupName", () => {
+  it("names a group by its full start date, so groups in one month differ", () => {
+    expect(groupName("Kubernetes", "2027-01-24", "en")).toBe("Kubernetes, 24 January 2027 group");
+    expect(groupName("Kubernetes", "2027-01-24", "ar")).toBe("Kubernetes، مجموعة 24 يناير 2027");
+    expect(groupName("Kubernetes", "2027-01-10", "en")).not.toBe(
+      groupName("Kubernetes", "2027-01-24", "en"),
+    );
   });
 });

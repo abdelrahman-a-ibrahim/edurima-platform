@@ -24,7 +24,7 @@ CONTEXTS: dict[str, dict[str, object]] = {
         "name": "Ahmed",
         "session_title": "Pods",
         "course_title": "Kubernetes",
-        "cohort_name": "January 2027 group",
+        "cohort_name": "24 January 2027 group",
         "cohort_starts": "Sun 24 Jan 2027",
         "starts_local": "Sun 24 Jan 2027, 20:00 Cairo time (GMT+2)",
         "time_left": "in 1 hour",
@@ -35,7 +35,7 @@ CONTEXTS: dict[str, dict[str, object]] = {
         "name": "Ahmed",
         "order_number": "4316162B",
         "course_title": "Kubernetes",
-        "cohort_name": "January 2027 group",
+        "cohort_name": "24 January 2027 group",
         "cohort_starts": "Sun 24 Jan 2027",
         "amount": "EGP 4,500",
         "paid_on": "2026-12-15",
@@ -46,7 +46,7 @@ CONTEXTS: dict[str, dict[str, object]] = {
     "instapay_instructions": {
         "name": "Ahmed",
         "course_title": "Kubernetes",
-        "cohort_name": "January 2027 group",
+        "cohort_name": "24 January 2027 group",
         "cohort_starts": "Sun 24 Jan 2027",
         "pay_to": "edurima@instapay",
         "amount": "EGP 4,500",
@@ -59,7 +59,7 @@ CONTEXTS: dict[str, dict[str, object]] = {
         "name": "Ahmed",
         "session_title": "Pods",
         "course_title": "Kubernetes",
-        "cohort_name": "January 2027 group",
+        "cohort_name": "24 January 2027 group",
         "cohort_starts": "Sun 24 Jan 2027",
         "link": "https://x/y",
     },
@@ -175,7 +175,7 @@ async def test_reminder_shows_a_written_date_in_each_language(
         "kind": "24h",
         "session_title": "Why Kubernetes",
         "course_title": "Kubernetes",
-        "cohort_name": "January 2027 group",
+        "cohort_name": "24 January 2027 group",
         "cohort_starts_on": "2027-01-24",
         "starts_at": "2027-01-24T18:00:00+00:00",
         "timezone": "Africa/Cairo",
@@ -192,4 +192,4 @@ async def test_reminder_shows_a_written_date_in_each_language(
     # Arabic text around it, but the technical title stays in English (#224).
     assert "8:00 م بتوقيت القاهرة (GMT+2)" in ar.text and "Why Kubernetes" in ar.text
     # Desktop card width and the calm background colour.
-    assert 'width="960"' in ar.html and 'bgcolor="#dfe8f3"' in ar.html
+    assert 'width="960"' in ar.html and 'bgcolor="#d3dfee"' in ar.html
