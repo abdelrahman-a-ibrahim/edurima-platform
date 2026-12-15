@@ -64,3 +64,49 @@ export function formatDateTime(value: string, locale: string, timeZone: string):
 export function plainAmount(minor: number): string {
   return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2);
 }
+
+/** Offset of `timeZone` from UTC at instant `utcMs`, in ms (e.g. +2h for Cairo in winter). */
+function zoneOffsetMs(utcMs: number, timeZone: string): number {
+  const parts = new Intl.DateTimeFormat("en-US", {
+    timeZone,
+    hourCycle: "h23",
+    year: "numeric",
+    month: "2-digit",
+    day: "2-digit",
+    hour: "2-digit",
+    minute: "2-digit",
+    second: "2-digit",
+  }).formatToParts(new Date(utcMs));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  const asUtc = Date.UTC(
+    get("year"),
+    get("month") - 1,
+    get("day"),
+    get("hour"),
+    get("minute"),
+    get("second"),
+  );
+  return asUtc - utcMs;
+}
+
+/**
+ * Wall-clock date and time in a time zone -> UTC ISO string, e.g.
+ * ("2027-01-24", "20:00", "Africa/Cairo") -> "2027-01-24T18:00:00.000Z".
+ * Used by admin forms, where times are entered in the cohort's own zone.
+ */
+export function zonedToUtcIso(date: string, time: string, timeZone: string): string {
+  const [y, m, d] = date.split("-").map(Number);
+  const [h, min] = time.split(":").map(Number);
+  const wall = Date.UTC(y!, m! - 1, d!, h!, min!);
+  // Two passes so times near a daylight-saving change get the right offset.
+  let utc = wall - zoneOffsetMs(wall, timeZone);
+  utc = wall - zoneOffsetMs(utc, timeZone);
+  return new Date(utc).toISOString();
+}
+
+/** UTC ISO -> wall-clock { date: "YYYY-MM-DD", time: "HH:MM" } in a time zone (form defaults). */
+export function utcToZoned(iso: string, timeZone: string): { date: string; time: string } {
+  const local = new Date(new Date(iso).getTime() + zoneOffsetMs(new Date(iso).getTime(), timeZone));
+  const [date, rest] = local.toISOString().split("T");
+  return { date: date!, time: rest!.slice(0, 5) };
+}

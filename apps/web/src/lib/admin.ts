@@ -19,13 +19,58 @@ export function orderStatus(value: string | string[] | undefined): OrderStatus {
     : "pending";
 }
 
-/** Orders in one status (pending: oldest first; others: newest first). */
-export async function listOrders(status: OrderStatus): Promise<Loaded<AdminOrder[]>> {
+/** Orders in one status (pending: oldest first; others: newest first), or one by number. */
+export async function listOrders(
+  status: OrderStatus,
+  orderNumber?: string,
+): Promise<Loaded<AdminOrder[]>> {
   try {
     const client = await userApi();
     const { data, response } = await client.GET("/admin/orders", {
-      params: { query: { status, limit: 100 } },
+      params: {
+        query: { status, limit: 100, ...(orderNumber ? { order_number: orderNumber } : {}) },
+      },
     });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type AdminCourse = components["schemas"]["AdminCourseOut"];
+export type AdminCohort = components["schemas"]["AdminCohortOut"];
+export type AdminCohortDetail = components["schemas"]["AdminCohortDetailOut"];
+
+/** Courses to attach cohorts to. */
+export async function listCourses(): Promise<Loaded<AdminCourse[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/courses");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** Every cohort, newest start first. */
+export async function listCohorts(): Promise<Loaded<AdminCohort[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/cohorts");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** One cohort with its lectures. */
+export async function getCohort(id: string): Promise<Loaded<AdminCohortDetail>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/cohorts/{cohort_id}", {
+      params: { path: { cohort_id: id } },
+    });
+    if (response.status === 404 || response.status === 422) return { ok: false, reason: "missing" };
     return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
   } catch {
     return { ok: false, reason: "unavailable" };

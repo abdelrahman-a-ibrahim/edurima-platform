@@ -9,7 +9,7 @@ from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request
-from sqlalchemy import select
+from sqlalchemy import String, cast, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
@@ -176,18 +176,21 @@ async def admin_list_orders(
     session: ReadSession,
     status: Annotated[str, Query(pattern="^(" + "|".join(ORDER_STATUSES) + ")$")] = "pending",
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    # The short number students quote to support (any status when given).
+    order_number: Annotated[str | None, Query(pattern="^[0-9A-Fa-f]{8}$")] = None,
 ) -> list[AdminOrderOut]:
-    """List orders by status, oldest first (the InstaPay confirmation queue)."""
+    """List orders by status (the InstaPay confirmation queue), or find one by its number."""
     # The confirmation queue (pending) is oldest first; history is newest first.
     order_by = Order.id.asc() if status == "pending" else Order.id.desc()
-    rows = list(
-        await session.scalars(
-            select(Order)
-            .where(Order.tenant_id == current_tenant(), Order.status == status)
-            .order_by(order_by)
-            .limit(limit)
+    query = select(Order).where(Order.tenant_id == current_tenant())
+    if order_number:
+        # Last 8 hex digits of the id (see service.order_number), whatever the status.
+        query = query.where(
+            func.right(func.replace(cast(Order.id, String), "-", ""), 8) == order_number.lower()
         )
-    )
+    else:
+        query = query.where(Order.status == status)
+    rows = list(await session.scalars(query.order_by(order_by).limit(limit)))
     # Names, emails and cohort titles in a few batched lookups (not per row).
     contacts = await get_user_contacts(session, {o.user_id for o in rows})
     items = await service.describe_items(session, rows)

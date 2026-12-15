@@ -32,7 +32,8 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 - **Mobile menu:** shows "My learning" and log out when signed in (account slot streamed in Suspense).
 - **Admin area (#112):** `/admin/*` shares a layout whose guard requires the admin role (logged out: login with `next`; other roles: home). The API re-checks the role on every admin endpoint. Side navigation and overview cards come from `components/admin/sections.ts` (`ready: false` shows a "Soon" tag). Admins see an "Admin" link in the header and mobile menu.
 - **Admin orders (#114):** `/admin/orders?status=` tabs (waiting, paid, expired, failed, refunded). Each card shows the student, course, amount, order number, the InstaPay code from the transfer note and the reference the student sent. "Confirm payment" asks a second time (amount, name, code) before `POST /admin/orders/{id}/mark-paid`; expired orders can be confirmed too (late money). Data via `lib/admin.ts`.
-- Coming (see the [roadmap](../../docs/roadmap.md)): cohorts (#113), enrollments and coupons (#115).
+- **Admin cohorts (#113):** `/admin/cohorts` (list), `/admin/cohorts/new` (created as a draft), `/admin/cohorts/[id]`: status moves (publish, running, completed, back to draft, cancel with confirmation), lectures (add, edit, cancel, delete while nobody booked) and the details form (course, bilingual names, address, start date, time zone, seats, optional EGP/USD price overrides). Lecture times are entered in the cohort's time zone and sent in UTC (`zonedToUtcIso` in `lib/format.ts`). API rule violations (`no_lectures`, `has_students`, …) show as translated messages (`components/admin/problem.ts`). Orders can also be found by order number.
+- Coming (see the [roadmap](../../docs/roadmap.md)): enrollments and coupons (#115), courses (#213).
 
 ## Layout
 

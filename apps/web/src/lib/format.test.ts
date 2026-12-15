@@ -12,6 +12,8 @@ import {
   formatTime,
   interpolate,
   plainAmount,
+  utcToZoned,
+  zonedToUtcIso,
   safeNext,
 } from "./format";
 
@@ -70,5 +72,17 @@ describe("interpolate / safeNext", () => {
     expect(safeNext("https://evil.com", "en", "/en")).toBe("/en");
     expect(safeNext(null, "en", "/en")).toBe("/en");
     expect(safeNext("/en/dashboard", "en", "/en")).toBe("/en/dashboard");
+  });
+});
+
+describe("zonedToUtcIso / utcToZoned", () => {
+  // Cairo is UTC+2 in January; Riyadh is UTC+3 all year.
+  it("converts wall-clock time in a zone to UTC and back", () => {
+    expect(zonedToUtcIso("2027-01-24", "20:00", "Africa/Cairo")).toBe("2027-01-24T18:00:00.000Z");
+    expect(zonedToUtcIso("2027-01-24", "20:00", "Asia/Riyadh")).toBe("2027-01-24T17:00:00.000Z");
+    expect(utcToZoned("2027-01-24T18:00:00Z", "Africa/Cairo")).toEqual({
+      date: "2027-01-24",
+      time: "20:00",
+    });
   });
 });

@@ -14,6 +14,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { ConfirmPayment } from "@/components/admin/confirm-payment";
+import { buttonClass } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
@@ -143,20 +144,44 @@ async function Orders({
   searchParams: PageProps<"/[lang]/admin/orders">["searchParams"];
 }) {
   await connection();
-  const status = orderStatus((await searchParams).status);
-  const [t, result] = await Promise.all([getDictionary(locale), listOrders(status)]);
+  const query = await searchParams;
+  const status = orderStatus(query.status);
+  // A valid 8-character order number searches all statuses.
+  const raw = typeof query.order_number === "string" ? query.order_number.trim() : "";
+  const orderNumber = /^[0-9a-fA-F]{8}$/.test(raw) ? raw : undefined;
+  const [t, result] = await Promise.all([getDictionary(locale), listOrders(status, orderNumber)]);
 
   return (
     <>
-      <nav aria-label={t.adminOrders.title} className="mt-6 flex flex-wrap gap-2">
+      {/* Find one order by the number a student quotes to support. */}
+      <form action={`/${locale}/admin/orders`} className="mt-6 flex max-w-md items-end gap-2">
+        <label className="flex flex-1 flex-col gap-1.5 text-sm font-semibold">
+          {t.adminOrders.search}
+          <input
+            name="order_number"
+            defaultValue={raw}
+            placeholder={t.adminOrders.searchHint}
+            dir="ltr"
+            autoComplete="off"
+            className="border-stroke bg-surface focus:border-ink rounded-xl border-2 px-3 py-2 font-mono font-normal uppercase focus:outline-none"
+          />
+        </label>
+        <button type="submit" className={buttonClass("secondary")}>
+          {t.adminOrders.find}
+        </button>
+      </form>
+
+      <nav aria-label={t.adminOrders.title} className="mt-4 flex flex-wrap gap-2">
         {ORDER_STATUSES.map((s) => (
           <Link
             key={s}
             href={`/${locale}/admin/orders?status=${s}`}
-            aria-current={s === status ? "page" : undefined}
+            aria-current={!orderNumber && s === status ? "page" : undefined}
             className={cn(
               "rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold",
-              s === status ? "border-ink bg-ink text-page" : "border-stroke hover:border-ink",
+              !orderNumber && s === status
+                ? "border-ink bg-ink text-page"
+                : "border-stroke hover:border-ink",
             )}
           >
             {t.adminOrders[STATUS_LABEL[s]]}
