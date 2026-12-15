@@ -207,9 +207,12 @@ def test_reminder_templates_render(locale: str, kind: str) -> None:
         "name": "A",
         "session_title": "S",
         "cohort_name": "C",
+        "course_title": "Kubernetes",
+        "cohort_starts": "Sun 24 Jan 2027",
         "starts_local": "2027-01-24 20:00",
-        "timezone": "Africa/Cairo",
-        "link": "https://learn.edurima.com/ar/dashboard",
+        "time_left": "in 1 hour",
+        "day": "tomorrow",
+        "link": "https://www.edurima.com/ar/dashboard",
     }
     subject, html, text = render(f"session_reminder_{kind}", locale, ctx)
     assert "2027-01-24 20:00" in html and "dashboard" in text and subject

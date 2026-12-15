@@ -25,19 +25,19 @@ _env = Environment(
     lstrip_blocks=True,
 )
 
-# Subject lines per template and locale.
+# Subject lines per template and locale; {name} placeholders come from the context.
 SUBJECTS: dict[str, dict[str, str]] = {
     "verify_email": {
         "en": "Confirm your Edurima email",
         "ar": "أكّد بريدك الإلكتروني على إديوريما",
     },
     "session_reminder_24h": {
-        "en": "Tomorrow on Edurima: your live session",
-        "ar": "غدًا على إديوريما: محاضرتك المباشرة",
+        "en": "Your Edurima lecture is {day}: {session_title}",
+        "ar": "محاضرتك {day} على إديوريما: {session_title}",
     },
     "session_reminder_1h": {
-        "en": "Starting in 1 hour: your Edurima live session",
-        "ar": "تبدأ بعد ساعة: محاضرتك المباشرة على إديوريما",
+        "en": "Your Edurima lecture starts {time_left}: {session_title}",
+        "ar": "محاضرتك تبدأ {time_left}: {session_title}",
     },
     "payment_receipt": {
         "en": "You're in! Payment receipt and your lecture schedule",
@@ -70,7 +70,7 @@ def render(template: str, locale: str, context: dict[str, Any]) -> tuple[str, st
         ``(subject, html, text)``.
     """
     locale = locale if locale in LOCALES else "ar"
-    subject = SUBJECTS[template][locale]
+    subject = SUBJECTS[template][locale].format_map(context)
     # Images (the logo block) are served by the web app; emails need absolute URLs.
     context = {"asset_base": get_settings().web_base_url, **context}
     html = _env.get_template(f"{locale}/{template}.html").render(subject=subject, **context)

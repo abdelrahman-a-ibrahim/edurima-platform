@@ -48,6 +48,7 @@ def _summary(cohort: service.CohortInfo, course: CourseInfo) -> CohortSummaryOut
         timezone=cohort.timezone,
         seat_limit=cohort.seat_limit,
         seats_left=cohort.seats_left,
+        booking_closes_at=cohort.booking_closes_at,
         price=Money(
             egp_minor=cohort.price_egp_minor
             if cohort.price_egp_minor is not None

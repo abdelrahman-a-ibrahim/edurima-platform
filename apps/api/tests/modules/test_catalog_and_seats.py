@@ -2,7 +2,7 @@
 
 import asyncio
 from collections.abc import Iterator
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID, uuid4
 
@@ -21,6 +21,9 @@ from tests.modules.test_auth import _ensure_default_tenant
 
 pytestmark = requires_db
 
+# Realistic names: a local worker may email test data to Mailpit, where people review it.
+LECTURES = ("Why Kubernetes", "Kubernetes architecture")
+
 
 async def _make_cohort(
     *,
@@ -28,8 +31,9 @@ async def _make_cohort(
     cohort_status: str = "open",
     seats: int = 3,
     price_override: int | None = None,
+    first_lecture_at: datetime | None = None,
 ) -> tuple[str, UUID]:
-    """Create a course + cohort (+2 sessions) in the default tenant and commit."""
+    """Create a course + cohort (+2 weekly sessions) in the default tenant and commit."""
     engine = create_async_engine(TEST_DATABASE_URL)
     slug = f"k8s-{uuid4().hex[:8]}"
     async with async_sessionmaker(engine)() as s, s.begin():
@@ -38,7 +42,7 @@ async def _make_cohort(
             slug=f"course-{slug}",
             status=course_status,
             title_en="Kubernetes",
-            title_ar="كوبرنيتيز",
+            title_ar="Kubernetes",
             price_egp_minor=500000,
             price_usd_minor=15000,
             description_en="Deep dive",
@@ -50,8 +54,8 @@ async def _make_cohort(
             tenant_id=DEFAULT_TENANT_ID,
             course_id=course.id,
             slug=slug,
-            name_en="Jan",
-            name_ar="يناير",
+            name_en="Kubernetes, January 2027 group",
+            name_ar="Kubernetes، مجموعة يناير 2027",
             status=cohort_status,
             starts_on=date(2027, 1, 24),
             seat_limit=seats,
@@ -65,9 +69,10 @@ async def _make_cohort(
                     tenant_id=DEFAULT_TENANT_ID,
                     cohort_id=cohort.id,
                     position=i,
-                    title_en=f"S{i}",
-                    title_ar=f"ج{i}",
-                    starts_at=datetime(2027, 1, 24 + i, tzinfo=UTC),
+                    title_en=LECTURES[i - 1],
+                    title_ar=LECTURES[i - 1],
+                    starts_at=(first_lecture_at or datetime(2027, 1, 24, 18, tzinfo=UTC))
+                    + timedelta(weeks=i - 1),
                     room_name=f"room-{uuid4().hex}",
                 )
             )
@@ -119,7 +124,7 @@ async def _reserve(cohort_id: UUID) -> Any:
     try:
         async with async_sessionmaker(engine)() as s, s.begin():
             return await service.reserve_seat(s, cohort_id)
-    except service.SoldOutError as exc:
+    except (service.SoldOutError, service.BookingClosedError) as exc:
         return exc
     finally:
         reset_current_tenant(token)
@@ -132,6 +137,23 @@ def test_seats_run_out_and_cohort_becomes_full() -> None:
     assert asyncio.run(_reserve(cohort_id)) == 1
     assert asyncio.run(_reserve(cohort_id)) == 0
     assert isinstance(asyncio.run(_reserve(cohort_id)), service.SoldOutError)
+
+
+def test_booking_closes_one_hour_before_the_first_lecture(client: TestClient) -> None:
+    now = datetime.now(UTC)
+    # 61 minutes before the first lecture a seat can still be booked...
+    slug, still_open = asyncio.run(_make_cohort(first_lecture_at=now + timedelta(minutes=61)))
+    assert isinstance(asyncio.run(_reserve(still_open)), int)
+    # ...and the catalog tells the website when booking closes.
+    closes_at = client.get(f"/catalog/cohorts/{slug}").json()["booking_closes_at"]
+    assert abs(datetime.fromisoformat(closes_at) - (now + timedelta(minutes=1))) < timedelta(
+        seconds=1
+    )
+
+    # 59 minutes before, or after the first lecture, booking is closed (seats are left).
+    for start in (now + timedelta(minutes=59), now - timedelta(days=2)):
+        _, closed = asyncio.run(_make_cohort(first_lecture_at=start))
+        assert isinstance(asyncio.run(_reserve(closed)), service.BookingClosedError)
 
 
 def test_concurrent_buyers_never_overbook() -> None:

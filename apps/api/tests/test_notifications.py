@@ -1,12 +1,18 @@
 """Email rendering and the notification handlers (#109, #110)."""
 
+from datetime import UTC, datetime, timedelta
 from uuid import uuid4
 
 import pytest
 
 from edurima.core.queue.registry import JobContext
 from edurima.modules.notifications import handlers
-from edurima.modules.notifications.format import format_money, format_when, zone_name
+from edurima.modules.notifications.format import (
+    day_word,
+    format_money,
+    format_when,
+    time_left,
+)
 from edurima.modules.notifications.mailer import MemoryMailer
 from edurima.modules.notifications.render import render
 
@@ -17,16 +23,20 @@ CONTEXTS: dict[str, dict[str, object]] = {
     "session_reminder_24h": {
         "name": "Ahmed",
         "session_title": "Pods",
-        "cohort_name": "Jan",
-        "starts_local": "2027-01-24 20:00",
-        "timezone": "Africa/Cairo",
+        "course_title": "Kubernetes",
+        "cohort_name": "January 2027 group",
+        "cohort_starts": "Sun 24 Jan 2027",
+        "starts_local": "Sun 24 Jan 2027, 20:00 Cairo time (GMT+2)",
+        "time_left": "in 1 hour",
+        "day": "tomorrow",
         "link": "https://x/y",
     },
     "payment_receipt": {
         "name": "Ahmed",
         "order_number": "4316162B",
         "course_title": "Kubernetes",
-        "cohort_name": "Jan",
+        "cohort_name": "January 2027 group",
+        "cohort_starts": "Sun 24 Jan 2027",
         "amount": "EGP 4,500",
         "paid_on": "2026-12-15",
         "link": "https://x/y",
@@ -36,7 +46,8 @@ CONTEXTS: dict[str, dict[str, object]] = {
     "instapay_instructions": {
         "name": "Ahmed",
         "course_title": "Kubernetes",
-        "cohort_name": "Jan",
+        "cohort_name": "January 2027 group",
+        "cohort_starts": "Sun 24 Jan 2027",
         "pay_to": "edurima@instapay",
         "amount": "EGP 4,500",
         "reference_code": "EDU-7K3M9Q",
@@ -47,7 +58,9 @@ CONTEXTS: dict[str, dict[str, object]] = {
     "recording_available": {
         "name": "Ahmed",
         "session_title": "Pods",
-        "cohort_name": "Jan",
+        "course_title": "Kubernetes",
+        "cohort_name": "January 2027 group",
+        "cohort_starts": "Sun 24 Jan 2027",
         "link": "https://x/y",
     },
 }
@@ -69,18 +82,31 @@ def test_every_template_renders_in_both_languages(template: str, locale: str) ->
 
 
 def test_email_dates_and_money_in_each_language() -> None:
-    # 18:00 UTC is 20:00 in Cairo in January.
+    # 18:00 UTC is 20:00 in Cairo in January; the GMT offset is always shown.
+    start = "2027-01-24T18:00:00+00:00"
+    assert format_when(start, "Africa/Cairo", "en") == "Sun 24 Jan 2027, 20:00 Cairo time (GMT+2)"
     assert (
-        format_when("2027-01-24T18:00:00+00:00", "Africa/Cairo", "en") == "Sun 24 Jan 2027, 20:00"
+        format_when(start, "Africa/Cairo", "ar")
+        == "الأحد 24 يناير 2027، 8:00 م بتوقيت القاهرة (GMT+2)"
     )
-    assert (
-        format_when("2027-01-24T18:00:00+00:00", "Africa/Cairo", "ar")
-        == "الأحد 24 يناير 2027، 8:00 م"
+    assert format_when(start, "Asia/Riyadh", "en", with_city=False) == (
+        "Sun 24 Jan 2027, 21:00 (GMT+3)"
     )
+    # Cairo is GMT+3 in summer (daylight saving).
+    assert format_when("2027-07-15T18:00:00+00:00", "Africa/Cairo", "en").endswith("(GMT+3)")
     assert format_money(450000, "EGP", "ar") == "4,500 ج.م."
-    assert (
-        zone_name("Africa/Cairo", "ar") == "القاهرة" and zone_name("Asia/Riyadh", "en") == "Riyadh"
-    )
+
+
+def test_reminders_state_the_real_time_left() -> None:
+    now = datetime(2027, 1, 24, 17, 0, tzinfo=UTC)
+    left = lambda minutes, loc: time_left(now + timedelta(minutes=minutes), now, loc)  # noqa: E731
+    assert left(60, "ar") == "بعد ساعة" and left(59, "en") == "in 1 hour"
+    assert left(20, "ar") == "بعد 20 دقيقة" and left(20, "en") == "in 20 minutes"
+    assert left(5, "ar") == "بعد 5 دقائق" and left(2, "ar") == "بعد دقيقتين"
+    assert left(-1, "ar") == "الآن" and left(0, "en") == "now"
+    # The 24-hour reminder says "today" when that's the truth (21:00 vs 19:00 in Cairo).
+    assert day_word(now + timedelta(hours=2), now, "Africa/Cairo", "ar") == "اليوم"
+    assert day_word(now + timedelta(hours=24), now, "Africa/Cairo", "en") == "tomorrow"
 
 
 def test_user_values_are_html_escaped() -> None:
@@ -148,7 +174,9 @@ async def test_reminder_shows_a_written_date_in_each_language(
         "name": "Mona",
         "kind": "24h",
         "session_title": "Why Kubernetes",
-        "cohort_name": "Jan",
+        "course_title": "Kubernetes",
+        "cohort_name": "January 2027 group",
+        "cohort_starts_on": "2027-01-24",
         "starts_at": "2027-01-24T18:00:00+00:00",
         "timezone": "Africa/Cairo",
         "link": "https://x/y",
@@ -157,8 +185,11 @@ async def test_reminder_shows_a_written_date_in_each_language(
     await handlers.send_session_reminder(ctx, {**base, "locale": "ar"})
 
     en, ar = mailer.sent
-    assert "Sun 24 Jan 2027, 20:00" in en.text and "Cairo" in en.text
+    assert "Sun 24 Jan 2027, 20:00 Cairo time (GMT+2)" in en.text
+    # The lecture, course and group (with its start date) are all named.
+    assert "Why Kubernetes" in en.subject and "Course: Kubernetes" in en.text
+    assert "بداية المجموعة: الأحد 24 يناير 2027" in ar.text
     # Arabic text around it, but the technical title stays in English (#224).
-    assert "الأحد 24 يناير 2027، 8:00 م" in ar.text and "Why Kubernetes" in ar.text
+    assert "8:00 م بتوقيت القاهرة (GMT+2)" in ar.text and "Why Kubernetes" in ar.text
     # Desktop card width and the calm background colour.
-    assert 'width="960"' in ar.html and 'bgcolor="#f3f7fd"' in ar.html
+    assert 'width="960"' in ar.html and 'bgcolor="#dfe8f3"' in ar.html

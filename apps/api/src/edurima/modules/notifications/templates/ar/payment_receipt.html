@@ -1,14 +1,10 @@
 {% extends "ar/base.html" %}
-{% from "macros.html" import button %}
+{% from "macros.html" import button, facts %}
 {% block headline %}أهلًا بك في المجموعة!{% endblock %}
 {% block content %}
 <p>أهلًا {{ name }}،</p>
-<p>وصلنا الدفع، وأصبحت الآن في <strong>{{ course_title }}</strong> ({{ cohort_name }}).</p>
-<table role="presentation" style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;">
-  <tr><td style="padding:6px 0;color:#6b7280;">رقم الطلب</td><td style="padding:6px 0;font-weight:600;"><span dir="ltr">{{ order_number }}</span></td></tr>
-  <tr><td style="padding:6px 0;color:#6b7280;">المبلغ المدفوع</td><td style="padding:6px 0;font-weight:600;">{{ amount }}</td></tr>
-  <tr><td style="padding:6px 0;color:#6b7280;">التاريخ</td><td style="padding:6px 0;font-weight:600;"><span dir="ltr">{{ paid_on }}</span></td></tr>
-</table>
+<p>وصلنا الدفع، ومكانك في المجموعة مؤكَّد.</p>
+{{ facts([("الدورة", course_title), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts), ("رقم الطلب", order_number), ("المبلغ المدفوع", amount), ("تاريخ الدفع", paid_on)]) }}
 {% if schedule %}
 <p style="margin:24px 0 8px;font-weight:700;">مواعيد محاضراتك (بتوقيت {{ timezone }})</p>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:14px;">

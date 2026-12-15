@@ -87,7 +87,8 @@
     "weak_password": "Choose a stronger password.",
     "sold_out": "This group is full.",
     "already_enrolled": "You're already enrolled in this group.",
-    "invalid_coupon": "This coupon can't be used."
+    "invalid_coupon": "This coupon can't be used.",
+    "booking_closed": "Booking is closed for this group: it ends one hour before the first lecture."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -208,10 +209,19 @@
     "backToCourses": "All courses",
     "minutes": "{n} min",
     "liveCourse": "Live course",
-    "groupLabel": "Group"
+    "groupLabel": "Group",
+    "closed": "Booking closed",
+    "closesNote": "Booking closes one hour before the first lecture: {time}.",
+    "closedNote": "Booking is closed: it ends one hour before the first lecture."
   },
   "timezones": {
-    "Africa/Cairo": "Cairo"
+    "Africa/Cairo": "Cairo",
+    "Asia/Riyadh": "Riyadh",
+    "Asia/Dubai": "Dubai",
+    "Asia/Kuwait": "Kuwait",
+    "Asia/Qatar": "Doha",
+    "Europe/London": "London",
+    "UTC": "UTC"
   },
   "legal": {
     "label": "Legal",
@@ -442,7 +452,8 @@
     "back": "All cohorts",
     "minutes": "{n} min",
     "noCourse": "Course not in the list?",
-    "titleArHint": "Leave empty to use the English title. Technical titles stay in English."
+    "titleArHint": "Leave empty to use the English title. Technical titles stay in English.",
+    "startsOnHint": "Booking closes by itself one hour before the first lecture."
   },
   "adminEnrollments": {
     "title": "Enrollments",

@@ -9,7 +9,7 @@ import { connection } from "next/server";
 import { locales } from "@/i18n/config";
 import { listCohorts } from "@/lib/catalog";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://learn.edurima.com";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.edurima.com";
 const STATIC_PATHS = [
   "",
   "/courses",

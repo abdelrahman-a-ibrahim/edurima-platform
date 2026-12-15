@@ -39,11 +39,14 @@ describe("formatDate / formatTime", () => {
   });
 
   it("joins date and time", () => {
-    expect(formatDateTime(instant, "en", "Africa/Cairo")).toMatch(/2027, 21:00$/);
+    expect(formatDateTime(instant, "en", "Africa/Cairo")).toMatch(/2027, 21:00 \(GMT\+2\)$/);
   });
 
   it("shows the time in the given time zone", () => {
     expect(formatTime(instant, "en", "Africa/Cairo")).toMatch(/21:00/);
+    // Cairo moves to GMT+3 in summer; the label follows the date.
+    expect(formatTime("2027-07-15T18:00:00Z", "en", "Africa/Cairo")).toBe("21:00 (GMT+3)");
+    expect(formatTime(instant, "en", "UTC")).toMatch(/\(GMT\)$/);
   });
 });
 

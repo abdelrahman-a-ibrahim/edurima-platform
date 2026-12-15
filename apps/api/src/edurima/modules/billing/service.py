@@ -14,7 +14,7 @@ Every step is idempotent, so retries and double clicks are harmless.
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime, timedelta
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -38,6 +38,9 @@ from edurima.modules.cohorts.service import get_cohort, get_schedule, release_se
 from edurima.modules.learning.service import grant_cohort_access, has_cohort_access
 
 log = get_logger(__name__)
+
+# Shortest time a student gets to pay, even when booking is about to close.
+MIN_HOLD = timedelta(minutes=30)
 
 
 class AlreadyEnrolledError(ConflictError):
@@ -68,6 +71,18 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def hold_until(now: datetime, hold_minutes: int, booking_closes_at: datetime | None) -> datetime:
+    """When an unpaid seat is released: the provider's hold, but not past closing time.
+
+    A buyer who books minutes before closing still gets ``MIN_HOLD`` to pay,
+    which ends before the first lecture (booking closes an hour before it).
+    """
+    until = now + timedelta(minutes=hold_minutes)
+    if booking_closes_at is None:
+        return until
+    return min(until, max(booking_closes_at, now + MIN_HOLD))
+
+
 async def _pending_order_for(session: AsyncSession, user_id: UUID, item_id: UUID) -> Order | None:
     """Return the buyer's still-valid pending order for this item, if any."""
     order: Order | None = await session.scalar(
@@ -96,7 +111,7 @@ async def checkout(
     """Start buying a seat in a cohort.
 
     Raises:
-        AlreadyEnrolledError, SoldOutError, CouponError, BadRequestError.
+        AlreadyEnrolledError, SoldOutError, BookingClosedError, CouponError, BadRequestError.
     """
     # 1. Same request retried (network glitch, double click): return the same order.
     existing = await session.scalar(
@@ -141,7 +156,7 @@ async def checkout(
         coupon_code=coupon_code,
     )
 
-    # 4. Hold a seat (raises SoldOutError if none left) and create the pending order.
+    # 4. Hold a seat (refused when full or closed) and create the pending order.
     await reserve_seat(session, cohort_id)
     order = Order(
         tenant_id=current_tenant(),
@@ -156,7 +171,7 @@ async def checkout(
         status="pending",
         provider=provider.name,
         idempotency_key=idempotency_key,
-        expires_at=_now() + timedelta(minutes=provider.hold_minutes),
+        expires_at=hold_until(_now(), provider.hold_minutes, cohort.booking_closes_at),
     )
     session.add(order)
     await session.flush()
@@ -192,6 +207,9 @@ class ItemInfo:
     name_ar: str
     course_title_en: str
     course_title_ar: str
+    # First day and time zone of the cohort, to tell groups apart in emails.
+    starts_on: date
+    timezone: str
 
 
 async def describe_item(session: AsyncSession, order: Order) -> ItemInfo | None:
@@ -209,6 +227,8 @@ async def describe_item(session: AsyncSession, order: Order) -> ItemInfo | None:
         name_ar=cohort.name_ar,
         course_title_en=course.title_en,
         course_title_ar=course.title_ar,
+        starts_on=cohort.starts_on,
+        timezone=cohort.timezone,
     )
 
 
@@ -263,7 +283,7 @@ async def mark_paid(
 
     # Late payment: the seat was released when the hold expired, so take it again.
     if order.status == "expired":
-        await reserve_seat(session, order.item_id)
+        await reserve_seat(session, order.item_id, ignore_closing_time=True)
 
     order.status = "paid"
     order.paid_at = _now()
@@ -329,6 +349,7 @@ async def _enqueue_receipt(session: AsyncSession, order: Order) -> None:
             "order_number": order_number(order.id),
             "course_title": (item.course_title_ar if ar else item.course_title_en) if item else "",
             "cohort_name": (item.name_ar if ar else item.name_en) if item else "",
+            "cohort_starts_on": item.starts_on.isoformat() if item else "",
             "amount_minor": order.amount_minor,
             "currency": order.currency,
             "paid_at": (order.paid_at or _now()).isoformat(),
@@ -364,11 +385,13 @@ async def _enqueue_instapay_email(
             "order_number": order_number(order.id),
             "course_title": (item.course_title_ar if ar else item.course_title_en) if item else "",
             "cohort_name": (item.name_ar if ar else item.name_en) if item else "",
+            "cohort_starts_on": item.starts_on.isoformat() if item else "",
             "pay_to": instructions.get("pay_to", ""),
             "amount_minor": order.amount_minor,
             "currency": order.currency,
             "reference_code": order.provider_ref or "",
             "expires_at": order.expires_at.isoformat(),
+            "timezone": item.timezone if item else "Africa/Cairo",
         },
         tenant_id=current_tenant(),
         dedupe_key=f"instapay:{order.id}",

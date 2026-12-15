@@ -70,7 +70,7 @@ async def seed(session: AsyncSession, admin_email: str, admin_password: str | No
             id=DEFAULT_TENANT_ID,
             name="Edurima",
             slug="edurima",
-            primary_domain="learn.edurima.com",
+            primary_domain="www.edurima.com",
             default_locale="ar",
             default_currency="EGP",
             branding={},

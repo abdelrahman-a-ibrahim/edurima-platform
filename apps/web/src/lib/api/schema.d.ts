@@ -1317,6 +1317,8 @@ export interface components {
          * @description Everything the cohort page shows.
          */
         CohortDetailOut: {
+            /** Booking Closes At */
+            booking_closes_at: string | null;
             /** Course Slug */
             course_slug: string;
             /** Course Title Ar */
@@ -1376,6 +1378,8 @@ export interface components {
          * @description One cohort card in the catalog.
          */
         CohortSummaryOut: {
+            /** Booking Closes At */
+            booking_closes_at: string | null;
             /** Course Slug */
             course_slug: string;
             /** Course Title Ar */

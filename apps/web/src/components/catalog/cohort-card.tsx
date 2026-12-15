@@ -10,6 +10,7 @@ import { SeatsMeter } from "@/components/catalog/seats-meter";
 import { ArrowForwardIcon } from "@/components/icons";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
+import { bookingState } from "@/lib/booking";
 import type { CohortSummary } from "@/lib/catalog";
 import { formatDate, formatMoney, formatNumber, interpolate } from "@/lib/format";
 
@@ -30,7 +31,7 @@ export function CohortCard({
     >
       {/* Top: course, group and status. */}
       <div className="flex flex-col gap-2 p-6">
-        <CohortStatus status={cohort.status} t={t} />
+        <CohortStatus status={bookingState(cohort)} t={t} />
         <h3 className="font-display text-xl font-bold">
           {ar ? cohort.course_title_ar : cohort.course_title_en}
         </h3>

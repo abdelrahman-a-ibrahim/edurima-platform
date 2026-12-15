@@ -8,6 +8,7 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 ## Features
 - Live sessions (#29): `GET /me/cohorts` (the student's cohorts with schedule and join status), `POST /sessions/{id}/join` (personal 5-minute Jitsi JWT; locked display name; staff join as moderators and may enter early), `POST /instructor/sessions/{id}/start` and `/end`. The join window opens 15 minutes before the start and stays open until the instructor ends the session (12 h safety cap). Access requires an active enrollment; others get 404.
 - Calendar (#131): `GET /me/cohorts/{id}/calendar.ics` (RFC 5545, stable UIDs, 30-minute alarm, links to the dashboard only).
+- Booking closes one hour before the first lecture that isn't cancelled: `reserve_seat` refuses with `booking_closed`, and the catalog sends `booking_closes_at`. Orders placed earlier can still be confirmed (`ignore_closing_time`).
 - Reminders (#132): periodic task every minute enqueues one 24 h and one 1 h reminder per student per session (dedupe keys), sent by `notifications`.
 - Public catalog (no login): `GET /catalog/cohorts` (keyset-paginated cards) and `GET /catalog/cohorts/{slug}` (description, schedule, effective price, seats left). Only open/full/running cohorts of published courses are visible; cached 30 s in the shared store.
 - Atomic seats: `reserve_seat` takes a seat in one UPDATE (flips the cohort to `full` on the last seat); `release_seat` gives it back (reopens a full cohort). Concurrency-tested.

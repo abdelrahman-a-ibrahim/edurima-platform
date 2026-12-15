@@ -25,7 +25,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         id: "about",
         heading: "About these terms",
         body: [
-          'These terms are an agreement between you and Edurima ("we", "us") for using learn.edurima.com, our apps, live sessions and recordings (the "Service"). By creating an account or buying a course you accept them.',
+          'These terms are an agreement between you and Edurima ("we", "us") for using www.edurima.com, our apps, live sessions and recordings (the "Service"). By creating an account or buying a course you accept them.',
           "If you don't agree, please don't use the Service.",
         ],
       },

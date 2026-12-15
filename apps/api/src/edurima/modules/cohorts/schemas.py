@@ -32,6 +32,8 @@ class CohortSummaryOut(BaseModel):
     timezone: str
     seat_limit: int
     seats_left: int
+    # Booking closes an hour before the first lecture; None = no lectures yet.
+    booking_closes_at: datetime | None
     price: Money
 
 
