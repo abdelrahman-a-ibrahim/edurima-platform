@@ -38,8 +38,16 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "ar": "تبدأ خلال ساعة: محاضرتك المباشرة على إديوريما",
     },
     "payment_receipt": {
-        "en": "Payment confirmed: you're in! (Edurima receipt)",
-        "ar": "تم تأكيد الدفع، أهلًا بك في المجموعة (إيصال إديوريما)",
+        "en": "You're in! Payment receipt and your lecture schedule",
+        "ar": "أهلًا بك في المجموعة! إيصال الدفع ومواعيد محاضراتك",
+    },
+    "instapay_instructions": {
+        "en": "Your seat is held: pay with InstaPay to confirm",
+        "ar": "مكانك محجوز: ادفع عبر إنستاباي لتأكيده",
+    },
+    "recording_available": {
+        "en": "Your lecture recording is ready",
+        "ar": "تسجيل محاضرتك جاهز",
     },
     "reset_password": {
         "en": "Reset your Edurima password",

@@ -10,7 +10,12 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `render.py`: Jinja2 templates per language (`templates/en`, `templates/ar`), RTL layout for Arabic, autoescaping, strict variables, subjects per language.
 - `handlers.py`: jobs `notifications.send_verification_email` and `notifications.send_password_reset_email`.
 - `notifications.send_session_reminder` (enqueued by `cohorts`, 24 h and 1 h).
-- `notifications.send_payment_receipt` (enqueued by `billing` when a payment is confirmed: order number, course, amount, date; one per order, #114).
+- `notifications.send_payment_receipt` (enqueued by `billing` when a payment is confirmed; one per order, #114). It doubles as the cohort welcome: it lists the lecture schedule in the cohort's time zone (#110).
+- `notifications.send_instapay_instructions` (enqueued by `billing` at checkout for InstaPay orders: address, exact amount, reference code, hold deadline, link to the order page; one per order, #110).
+- `notifications.send_recording_available` (template and handler ready; triggered when recordings ship, #30).
+
+### Templates (#110)
+Every template has HTML and plain-text versions in `templates/en` and `templates/ar` and extends the shared `base.html` (inline styles and tables only, brand header with the English slogan, footer). Buttons use the `button()` macro from `templates/macros.html`: the colour sits on a table cell so Outlook desktop shows it. Dates, money and time-zone names are formatted per language in `format.py` (Arabic day and month names, Western digits). A test renders every template in both languages.
 - Templates: `verify_email`, `reset_password`, `session_reminder_24h`, `session_reminder_1h` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
 
 ## Public interface

@@ -1,0 +1,7 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>The recording of <strong>{{ session_title }}</strong> ({{ cohort_name }}) is ready. Watch it as often as you like.</p>
+{{ button(link, "Watch the recording") }}
+{% endblock %}

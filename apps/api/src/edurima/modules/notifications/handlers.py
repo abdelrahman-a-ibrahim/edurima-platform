@@ -10,6 +10,7 @@ from typing import Any
 
 from edurima.core.config import get_settings
 from edurima.core.queue.registry import JobContext, job_handler, subscribe
+from edurima.modules.notifications.format import format_money, format_when, zone_name
 from edurima.modules.notifications.mailer import Message, get_mailer
 from edurima.modules.notifications.render import render
 
@@ -48,14 +49,12 @@ async def send_password_reset_email(ctx: JobContext, payload: dict[str, Any]) ->
 @job_handler("notifications.send_session_reminder")
 async def send_session_reminder(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Remind an enrolled student that a live session starts soon (enqueued by cohorts)."""
-    await _send(
-        f"session_reminder_{payload['kind']}",
-        payload,
-        {
-            k: payload[k]
-            for k in ("name", "session_title", "cohort_name", "starts_local", "timezone", "link")
-        },
-    )
+    context = {
+        k: payload[k] for k in ("name", "session_title", "cohort_name", "starts_local", "link")
+    }
+    # City name instead of the raw zone id ("Cairo" / "القاهرة").
+    context["timezone"] = zone_name(payload["timezone"], payload.get("locale", "ar"))
+    await _send(f"session_reminder_{payload['kind']}", payload, context)
 
 
 @job_handler("notifications.send_payment_receipt")
@@ -73,17 +72,50 @@ async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None
             "amount": format_money(payload["amount_minor"], payload["currency"], locale),
             "paid_on": payload["paid_at"][:10],
             "link": f"{get_settings().web_base_url}/{locale}/dashboard",
+            # Welcome part: the lecture schedule in the cohort's time zone.
+            "timezone": zone_name(payload.get("timezone", "Africa/Cairo"), locale),
+            "schedule": [
+                {
+                    "title": row["title_ar"] if locale == "ar" else row["title_en"],
+                    "when": format_when(
+                        row["starts_at"], payload.get("timezone", "Africa/Cairo"), locale
+                    ),
+                }
+                for row in payload.get("schedule", [])
+            ],
         },
     )
 
 
-def format_money(minor: int, currency: str, locale: str) -> str:
-    """Amount for emails, e.g. "EGP 4,500" / "4,500 ج.م." (minor units in)."""
-    amount = minor / 100
-    number = f"{amount:,.0f}" if minor % 100 == 0 else f"{amount:,.2f}"
-    if locale == "ar":
-        return f"{number} {'ج.م.' if currency == 'EGP' else '$'}"
-    return f"{currency} {number}"
+@job_handler("notifications.send_instapay_instructions")
+async def send_instapay_instructions(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email how to pay a new InstaPay order (enqueued by billing at checkout, #110)."""
+    locale = payload.get("locale", "ar")
+    await _send(
+        "instapay_instructions",
+        payload,
+        {
+            "name": payload["name"],
+            "course_title": payload["course_title"],
+            "cohort_name": payload["cohort_name"],
+            "pay_to": payload["pay_to"],
+            "amount": format_money(payload["amount_minor"], payload["currency"], locale),
+            "reference_code": payload["reference_code"],
+            "order_number": payload["order_number"],
+            "hold_until": format_when(payload["expires_at"], "Africa/Cairo", locale),
+            "link": f"{get_settings().web_base_url}/{locale}/orders/{payload['order_id']}",
+        },
+    )
+
+
+@job_handler("notifications.send_recording_available")
+async def send_recording_available(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email that a lecture's recording is ready (wired up with recordings, #30)."""
+    await _send(
+        "recording_available",
+        payload,
+        {k: payload[k] for k in ("name", "session_title", "cohort_name", "link")},
+    )
 
 
 # Event subscriptions: which events trigger which emails.

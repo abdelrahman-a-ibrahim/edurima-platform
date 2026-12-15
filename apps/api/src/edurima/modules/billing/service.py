@@ -15,6 +15,7 @@ Every step is idempotent, so retries and double clicks are harmless.
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import select, update
@@ -33,7 +34,7 @@ from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.providers.registry import get_provider
 from edurima.modules.billing.state import check_transition
 from edurima.modules.catalog.service import get_courses
-from edurima.modules.cohorts.service import get_cohort, release_seat, reserve_seat
+from edurima.modules.cohorts.service import get_cohort, get_schedule, release_seat, reserve_seat
 from edurima.modules.learning.service import grant_cohort_access, has_cohort_access
 
 log = get_logger(__name__)
@@ -177,6 +178,8 @@ async def checkout(
         )
     )
     order.provider_ref = payment.provider_ref
+    if order.provider == "instapay":
+        await _enqueue_instapay_email(session, order, buyer, payment.instructions or {})
     return CheckoutOutcome(order, payment)
 
 
@@ -310,6 +313,12 @@ async def _enqueue_receipt(session: AsyncSession, order: Order) -> None:
     if contact is None:
         return
     ar = contact.locale == "ar"
+    cohort = await get_cohort(session, order.item_id)
+    schedule = [
+        {"title_en": lec.title_en, "title_ar": lec.title_ar, "starts_at": lec.starts_at.isoformat()}
+        for lec in await get_schedule(session, order.item_id)
+        if lec.status != "cancelled"
+    ]
     await enqueue_job(
         session,
         "notifications.send_payment_receipt",
@@ -323,9 +332,46 @@ async def _enqueue_receipt(session: AsyncSession, order: Order) -> None:
             "amount_minor": order.amount_minor,
             "currency": order.currency,
             "paid_at": (order.paid_at or _now()).isoformat(),
+            "timezone": cohort.timezone,
+            "schedule": schedule,
         },
         tenant_id=current_tenant(),
         dedupe_key=f"receipt:{order.id}",
+    )
+
+
+async def _enqueue_instapay_email(
+    session: AsyncSession, order: Order, buyer: "Buyer", instructions: dict[str, Any]
+) -> None:
+    """Queue the "how to pay" email for a new InstaPay order (#110).
+
+    The student keeps the instructions even if they close the page; the
+    dedupe key sends it once per order.
+    """
+    contact = await get_user_contact(session, buyer.user_id)
+    item = await describe_item(session, order)
+    if contact is None or order.expires_at is None:
+        return
+    ar = contact.locale == "ar"
+    await enqueue_job(
+        session,
+        "notifications.send_instapay_instructions",
+        {
+            "email": contact.email,
+            "name": contact.full_name,
+            "locale": contact.locale,
+            "order_id": str(order.id),
+            "order_number": order_number(order.id),
+            "course_title": (item.course_title_ar if ar else item.course_title_en) if item else "",
+            "cohort_name": (item.name_ar if ar else item.name_en) if item else "",
+            "pay_to": instructions.get("pay_to", ""),
+            "amount_minor": order.amount_minor,
+            "currency": order.currency,
+            "reference_code": order.provider_ref or "",
+            "expires_at": order.expires_at.isoformat(),
+        },
+        tenant_id=current_tenant(),
+        dedupe_key=f"instapay:{order.id}",
     )
 
 

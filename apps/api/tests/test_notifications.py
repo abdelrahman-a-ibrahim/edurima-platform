@@ -6,19 +6,79 @@ import pytest
 
 from edurima.core.queue.registry import JobContext
 from edurima.modules.notifications import handlers
+from edurima.modules.notifications.format import format_money, format_when, zone_name
 from edurima.modules.notifications.mailer import MemoryMailer
 from edurima.modules.notifications.render import render
 
+# Minimal context for every template (#110): each must render in both languages.
+CONTEXTS: dict[str, dict[str, object]] = {
+    "verify_email": {"name": "Ahmed", "link": "https://x/y", "expires_hours": 48},
+    "reset_password": {"name": "Ahmed", "link": "https://x/y", "expires_minutes": 30},
+    "session_reminder_24h": {
+        "name": "Ahmed",
+        "session_title": "Pods",
+        "cohort_name": "Jan",
+        "starts_local": "2027-01-24 20:00",
+        "timezone": "Africa/Cairo",
+        "link": "https://x/y",
+    },
+    "payment_receipt": {
+        "name": "Ahmed",
+        "order_number": "4316162B",
+        "course_title": "Kubernetes",
+        "cohort_name": "Jan",
+        "amount": "EGP 4,500",
+        "paid_on": "2026-12-15",
+        "link": "https://x/y",
+        "timezone": "Africa/Cairo",
+        "schedule": [{"title": "Why Kubernetes", "when": "Sun 24 Jan 2027, 20:00"}],
+    },
+    "instapay_instructions": {
+        "name": "Ahmed",
+        "course_title": "Kubernetes",
+        "cohort_name": "Jan",
+        "pay_to": "edurima@instapay",
+        "amount": "EGP 4,500",
+        "reference_code": "EDU-7K3M9Q",
+        "order_number": "4316162B",
+        "hold_until": "Thu 17 Dec 2026, 13:53",
+        "link": "https://x/y",
+    },
+    "recording_available": {
+        "name": "Ahmed",
+        "session_title": "Pods",
+        "cohort_name": "Jan",
+        "link": "https://x/y",
+    },
+}
+CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]
 
-@pytest.mark.parametrize("template", ["verify_email", "reset_password"])
+
+@pytest.mark.parametrize("template", sorted(CONTEXTS))
 @pytest.mark.parametrize("locale", ["en", "ar"])
 def test_every_template_renders_in_both_languages(template: str, locale: str) -> None:
-    ctx = {"name": "Ahmed", "link": "https://x/y", "expires_hours": 48, "expires_minutes": 30}
-    subject, html, text = render(template, locale, ctx)
+    subject, html, text = render(template, locale, CONTEXTS[template])
     # Subject, HTML and plain-text parts are all produced and contain the link.
     assert subject and "https://x/y" in html and "https://x/y" in text
     # Arabic emails are right-to-left; English left-to-right.
     assert f'dir="{"rtl" if locale == "ar" else "ltr"}"' in html
+    # Outlook-safe ("bulletproof") button: the colour sits on a table cell.
+    assert 'bgcolor="#0956ff"' in html
+
+
+def test_email_dates_and_money_in_each_language() -> None:
+    # 18:00 UTC is 20:00 in Cairo in January.
+    assert (
+        format_when("2027-01-24T18:00:00+00:00", "Africa/Cairo", "en") == "Sun 24 Jan 2027, 20:00"
+    )
+    assert (
+        format_when("2027-01-24T18:00:00+00:00", "Africa/Cairo", "ar")
+        == "الأحد 24 يناير 2027، 8:00 م"
+    )
+    assert format_money(450000, "EGP", "ar") == "4,500 ج.م."
+    assert (
+        zone_name("Africa/Cairo", "ar") == "القاهرة" and zone_name("Asia/Riyadh", "en") == "Riyadh"
+    )
 
 
 def test_user_values_are_html_escaped() -> None:
