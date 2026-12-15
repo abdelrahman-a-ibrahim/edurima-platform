@@ -49,6 +49,14 @@ class ResetConfirmIn(BaseModel):
     new_password: str = PasswordField
 
 
+class ProfilePatch(BaseModel):
+    """Changes to the caller's own profile; omitted fields stay as they are."""
+
+    full_name: str = Field(default="", min_length=1, max_length=120)
+    # Language of emails and notifications (independent of the site language).
+    locale: Literal["en", "ar"] = "ar"
+
+
 class UserOut(BaseModel):
     """The logged-in user's own profile."""
 

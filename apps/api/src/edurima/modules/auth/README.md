@@ -63,3 +63,6 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 
 ## How to test
 `uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset and rate limiting.
+
+## Profile (#226)
+`PATCH /me` lets the caller change their own `full_name` and `locale` (language of emails and notifications; sign-up asks for it, Arabic by default). Only the fields sent are changed. Role, email and status can't be edited here. Cookie requests need the CSRF header.
