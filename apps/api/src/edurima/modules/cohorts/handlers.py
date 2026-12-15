@@ -7,7 +7,6 @@ enroll late still get an "upcoming session" reminder.
 """
 
 from datetime import UTC, datetime, timedelta
-from zoneinfo import ZoneInfo
 
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -48,7 +47,6 @@ async def send_session_reminders(session: AsyncSession) -> int:
         until_start = s.starts_at - now
         # The most specific reminder that is due (1h beats 24h).
         kind = next(k for k, lead in reversed(REMINDERS) if until_start <= lead)
-        local_time = s.starts_at.astimezone(ZoneInfo(cohort.timezone))
         for user_id in await list_cohort_members(session, cohort.id):
             contact = await get_user_contact(session, user_id)
             if contact is None:
@@ -64,7 +62,7 @@ async def send_session_reminders(session: AsyncSession) -> int:
                     "kind": kind,
                     "session_title": s.title_ar if contact.locale == "ar" else s.title_en,
                     "cohort_name": cohort.name_ar if contact.locale == "ar" else cohort.name_en,
-                    "starts_local": local_time.strftime("%Y-%m-%d %H:%M"),
+                    "starts_at": s.starts_at.isoformat(),
                     "timezone": cohort.timezone,
                     "link": f"{settings.web_base_url}/{contact.locale}/dashboard",
                 },

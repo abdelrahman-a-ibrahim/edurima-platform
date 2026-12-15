@@ -135,3 +135,30 @@ async def test_payment_receipt_in_both_languages(monkeypatch: pytest.MonkeyPatch
     # Order number, amount and the localised dashboard link are in the receipt.
     assert "4316162B" in en.text and "EGP 4,500" in en.text and "/en/dashboard" in en.text
     assert "4,500 ج.م." in ar.text and "/ar/dashboard" in ar.text
+
+
+async def test_reminder_shows_a_written_date_in_each_language(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    mailer = MemoryMailer()
+    monkeypatch.setattr(handlers, "get_mailer", lambda: mailer)
+    ctx = JobContext(job_id=uuid4(), tenant_id=None, attempt=1, session=None)  # type: ignore[arg-type]
+    base = {
+        "email": "a@x.com",
+        "name": "Mona",
+        "kind": "24h",
+        "session_title": "Why Kubernetes",
+        "cohort_name": "Jan",
+        "starts_at": "2027-01-24T18:00:00+00:00",
+        "timezone": "Africa/Cairo",
+        "link": "https://x/y",
+    }
+    await handlers.send_session_reminder(ctx, {**base, "locale": "en"})
+    await handlers.send_session_reminder(ctx, {**base, "locale": "ar"})
+
+    en, ar = mailer.sent
+    assert "Sun 24 Jan 2027, 20:00" in en.text and "Cairo" in en.text
+    # Arabic text around it, but the technical title stays in English (#224).
+    assert "الأحد 24 يناير 2027، 8:00 م" in ar.text and "Why Kubernetes" in ar.text
+    # Desktop card width and a solid background colour for Outlook.
+    assert 'width="720"' in ar.html and 'bgcolor="#0a2f8f"' in ar.html

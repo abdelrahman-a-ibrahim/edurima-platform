@@ -403,7 +403,7 @@
     "noLectures": "No lectures yet. Add the first one below.",
     "addLecture": "Add lecture",
     "lectureTitleEn": "Title (English)",
-    "lectureTitleAr": "Title (Arabic)",
+    "lectureTitleAr": "Title (Arabic, optional)",
     "date": "Date",
     "time": "Time",
     "duration": "Length (minutes)",
@@ -440,7 +440,8 @@
     "unavailable": "Can't load cohorts right now. Refresh in a moment.",
     "back": "All cohorts",
     "minutes": "{n} min",
-    "noCourse": "Course not in the list?"
+    "noCourse": "Course not in the list?",
+    "titleArHint": "Leave empty to use the English title. Technical titles stay in English."
   },
   "adminEnrollments": {
     "title": "Enrollments",
@@ -523,7 +524,7 @@
     "langEn": "English",
     "langMixed": "Arabic and English",
     "titleEn": "Title (English)",
-    "titleAr": "Title (Arabic)",
+    "titleAr": "Title (Arabic, optional)",
     "summaryEn": "Summary (English)",
     "summaryAr": "Summary (Arabic)",
     "summaryHint": "One sentence for cards and search results (up to 300 characters).",
@@ -547,6 +548,7 @@
     "required": "Required.",
     "unavailable": "Can't load courses right now. Refresh in a moment.",
     "back": "All courses",
-    "newCourseLink": "New course"
+    "newCourseLink": "New course",
+    "titleArHint": "Leave empty to use the English title. Technical titles stay in English."
   }
 }

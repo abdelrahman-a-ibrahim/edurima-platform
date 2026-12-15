@@ -1,5 +1,6 @@
 {% extends "ar/base.html" %}
 {% from "macros.html" import button %}
+{% block headline %}محاضرتك تبدأ خلال ساعة{% endblock %}
 {% block content %}
 <p>أهلاً {{ name }}،</p>
 <p>محاضرتك المباشرة <strong>{{ session_title }}</strong> ({{ cohort_name }}) تبدأ خلال ساعة تقريبًا:</p>
