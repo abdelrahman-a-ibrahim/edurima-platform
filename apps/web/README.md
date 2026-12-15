@@ -30,7 +30,8 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 - **Live room (#129):** `/live/[sessionId]` asks the API for a personal, short-lived Jitsi ticket and embeds the self-hosted meeting (`components/learning/live-room.tsx`, Jitsi IFrame API loaded from the meeting domain). On a fatal Jitsi error (e.g. a reconnect after the ticket expired) it fetches a new ticket and remounts, up to 3 times. Refusals (not open yet, ended, cancelled, not enrolled) show a clear message.
 - **Silent session renewal:** access tokens last 15 minutes and the refresh cookie is only sent to the API's `/auth` path, so server-rendered pages can't renew it. `requireUser` sends visitors who still have a session (the `edurima_csrf` cookie) to `/session/refresh`, which renews it and returns to the page; the header mounts `SilentRefresh` for the same case. All renewals go through `refreshSession()` in `lib/api/client.ts`: one request shared per tab and serialized across tabs (Web Locks), because the API revokes a session when a rotated refresh token is reused.
 - **Mobile menu:** shows "My learning" and log out when signed in (account slot streamed in Suspense).
-- Coming (see the [roadmap](../../docs/roadmap.md)): admin panel (#21).
+- **Admin area (#112):** `/admin/*` shares a layout whose guard requires the admin role (logged out: login with `next`; other roles: home). The API re-checks the role on every admin endpoint. Side navigation and overview cards come from `components/admin/sections.ts` (`ready: false` shows a "Soon" tag). Admins see an "Admin" link in the header and mobile menu.
+- Coming (see the [roadmap](../../docs/roadmap.md)): admin orders (#114), cohorts (#113), enrollments and coupons (#115).
 
 ## Layout
 

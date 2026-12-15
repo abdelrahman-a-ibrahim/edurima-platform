@@ -321,5 +321,22 @@
   },
   "session": {
     "refreshing": "Signing you back in…"
+  },
+  "admin": {
+    "title": "Admin",
+    "label": "Admin panel",
+    "overviewTitle": "What needs you today",
+    "overviewBody": "Confirm InstaPay payments, and run cohorts and their lectures.",
+    "orders": "Orders",
+    "ordersBody": "InstaPay transfers waiting for confirmation.",
+    "cohorts": "Cohorts",
+    "cohortsBody": "Create groups, set prices and seats, schedule lectures.",
+    "enrollments": "Enrollments",
+    "enrollmentsBody": "Who is in each group, with CSV export.",
+    "coupons": "Coupons",
+    "couponsBody": "Promo codes and early-bird discounts.",
+    "soon": "Soon",
+    "open": "Open",
+    "backToSite": "Back to the site"
   }
 }

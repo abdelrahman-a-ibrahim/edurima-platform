@@ -37,6 +37,12 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
   }
   return (
     <div className="ms-2 hidden items-center gap-2 md:flex">
+      {/* Admins get a shortcut to the admin panel (#112). */}
+      {user.role === "admin" && (
+        <ButtonLink href={`/${locale}/admin`} variant="pill" className="h-10">
+          {t.nav.admin}
+        </ButtonLink>
+      )}
       <ButtonLink href={`/${locale}/dashboard`}>{t.nav.dashboard}</ButtonLink>
       <LogoutButton label={t.nav.logout} busyLabel={t.auth.loggingOut} home={`/${locale}`} />
     </div>
@@ -58,6 +64,11 @@ export async function MobileAccount({ locale, t }: { locale: Locale; t: Dictiona
   if (!user) return <MobileLogin locale={locale} t={t} />;
   return (
     <div className="mt-2 flex flex-col gap-2">
+      {user.role === "admin" && (
+        <Link href={`/${locale}/admin`} className={buttonClass("pill")}>
+          {t.nav.admin}
+        </Link>
+      )}
       <Link href={`/${locale}/dashboard`} className={buttonClass("primary")}>
         {t.nav.dashboard}
       </Link>
