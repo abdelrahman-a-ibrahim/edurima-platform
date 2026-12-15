@@ -35,7 +35,7 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 - **Admin cohorts (#113):** `/admin/cohorts` (list), `/admin/cohorts/new` (created as a draft), `/admin/cohorts/[id]`: status moves (publish, running, completed, back to draft, cancel with confirmation), lectures (add, edit, cancel, delete while nobody booked) and the details form (course, bilingual names, address, start date, time zone, seats, optional EGP/USD price overrides). Lecture times are entered in the cohort's time zone and sent in UTC (`zonedToUtcIso` in `lib/format.ts`). API rule violations (`no_lectures`, `has_students`, …) show as translated messages (`components/admin/problem.ts`). Orders can also be found by order number.
 - **Admin enrollments (#115):** `/admin/enrollments?cohort=`: pick a group (plain GET form), see who is enrolled (name, email, status, source, order number, date in the group's time zone) and download the CSV straight from the API.
 - **Admin coupons (#115):** `/admin/coupons`: create percent or fixed (EGP/USD) codes with optional dates (Cairo days), total and per-student limits and a target group; switch them on or off. Used coupons keep their terms (the API refuses changes and there is no delete).
-- Coming (see the [roadmap](../../docs/roadmap.md)): courses (#213).
+- **Admin courses (#213):** `/admin/courses` (list with type, price, status, number of groups), `/admin/courses/new`, `/admin/courses/[id]`: bilingual titles, summaries and descriptions, teaching language, type, EGP/USD prices and status (draft, published, archived). Publishing needs both summaries; a course with groups can't change type. The new-cohort page links here when a course is missing.
 
 ## Layout
 

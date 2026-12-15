@@ -269,3 +269,23 @@ async def delete_session(session: AsyncSession, session_id: UUID) -> None:
     await session.delete(lecture)
     await session.flush()
     await _renumber(session, cohort.id)
+
+
+async def cohort_counts(session: AsyncSession) -> dict[UUID, int]:
+    """How many cohorts each course has (course id -> count)."""
+    rows = await session.execute(
+        select(Cohort.course_id, func.count())
+        .where(Cohort.tenant_id == current_tenant())
+        .group_by(Cohort.course_id)
+    )
+    return {course_id: int(n) for course_id, n in rows.all()}
+
+
+async def cohort_slugs_of_course(session: AsyncSession, course_id: UUID) -> list[str]:
+    """Slugs of a course's cohorts (to clear their cached catalog pages)."""
+    rows = await session.scalars(
+        select(Cohort.slug).where(
+            Cohort.tenant_id == current_tenant(), Cohort.course_id == course_id
+        )
+    )
+    return list(rows)

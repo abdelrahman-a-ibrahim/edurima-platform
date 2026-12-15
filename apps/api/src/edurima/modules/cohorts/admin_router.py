@@ -15,14 +15,19 @@ from edurima.core.errors import BadRequestError
 from edurima.core.logging import get_logger
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.deps import Principal, require_role
-from edurima.modules.catalog.service import CourseInfo, get_courses, list_courses
+from edurima.modules.catalog import admin as course_admin
+from edurima.modules.catalog.models import Course
+from edurima.modules.catalog.service import CourseInfo, get_courses
 from edurima.modules.cohorts import admin
 from edurima.modules.cohorts.admin_schemas import (
     AdminCohortDetailOut,
     AdminCohortIn,
     AdminCohortOut,
     AdminCohortPatch,
+    AdminCourseDetailOut,
+    AdminCourseIn,
     AdminCourseOut,
+    AdminCoursePatch,
     AdminSessionIn,
     AdminSessionOut,
     AdminSessionPatch,
@@ -93,22 +98,82 @@ async def _course(session: AsyncSession, course_id: UUID) -> CourseInfo:
     return course
 
 
-# ------------------------------------------------------------------ Courses
+# ------------------------------------------------------------------ Courses (#213)
+def _course_row(c: Course, cohorts: int) -> AdminCourseOut:
+    """One course row."""
+    return AdminCourseOut(
+        id=c.id,
+        slug=c.slug,
+        kind=c.kind,
+        title_en=c.title_en,
+        title_ar=c.title_ar,
+        status=c.status,
+        price_egp_minor=c.price_egp_minor,
+        price_usd_minor=c.price_usd_minor,
+        cohort_count=cohorts,
+    )
+
+
+def _course_detail(c: Course, cohorts: int) -> AdminCourseDetailOut:
+    """A course with all its texts."""
+    return AdminCourseDetailOut(
+        **_course_row(c, cohorts).model_dump(),
+        summary_en=c.summary_en,
+        summary_ar=c.summary_ar,
+        description_en=c.description_en,
+        description_ar=c.description_ar,
+        teaching_language=c.teaching_language,
+    )
+
+
 @router.get("/courses")
 async def admin_list_courses(admin_user: AdminUser, session: ReadSession) -> list[AdminCourseOut]:
-    """Courses to choose from when creating a cohort."""
+    """All courses (any status) with their cohort counts."""
+    counts = await admin.cohort_counts(session)
     return [
-        AdminCourseOut(
-            id=c.id,
-            slug=c.slug,
-            title_en=c.title_en,
-            title_ar=c.title_ar,
-            status=c.status,
-            price_egp_minor=c.price_egp_minor,
-            price_usd_minor=c.price_usd_minor,
-        )
-        for c in await list_courses(session)
+        _course_row(c, counts.get(c.id, 0)) for c in await course_admin.list_course_rows(session)
     ]
+
+
+@router.post("/courses", status_code=201)
+async def admin_create_course(
+    body: AdminCourseIn, admin_user: AdminUser, session: WriteSession
+) -> AdminCourseDetailOut:
+    """Create a course (draft by default)."""
+    course = await course_admin.create_course(session, body.model_dump())
+    log.info("admin_course_created", admin_id=str(admin_user.user_id), course_id=str(course.id))
+    return _course_detail(course, 0)
+
+
+@router.get("/courses/{course_id}")
+async def admin_get_course(
+    course_id: UUID, admin_user: AdminUser, session: ReadSession
+) -> AdminCourseDetailOut:
+    """A course with all its texts."""
+    course = await course_admin.get_course_row(session, course_id)
+    return _course_detail(course, (await admin.cohort_counts(session)).get(course.id, 0))
+
+
+@router.patch("/courses/{course_id}")
+async def admin_update_course(
+    course_id: UUID,
+    body: AdminCoursePatch,
+    request: Request,
+    admin_user: AdminUser,
+    session: WriteSession,
+) -> AdminCourseDetailOut:
+    """Edit, publish or archive a course; clears its cohorts' cached pages."""
+    changes = body.model_dump(exclude_unset=True)
+    count = (await admin.cohort_counts(session)).get(course_id, 0)
+    course = await course_admin.update_course(session, course_id, changes, cohort_count=count)
+    await _forget_cached(request, *await admin.cohort_slugs_of_course(session, course_id))
+    log.info(
+        "admin_course_updated",
+        admin_id=str(admin_user.user_id),
+        course_id=str(course_id),
+        fields=sorted(changes),
+    )
+    return _course_detail(course, count)
 
 
 # ------------------------------------------------------------------ Cohorts

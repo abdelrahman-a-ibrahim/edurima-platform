@@ -1,7 +1,7 @@
 """Request and response bodies for admin cohort management (#113)."""
 
 from datetime import date, datetime
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import available_timezones
 
@@ -24,15 +24,66 @@ TimeZone = Annotated[str, AfterValidator(_known_timezone)]
 
 
 class AdminCourseOut(BaseModel):
-    """A course to pick when creating a cohort."""
+    """A course row (cohort picker and the courses list)."""
 
     id: UUID
     slug: str
+    kind: str = "live"
     title_en: str
     title_ar: str
     status: str
     price_egp_minor: int
     price_usd_minor: int
+    # How many cohorts use it (courses with cohorts can't change kind).
+    cohort_count: int = 0
+
+
+Summary = Annotated[str, Field(max_length=300)]
+Description = Annotated[str, Field(max_length=20_000)]
+
+
+class AdminCourseIn(BaseModel):
+    """A new course; prices in minor units (piasters / cents)."""
+
+    slug: Slug
+    kind: Literal["live", "recorded"] = "live"
+    title_en: Name
+    title_ar: Name
+    summary_en: Summary = ""
+    summary_ar: Summary = ""
+    description_en: Description = ""
+    description_ar: Description = ""
+    teaching_language: Literal["ar", "en", "mixed"] = "ar"
+    price_egp_minor: Money
+    price_usd_minor: Money
+    status: Literal["draft", "published", "archived"] = "draft"
+
+
+class AdminCoursePatch(BaseModel):
+    """Changes to a course; omitted fields stay as they are."""
+
+    slug: Slug | None = None
+    kind: Literal["live", "recorded"] | None = None
+    title_en: Name | None = None
+    title_ar: Name | None = None
+    summary_en: Summary | None = None
+    summary_ar: Summary | None = None
+    description_en: Description | None = None
+    description_ar: Description | None = None
+    teaching_language: Literal["ar", "en", "mixed"] | None = None
+    price_egp_minor: Money | None = None
+    price_usd_minor: Money | None = None
+    status: Literal["draft", "published", "archived"] | None = None
+
+
+class AdminCourseDetailOut(AdminCourseOut):
+    """Everything about a course (the edit page)."""
+
+    summary_en: str
+    summary_ar: str
+    description_en: str
+    description_ar: str
+    teaching_language: str
 
 
 class AdminCohortIn(BaseModel):

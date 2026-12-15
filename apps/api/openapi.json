@@ -772,12 +772,200 @@
         "title": "AdminCouponPatch",
         "type": "object"
       },
-      "AdminCourseOut": {
-        "description": "A course to pick when creating a cohort.",
+      "AdminCourseDetailOut": {
+        "description": "Everything about a course (the edit page).",
         "properties": {
+          "cohort_count": {
+            "default": 0,
+            "title": "Cohort Count",
+            "type": "integer"
+          },
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "live",
+            "title": "Kind",
+            "type": "string"
+          },
+          "price_egp_minor": {
+            "title": "Price Egp Minor",
+            "type": "integer"
+          },
+          "price_usd_minor": {
+            "title": "Price Usd Minor",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "teaching_language": {
+            "title": "Teaching Language",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title_en",
+          "title_ar",
+          "status",
+          "price_egp_minor",
+          "price_usd_minor",
+          "summary_en",
+          "summary_ar",
+          "description_en",
+          "description_ar",
+          "teaching_language"
+        ],
+        "title": "AdminCourseDetailOut",
+        "type": "object"
+      },
+      "AdminCourseIn": {
+        "description": "A new course; prices in minor units (piasters / cents).",
+        "properties": {
+          "description_ar": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Description En",
+            "type": "string"
+          },
+          "kind": {
+            "default": "live",
+            "enum": [
+              "live",
+              "recorded"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "price_egp_minor": {
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Price Egp Minor",
+            "type": "integer"
+          },
+          "price_usd_minor": {
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Price Usd Minor",
+            "type": "integer"
+          },
+          "slug": {
+            "maxLength": 80,
+            "minLength": 3,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "default": "draft",
+            "enum": [
+              "draft",
+              "published",
+              "archived"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "summary_ar": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Summary En",
+            "type": "string"
+          },
+          "teaching_language": {
+            "default": "ar",
+            "enum": [
+              "ar",
+              "en",
+              "mixed"
+            ],
+            "title": "Teaching Language",
+            "type": "string"
+          },
+          "title_ar": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title_en",
+          "title_ar",
+          "price_egp_minor",
+          "price_usd_minor"
+        ],
+        "title": "AdminCourseIn",
+        "type": "object"
+      },
+      "AdminCourseOut": {
+        "description": "A course row (cohort picker and the courses list).",
+        "properties": {
+          "cohort_count": {
+            "default": 0,
+            "title": "Cohort Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "default": "live",
+            "title": "Kind",
             "type": "string"
           },
           "price_egp_minor": {
@@ -815,6 +1003,174 @@
           "price_usd_minor"
         ],
         "title": "AdminCourseOut",
+        "type": "object"
+      },
+      "AdminCoursePatch": {
+        "description": "Changes to a course; omitted fields stay as they are.",
+        "properties": {
+          "description_ar": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Ar"
+          },
+          "description_en": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description En"
+          },
+          "kind": {
+            "anyOf": [
+              {
+                "enum": [
+                  "live",
+                  "recorded"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Kind"
+          },
+          "price_egp_minor": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Egp Minor"
+          },
+          "price_usd_minor": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd Minor"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 3,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "published",
+                  "archived"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "summary_ar": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Ar"
+          },
+          "summary_en": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary En"
+          },
+          "teaching_language": {
+            "anyOf": [
+              {
+                "enum": [
+                  "ar",
+                  "en",
+                  "mixed"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Teaching Language"
+          },
+          "title_ar": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Ar"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          }
+        },
+        "title": "AdminCoursePatch",
         "type": "object"
       },
       "AdminEnrollmentOut": {
@@ -2505,7 +2861,7 @@
     },
     "/admin/courses": {
       "get": {
-        "description": "Courses to choose from when creating a cohort.",
+        "description": "All courses (any status) with their cohort counts.",
         "operationId": "admin_list_courses_admin_courses_get",
         "responses": {
           "200": {
@@ -2524,6 +2880,142 @@
           }
         },
         "summary": "Admin List Courses",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Create a course (draft by default).",
+        "operationId": "admin_create_course_admin_courses_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCourseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Create Course",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/courses/{course_id}": {
+      "get": {
+        "description": "A course with all its texts.",
+        "operationId": "admin_get_course_admin_courses__course_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Get Course",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Edit, publish or archive a course; clears its cohorts' cached pages.",
+        "operationId": "admin_update_course_admin_courses__course_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCoursePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Update Course",
         "tags": [
           "admin"
         ]

@@ -123,6 +123,8 @@ ignore_imports = [
     "edurima.modules.cohorts.student_router -> edurima.modules.auth.deps",
     "edurima.modules.cohorts.admin_router -> edurima.modules.auth.deps",
     "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.service",
+    "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.admin",
+    "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.models",
     "edurima.modules.learning.admin_router -> edurima.modules.auth.deps",
     "edurima.modules.learning.admin_router -> edurima.modules.auth.service",
     "edurima.modules.learning.admin_router -> edurima.modules.cohorts.service",

@@ -185,15 +185,43 @@ export interface paths {
         };
         /**
          * Admin List Courses
-         * @description Courses to choose from when creating a cohort.
+         * @description All courses (any status) with their cohort counts.
          */
         get: operations["admin_list_courses_admin_courses_get"];
+        put?: never;
+        /**
+         * Admin Create Course
+         * @description Create a course (draft by default).
+         */
+        post: operations["admin_create_course_admin_courses_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Get Course
+         * @description A course with all its texts.
+         */
+        get: operations["admin_get_course_admin_courses__course_id__get"];
         put?: never;
         post?: never;
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Admin Update Course
+         * @description Edit, publish or archive a course; clears its cohorts' cached pages.
+         */
+        patch: operations["admin_update_course_admin_courses__course_id__patch"];
         trace?: never;
     };
     "/admin/orders": {
@@ -956,15 +984,122 @@ export interface components {
             value?: number | null;
         };
         /**
-         * AdminCourseOut
-         * @description A course to pick when creating a cohort.
+         * AdminCourseDetailOut
+         * @description Everything about a course (the edit page).
          */
-        AdminCourseOut: {
+        AdminCourseDetailOut: {
+            /**
+             * Cohort Count
+             * @default 0
+             */
+            cohort_count: number;
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
             /**
              * Id
              * Format: uuid
              */
             id: string;
+            /**
+             * Kind
+             * @default live
+             */
+            kind: string;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Slug */
+            slug: string;
+            /** Status */
+            status: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Teaching Language */
+            teaching_language: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminCourseIn
+         * @description A new course; prices in minor units (piasters / cents).
+         */
+        AdminCourseIn: {
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en: string;
+            /**
+             * Kind
+             * @default live
+             * @enum {string}
+             */
+            kind: "live" | "recorded";
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Status
+             * @default draft
+             * @enum {string}
+             */
+            status: "draft" | "published" | "archived";
+            /**
+             * Summary Ar
+             * @default
+             */
+            summary_ar: string;
+            /**
+             * Summary En
+             * @default
+             */
+            summary_en: string;
+            /**
+             * Teaching Language
+             * @default ar
+             * @enum {string}
+             */
+            teaching_language: "ar" | "en" | "mixed";
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminCourseOut
+         * @description A course row (cohort picker and the courses list).
+         */
+        AdminCourseOut: {
+            /**
+             * Cohort Count
+             * @default 0
+             */
+            cohort_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @default live
+             */
+            kind: string;
             /** Price Egp Minor */
             price_egp_minor: number;
             /** Price Usd Minor */
@@ -977,6 +1112,36 @@ export interface components {
             title_ar: string;
             /** Title En */
             title_en: string;
+        };
+        /**
+         * AdminCoursePatch
+         * @description Changes to a course; omitted fields stay as they are.
+         */
+        AdminCoursePatch: {
+            /** Description Ar */
+            description_ar?: string | null;
+            /** Description En */
+            description_en?: string | null;
+            /** Kind */
+            kind?: ("live" | "recorded") | null;
+            /** Price Egp Minor */
+            price_egp_minor?: number | null;
+            /** Price Usd Minor */
+            price_usd_minor?: number | null;
+            /** Slug */
+            slug?: string | null;
+            /** Status */
+            status?: ("draft" | "published" | "archived") | null;
+            /** Summary Ar */
+            summary_ar?: string | null;
+            /** Summary En */
+            summary_en?: string | null;
+            /** Teaching Language */
+            teaching_language?: ("ar" | "en" | "mixed") | null;
+            /** Title Ar */
+            title_ar?: string | null;
+            /** Title En */
+            title_en?: string | null;
         };
         /**
          * AdminEnrollmentOut
@@ -1890,6 +2055,105 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminCourseOut"][];
+                };
+            };
+        };
+    };
+    admin_create_course_admin_courses_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCourseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_course_admin_courses__course_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_course_admin_courses__course_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCoursePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
