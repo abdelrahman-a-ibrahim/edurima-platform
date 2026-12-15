@@ -6,7 +6,11 @@
  * Launching a feature = changing one line here (and shipping its screens).
  */
 
-export type FeatureKey = "liveCourses" | "recordedCourses" | "workshops" | "labs" | "consulting";
+/** The products Edurima sells (each has a name, a description and a page). */
+export type ProductKey = "liveCourses" | "recordedCourses" | "workshops" | "labs" | "consulting";
+
+/** Everything that can be switched on: products plus capabilities such as online booking. */
+export type FeatureKey = ProductKey | "booking";
 export type FeatureStatus = "available" | "soon";
 
 export const features: Record<FeatureKey, FeatureStatus> = {
@@ -20,6 +24,8 @@ export const features: Record<FeatureKey, FeatureStatus> = {
   labs: "soon",
   // Expertise on request: consultations, reviews, team training.
   consulting: "soon",
+  // Online booking (checkout) for live courses; opens with #104.
+  booking: "soon",
 };
 
 /** True when the feature is live. */
@@ -28,7 +34,7 @@ export function isAvailable(key: FeatureKey): boolean {
 }
 
 /** Where each product lives in the site (localised by prefixing /ar or /en). */
-export const featurePaths: Record<FeatureKey, string> = {
+export const featurePaths: Record<ProductKey, string> = {
   liveCourses: "/courses",
   recordedCourses: "/courses/recorded",
   workshops: "/courses/workshops",

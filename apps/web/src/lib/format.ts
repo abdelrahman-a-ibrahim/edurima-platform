@@ -14,3 +14,42 @@ export function safeNext(
 ): string {
   return next && next.startsWith(`/${locale}/`) && !next.startsWith("//") ? next : fallback;
 }
+
+/** BCP 47 locale used for numbers and dates (Arabic digits in Egypt's style). */
+function intlLocale(locale: string): string {
+  return locale === "ar" ? "ar-EG" : "en-GB";
+}
+
+/** Format an amount in minor units (piasters/cents), e.g. 450000 EGP -> "4,500 EGP". */
+export function formatMoney(minor: number, currency: string, locale: string): string {
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: "currency",
+    currency,
+    maximumFractionDigits: minor % 100 === 0 ? 0 : 2,
+  }).format(minor / 100);
+}
+
+/** Format a plain number with the locale's digits (Arabic-Indic in Arabic). */
+export function formatNumber(value: number, locale: string): string {
+  return new Intl.NumberFormat(intlLocale(locale)).format(value);
+}
+
+/** Format a date (YYYY-MM-DD or ISO datetime) as a long date, e.g. "Sunday, 24 January 2027". */
+export function formatDate(value: string, locale: string, timeZone: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    weekday: "long",
+    day: "numeric",
+    month: "long",
+    year: "numeric",
+    timeZone,
+  }).format(new Date(value));
+}
+
+/** Format the time of an ISO datetime in a time zone, e.g. "20:00". */
+export function formatTime(value: string, locale: string, timeZone: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    hour: "numeric",
+    minute: "2-digit",
+    timeZone,
+  }).format(new Date(value));
+}

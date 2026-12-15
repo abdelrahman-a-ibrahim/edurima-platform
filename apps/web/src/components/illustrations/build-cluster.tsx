@@ -12,7 +12,7 @@
  *
  * Decorative: the whole figure is aria-hidden; the hero text carries the message.
  */
-import { type FeatureKey, features } from "@/config/features";
+import { features, type ProductKey } from "@/config/features";
 import type { Dictionary } from "@/i18n/get-dictionary";
 
 import { HeroShowcase, type ShowcaseItem } from "./hero-showcase";
@@ -77,7 +77,7 @@ const BLOCKS: [number, number, number, Palette][] = [
 ];
 
 // Terminal rows: resource-style names (code stays English) for every product.
-const TRAININGS: { key: FeatureKey; name: string }[] = [
+const TRAININGS: { key: ProductKey; name: string }[] = [
   { key: "liveCourses", name: "live-courses" },
   { key: "recordedCourses", name: "recorded-courses" },
   { key: "workshops", name: "live-workshops" },

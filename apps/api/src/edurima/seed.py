@@ -126,7 +126,7 @@ async def seed(session: AsyncSession, admin_email: str, admin_password: str | No
             course_id=course.id,
             slug="kubernetes-jan-2027",
             name_en="Kubernetes, January 2027 cohort",
-            name_ar="Kubernetes، دفعة يناير 2027",
+            name_ar="Kubernetes، مجموعة يناير 2027",
             status="draft",
             starts_on=date(2027, 1, 24),
             seat_limit=30,

@@ -45,7 +45,7 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   if (!isLocale(lang)) return {};
   const t = await getDictionary(lang);
   return {
-    title: { default: t.meta.title, template: "%s · Edurima" },
+    title: { default: t.meta.title, template: `%s · ${t.brand.name}` },
     description: t.meta.description,
     alternates: { languages: { ar: "/ar", en: "/en" } },
   };

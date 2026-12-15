@@ -19,7 +19,28 @@ export function LanguageSwitcher({
   label: string;
 }) {
   const pathname = usePathname() ?? "/";
+  return (
+    <LanguageSwitcherLink
+      target={target}
+      href={switchLocalePath(pathname, target)}
+      text={text}
+      label={label}
+    />
+  );
+}
 
+/** The pill link itself; also the Suspense fallback (links to the other language's home). */
+export function LanguageSwitcherLink({
+  target,
+  href,
+  text,
+  label,
+}: {
+  target: Locale;
+  href: string;
+  text: string;
+  label: string;
+}) {
   // Remember the explicit choice for one year.
   function remember() {
     document.cookie = `${LOCALE_COOKIE}=${target}; path=/; max-age=31536000; samesite=lax`;
@@ -27,7 +48,7 @@ export function LanguageSwitcher({
 
   return (
     <Link
-      href={switchLocalePath(pathname, target)}
+      href={href}
       onClick={remember}
       hrefLang={target}
       lang={target}

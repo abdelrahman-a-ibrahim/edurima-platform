@@ -8,7 +8,7 @@ import { Suspense } from "react";
 
 import { BrandLockup } from "@/components/brand-lockup";
 import { HeaderAccount, LoginButton } from "@/components/header-account";
-import { LanguageSwitcher } from "@/components/language-switcher";
+import { LanguageSwitcher, LanguageSwitcherLink } from "@/components/language-switcher";
 import { MobileMenu } from "@/components/mobile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Locale } from "@/i18n/config";
@@ -40,7 +40,20 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
 
         {/* Preferences and account actions at the far end (left in Arabic). */}
         <div className="col-start-3 flex items-center gap-2 justify-self-end">
-          <LanguageSwitcher target={other} text={t.nav.language} label={t.nav.languageLabel} />
+          {/* usePathname() is request data on dynamic routes: keep it inside Suspense.
+              The fallback is the same pill linking to the other language's home. */}
+          <Suspense
+            fallback={
+              <LanguageSwitcherLink
+                target={other}
+                href={`/${other}`}
+                text={t.nav.language}
+                label={t.nav.languageLabel}
+              />
+            }
+          >
+            <LanguageSwitcher target={other} text={t.nav.language} label={t.nav.languageLabel} />
+          </Suspense>
           <ThemeToggle toDark={t.nav.themeToDark} toLight={t.nav.themeToLight} />
           {/* Account: "Log in", or "My learning" + log out (needs the session, so streamed). */}
           <Suspense fallback={<LoginButton locale={locale} t={t} />}>
