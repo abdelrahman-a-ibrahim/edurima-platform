@@ -41,21 +41,54 @@ export const api = createClient<paths>({
 });
 api.use(csrf);
 
-/**
- * Run `call`; if it fails with 401 (access token expired), refresh the session
- * once and retry. Concurrent callers share one refresh request.
+/*
+ * Session renewal. The API rotates the refresh token on every use and treats
+ * a reused (already rotated) token as theft, revoking the whole session. So
+ * two refreshes must never race:
+ * - inside a tab, concurrent callers share one in-flight request;
+ * - across tabs, the Web Locks API runs one refresh at a time (each tab then
+ *   uses the newest refresh cookie);
+ * - a refresh that succeeded in the last few seconds is reused.
  */
 let refreshing: Promise<boolean> | null = null;
+let lastRefreshAt = 0;
+const REUSE_MS = 10_000;
+
+/** Run `fn` while holding a cross-tab lock (or directly where locks are missing). */
+function withTabLock<T>(fn: () => Promise<T>): Promise<T> {
+  if (typeof navigator !== "undefined" && navigator.locks) {
+    return navigator.locks.request("edurima-session-refresh", fn) as Promise<T>;
+  }
+  return fn();
+}
+
+/** Renew the session once; resolves true if the access token was renewed. */
+export function refreshSession(): Promise<boolean> {
+  if (Date.now() - lastRefreshAt < REUSE_MS) return Promise.resolve(true);
+  refreshing ??= withTabLock(() =>
+    api
+      .POST("/auth/refresh")
+      .then((r) => r.response.ok)
+      .catch(() => false),
+  )
+    .then((ok) => {
+      if (ok) lastRefreshAt = Date.now();
+      return ok;
+    })
+    .finally(() => {
+      refreshing = null;
+    });
+  return refreshing;
+}
+
+/**
+ * Run `call`; if it fails with 401 (access token expired), refresh the session
+ * once (shared, see above) and retry.
+ */
 export async function withRefresh<T extends { response: Response }>(
   call: () => Promise<T>,
 ): Promise<T> {
   const first = await call();
   if (first.response.status !== 401) return first;
-  refreshing ??= api
-    .POST("/auth/refresh")
-    .then((r) => r.response.ok)
-    .finally(() => {
-      refreshing = null;
-    });
-  return (await refreshing) ? call() : first;
+  return (await refreshSession()) ? call() : first;
 }

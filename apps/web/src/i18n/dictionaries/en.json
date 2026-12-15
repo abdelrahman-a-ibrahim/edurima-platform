@@ -286,5 +286,43 @@
     "refSentBody": "Reference {ref}. We usually confirm within a few hours and email you as soon as it's done.",
     "refEdit": "Wrong reference? Send it again",
     "autoRefresh": "This page updates by itself once we confirm."
+  },
+  "learning": {
+    "title": "My learning",
+    "welcome": "Welcome back, {name}",
+    "nextUp": "Next lecture",
+    "noNext": "No upcoming lectures right now.",
+    "emptyTitle": "You haven't joined a group yet",
+    "emptyBody": "Pick a live course and book your seat. Your lectures will show up here.",
+    "explore": "Explore courses",
+    "addToCalendar": "Add to calendar",
+    "upcoming": "Upcoming",
+    "past": "Past lectures",
+    "join": "Join now",
+    "joinSoon": "Join opens shortly before the start",
+    "ended": "Ended",
+    "cancelled": "Cancelled",
+    "liveNow": "Live now",
+    "startsIn": "Starts {when}",
+    "recordingSoon": "Recording coming soon",
+    "lecture": "Lecture {n}",
+    "timesIn": "Times in {tz} time.",
+    "unavailableTitle": "We can't load your courses right now",
+    "unavailableBody": "Please refresh in a moment."
+  },
+  "live": {
+    "title": "Live lecture",
+    "connecting": "Connecting you to the live room…",
+    "leave": "Leave",
+    "notOpenYet": "This lecture hasn't opened yet. Joining opens shortly before it starts.",
+    "ended": "This lecture has ended.",
+    "cancelled": "This lecture was cancelled.",
+    "noAccess": "You're not enrolled in this group.",
+    "roomUnreachable": "We couldn't reach the live room. Check your connection and try again.",
+    "retry": "Try again",
+    "back": "Back to My learning"
+  },
+  "session": {
+    "refreshing": "Signing you back in…"
   }
 }

@@ -1,27 +1,258 @@
 /**
- * Student dashboard (placeholder until #129). Demonstrates the route guard:
- * the page shell is static, and the user-specific part renders inside
- * <Suspense> because it reads the visitor's cookies (dynamic data).
+ * My learning (#129): the student's home after login.
+ *
+ * - "Next lecture": the soonest lecture across all groups, big, with a
+ *   countdown and the Join button (enabled by the API when joining opens).
+ * - One card per group: upcoming lectures (date, time, Join), past lectures
+ *   (recording "coming soon" until the recordings feature ships), and an
+ *   "Add to calendar" (.ics) link.
+ * - Empty state with a way to the catalog.
+ *
+ * Everything is per-visitor, so it renders inside <Suspense>. While a lecture
+ * is close, the page re-renders itself every 30 s so Join appears on time.
  */
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { AutoRefresh } from "@/components/auto-refresh";
+import { StatusBadge } from "@/components/catalog/status-badge";
+import { Countdown } from "@/components/learning/countdown";
+import { JoinButton } from "@/components/learning/join-button";
+import { ButtonLink, buttonClass } from "@/components/ui/button";
+import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
+import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
+import { cn } from "@/lib/cn";
+import { formatDate, formatNumber, formatTime, interpolate } from "@/lib/format";
+import { endsAt, type MyCohort, nextLecture, upcoming } from "@/lib/learning";
+import { getMyCohorts, requestTime } from "@/lib/learning";
 import { requireUser } from "@/lib/session";
 
-async function Greeting({ locale }: { locale: Locale }) {
-  // Redirects to /{locale}/login?next=... when logged out.
+/** Private page: titled, never indexed. */
+export async function generateMetadata({
+  params,
+}: PageProps<"/[lang]/dashboard">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) return {};
+  const t = await getDictionary(lang);
+  return { title: t.learning.title, robots: { index: false } };
+}
+
+const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+
+/** When a lecture is this close (or running), keep the page fresh. */
+const REFRESH_WINDOW_MS = 2 * 60 * 60_000;
+
+/** "Sunday, 24 January 2027 · 20:00" in the group's time zone. */
+function when(startsAt: string, locale: Locale, tz: string) {
+  return (
+    <span className="flex flex-wrap gap-x-2">
+      <bdi>{formatDate(startsAt, locale, tz)}</bdi>
+      <span aria-hidden>·</span>
+      <bdi>{formatTime(startsAt, locale, tz)}</bdi>
+    </span>
+  );
+}
+
+/** One group: its lectures split into upcoming and past. */
+function CohortCard({
+  cohort,
+  now,
+  locale,
+  t,
+}: {
+  cohort: MyCohort;
+  now: number;
+  locale: Locale;
+  t: Dictionary;
+}) {
+  const ar = locale === "ar";
+  const tz = cohort.timezone;
+  const tzName = (t.timezones as Record<string, string>)[tz] ?? tz;
+  const next = upcoming(cohort.sessions, now);
+  const nextIds = new Set(next.map((s) => s.id));
+  const past = cohort.sessions
+    .filter((s) => !nextIds.has(s.id))
+    .sort((a, b) => b.starts_at.localeCompare(a.starts_at));
+
+  return (
+    <article className="border-ink bg-surface rounded-3xl border-2 p-6">
+      {/* Group name and calendar export. */}
+      <header className="flex flex-wrap items-start justify-between gap-3">
+        <div>
+          <h2 className="font-display text-xl font-bold">{ar ? cohort.name_ar : cohort.name_en}</h2>
+          <p className="text-ink-muted text-xs">
+            {interpolate(t.learning.timesIn, { tz: tzName })}
+          </p>
+        </div>
+        <a
+          href={`${API_URL}/me/cohorts/${cohort.id}/calendar.ics`}
+          className={buttonClass("pill", "h-9 px-3 text-sm")}
+        >
+          {t.learning.addToCalendar}
+        </a>
+      </header>
+
+      {/* Upcoming lectures with Join. */}
+      {next.length > 0 && (
+        <section className="mt-5">
+          <h3 className="text-ink-muted text-sm font-semibold">{t.learning.upcoming}</h3>
+          <ol className="mt-2 flex flex-col gap-2">
+            {next.map((s) => (
+              <li
+                key={s.id}
+                className="border-stroke flex flex-wrap items-center justify-between gap-3 rounded-2xl border-2 p-4"
+              >
+                <div className="flex items-center gap-3">
+                  <span className="border-ink bg-accent font-display grid size-9 shrink-0 place-items-center rounded-lg border-2 text-sm font-bold text-white">
+                    {formatNumber(s.position, locale)}
+                  </span>
+                  <div className="flex flex-col">
+                    <span className="font-semibold">{ar ? s.title_ar : s.title_en}</span>
+                    <span className="text-ink-muted text-sm">{when(s.starts_at, locale, tz)}</span>
+                  </div>
+                </div>
+                <JoinButton session={s} locale={locale} t={t} />
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+
+      {/* Past lectures: replays arrive with the recordings feature. */}
+      {past.length > 0 && (
+        <section className="mt-5">
+          <h3 className="text-ink-muted text-sm font-semibold">{t.learning.past}</h3>
+          <ol className="mt-2 flex flex-col gap-1">
+            {past.map((s) => (
+              <li
+                key={s.id}
+                className="flex flex-wrap items-center justify-between gap-2 rounded-xl px-2 py-2"
+              >
+                <span className="text-ink-muted text-sm">
+                  {interpolate(t.learning.lecture, { n: formatNumber(s.position, locale) })} ·{" "}
+                  {ar ? s.title_ar : s.title_en}
+                </span>
+                {s.status === "cancelled" ? (
+                  <span className="text-ink-muted text-xs">{t.learning.cancelled}</span>
+                ) : (
+                  !isAvailable("recordings") && (
+                    <StatusBadge status="soon" label={t.learning.recordingSoon} />
+                  )
+                )}
+              </li>
+            ))}
+          </ol>
+        </section>
+      )}
+    </article>
+  );
+}
+
+/** The page body (the visitor's own groups). */
+async function Dashboard({ locale }: { locale: Locale }) {
+  await connection();
   const user = await requireUser(locale, `/${locale}/dashboard`);
-  return <p className="text-lg">{user.full_name}</p>;
+  const [t, result] = await Promise.all([getDictionary(locale), getMyCohorts()]);
+  const firstName = user.full_name.split(" ")[0] ?? user.full_name;
+  const now = requestTime();
+
+  const heading = (
+    <header>
+      <h1 className="font-display text-4xl font-extrabold">{t.learning.title}</h1>
+      <p className="text-ink-muted mt-1">{interpolate(t.learning.welcome, { name: firstName })}</p>
+    </header>
+  );
+
+  if (!result.ok) {
+    return (
+      <div className="flex flex-col gap-8">
+        {heading}
+        <div className="border-stroke rounded-3xl border-2 border-dashed p-8">
+          <h2 className="font-display text-xl font-bold">{t.learning.unavailableTitle}</h2>
+          <p className="text-ink-muted mt-2">{t.learning.unavailableBody}</p>
+        </div>
+      </div>
+    );
+  }
+
+  const cohorts = result.data;
+
+  // Nothing booked yet: point to the catalog.
+  if (cohorts.length === 0) {
+    return (
+      <div className="flex flex-col gap-8">
+        {heading}
+        <div className="border-ink bg-surface bg-blueprint rounded-3xl border-2 p-10 text-center">
+          <h2 className="font-display text-2xl font-bold">{t.learning.emptyTitle}</h2>
+          <p className="text-ink-muted mx-auto mt-2 max-w-md">{t.learning.emptyBody}</p>
+          <ButtonLink href={`/${locale}/courses`} className="mt-6">
+            {t.learning.explore}
+          </ButtonLink>
+        </div>
+      </div>
+    );
+  }
+
+  const next = nextLecture(cohorts, now);
+  const ar = locale === "ar";
+  const soon = next && new Date(next.session.starts_at).getTime() - now < REFRESH_WINDOW_MS;
+
+  return (
+    <div className="flex flex-col gap-8">
+      {heading}
+
+      {/* The next lecture, front and centre. */}
+      {next ? (
+        <section
+          className={cn(
+            "border-ink rounded-3xl border-2 p-6 shadow-[var(--shadow-chunky)] md:p-8",
+            next.session.join_available ? "bg-accent text-accent-ink" : "bg-surface bg-blueprint",
+          )}
+        >
+          <p className="text-sm font-semibold opacity-80">{t.learning.nextUp}</p>
+          <h2 className="font-display mt-1 text-2xl font-extrabold md:text-3xl">
+            {ar ? next.session.title_ar : next.session.title_en}
+          </h2>
+          <p className="mt-1 opacity-80">{ar ? next.cohort.name_ar : next.cohort.name_en}</p>
+          <div className="mt-5 flex flex-wrap items-center justify-between gap-4">
+            <div className="flex flex-col gap-1 text-sm">
+              {when(next.session.starts_at, locale, next.cohort.timezone)}
+              <Countdown
+                startsAt={next.session.starts_at}
+                endsAt={endsAt(next.session)}
+                locale={locale}
+                startsIn={t.learning.startsIn}
+                liveNow={t.learning.liveNow}
+              />
+            </div>
+            <JoinButton session={next.session} locale={locale} t={t} big />
+          </div>
+        </section>
+      ) : (
+        <p className="text-ink-muted">{t.learning.noNext}</p>
+      )}
+      {soon && <AutoRefresh seconds={30} />}
+
+      {/* Every group the student is in. */}
+      <div className="flex flex-col gap-6">
+        {cohorts.map((c) => (
+          <CohortCard key={c.id} cohort={c} now={now} locale={locale} t={t} />
+        ))}
+      </div>
+    </div>
+  );
 }
 
 export default async function DashboardPage({ params }: PageProps<"/[lang]/dashboard">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   return (
-    <section className="mx-auto w-full max-w-6xl px-4 py-12">
-      <Suspense fallback={<p className="text-ink-muted">…</p>}>
-        <Greeting locale={lang} />
+    <section className="mx-auto w-full max-w-4xl px-4 py-12">
+      <Suspense fallback={<div className="bg-surface-2 h-96 animate-pulse rounded-3xl" />}>
+        <Dashboard locale={lang} />
       </Suspense>
     </section>
   );

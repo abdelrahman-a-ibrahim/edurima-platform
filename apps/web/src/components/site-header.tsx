@@ -7,7 +7,12 @@ import Link from "next/link";
 import { Suspense } from "react";
 
 import { BrandLockup } from "@/components/brand-lockup";
-import { HeaderAccount, LoginButton } from "@/components/header-account";
+import {
+  HeaderAccount,
+  LoginButton,
+  MobileAccount,
+  MobileLogin,
+} from "@/components/header-account";
 import { LanguageSwitcher, LanguageSwitcherLink } from "@/components/language-switcher";
 import { MobileMenu } from "@/components/mobile-menu";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -64,9 +69,12 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
             label={t.nav.menu}
             links={[
               ...MAIN_LINKS.map((l) => ({ href: `/${locale}${l.path}`, label: t.nav[l.label] })),
-              { href: `/${locale}/dashboard`, label: t.nav.dashboard },
             ]}
-            login={{ href: `/${locale}/login`, label: t.nav.login }}
+            account={
+              <Suspense fallback={<MobileLogin locale={locale} t={t} />}>
+                <MobileAccount locale={locale} t={t} />
+              </Suspense>
+            }
           />
         </div>
       </div>
