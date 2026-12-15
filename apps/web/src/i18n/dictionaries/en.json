@@ -268,5 +268,23 @@
     "unavailableTitle": "We can't load this order right now",
     "unavailableBody": "Please refresh in a moment.",
     "lectures": "Live lectures"
+  },
+  "instapay": {
+    "stepsTitle": "Pay with InstaPay in 4 steps",
+    "step1": "Open your bank or wallet app and choose InstaPay.",
+    "step2": "Send the exact amount to our InstaPay address.",
+    "step3": "Write the code below in the transfer note, so we can match your payment.",
+    "step4": "Paste the transaction reference from your receipt here.",
+    "copy": "Copy",
+    "copied": "Copied",
+    "copyLabel": "Copy {label}",
+    "refLabel": "Transaction reference",
+    "refHint": "It's on the transfer receipt in your app (often called Reference or Transaction ID).",
+    "refRequired": "Enter the reference from your receipt.",
+    "refSubmit": "Send reference",
+    "refSentTitle": "Got it, we're checking your transfer",
+    "refSentBody": "Reference {ref}. We usually confirm within a few hours and email you as soon as it's done.",
+    "refEdit": "Wrong reference? Send it again",
+    "autoRefresh": "This page updates by itself once we confirm."
   }
 }

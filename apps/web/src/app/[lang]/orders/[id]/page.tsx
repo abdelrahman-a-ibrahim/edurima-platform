@@ -15,6 +15,7 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
+import { AutoRefresh } from "@/components/checkout/auto-refresh";
 import { type InstapayInstructions, InstapayPanel } from "@/components/checkout/instapay-panel";
 import { CheckIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
@@ -130,8 +131,16 @@ async function OrderView({ params }: { params: Params }) {
 
       {/* How to pay, while the order is waiting for money. */}
       {order.status === "pending" && order.provider === "instapay" && instructions && (
-        <InstapayPanel locale={locale} instructions={instructions} t={t} />
+        <InstapayPanel
+          locale={locale}
+          orderId={order.id}
+          instructions={instructions}
+          customerReference={order.customer_reference}
+          t={t}
+        />
       )}
+      {/* Turn into "You're in!" by itself once an admin confirms the payment. */}
+      {order.status === "pending" && <AutoRefresh seconds={30} note={t.instapay.autoRefresh} />}
       {order.status === "pending" && order.payment?.redirect_url && (
         <ButtonLink href={order.payment.redirect_url}>{t.checkout.continuePayment}</ButtonLink>
       )}

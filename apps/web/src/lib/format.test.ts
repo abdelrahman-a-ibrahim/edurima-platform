@@ -11,6 +11,7 @@ import {
   formatNumber,
   formatTime,
   interpolate,
+  plainAmount,
   safeNext,
 } from "./format";
 
@@ -41,6 +42,13 @@ describe("formatDate / formatTime", () => {
 
   it("shows the time in the given time zone", () => {
     expect(formatTime(instant, "en", "Africa/Cairo")).toMatch(/21:00/);
+  });
+});
+
+describe("plainAmount", () => {
+  it("gives digits a banking app accepts", () => {
+    expect(plainAmount(450000)).toBe("4500");
+    expect(plainAmount(450050)).toBe("4500.50");
   });
 });
 

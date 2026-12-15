@@ -59,3 +59,8 @@ export function formatDateTime(value: string, locale: string, timeZone: string):
   const sep = locale === "ar" ? "، " : ", ";
   return formatDate(value, locale, timeZone) + sep + formatTime(value, locale, timeZone);
 }
+
+/** Plain amount for typing into banking apps: 4500 or 4500.50 (no currency, no separators). */
+export function plainAmount(minor: number): string {
+  return minor % 100 === 0 ? String(minor / 100) : (minor / 100).toFixed(2);
+}
