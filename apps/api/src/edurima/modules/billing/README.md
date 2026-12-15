@@ -37,3 +37,6 @@ HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment-reference
 
 ## How to test
 `uv run pytest tests/modules/test_billing.py`: server-side pricing, idempotent retries, coupons, admin confirmation (once), sold-out holds, expiry and late payment, privacy of orders, free orders, and periodic tasks running on one worker at a time.
+
+## Coupons admin (#115)
+`GET/POST /admin/coupons`, `PATCH /admin/coupons/{id}` (`coupons_admin.py`). Percent 1-100 without currency; fixed > 0 with EGP/USD; end after start; codes unique per tenant, case-insensitive. Coupons are never deleted (switch off with `is_active: false`). Once used, `code`, `kind`, `value` and `currency` are locked (`coupon_in_use`), and `max_uses` can't go below `used_count`. Admin writes are logged with the admin's id.

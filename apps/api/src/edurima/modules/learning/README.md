@@ -23,3 +23,6 @@ Who may access what. An **enrollment** grants one user access to one cohort (liv
 
 ## How to test
 `uv run pytest tests/test_data_model.py`
+
+## Admin enrollments (#115)
+`admin_router.py`: `GET /admin/cohorts/{id}/enrollments` (names and emails in one batched lookup) and `GET /admin/cohorts/{id}/enrollments.csv`: UTF-8 with BOM so Excel shows Arabic names, dates in the cohort's time zone, and cells starting with `= + - @` prefixed with `'` (CSV injection). Admin only.

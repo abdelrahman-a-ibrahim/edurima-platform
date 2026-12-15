@@ -1,10 +1,10 @@
 """Request and response bodies for checkout and orders."""
 
 from datetime import datetime
-from typing import Any, Literal
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field
 
 
 class CheckoutIn(BaseModel):
@@ -87,3 +87,56 @@ class MarkPaidOut(BaseModel):
 
     changed: bool
     status: str
+
+
+# ---------------------------------------------------------------- Coupons (#115)
+CouponCode = Annotated[str, Field(pattern=r"^[A-Za-z0-9][A-Za-z0-9_-]{2,39}$")]
+
+
+class AdminCouponIn(BaseModel):
+    """A new coupon. ``value`` is a percent (1-100) or an amount in minor units."""
+
+    code: CouponCode
+    kind: Literal["percent", "fixed"]
+    value: Annotated[int, Field(gt=0, le=100_000_000)]
+    # Required for fixed discounts; ignored for percent.
+    currency: Literal["EGP", "USD"] | None = None
+    starts_at: AwareDatetime | None = None
+    expires_at: AwareDatetime | None = None
+    max_uses: Annotated[int, Field(ge=1)] | None = None
+    per_user_limit: Annotated[int, Field(ge=1, le=100)] = 1
+    # Limit the coupon to one cohort (None = any).
+    applies_to_item_id: UUID | None = None
+    is_active: bool = True
+
+
+class AdminCouponPatch(BaseModel):
+    """Changes to a coupon; omitted fields stay as they are."""
+
+    code: CouponCode | None = None
+    kind: Literal["percent", "fixed"] | None = None
+    value: Annotated[int, Field(gt=0, le=100_000_000)] | None = None
+    currency: Literal["EGP", "USD"] | None = None
+    starts_at: AwareDatetime | None = None
+    expires_at: AwareDatetime | None = None
+    max_uses: Annotated[int, Field(ge=1)] | None = None
+    per_user_limit: Annotated[int, Field(ge=1, le=100)] | None = None
+    applies_to_item_id: UUID | None = None
+    is_active: bool | None = None
+
+
+class AdminCouponOut(BaseModel):
+    """A coupon as the admin sees it."""
+
+    id: UUID
+    code: str
+    kind: str
+    value: int
+    currency: str | None
+    starts_at: datetime | None
+    expires_at: datetime | None
+    max_uses: int | None
+    used_count: int
+    per_user_limit: int
+    applies_to_item_id: UUID | None
+    is_active: bool

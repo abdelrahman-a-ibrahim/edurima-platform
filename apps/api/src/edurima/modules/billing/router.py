@@ -25,9 +25,12 @@ from edurima.modules.auth.deps import (
     require_role,
 )
 from edurima.modules.auth.service import UserContact, get_user_contact, get_user_contacts
-from edurima.modules.billing import service
-from edurima.modules.billing.models import ORDER_STATUSES, Order
+from edurima.modules.billing import coupons_admin, service
+from edurima.modules.billing.models import ORDER_STATUSES, Coupon, Order
 from edurima.modules.billing.schemas import (
+    AdminCouponIn,
+    AdminCouponOut,
+    AdminCouponPatch,
     AdminOrderOut,
     CheckoutIn,
     MarkPaidOut,
@@ -210,3 +213,54 @@ async def admin_mark_paid(order_id: UUID, admin: AdminUser, session: WriteSessio
     )
     order = await service.get_order(session, order_id, user_id=None)
     return MarkPaidOut(changed=changed, status=order.status)
+
+
+# ---------------------------------------------------------------- Coupons (#115)
+def _coupon_out(c: Coupon) -> AdminCouponOut:
+    """One coupon row."""
+    return AdminCouponOut(
+        id=c.id,
+        code=c.code,
+        kind=c.kind,
+        value=c.value,
+        currency=c.currency,
+        starts_at=c.starts_at,
+        expires_at=c.expires_at,
+        max_uses=c.max_uses,
+        used_count=c.used_count,
+        per_user_limit=c.per_user_limit,
+        applies_to_item_id=c.applies_to_item_id,
+        is_active=c.is_active,
+    )
+
+
+@router.get("/admin/coupons")
+async def admin_list_coupons(admin: AdminUser, session: ReadSession) -> list[AdminCouponOut]:
+    """All coupons, newest first, with how often each was used."""
+    return [_coupon_out(c) for c in await coupons_admin.list_coupons(session)]
+
+
+@router.post("/admin/coupons", status_code=201)
+async def admin_create_coupon(
+    body: AdminCouponIn, admin: AdminUser, session: WriteSession
+) -> AdminCouponOut:
+    """Create a coupon (codes are case-insensitive and unique)."""
+    coupon = await coupons_admin.create_coupon(session, body.model_dump())
+    log.info("admin_coupon_created", admin_id=str(admin.user_id), coupon_id=str(coupon.id))
+    return _coupon_out(coupon)
+
+
+@router.patch("/admin/coupons/{coupon_id}")
+async def admin_update_coupon(
+    coupon_id: UUID, body: AdminCouponPatch, admin: AdminUser, session: WriteSession
+) -> AdminCouponOut:
+    """Edit a coupon or switch it off (``is_active: false``); used coupons keep their terms."""
+    changes = body.model_dump(exclude_unset=True)
+    coupon = await coupons_admin.update_coupon(session, coupon_id, changes)
+    log.info(
+        "admin_coupon_updated",
+        admin_id=str(admin.user_id),
+        coupon_id=str(coupon_id),
+        fields=sorted(changes),
+    )
+    return _coupon_out(coupon)
