@@ -11,6 +11,8 @@ from typing import Any
 
 from jinja2 import Environment, FileSystemLoader, StrictUndefined, select_autoescape
 
+from edurima.core.config import get_settings
+
 TEMPLATES_DIR = Path(__file__).parent / "templates"
 LOCALES = ("en", "ar")
 
@@ -69,6 +71,8 @@ def render(template: str, locale: str, context: dict[str, Any]) -> tuple[str, st
     """
     locale = locale if locale in LOCALES else "ar"
     subject = SUBJECTS[template][locale]
+    # Images (the logo block) are served by the web app; emails need absolute URLs.
+    context = {"asset_base": get_settings().web_base_url, **context}
     html = _env.get_template(f"{locale}/{template}.html").render(subject=subject, **context)
     text = _env.get_template(f"{locale}/{template}.txt").render(subject=subject, **context)
     return subject, html, text
