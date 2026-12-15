@@ -5,9 +5,6 @@
   },
   "brand": {
     "slogan": "Understand. Build. Grow.",
-    "understand": "Understand.",
-    "build": "Build.",
-    "grow": "Grow.",
     "homeLabel": "Edurima: Understand. Build. Grow. Home",
     "name": "Edurima"
   },
@@ -126,7 +123,7 @@
     "alt": "Meanwhile, explore live courses"
   },
   "courses": {
-    "title": "Courses",
+    "title": "Courses & workshops",
     "body": "Live courses, recorded courses and workshops in AI, Cloud, DevOps and Infrastructure.",
     "tabsLabel": "Course types",
     "liveEmptyTitle": "The first live courses open very soon",

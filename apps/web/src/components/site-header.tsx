@@ -3,7 +3,6 @@
  * one side; navigation, language and theme pills and the login button on the
  * other. Social links live in the footer to keep this bar focused.
  */
-import Link from "next/link";
 import { Suspense } from "react";
 
 import { BrandLockup } from "@/components/brand-lockup";
@@ -15,6 +14,7 @@ import {
 } from "@/components/header-account";
 import { LanguageSwitcher, LanguageSwitcherLink } from "@/components/language-switcher";
 import { MobileMenu } from "@/components/mobile-menu";
+import { NavLinks, NavLinksView } from "@/components/nav-links";
 import { ThemeToggle } from "@/components/theme-toggle";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
@@ -29,22 +29,22 @@ const MAIN_LINKS = [
 
 export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
   const other: Locale = locale === "ar" ? "en" : "ar";
+  const links = MAIN_LINKS.map((l) => ({ href: `/${locale}${l.path}`, label: t.nav[l.label] }));
   return (
     <header className="border-stroke bg-page/85 sticky top-0 z-40 border-b backdrop-blur-md">
-      <div className="mx-auto grid max-w-6xl grid-cols-[1fr_auto_1fr] items-center gap-6 px-4 py-4">
+      <div className="mx-auto grid max-w-6xl grid-cols-[auto_1fr] items-center gap-3 px-4 py-4 md:grid-cols-[1fr_auto_1fr] md:gap-6">
         <BrandLockup locale={locale} t={t} />
 
-        {/* Main navigation, centred in the header (on small screens it moves into the mobile menu). */}
-        <nav className="hidden items-center gap-8 text-sm font-semibold md:flex" aria-label="Main">
-          {MAIN_LINKS.map((l) => (
-            <Link key={l.path} href={`/${locale}${l.path}`} className="hover:text-accent">
-              {t.nav[l.label]}
-            </Link>
-          ))}
+        {/* Main navigation, centred in the header (on small screens it moves into the mobile menu,
+            and the header becomes two columns: logo block, then actions). */}
+        <nav className="hidden items-center gap-2 text-sm md:flex" aria-label="Main">
+          <Suspense fallback={<NavLinksView items={links} variant="desktop" />}>
+            <NavLinks items={links} variant="desktop" />
+          </Suspense>
         </nav>
 
         {/* Preferences and account actions at the far end (left in Arabic). */}
-        <div className="col-start-3 flex items-center gap-2 justify-self-end">
+        <div className="col-start-2 flex items-center gap-2 justify-self-end md:col-start-3">
           {/* usePathname() is request data on dynamic routes: keep it inside Suspense.
               The fallback is the same pill linking to the other language's home. */}
           <Suspense
@@ -67,9 +67,11 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
           {/* Small screens: the links and login live in a menu. */}
           <MobileMenu
             label={t.nav.menu}
-            links={[
-              ...MAIN_LINKS.map((l) => ({ href: `/${locale}${l.path}`, label: t.nav[l.label] })),
-            ]}
+            links={
+              <Suspense fallback={<NavLinksView items={links} variant="mobile" />}>
+                <NavLinks items={links} variant="mobile" />
+              </Suspense>
+            }
             account={
               <Suspense fallback={<MobileLogin locale={locale} t={t} />}>
                 <MobileAccount locale={locale} t={t} />
