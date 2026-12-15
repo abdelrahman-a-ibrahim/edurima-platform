@@ -25,7 +25,8 @@
     "courses": "Courses",
     "workshops": "Workshops",
     "labs": "Labs",
-    "consulting": "For teams"
+    "consulting": "For teams",
+    "account": "Your account"
   },
   "home": {
     "eyebrow": "Courses, workshops, labs and team training in AI, Cloud, DevOps and Infrastructure",
@@ -339,7 +340,12 @@
     "open": "Open",
     "backToSite": "Back to the site",
     "courses": "Courses",
-    "coursesBody": "Titles, descriptions, prices and publishing."
+    "coursesBody": "Titles, descriptions, prices and publishing.",
+    "ordersStat": "Waiting for confirmation: {n}",
+    "coursesStat": "Published: {n}",
+    "cohortsStat": "Open for booking: {n}",
+    "couponsStat": "Active: {n}",
+    "enrollmentsStat": "Lists and CSV per group"
   },
   "adminOrders": {
     "title": "Orders",

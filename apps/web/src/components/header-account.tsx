@@ -1,5 +1,5 @@
 /**
- * Account area of the header. Logged in: "My learning" + log out. Logged out:
+ * Account area of the header. Logged in: "My learning" + the account menu (#219). Logged out:
  * the "Log in" button. Reads the visitor's session (cookies), so it is
  * rendered inside <Suspense> by the header, with "Log in" as the fallback.
  *
@@ -9,7 +9,9 @@
  */
 import Link from "next/link";
 
+import { AccountMenu } from "@/components/account-menu";
 import { LogoutButton } from "@/components/logout-button";
+import { NavLinks } from "@/components/nav-links";
 import { SilentRefresh } from "@/components/session/silent-refresh";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
@@ -35,17 +37,21 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
       </>
     );
   }
+  // Logged in: "My learning" link and the account menu (#219).
   return (
-    <div className="ms-2 hidden items-center gap-2 md:flex">
-      {/* Admins get a shortcut to the admin panel (#112). */}
-      {user.role === "admin" && (
-        <ButtonLink href={`/${locale}/admin`} variant="pill" className="h-10">
-          {t.nav.admin}
-        </ButtonLink>
-      )}
-      <ButtonLink href={`/${locale}/dashboard`}>{t.nav.dashboard}</ButtonLink>
-      <LogoutButton label={t.nav.logout} busyLabel={t.auth.loggingOut} home={`/${locale}`} />
-    </div>
+    <AccountMenu
+      name={user.full_name}
+      email={user.email}
+      isAdmin={user.role === "admin"}
+      locale={locale}
+      labels={{
+        dashboard: t.nav.dashboard,
+        admin: t.nav.admin,
+        logout: t.nav.logout,
+        loggingOut: t.auth.loggingOut,
+        account: t.nav.account,
+      }}
+    />
   );
 }
 
@@ -63,16 +69,21 @@ export async function MobileAccount({ locale, t }: { locale: Locale; t: Dictiona
   const user = await getCurrentUser();
   if (!user) return <MobileLogin locale={locale} t={t} />;
   return (
-    <div className="mt-2 flex flex-col gap-2">
-      {user.role === "admin" && (
-        <Link href={`/${locale}/admin`} className={buttonClass("pill")}>
-          {t.nav.admin}
-        </Link>
-      )}
-      <Link href={`/${locale}/dashboard`} className={buttonClass("primary")}>
-        {t.nav.dashboard}
-      </Link>
-      <LogoutButton label={t.nav.logout} busyLabel={t.auth.loggingOut} home={`/${locale}`} />
+    <div className="border-stroke mt-2 flex flex-col gap-1 border-t pt-2">
+      {/* Same highlighted links as the main menu (current page stands out). */}
+      <NavLinks
+        variant="mobile"
+        items={[
+          { href: `/${locale}/dashboard`, label: t.nav.dashboard },
+          ...(user.role === "admin" ? [{ href: `/${locale}/admin`, label: t.nav.admin }] : []),
+        ]}
+      />
+      <LogoutButton
+        label={t.nav.logout}
+        busyLabel={t.auth.loggingOut}
+        home={`/${locale}`}
+        className="text-danger hover:bg-danger/5 rounded-lg px-3 py-2 text-start font-semibold"
+      />
     </div>
   );
 }
