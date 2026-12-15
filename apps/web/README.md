@@ -16,7 +16,11 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 - **Typed API client (#86):** `src/lib/api/schema.d.ts` is generated from `apps/api/openapi.json` (`pnpm gen:api`; CI fails if stale). `lib/api/client.ts` (browser: cookies, CSRF header, refresh-and-retry on 401) and `lib/api/server.ts` (Server Components: public or cookie-forwarding client). `lib/api/errors.ts` translates API error codes.
 - **Route guards (#87):** `lib/session.ts`: `getCurrentUser`, `requireUser`, `requireRole` (redirect to login with `next`). The dashboard placeholder shows the pattern (dynamic part inside `<Suspense>`, as Cache Components requires).
 - **Auth pages (#88-#91):** `/login`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password` (`components/auth/`, forms with zod + react-hook-form, server errors translated by code). The header shows "My learning" + log out when signed in (`HeaderAccount`, streamed inside Suspense).
-- Coming (see the [roadmap](../../docs/roadmap.md)): catalog and cohort pages (#12), checkout (#104), student dashboard (#129), admin panel (#21).
+- **Course catalog (#93):** `/courses` lists the live-course cohorts from `GET /catalog/cohorts` as boarding-pass cards (`components/catalog/cohort-card.tsx`: status, start date, seats meter, price). Streamed inside Suspense with a skeleton; if the API is down the page shows a friendly "unavailable" state instead of failing.
+- **Cohort page (#94):** `/courses/live/[slug]` shows the course, the lecture schedule in the cohort's own time zone, seats left and EGP/USD prices. The booking button appears only when the `booking` flag is `available` and the cohort is open with seats left; until checkout (#104) ships it shows "Booking opens soon" plus sign-up. Unknown slugs render the 404 page. Data loading lives in `lib/catalog.ts` (server-only).
+- **SEO (#95):** per-cohort title, description, Open Graph and `ar`/`en` alternates (`generateMetadata`); `app/robots.ts` and a dynamic `app/sitemap.ts` (static pages plus every published cohort, both languages). The browser tab title ends with the brand in the page's language.
+- **Formatting (`lib/format.ts`):** `formatMoney` (minor units), `formatDate`/`formatTime` (in a given time zone), `formatNumber` (Arabic-Indic digits in Arabic); mixed parts in RTL are isolated with `<bdi>`.
+- Coming (see the [roadmap](../../docs/roadmap.md)): checkout (#104), student dashboard (#129), admin panel (#21).
 
 ## Layout
 
@@ -48,10 +52,11 @@ Web pages only. No other package imports from `apps/web`.
 
 ## Configuration
 
-| Variable              | Meaning                                         |
-| --------------------- | ----------------------------------------------- |
-| `NEXT_PUBLIC_API_URL` | API URL used by the browser                     |
-| `API_INTERNAL_URL`    | API URL used by the Next.js server (in-cluster) |
+| Variable               | Meaning                                                                          |
+| ---------------------- | -------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`  | API URL used by the browser                                                      |
+| `API_INTERNAL_URL`     | API URL used by the Next.js server (in-cluster)                                  |
+| `NEXT_PUBLIC_SITE_URL` | Public site URL for the sitemap and robots (default `https://learn.edurima.com`) |
 
 Variables starting with `NEXT_PUBLIC_` reach the browser and must never contain secrets.
 

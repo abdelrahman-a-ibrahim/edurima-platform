@@ -1,0 +1,37 @@
+/**
+ * sitemap.xml (#95): every public page in both languages, with hreflang
+ * alternates. Cohort pages are added when the API is reachable at request
+ * time; if it isn't, the static pages are still listed.
+ */
+import type { MetadataRoute } from "next";
+import { connection } from "next/server";
+
+import { locales } from "@/i18n/config";
+import { listCohorts } from "@/lib/catalog";
+
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://learn.edurima.com";
+const STATIC_PATHS = [
+  "",
+  "/courses",
+  "/courses/recorded",
+  "/courses/workshops",
+  "/labs",
+  "/consulting",
+  "/signup",
+  "/login",
+];
+
+/** One entry per path, with Arabic and English alternates. */
+function entry(path: string): MetadataRoute.Sitemap[number] {
+  return {
+    url: `${SITE}/ar${path}`,
+    alternates: { languages: Object.fromEntries(locales.map((l) => [l, `${SITE}/${l}${path}`])) },
+  };
+}
+
+export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
+  await connection();
+  const cohorts = await listCohorts();
+  const cohortPaths = cohorts.ok ? cohorts.data.map((c) => `/courses/live/${c.slug}`) : [];
+  return [...STATIC_PATHS, ...cohortPaths].map(entry);
+}

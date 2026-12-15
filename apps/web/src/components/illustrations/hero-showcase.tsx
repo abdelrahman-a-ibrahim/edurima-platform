@@ -11,11 +11,11 @@
  */
 import { type ReactNode, useEffect, useState } from "react";
 
-import type { FeatureKey, FeatureStatus } from "@/config/features";
+import type { FeatureStatus, ProductKey } from "@/config/features";
 import { cn } from "@/lib/cn";
 
 export type ShowcaseItem = {
-  key: FeatureKey;
+  key: ProductKey;
   /** Resource-style name shown in the terminal (code stays English). */
   resource: string;
   /** Localised product name and benefit. */
@@ -25,7 +25,7 @@ export type ShowcaseItem = {
 };
 
 // Accent colour per product (same as the products grid on the home page).
-const TONES: Record<FeatureKey, string> = {
+const TONES: Record<ProductKey, string> = {
   liveCourses: "bg-accent",
   recordedCourses: "bg-slogan-1",
   workshops: "bg-coral",

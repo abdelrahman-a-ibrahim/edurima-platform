@@ -8,7 +8,8 @@
     "understand": "Understand.",
     "build": "Build.",
     "grow": "Grow.",
-    "homeLabel": "Edurima: Understand. Build. Grow. Home"
+    "homeLabel": "Edurima: Understand. Build. Grow. Home",
+    "name": "Edurima"
   },
   "nav": {
     "cohorts": "Courses",
@@ -182,5 +183,34 @@
     "loggingOut": "Logging out…",
     "sideTitle": "Learn the way production really works.",
     "sideBody": "One account for live and recorded courses, workshops and labs."
+  },
+  "cohort": {
+    "startsOn": "Starts",
+    "seatsLeft": "Seats left: {n}",
+    "full": "Full",
+    "running": "In progress",
+    "open": "Booking open",
+    "viewDetails": "View details",
+    "price": "Price",
+    "schedule": "Lecture schedule",
+    "lectures": "Live lectures: {n}",
+    "timezoneNote": "Times shown in {tz} time.",
+    "book": "Book your seat",
+    "bookingSoon": "Booking opens soon",
+    "bookingSoonBody": "Create a free account and we'll tell you the moment booking opens.",
+    "language": "Taught in",
+    "langAr": "Arabic",
+    "langEn": "English",
+    "langMixed": "Arabic & English",
+    "unavailableTitle": "We can't load the courses right now",
+    "unavailableBody": "Please try again in a few minutes.",
+    "aboutTitle": "About this course",
+    "backToCourses": "All courses",
+    "minutes": "{n} min",
+    "liveCourse": "Live course",
+    "groupLabel": "Group"
+  },
+  "timezones": {
+    "Africa/Cairo": "Cairo"
   }
 }

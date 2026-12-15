@@ -1,0 +1,54 @@
+/**
+ * Tests for the display helpers: money in minor units, dates/times in a
+ * cohort's own time zone, and safe redirect targets.
+ */
+import { describe, expect, it } from "vitest";
+
+import { formatDate, formatMoney, formatNumber, formatTime, interpolate, safeNext } from "./format";
+
+describe("formatMoney", () => {
+  // Minor units are converted to whole currency units.
+  it("formats EGP and USD from minor units", () => {
+    expect(formatMoney(450000, "EGP", "en")).toMatch(/4,500/);
+    expect(formatMoney(9900, "USD", "en")).toMatch(/\$99/);
+  });
+
+  // Arabic uses Arabic-Indic digits for the Egyptian locale.
+  it("uses Arabic digits in Arabic", () => {
+    expect(formatMoney(450000, "EGP", "ar")).toMatch(/٤٬?٥٠٠/);
+  });
+});
+
+describe("formatDate / formatTime", () => {
+  // 19:00 UTC is 21:00 in Cairo in winter (UTC+2).
+  const instant = "2027-01-15T19:00:00Z";
+
+  it("shows the date in the given time zone", () => {
+    expect(formatDate(instant, "en", "Africa/Cairo")).toMatch(/15 January 2027/);
+  });
+
+  it("shows the time in the given time zone", () => {
+    expect(formatTime(instant, "en", "Africa/Cairo")).toMatch(/21:00/);
+  });
+});
+
+describe("formatNumber", () => {
+  it("localizes digits", () => {
+    expect(formatNumber(120, "en")).toBe("120");
+    expect(formatNumber(120, "ar")).toBe("١٢٠");
+  });
+});
+
+describe("interpolate / safeNext", () => {
+  it("fills placeholders", () => {
+    expect(interpolate("{n} seats left", { n: "3" })).toBe("3 seats left");
+  });
+
+  // Only same-site paths are accepted as redirect targets.
+  it("rejects off-site redirects", () => {
+    expect(safeNext("//evil.com", "en", "/en")).toBe("/en");
+    expect(safeNext("https://evil.com", "en", "/en")).toBe("/en");
+    expect(safeNext(null, "en", "/en")).toBe("/en");
+    expect(safeNext("/en/dashboard", "en", "/en")).toBe("/en/dashboard");
+  });
+});

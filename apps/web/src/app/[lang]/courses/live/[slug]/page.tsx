@@ -1,0 +1,206 @@
+/**
+ * Live course page for one cohort (#94): what you'll learn, the lecture
+ * schedule (times in the cohort's time zone), seats left, price, and the
+ * booking button. Booking itself opens with #104 (see config/features.ts).
+ *
+ * The cohort slug is only known at request time, so the content renders inside
+ * <Suspense>; metadata (title, description, Open Graph) is generated per cohort (#95).
+ */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+
+import { CohortStatus } from "@/components/catalog/cohort-status";
+import { SeatsMeter } from "@/components/catalog/seats-meter";
+import { ArrowForwardIcon } from "@/components/icons";
+import { ButtonLink } from "@/components/ui/button";
+import { isAvailable } from "@/config/features";
+import { isLocale, type Locale } from "@/i18n/config";
+import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
+import { getCohort } from "@/lib/catalog";
+import { formatDate, formatMoney, formatNumber, formatTime, interpolate } from "@/lib/format";
+
+type Params = PageProps<"/[lang]/courses/live/[slug]">["params"];
+
+/** Per-cohort title, description and social preview. */
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { lang, slug } = await params;
+  if (!isLocale(lang)) return {};
+  const result = await getCohort(slug);
+  if (!result.ok) return {};
+  const c = result.data;
+  const title = lang === "ar" ? c.course_title_ar : c.course_title_en;
+  const description = lang === "ar" ? c.summary_ar : c.summary_en;
+  return {
+    title,
+    description,
+    alternates: { languages: { ar: `/ar/courses/live/${slug}`, en: `/en/courses/live/${slug}` } },
+    openGraph: { title, description, type: "website", locale: lang === "ar" ? "ar_EG" : "en_US" },
+  };
+}
+
+/** Name of a language a course is taught in. */
+function languageName(code: string, t: Dictionary): string {
+  return code === "ar" ? t.cohort.langAr : code === "en" ? t.cohort.langEn : t.cohort.langMixed;
+}
+
+/** The page body (request-time data). */
+async function CohortView({ params }: { params: Params }) {
+  await connection();
+  const { lang, slug } = await params;
+  if (!isLocale(lang)) notFound();
+  const locale: Locale = lang;
+  const t = await getDictionary(locale);
+  const result = await getCohort(slug);
+  if (!result.ok && result.reason === "missing") notFound();
+  if (!result.ok) {
+    return (
+      <div className="border-stroke rounded-3xl border-2 border-dashed p-8">
+        <h1 className="font-display text-xl font-bold">{t.cohort.unavailableTitle}</h1>
+        <p className="text-ink-muted mt-2">{t.cohort.unavailableBody}</p>
+      </div>
+    );
+  }
+
+  const c = result.data;
+  const ar = locale === "ar";
+  const tz = c.timezone;
+  const tzName = (t.timezones as Record<string, string>)[tz] ?? tz;
+  // Description paragraphs (blank-line separated plain text).
+  const paragraphs = (ar ? c.description_ar : c.description_en).split(/\n\s*\n/).filter(Boolean);
+  const bookingOpen = isAvailable("booking") && c.status === "open" && c.seats_left > 0;
+
+  return (
+    <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
+      {/* Main column: title, about, schedule. */}
+      <div className="flex flex-col gap-10">
+        <header className="flex flex-col gap-3">
+          <Link href={`/${locale}/courses`} className="text-accent text-sm font-semibold">
+            {t.cohort.backToCourses}
+          </Link>
+          <div className="flex flex-wrap items-center gap-2">
+            <span className="bg-ink text-page rounded-full px-2.5 py-0.5 text-xs font-bold">
+              {t.cohort.liveCourse}
+            </span>
+            <CohortStatus status={c.status} t={t} />
+          </div>
+          <h1 className="font-display text-4xl font-extrabold sm:text-5xl">
+            {ar ? c.course_title_ar : c.course_title_en}
+          </h1>
+          <p className="text-ink-muted max-w-2xl text-lg">{ar ? c.summary_ar : c.summary_en}</p>
+          <p className="text-sm">
+            <span className="text-ink-muted">{t.cohort.language}: </span>
+            <span className="font-semibold">{languageName(c.teaching_language, t)}</span>
+          </p>
+        </header>
+
+        {paragraphs.length > 0 && (
+          <section>
+            <h2 className="font-display text-2xl font-bold">{t.cohort.aboutTitle}</h2>
+            {paragraphs.map((p) => (
+              <p key={p.slice(0, 40)} className="text-ink-muted mt-3 max-w-2xl">
+                {p}
+              </p>
+            ))}
+          </section>
+        )}
+
+        {/* Schedule: numbered lecture blocks with date and time. */}
+        <section>
+          <h2 className="font-display text-2xl font-bold">{t.cohort.schedule}</h2>
+          <p className="text-ink-muted mt-1 text-sm">
+            {interpolate(t.cohort.timezoneNote, { tz: tzName })}
+          </p>
+          <ol className="mt-5 flex flex-col gap-3">
+            {c.sessions.map((s) => (
+              <li
+                key={s.position}
+                className="border-stroke bg-surface flex items-center gap-4 rounded-2xl border-2 p-4"
+              >
+                <span className="border-ink bg-accent font-display grid size-10 shrink-0 place-items-center rounded-lg border-2 font-bold text-white">
+                  {s.position}
+                </span>
+                <div className="flex flex-col">
+                  <span className="font-semibold">{ar ? s.title_ar : s.title_en}</span>
+                  {/* Each part isolated with <bdi> so RTL text and digits don't reorder. */}
+                  <span className="text-ink-muted flex flex-wrap gap-x-2 text-sm">
+                    <bdi>{formatDate(s.starts_at, locale, tz)}</bdi>
+                    <span aria-hidden>·</span>
+                    <bdi>{formatTime(s.starts_at, locale, tz)}</bdi>
+                    <span aria-hidden>·</span>
+                    <bdi>
+                      {interpolate(t.cohort.minutes, {
+                        n: formatNumber(s.duration_minutes, locale),
+                      })}
+                    </bdi>
+                  </span>
+                </div>
+              </li>
+            ))}
+          </ol>
+        </section>
+      </div>
+
+      {/* Side column: booking card (sticky on large screens). */}
+      <aside className="lg:sticky lg:top-28 lg:self-start">
+        <div className="border-ink bg-surface flex flex-col gap-4 rounded-3xl border-2 p-6 shadow-[var(--shadow-chunky)]">
+          <p className="text-ink-muted text-sm">
+            {t.cohort.groupLabel}:{" "}
+            <span className="text-ink font-semibold">{ar ? c.name_ar : c.name_en}</span>
+          </p>
+          <p className="text-sm">
+            <span className="text-ink-muted">{t.cohort.startsOn}: </span>
+            <span className="font-semibold">{formatDate(c.starts_on, locale, tz)}</span>
+          </p>
+          <p className="text-ink-muted text-sm">
+            {interpolate(t.cohort.lectures, { n: formatNumber(c.sessions.length, locale) })}
+          </p>
+          <SeatsMeter
+            total={c.seat_limit}
+            left={c.seats_left}
+            label={interpolate(t.cohort.seatsLeft, { n: formatNumber(c.seats_left, locale) })}
+          />
+          <div>
+            <p className="text-ink-muted text-sm">{t.cohort.price}</p>
+            <p className="font-display text-3xl font-extrabold">
+              {formatMoney(c.price.egp_minor, "EGP", locale)}
+            </p>
+            <p className="text-ink-muted text-sm">
+              {formatMoney(c.price.usd_minor, "USD", locale)}
+            </p>
+          </div>
+          {bookingOpen ? (
+            <ButtonLink href={`/${locale}/checkout/${c.slug}`}>
+              {t.cohort.book}
+              <ArrowForwardIcon />
+            </ButtonLink>
+          ) : (
+            <>
+              {/* Booking not open yet: collect interest instead. */}
+              <span className="border-sun bg-sun/15 rounded-xl border-2 border-dashed px-4 py-2.5 text-center text-sm font-bold">
+                {t.cohort.bookingSoon}
+              </span>
+              <p className="text-ink-muted text-sm">{t.cohort.bookingSoonBody}</p>
+              <ButtonLink href={`/${locale}/signup`} variant="secondary">
+                {t.nav.signup}
+              </ButtonLink>
+            </>
+          )}
+        </div>
+      </aside>
+    </div>
+  );
+}
+
+export default function CohortPage({ params }: PageProps<"/[lang]/courses/live/[slug]">) {
+  // The slug is request-time data, so even reading params happens inside Suspense.
+  return (
+    <section className="mx-auto w-full max-w-6xl px-4 py-12">
+      <Suspense fallback={<div className="bg-surface-2 h-96 animate-pulse rounded-3xl" />}>
+        <CohortView params={params} />
+      </Suspense>
+    </section>
+  );
+}

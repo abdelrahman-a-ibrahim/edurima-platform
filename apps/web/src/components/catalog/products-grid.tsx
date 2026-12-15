@@ -7,13 +7,13 @@ import Link from "next/link";
 
 import { StatusBadge } from "@/components/catalog/status-badge";
 import { ArrowForwardIcon } from "@/components/icons";
-import { type FeatureKey, featurePaths, features } from "@/config/features";
+import { featurePaths, features, type ProductKey } from "@/config/features";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
 
 // Order and accent colour of each card.
-const ORDER: { key: FeatureKey; tone: string }[] = [
+const ORDER: { key: ProductKey; tone: string }[] = [
   { key: "liveCourses", tone: "bg-accent" },
   { key: "recordedCourses", tone: "bg-slogan-1" },
   { key: "workshops", tone: "bg-coral" },
