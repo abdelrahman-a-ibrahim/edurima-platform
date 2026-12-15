@@ -137,6 +137,9 @@ def test_admin_confirms_instapay_and_student_is_enrolled(
     # The student submits the transfer reference from their banking app.
     r = student.post(f"/orders/{order_id}/payment-reference", json={"reference": "IPN-98765"})
     assert r.json()["customer_reference"] == "IPN-98765"
+    # The order says what was bought, so the order page can show it.
+    item = student.get(f"/orders/{order_id}").json()["item"]
+    assert item["slug"] and item["course_title_en"] and item["name_ar"]
 
     # Students can't confirm payments; admins can, exactly once.
     assert student.post(f"/admin/orders/{order_id}/mark-paid").status_code == 403

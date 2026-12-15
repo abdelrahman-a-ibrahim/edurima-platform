@@ -591,6 +591,11 @@ export interface components {
             description_ar: string;
             /** Description En */
             description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Name Ar */
             name_ar: string;
             /** Name En */
@@ -641,6 +646,11 @@ export interface components {
             course_title_ar: string;
             /** Course Title En */
             course_title_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
             /** Name Ar */
             name_ar: string;
             /** Name En */
@@ -758,6 +768,22 @@ export interface components {
             timezone: string;
         };
         /**
+         * OrderItemOut
+         * @description What was bought, for display (checkout result and order pages).
+         */
+        OrderItemOut: {
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Slug */
+            slug: string;
+        };
+        /**
          * OrderOut
          * @description An order as its owner sees it.
          */
@@ -777,6 +803,7 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            item?: components["schemas"]["OrderItemOut"] | null;
             /**
              * Item Id
              * Format: uuid

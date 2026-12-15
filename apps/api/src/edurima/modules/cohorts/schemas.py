@@ -1,6 +1,7 @@
 """Response bodies for the public catalog of cohorts."""
 
 from datetime import date, datetime
+from uuid import UUID
 
 from pydantic import BaseModel
 
@@ -15,6 +16,8 @@ class Money(BaseModel):
 class CohortSummaryOut(BaseModel):
     """One cohort card in the catalog."""
 
+    # Needed by checkout (POST /checkout takes the cohort id).
+    id: UUID
     slug: str
     name_en: str
     name_ar: str

@@ -178,6 +178,35 @@ async def checkout(
     return CheckoutOutcome(order, payment)
 
 
+@dataclass(frozen=True)
+class ItemInfo:
+    """Display details of what an order bought (a cohort and its course)."""
+
+    slug: str
+    name_en: str
+    name_ar: str
+    course_title_en: str
+    course_title_ar: str
+
+
+async def describe_item(session: AsyncSession, order: Order) -> ItemInfo | None:
+    """Return the cohort and course names for an order (None if the cohort is gone)."""
+    try:
+        cohort = await get_cohort(session, order.item_id)
+    except NotFoundError:
+        return None
+    course = (await get_courses(session, {cohort.course_id})).get(cohort.course_id)
+    if course is None:
+        return None
+    return ItemInfo(
+        slug=cohort.slug,
+        name_en=cohort.name_en,
+        name_ar=cohort.name_ar,
+        course_title_en=course.title_en,
+        course_title_ar=course.title_ar,
+    )
+
+
 async def get_order(session: AsyncSession, order_id: UUID, *, user_id: UUID | None) -> Order:
     """Return an order of the current tenant; when ``user_id`` is given, only theirs.
 

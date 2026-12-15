@@ -33,6 +33,7 @@ CACHE_TTL_SECONDS = 30
 def _summary(cohort: service.CohortInfo, course: CourseInfo) -> CohortSummaryOut:
     """Combine cohort and course data; cohort price overrides win."""
     return CohortSummaryOut(
+        id=cohort.id,
         slug=cohort.slug,
         name_en=cohort.name_en,
         name_ar=cohort.name_ar,

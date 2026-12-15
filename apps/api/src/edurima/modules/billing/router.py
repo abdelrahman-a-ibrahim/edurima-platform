@@ -4,11 +4,13 @@ Student endpoints require login (and the CSRF header for writes). Admin
 endpoints additionally require the ``admin`` role.
 """
 
+from dataclasses import asdict
 from typing import Annotated
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request
 from sqlalchemy import select
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
 from edurima.core.db.deps import ReadSession, WriteSession
@@ -28,6 +30,7 @@ from edurima.modules.billing.schemas import (
     AdminOrderOut,
     CheckoutIn,
     MarkPaidOut,
+    OrderItemOut,
     OrderOut,
     PaymentOut,
     PaymentReferenceIn,
@@ -55,7 +58,14 @@ def _payment(order: Order, settings: Settings) -> PaymentOut | None:
     return None
 
 
-def _order_out(order: Order, settings: Settings) -> OrderOut:
+async def _item_out(session: AsyncSession, order: Order) -> OrderItemOut | None:
+    """Describe the bought cohort (name and course title) for the order pages."""
+    item = await service.describe_item(session, order)
+    return OrderItemOut(**asdict(item)) if item else None
+
+
+async def _order_out(session: AsyncSession, order: Order, settings: Settings) -> OrderOut:
+    """Build the owner's view of an order, including what was bought."""
     return OrderOut(
         id=order.id,
         status=order.status,
@@ -70,6 +80,7 @@ def _order_out(order: Order, settings: Settings) -> OrderOut:
         expires_at=order.expires_at,
         paid_at=order.paid_at,
         payment=_payment(order, settings),
+        item=await _item_out(session, order),
     )
 
 
@@ -103,7 +114,7 @@ async def checkout(
         coupon_code=body.coupon_code,
         idempotency_key=idempotency_key,
     )
-    return _order_out(outcome.order, settings)
+    return await _order_out(session, outcome.order, settings)
 
 
 @router.get("/orders/{order_id}")
@@ -111,7 +122,8 @@ async def get_order(
     order_id: UUID, user: CurrentUser, session: ReadSession, settings: AppSettings
 ) -> OrderOut:
     """Return one of the caller's orders (others' orders look like 404)."""
-    return _order_out(await service.get_order(session, order_id, user_id=user.user_id), settings)
+    order = await service.get_order(session, order_id, user_id=user.user_id)
+    return await _order_out(session, order, settings)
 
 
 @router.post("/orders/{order_id}/payment-reference")
@@ -126,7 +138,7 @@ async def submit_payment_reference(
     order = await service.submit_payment_reference(
         session, order_id, user_id=user.user_id, reference=body.reference
     )
-    return _order_out(order, settings)
+    return await _order_out(session, order, settings)
 
 
 # --- Admin payments queue (#107, part of #111) ------------------------------------------

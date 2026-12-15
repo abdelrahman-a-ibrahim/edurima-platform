@@ -18,7 +18,7 @@ Everything about money: what something costs, holding a seat while the student p
 | Admin queue (#107) | `GET /admin/orders?status=pending` and `POST /admin/orders/{id}/mark-paid` (admin role). |
 
 ## Public interface
-HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment-reference`, `GET /admin/orders`, `POST /admin/orders/{id}/mark-paid`. No Python interface for other modules yet; other modules react to `billing.order_paid`.
+HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment-reference`, `GET /admin/orders`, `POST /admin/orders/{id}/mark-paid`. No Python interface for other modules yet; other modules react to `billing.order_paid`. Order responses include `item` (cohort slug and name, course title) so the web order pages can show what was bought without a second call (#104).
 
 ## Connections
 - **Calls:** `cohorts.service` (get cohort, reserve and release seats), `catalog.service` (course prices), `learning.service` (enrollment checks and grants), `auth.service` (buyer contact), `auth.deps` (login, roles).
