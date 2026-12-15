@@ -12,7 +12,13 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useRef } from "react";
 
-import { BookIcon, ChevronDownIcon, LogoutIcon, ShieldIcon } from "@/components/icons";
+import {
+  BookIcon,
+  ChevronDownIcon,
+  LogoutIcon,
+  SettingsIcon,
+  ShieldIcon,
+} from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 import { activeHref } from "@/components/nav-links";
 import { cn } from "@/lib/cn";
@@ -22,7 +28,14 @@ type Props = {
   email: string;
   isAdmin: boolean;
   locale: string;
-  labels: { dashboard: string; admin: string; logout: string; loggingOut: string; account: string };
+  labels: {
+    dashboard: string;
+    admin: string;
+    settings: string;
+    logout: string;
+    loggingOut: string;
+    account: string;
+  };
 };
 
 export function AccountMenu({ name, email, isAdmin, locale, labels }: Props) {
@@ -33,6 +46,7 @@ export function AccountMenu({ name, email, isAdmin, locale, labels }: Props) {
   const items = [
     { href: dashboard, label: labels.dashboard, icon: <BookIcon /> },
     ...(isAdmin ? [{ href: admin, label: labels.admin, icon: <ShieldIcon /> }] : []),
+    { href: `/${locale}/settings`, label: labels.settings, icon: <SettingsIcon /> },
   ];
   const active = activeHref(items, pathname);
   const initial = (name.trim()[0] ?? "?").toUpperCase();

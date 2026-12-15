@@ -47,6 +47,7 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
       labels={{
         dashboard: t.nav.dashboard,
         admin: t.nav.admin,
+        settings: t.nav.settings,
         logout: t.nav.logout,
         loggingOut: t.auth.loggingOut,
         account: t.nav.account,
@@ -76,6 +77,7 @@ export async function MobileAccount({ locale, t }: { locale: Locale; t: Dictiona
         items={[
           { href: `/${locale}/dashboard`, label: t.nav.dashboard },
           ...(user.role === "admin" ? [{ href: `/${locale}/admin`, label: t.nav.admin }] : []),
+          { href: `/${locale}/settings`, label: t.nav.settings },
         ]}
       />
       <LogoutButton

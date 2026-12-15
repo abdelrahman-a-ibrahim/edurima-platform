@@ -34,6 +34,7 @@ from edurima.modules.auth.models import User
 from edurima.modules.auth.schemas import (
     EmailIn,
     LoginIn,
+    ProfilePatch,
     ResetConfirmIn,
     SignupIn,
     StatusOut,
@@ -270,4 +271,17 @@ async def me(user: CurrentUser, session: ReadSession) -> UserOut:
     record = await session.get(User, user.user_id)
     if record is None or not record.is_active:
         raise UnauthorizedError()
+    return _user_out(record)
+
+
+@router.patch("/me")
+async def update_me(body: ProfilePatch, user: CurrentUser, session: WriteSession) -> UserOut:
+    """Update the caller's own name or email language (needs CSRF header)."""
+    record = await session.get(User, user.user_id)
+    if record is None or not record.is_active:
+        raise UnauthorizedError()
+    # Only the fields that were sent; role, email and status are never editable here.
+    for field, value in body.model_dump(exclude_unset=True).items():
+        setattr(record, field, value)
+    await session.flush()
     return _user_out(record)

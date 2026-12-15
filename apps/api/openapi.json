@@ -2141,6 +2141,29 @@
         "title": "PaymentReferenceIn",
         "type": "object"
       },
+      "ProfilePatch": {
+        "description": "Changes to the caller's own profile; omitted fields stay as they are.",
+        "properties": {
+          "full_name": {
+            "default": "",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "locale": {
+            "default": "ar",
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Locale",
+            "type": "string"
+          }
+        },
+        "title": "ProfilePatch",
+        "type": "object"
+      },
       "ResetConfirmIn": {
         "description": "Set a new password using a reset token.",
         "properties": {
@@ -3813,6 +3836,46 @@
           }
         },
         "summary": "Me",
+        "tags": [
+          "auth"
+        ]
+      },
+      "patch": {
+        "description": "Update the caller's own name or email language (needs CSRF header).",
+        "operationId": "update_me_me_patch",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfilePatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Me",
         "tags": [
           "auth"
         ]

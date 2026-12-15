@@ -611,7 +611,11 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        patch?: never;
+        /**
+         * Update Me
+         * @description Update the caller's own name or email language (needs CSRF header).
+         */
+        patch: operations["update_me_me_patch"];
         trace?: never;
     };
     "/me/cohorts": {
@@ -1575,6 +1579,23 @@ export interface components {
         PaymentReferenceIn: {
             /** Reference */
             reference: string;
+        };
+        /**
+         * ProfilePatch
+         * @description Changes to the caller's own profile; omitted fields stay as they are.
+         */
+        ProfilePatch: {
+            /**
+             * Full Name
+             * @default
+             */
+            full_name: string;
+            /**
+             * Locale
+             * @default ar
+             * @enum {string}
+             */
+            locale: "en" | "ar";
         };
         /**
          * ResetConfirmIn
@@ -2734,6 +2755,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+        };
+    };
+    update_me_me_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfilePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

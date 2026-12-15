@@ -26,7 +26,8 @@
     "workshops": "Workshops",
     "labs": "Labs",
     "consulting": "For teams",
-    "account": "Your account"
+    "account": "Your account",
+    "settings": "Settings"
   },
   "home": {
     "eyebrow": "Courses, workshops, labs and team training in AI, Cloud, DevOps and Infrastructure",
@@ -550,5 +551,18 @@
     "back": "All courses",
     "newCourseLink": "New course",
     "titleArHint": "Leave empty to use the English title. Technical titles stay in English."
+  },
+  "settings": {
+    "title": "Settings",
+    "body": "Your name and the language we write to you in.",
+    "name": "Full name",
+    "email": "Email",
+    "emailHint": "Contact support to change your email.",
+    "language": "Language of emails and notifications",
+    "languageHint": "This only affects the messages we send you. Change the site language from the header.",
+    "ar": "العربية",
+    "en": "English",
+    "save": "Save changes",
+    "saved": "Saved. Your next emails will use this language."
   }
 }
