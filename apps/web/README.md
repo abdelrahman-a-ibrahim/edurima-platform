@@ -20,6 +20,7 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 - **Cohort page (#94):** `/courses/live/[slug]` shows the course, the lecture schedule in the cohort's own time zone, seats left and EGP/USD prices. The booking button appears only when the `booking` flag is `available` and the cohort is open with seats left; until checkout (#104) ships it shows "Booking opens soon" plus sign-up. Unknown slugs render the 404 page. Data loading lives in `lib/catalog.ts` (server-only).
 - **SEO (#95):** per-cohort title, description, Open Graph and `ar`/`en` alternates (`generateMetadata`); `app/robots.ts` and a dynamic `app/sitemap.ts` (static pages plus every published cohort, both languages). The browser tab title ends with the brand in the page's language.
 - **Formatting (`lib/format.ts`):** `formatMoney` (minor units), `formatDate`/`formatTime` (in a given time zone), `formatNumber` (Arabic-Indic digits in Arabic); mixed parts in RTL are isolated with `<bdi>`.
+- **Legal pages (#24):** `/legal/terms`, `/legal/privacy` (Egypt PDPL 151/2020), `/legal/refunds`, `/legal/cookies`, fully static. Texts are plain data in `src/content/legal/{en,ar}.ts` (a test keeps sections identical in both languages); bump `LEGAL_UPDATED` when any text changes. Linked from the footer and the sitemap.
 - Coming (see the [roadmap](../../docs/roadmap.md)): checkout (#104), student dashboard (#129), admin panel (#21).
 
 ## Layout
@@ -30,6 +31,7 @@ apps/web/
 ├── src/proxy.ts        Locale redirect (formerly middleware)
 ├── src/i18n/           Locales, dictionaries (en.json, ar.json), loader
 ├── src/components/     Header, footer, switches, ui/ primitives
+├── src/content/        Long-form texts as data (legal pages)
 ├── src/lib/            API clients, error mapping, session guards, cn()
 ├── src/fonts/          Bundled Noto Sans Arabic (+ OFL license)
 ├── public/             Static files served as-is

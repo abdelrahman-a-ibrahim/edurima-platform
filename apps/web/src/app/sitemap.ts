@@ -19,6 +19,10 @@ const STATIC_PATHS = [
   "/consulting",
   "/signup",
   "/login",
+  "/legal/terms",
+  "/legal/privacy",
+  "/legal/refunds",
+  "/legal/cookies",
 ];
 
 /** One entry per path, with Arabic and English alternates. */
