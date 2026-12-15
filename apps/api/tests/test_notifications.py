@@ -64,6 +64,8 @@ def test_every_template_renders_in_both_languages(template: str, locale: str) ->
     assert f'dir="{"rtl" if locale == "ar" else "ltr"}"' in html
     # Outlook-safe ("bulletproof") button: the colour sits on a table cell.
     assert 'bgcolor="#0956ff"' in html
+    # The full logo block image, on the left, with alt text for image-blocking clients.
+    assert "/brand/email-lockup.png" in html and 'align="left"' in html and 'alt="Edurima' in html
 
 
 def test_email_dates_and_money_in_each_language() -> None:

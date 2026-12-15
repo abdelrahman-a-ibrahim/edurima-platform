@@ -49,7 +49,7 @@ apps/web/
 ├── src/content/        Long-form texts as data (legal pages)
 ├── src/lib/            API clients, error mapping, session guards, cn()
 ├── src/fonts/          Bundled Noto Sans Arabic (+ OFL license)
-├── public/             Static files served as-is
+├── public/             Static files served as-is (brand/email-lockup.png: the logo block for emails, 3x PNG)
 ├── next.config.ts      Next.js config (standalone output for Docker)
 ├── vitest.config.ts    Unit/component test config (jsdom)
 ├── eslint.config.mjs   Lint rules (eslint-config-next)
