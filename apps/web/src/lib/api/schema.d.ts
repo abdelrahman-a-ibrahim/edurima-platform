@@ -24,6 +24,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/cohorts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Cohorts
+         * @description Every cohort (drafts included), newest start first.
+         */
+        get: operations["admin_list_cohorts_admin_cohorts_get"];
+        put?: never;
+        /**
+         * Admin Create Cohort
+         * @description Create a draft cohort.
+         */
+        post: operations["admin_create_cohort_admin_cohorts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/cohorts/{cohort_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Get Cohort
+         * @description A cohort with its lectures.
+         */
+        get: operations["admin_get_cohort_admin_cohorts__cohort_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Cohort
+         * @description Edit a cohort, or publish/close it via ``status``.
+         */
+        patch: operations["admin_update_cohort_admin_cohorts__cohort_id__patch"];
+        trace?: never;
+    };
+    "/admin/cohorts/{cohort_id}/sessions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Add Session
+         * @description Add a lecture; returns the cohort with its renumbered lectures.
+         */
+        post: operations["admin_add_session_admin_cohorts__cohort_id__sessions_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Courses
+         * @description Courses to choose from when creating a cohort.
+         */
+        get: operations["admin_list_courses_admin_courses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders": {
         parameters: {
             query?: never;
@@ -33,7 +121,7 @@ export interface paths {
         };
         /**
          * Admin List Orders
-         * @description List orders by status, oldest first (the InstaPay confirmation queue).
+         * @description List orders by status (the InstaPay confirmation queue), or find one by its number.
          */
         get: operations["admin_list_orders_admin_orders_get"];
         put?: never;
@@ -65,6 +153,30 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/admin/sessions/{session_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Admin Delete Session
+         * @description Delete a lecture of a cohort nobody booked yet.
+         */
+        delete: operations["admin_delete_session_admin_sessions__session_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Session
+         * @description Edit or cancel an upcoming lecture.
+         */
+        patch: operations["admin_update_session_admin_sessions__session_id__patch"];
         trace?: never;
     };
     "/auth/login": {
@@ -515,6 +627,180 @@ export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
         /**
+         * AdminCohortDetailOut
+         * @description A cohort with its lectures (the edit page).
+         */
+        AdminCohortDetailOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Price Egp Minor */
+            price_egp_minor: number | null;
+            /** Price Usd Minor */
+            price_usd_minor: number | null;
+            /** Seat Limit */
+            seat_limit: number;
+            /** Seats Taken */
+            seats_taken: number;
+            /** Session Count */
+            session_count: number;
+            /** Sessions */
+            sessions: components["schemas"]["AdminSessionOut"][];
+            /** Slug */
+            slug: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Status */
+            status: string;
+            /** Timezone */
+            timezone: string;
+        };
+        /**
+         * AdminCohortIn
+         * @description A new cohort (created as a draft).
+         */
+        AdminCohortIn: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Price Egp Minor */
+            price_egp_minor?: number | null;
+            /** Price Usd Minor */
+            price_usd_minor?: number | null;
+            /** Seat Limit */
+            seat_limit: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * Timezone
+             * @default Africa/Cairo
+             */
+            timezone: string;
+        };
+        /**
+         * AdminCohortOut
+         * @description A cohort row in the admin list.
+         */
+        AdminCohortOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Price Egp Minor */
+            price_egp_minor: number | null;
+            /** Price Usd Minor */
+            price_usd_minor: number | null;
+            /** Seat Limit */
+            seat_limit: number;
+            /** Seats Taken */
+            seats_taken: number;
+            /** Session Count */
+            session_count: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Status */
+            status: string;
+            /** Timezone */
+            timezone: string;
+        };
+        /**
+         * AdminCohortPatch
+         * @description Changes to a cohort; omitted fields stay as they are.
+         */
+        AdminCohortPatch: {
+            /** Course Id */
+            course_id?: string | null;
+            /** Name Ar */
+            name_ar?: string | null;
+            /** Name En */
+            name_en?: string | null;
+            /** Price Egp Minor */
+            price_egp_minor?: number | null;
+            /** Price Usd Minor */
+            price_usd_minor?: number | null;
+            /** Seat Limit */
+            seat_limit?: number | null;
+            /** Slug */
+            slug?: string | null;
+            /** Starts On */
+            starts_on?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Timezone */
+            timezone?: string | null;
+        };
+        /**
+         * AdminCourseOut
+         * @description A course to pick when creating a cohort.
+         */
+        AdminCourseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Slug */
+            slug: string;
+            /** Status */
+            status: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
          * AdminOrderOut
          * @description An order as an admin sees it in the payments queue.
          */
@@ -565,6 +851,68 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /**
+         * AdminSessionIn
+         * @description A new lecture. ``starts_at`` must include its UTC offset.
+         */
+        AdminSessionIn: {
+            /**
+             * Duration Minutes
+             * @default 120
+             */
+            duration_minutes: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSessionOut
+         * @description A lecture as the admin sees it.
+         */
+        AdminSessionOut: {
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /** Status */
+            status: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSessionPatch
+         * @description Changes to an upcoming lecture, or ``status: "cancelled"``.
+         */
+        AdminSessionPatch: {
+            /** Duration Minutes */
+            duration_minutes?: number | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Status */
+            status?: string | null;
+            /** Title Ar */
+            title_ar?: string | null;
+            /** Title En */
+            title_en?: string | null;
         };
         /**
          * CheckoutIn
@@ -1020,11 +1368,186 @@ export interface operations {
             };
         };
     };
+    admin_list_cohorts_admin_cohorts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortOut"][];
+                };
+            };
+        };
+    };
+    admin_create_cohort_admin_cohorts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCohortIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_cohort_admin_cohorts__cohort_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_cohort_admin_cohorts__cohort_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCohortPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_session_admin_cohorts__cohort_id__sessions_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSessionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_courses_admin_courses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseOut"][];
+                };
+            };
+        };
+    };
     admin_list_orders_admin_orders_get: {
         parameters: {
             query?: {
                 status?: string;
                 limit?: number;
+                order_number?: string | null;
             };
             header?: never;
             path?: never;
@@ -1070,6 +1593,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarkPaidOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_session_admin_sessions__session_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_session_admin_sessions__session_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSessionPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
                 };
             };
             /** @description Validation Error */

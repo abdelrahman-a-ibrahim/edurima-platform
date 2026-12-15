@@ -1,0 +1,100 @@
+/**
+ * Edit a cohort (#113): status and actions, details form, and lectures.
+ */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+
+import { CohortForm } from "@/components/admin/cohort-form";
+import { CohortStatusActions } from "@/components/admin/cohort-status-actions";
+import { CohortStatusBadge } from "@/components/admin/cohort-status-badge";
+import { Lectures } from "@/components/admin/lectures";
+import { isLocale, type Locale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/get-dictionary";
+import { getCohort, listCourses } from "@/lib/admin";
+import { formatNumber, interpolate } from "@/lib/format";
+
+type Params = PageProps<"/[lang]/admin/cohorts/[id]">["params"];
+
+export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) return {};
+  return { title: (await getDictionary(lang)).adminCohorts.edit };
+}
+
+/** Everything about one cohort (request-time data). */
+async function EditCohort({ params }: { params: Params }) {
+  await connection();
+  const { lang, id } = await params;
+  if (!isLocale(lang)) notFound();
+  const locale: Locale = lang;
+  const [t, result, courses] = await Promise.all([
+    getDictionary(locale),
+    getCohort(id),
+    listCourses(),
+  ]);
+  const a = t.adminCohorts;
+  if (!result.ok && result.reason === "missing") notFound();
+  if (!result.ok || !courses.ok) return <p className="text-ink-muted">{a.unavailable}</p>;
+  const c = result.data;
+  const text = { adminCohorts: a, errors: t.errors };
+  const closed = c.status === "completed" || c.status === "cancelled";
+
+  return (
+    <div className="flex flex-col gap-10">
+      {/* Title, status, seats and the status moves. */}
+      <header className="flex flex-col gap-4">
+        <div className="flex flex-wrap items-center gap-3">
+          <h1 className="font-display text-3xl font-extrabold">
+            {locale === "ar" ? c.name_ar : c.name_en}
+          </h1>
+          <CohortStatusBadge status={c.status} t={t} />
+        </div>
+        <p className="text-ink-muted text-sm">
+          {interpolate(a.seats, {
+            taken: formatNumber(c.seats_taken, locale),
+            limit: formatNumber(c.seat_limit, locale),
+          })}
+          {" · "}
+          <Link
+            href={`/${locale}/courses/live/${c.slug}`}
+            target="_blank"
+            className="text-accent font-semibold"
+          >
+            {a.viewPage}
+          </Link>
+        </p>
+        <CohortStatusActions cohortId={c.id} status={c.status} t={text} />
+      </header>
+
+      {/* Lectures first: they're what changes most. */}
+      <section>
+        <h2 className="font-display mb-4 text-xl font-bold">{a.lectures}</h2>
+        <Lectures
+          locale={locale}
+          cohortId={c.id}
+          timeZone={c.timezone}
+          lectures={c.sessions}
+          canDelete={c.seats_taken === 0}
+          closed={closed}
+          t={text}
+        />
+      </section>
+
+      <section className="max-w-3xl">
+        <h2 className="font-display mb-4 text-xl font-bold">{a.edit}</h2>
+        <CohortForm locale={locale} courses={courses.data} cohort={c} t={text} />
+      </section>
+    </div>
+  );
+}
+
+export default function EditCohortPage({ params }: PageProps<"/[lang]/admin/cohorts/[id]">) {
+  return (
+    <Suspense fallback={<div className="bg-surface-2 h-96 animate-pulse rounded-2xl" />}>
+      <EditCohort params={params} />
+    </Suspense>
+  );
+}

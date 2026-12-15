@@ -146,8 +146,10 @@ def test_admin_confirms_instapay_and_student_is_enrolled(
     assert student.post(f"/admin/orders/{order_id}/mark-paid").status_code == 403
     headers = _admin_headers(app_settings)
     with TestClient(create_app(app_settings)) as admin:
-        queue = admin.get("/admin/orders?status=pending", headers=headers).json()
-        row = next(o for o in queue if o["id"] == order_id)
+        number = order_id.replace("-", "")[-8:].upper()
+        found = admin.get(f"/admin/orders?order_number={number}", headers=headers).json()
+        assert [o["id"] for o in found] == [order_id]
+        row = found[0]
         # The queue row says who paid, for what, and the reference to match.
         assert row["customer_email"] and row["item"]["slug"] and row["order_number"]
         assert row["customer_reference"] == "IPN-98765"

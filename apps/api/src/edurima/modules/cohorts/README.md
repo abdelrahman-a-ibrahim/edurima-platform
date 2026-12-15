@@ -38,3 +38,6 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 
 ## How to test
 `uv run pytest tests/modules/cohorts` (tests are added with the module).
+
+## Admin management (#113)
+`admin_router.py` (admin role only): `GET /admin/courses`, `GET/POST /admin/cohorts`, `GET/PATCH /admin/cohorts/{id}`, `POST /admin/cohorts/{id}/sessions`, `PATCH/DELETE /admin/sessions/{id}`. Rules live in `admin.py`: cohorts start as drafts; publishing needs a scheduled lecture and a price (own or the course's); booked cohorts can't return to draft or drop below their booked seats; opening with no seats left gives `full`; lectures are renumbered by start time; started lectures can't change; booked cohorts cancel lectures instead of deleting them. Writes clear the cohort's cached catalog page and the first list page (others refresh within 30 s). Admin writes are logged with the admin's id.

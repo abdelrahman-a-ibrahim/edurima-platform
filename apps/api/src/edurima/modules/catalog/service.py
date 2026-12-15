@@ -59,3 +59,11 @@ async def get_courses(session: AsyncSession, ids: set[UUID]) -> dict[UUID, Cours
         select(Course).where(Course.tenant_id == current_tenant(), Course.id.in_(ids))
     )
     return {c.id: _info(c) for c in rows}
+
+
+async def list_courses(session: AsyncSession) -> list[CourseInfo]:
+    """All of the current tenant's courses (any status), by title (admin pickers)."""
+    rows = await session.scalars(
+        select(Course).where(Course.tenant_id == current_tenant()).order_by(Course.title_en)
+    )
+    return [_info(c) for c in rows]
