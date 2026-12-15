@@ -10,11 +10,11 @@
     <p style="margin:0 0 14px;font-size:18px;font-weight:700;" dir="ltr" align="right">{{ pay_to }}</p>
     <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">2. المبلغ بالضبط</p>
     <p style="margin:0 0 14px;font-size:18px;font-weight:700;">{{ amount }}</p>
-    <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">3. اكتب هذا الكود في ملاحظة التحويل</p>
+    <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">3. اكتب هذا الكود في ملاحظة التحويل، لنعرف أن التحويل منك</p>
     <p style="margin:0;font-size:18px;font-weight:700;font-family:Consolas,Menlo,monospace;" dir="ltr" align="right">{{ reference_code }}</p>
   </td></tr>
 </table>
-<p>بعدها أرسل لنا الرقم المرجعي من إيصال التحويل في صفحة طلبك:</p>
+<p>بعد التحويل يظهر لك في تطبيق البنك <strong>رقم مرجعي</strong> للعملية. أرسله لنا من صفحة طلبك:</p>
 {{ button(link, "افتح طلبي") }}
 <p style="font-size:13px;color:#5b6b80;">نؤكّد التحويلات خلال ساعات قليلة، ونرسل لك بريدًا فور انضمامك. رقم الطلب: <span dir="ltr">{{ order_number }}</span>.</p>
 {% endblock %}

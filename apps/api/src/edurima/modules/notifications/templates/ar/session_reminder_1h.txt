@@ -1,6 +1,6 @@
 أهلاً {{ name }}،
 
-محاضرتك المباشرة "{{ session_title }}" ({{ cohort_name }}) تبدأ خلال ساعة تقريبًا:
+محاضرتك المباشرة "{{ session_title }}" ({{ cohort_name }}) تبدأ بعد ساعة:
 {{ starts_local }} ({{ timezone }})
 
 {{ link }}

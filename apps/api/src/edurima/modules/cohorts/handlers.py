@@ -1,6 +1,7 @@
 """Cohort background work: session reminders 24 hours and 1 hour before (#132).
 
-Runs every 5 minutes (one worker at a time). For each upcoming session and each
+Runs every minute (one worker at a time), so the 1-hour email leaves on time.
+For each upcoming session and each
 enrolled student it enqueues one email job with a dedupe key, so every student
 gets each reminder exactly once no matter how often this runs. Students who
 enroll late still get an "upcoming session" reminder.
@@ -15,7 +16,7 @@ from edurima.core.config import get_settings
 from edurima.core.queue.jobs import enqueue_job
 from edurima.core.queue.registry import periodic_task
 from edurima.core.tenancy import current_tenant
-from edurima.modules.auth.service import get_user_contact
+from edurima.modules.auth.service import get_user_contacts
 from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.learning.service import list_cohort_members
 
@@ -23,7 +24,7 @@ from edurima.modules.learning.service import list_cohort_members
 REMINDERS = (("24h", timedelta(hours=24)), ("1h", timedelta(hours=1)))
 
 
-@periodic_task("cohorts.session_reminders", every_seconds=300)
+@periodic_task("cohorts.session_reminders", every_seconds=60)
 async def send_session_reminders(session: AsyncSession) -> int:
     """Enqueue due reminder emails; return how many reminders were considered."""
     now = datetime.now(UTC)
@@ -47,8 +48,10 @@ async def send_session_reminders(session: AsyncSession) -> int:
         until_start = s.starts_at - now
         # The most specific reminder that is due (1h beats 24h).
         kind = next(k for k, lead in reversed(REMINDERS) if until_start <= lead)
-        for user_id in await list_cohort_members(session, cohort.id):
-            contact = await get_user_contact(session, user_id)
+        members = await list_cohort_members(session, cohort.id)
+        contacts = await get_user_contacts(session, set(members))
+        for user_id in members:
+            contact = contacts.get(user_id)
             if contact is None:
                 continue
             considered += 1

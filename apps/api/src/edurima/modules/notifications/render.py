@@ -37,7 +37,7 @@ SUBJECTS: dict[str, dict[str, str]] = {
     },
     "session_reminder_1h": {
         "en": "Starting in 1 hour: your Edurima live session",
-        "ar": "تبدأ خلال ساعة: محاضرتك المباشرة على إديوريما",
+        "ar": "تبدأ بعد ساعة: محاضرتك المباشرة على إديوريما",
     },
     "payment_receipt": {
         "en": "You're in! Payment receipt and your lecture schedule",
