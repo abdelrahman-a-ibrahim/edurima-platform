@@ -76,3 +76,31 @@ export async function getCohort(id: string): Promise<Loaded<AdminCohortDetail>> 
     return { ok: false, reason: "unavailable" };
   }
 }
+
+export type AdminEnrollment = components["schemas"]["AdminEnrollmentOut"];
+export type AdminCoupon = components["schemas"]["AdminCouponOut"];
+
+/** Everyone enrolled in a cohort. */
+export async function listEnrollments(cohortId: string): Promise<Loaded<AdminEnrollment[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/cohorts/{cohort_id}/enrollments", {
+      params: { path: { cohort_id: cohortId } },
+    });
+    if (response.status === 404 || response.status === 422) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** All coupons, newest first. */
+export async function listCoupons(): Promise<Loaded<AdminCoupon[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/coupons");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}

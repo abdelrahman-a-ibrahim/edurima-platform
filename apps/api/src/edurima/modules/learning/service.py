@@ -4,6 +4,8 @@
 admin double-click) still results in exactly one active enrollment.
 """
 
+from dataclasses import dataclass
+from datetime import datetime
 from uuid import UUID
 
 from sqlalchemy import select
@@ -69,3 +71,24 @@ async def list_user_cohorts(session: AsyncSession, user_id: UUID) -> list[UUID]:
         )
     )
     return [r for r in rows if r is not None]
+
+
+@dataclass(frozen=True)
+class EnrollmentRow:
+    """One enrollment for the admin list and CSV export (#115)."""
+
+    user_id: UUID
+    status: str
+    source: str
+    order_id: UUID | None
+    enrolled_at: datetime
+
+
+async def list_cohort_enrollments(session: AsyncSession, cohort_id: UUID) -> list[EnrollmentRow]:
+    """Every enrollment of a cohort (any status), oldest first."""
+    rows = await session.scalars(
+        select(Enrollment)
+        .where(Enrollment.tenant_id == current_tenant(), Enrollment.cohort_id == cohort_id)
+        .order_by(Enrollment.created_at)
+    )
+    return [EnrollmentRow(e.user_id, e.status, e.source, e.order_id, e.created_at) for e in rows]

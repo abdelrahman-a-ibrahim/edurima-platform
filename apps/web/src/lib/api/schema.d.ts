@@ -72,6 +72,46 @@ export interface paths {
         patch: operations["admin_update_cohort_admin_cohorts__cohort_id__patch"];
         trace?: never;
     };
+    "/admin/cohorts/{cohort_id}/enrollments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Enrollments
+         * @description Everyone enrolled in a cohort (any status), oldest first.
+         */
+        get: operations["admin_list_enrollments_admin_cohorts__cohort_id__enrollments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/cohorts/{cohort_id}/enrollments.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Export Enrollments
+         * @description The same list as a CSV file for Excel (UTF-8 with BOM, cohort's time zone).
+         */
+        get: operations["admin_export_enrollments_admin_cohorts__cohort_id__enrollments_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/cohorts/{cohort_id}/sessions": {
         parameters: {
             query?: never;
@@ -90,6 +130,50 @@ export interface paths {
         options?: never;
         head?: never;
         patch?: never;
+        trace?: never;
+    };
+    "/admin/coupons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Coupons
+         * @description All coupons, newest first, with how often each was used.
+         */
+        get: operations["admin_list_coupons_admin_coupons_get"];
+        put?: never;
+        /**
+         * Admin Create Coupon
+         * @description Create a coupon (codes are case-insensitive and unique).
+         */
+        post: operations["admin_create_coupon_admin_coupons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/coupons/{coupon_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Coupon
+         * @description Edit a coupon or switch it off (``is_active: false``); used coupons keep their terms.
+         */
+        patch: operations["admin_update_coupon_admin_coupons__coupon_id__patch"];
         trace?: never;
     };
     "/admin/courses": {
@@ -778,6 +862,100 @@ export interface components {
             timezone?: string | null;
         };
         /**
+         * AdminCouponIn
+         * @description A new coupon. ``value`` is a percent (1-100) or an amount in minor units.
+         */
+        AdminCouponIn: {
+            /** Applies To Item Id */
+            applies_to_item_id?: string | null;
+            /** Code */
+            code: string;
+            /** Currency */
+            currency?: ("EGP" | "USD") | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /**
+             * Is Active
+             * @default true
+             */
+            is_active: boolean;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "percent" | "fixed";
+            /** Max Uses */
+            max_uses?: number | null;
+            /**
+             * Per User Limit
+             * @default 1
+             */
+            per_user_limit: number;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Value */
+            value: number;
+        };
+        /**
+         * AdminCouponOut
+         * @description A coupon as the admin sees it.
+         */
+        AdminCouponOut: {
+            /** Applies To Item Id */
+            applies_to_item_id: string | null;
+            /** Code */
+            code: string;
+            /** Currency */
+            currency: string | null;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Active */
+            is_active: boolean;
+            /** Kind */
+            kind: string;
+            /** Max Uses */
+            max_uses: number | null;
+            /** Per User Limit */
+            per_user_limit: number;
+            /** Starts At */
+            starts_at: string | null;
+            /** Used Count */
+            used_count: number;
+            /** Value */
+            value: number;
+        };
+        /**
+         * AdminCouponPatch
+         * @description Changes to a coupon; omitted fields stay as they are.
+         */
+        AdminCouponPatch: {
+            /** Applies To Item Id */
+            applies_to_item_id?: string | null;
+            /** Code */
+            code?: string | null;
+            /** Currency */
+            currency?: ("EGP" | "USD") | null;
+            /** Expires At */
+            expires_at?: string | null;
+            /** Is Active */
+            is_active?: boolean | null;
+            /** Kind */
+            kind?: ("percent" | "fixed") | null;
+            /** Max Uses */
+            max_uses?: number | null;
+            /** Per User Limit */
+            per_user_limit?: number | null;
+            /** Starts At */
+            starts_at?: string | null;
+            /** Value */
+            value?: number | null;
+        };
+        /**
          * AdminCourseOut
          * @description A course to pick when creating a cohort.
          */
@@ -799,6 +977,32 @@ export interface components {
             title_ar: string;
             /** Title En */
             title_en: string;
+        };
+        /**
+         * AdminEnrollmentOut
+         * @description One enrolled student.
+         */
+        AdminEnrollmentOut: {
+            /** Email */
+            email: string;
+            /**
+             * Enrolled At
+             * Format: date-time
+             */
+            enrolled_at: string;
+            /** Name */
+            name: string;
+            /** Order Number */
+            order_number: string | null;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /**
          * AdminOrderOut
@@ -1487,6 +1691,66 @@ export interface operations {
             };
         };
     };
+    admin_list_enrollments_admin_cohorts__cohort_id__enrollments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminEnrollmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_export_enrollments_admin_cohorts__cohort_id__enrollments_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_add_session_admin_cohorts__cohort_id__sessions_post: {
         parameters: {
             query?: never;
@@ -1509,6 +1773,94 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_coupons_admin_coupons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCouponOut"][];
+                };
+            };
+        };
+    };
+    admin_create_coupon_admin_coupons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCouponIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCouponOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_coupon_admin_coupons__coupon_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                coupon_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCouponPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCouponOut"];
                 };
             };
             /** @description Validation Error */
