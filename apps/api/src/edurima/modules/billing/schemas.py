@@ -29,6 +29,17 @@ class PaymentOut(BaseModel):
     instructions: dict[str, Any] = {}
 
 
+class OrderItemOut(BaseModel):
+    """What was bought, for display (checkout result and order pages)."""
+
+    # Cohort slug, used to link back to its page.
+    slug: str
+    name_en: str
+    name_ar: str
+    course_title_en: str
+    course_title_ar: str
+
+
 class OrderOut(BaseModel):
     """An order as its owner sees it."""
 
@@ -45,6 +56,8 @@ class OrderOut(BaseModel):
     expires_at: datetime | None
     paid_at: datetime | None
     payment: PaymentOut | None
+    # None only if the cohort no longer exists.
+    item: OrderItemOut | None = None
 
 
 class AdminOrderOut(BaseModel):

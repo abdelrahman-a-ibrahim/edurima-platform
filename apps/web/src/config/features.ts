@@ -10,7 +10,7 @@
 export type ProductKey = "liveCourses" | "recordedCourses" | "workshops" | "labs" | "consulting";
 
 /** Everything that can be switched on: products plus capabilities such as online booking. */
-export type FeatureKey = ProductKey | "booking";
+export type FeatureKey = ProductKey | "booking" | "paymob";
 export type FeatureStatus = "available" | "soon";
 
 export const features: Record<FeatureKey, FeatureStatus> = {
@@ -24,8 +24,10 @@ export const features: Record<FeatureKey, FeatureStatus> = {
   labs: "soon",
   // Expertise on request: consultations, reviews, team training.
   consulting: "soon",
-  // Online booking (checkout) for live courses; opens with #104.
-  booking: "soon",
+  // Online booking (checkout) for live courses (#104). InstaPay works today.
+  booking: "available",
+  // Card and mobile-wallet payments through Paymob (#17): waiting for the merchant account.
+  paymob: "soon",
 };
 
 /** True when the feature is live. */

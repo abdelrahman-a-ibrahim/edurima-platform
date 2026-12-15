@@ -156,6 +156,11 @@
             "title": "Description En",
             "type": "string"
           },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
           "name_ar": {
             "title": "Name Ar",
             "type": "string"
@@ -213,6 +218,7 @@
           }
         },
         "required": [
+          "id",
           "slug",
           "name_en",
           "name_ar",
@@ -279,6 +285,11 @@
             "title": "Course Title En",
             "type": "string"
           },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
           "name_ar": {
             "title": "Name Ar",
             "type": "string"
@@ -329,6 +340,7 @@
           }
         },
         "required": [
+          "id",
           "slug",
           "name_en",
           "name_ar",
@@ -514,6 +526,40 @@
         "title": "MyCohortOut",
         "type": "object"
       },
+      "OrderItemOut": {
+        "description": "What was bought, for display (checkout result and order pages).",
+        "properties": {
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name_en",
+          "name_ar",
+          "course_title_en",
+          "course_title_ar"
+        ],
+        "title": "OrderItemOut",
+        "type": "object"
+      },
       "OrderOut": {
         "description": "An order as its owner sees it.",
         "properties": {
@@ -556,6 +602,16 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "item_id": {
             "format": "uuid",

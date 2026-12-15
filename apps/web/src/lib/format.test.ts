@@ -4,7 +4,15 @@
  */
 import { describe, expect, it } from "vitest";
 
-import { formatDate, formatMoney, formatNumber, formatTime, interpolate, safeNext } from "./format";
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatNumber,
+  formatTime,
+  interpolate,
+  safeNext,
+} from "./format";
 
 describe("formatMoney", () => {
   // Minor units are converted to whole currency units.
@@ -25,6 +33,10 @@ describe("formatDate / formatTime", () => {
 
   it("shows the date in the given time zone", () => {
     expect(formatDate(instant, "en", "Africa/Cairo")).toMatch(/15 January 2027/);
+  });
+
+  it("joins date and time", () => {
+    expect(formatDateTime(instant, "en", "Africa/Cairo")).toMatch(/2027, 21:00$/);
   });
 
   it("shows the time in the given time zone", () => {

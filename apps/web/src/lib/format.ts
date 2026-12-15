@@ -53,3 +53,9 @@ export function formatTime(value: string, locale: string, timeZone: string): str
     timeZone,
   }).format(new Date(value));
 }
+
+/** Date and time together, e.g. "Thursday, 17 December 2026, 13:53" ("، " in Arabic). */
+export function formatDateTime(value: string, locale: string, timeZone: string): string {
+  const sep = locale === "ar" ? "، " : ", ";
+  return formatDate(value, locale, timeZone) + sep + formatTime(value, locale, timeZone);
+}
