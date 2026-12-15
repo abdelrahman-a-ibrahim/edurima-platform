@@ -56,8 +56,7 @@ function LectureForm({
   const [busy, setBusy] = useState(false);
   const set = (key: keyof typeof values) => (e: React.ChangeEvent<HTMLInputElement>) =>
     setValues((v) => ({ ...v, [key]: e.target.value }));
-  const missing =
-    !values.title_en.trim() || !values.title_ar.trim() || !values.date || !values.time;
+  const missing = !values.title_en.trim() || !values.date || !values.time;
 
   // Convert the wall-clock time in the cohort's zone to UTC and save.
   async function submit(e: React.FormEvent) {
@@ -66,7 +65,8 @@ function LectureForm({
     setBusy(true);
     await onSave({
       title_en: values.title_en.trim(),
-      title_ar: values.title_ar.trim(),
+      // Technical titles stay in English unless an Arabic one is given.
+      title_ar: values.title_ar.trim() || values.title_en.trim(),
       starts_at: zonedToUtcIso(values.date, values.time, timeZone),
       duration_minutes: Number(values.duration) || 120,
     });
@@ -88,6 +88,8 @@ function LectureForm({
         <Field
           label={a.lectureTitleAr}
           dir="rtl"
+          hint={a.titleArHint}
+          placeholder={values.title_en}
           value={values.title_ar}
           onChange={set("title_ar")}
         />

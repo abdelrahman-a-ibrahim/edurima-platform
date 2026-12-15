@@ -60,8 +60,7 @@ export function CourseForm({ locale, course, t }: { locale: Locale; course?: Cou
     (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement | HTMLTextAreaElement>) =>
       setV((old) => ({ ...old, [key]: e.target.value }));
   const slugOk = /^[a-z0-9]+(?:-[a-z0-9]+)*$/.test(v.slug) && v.slug.length >= 3;
-  const missing =
-    !slugOk || !v.title_en.trim() || !v.title_ar.trim() || v.price_egp === "" || v.price_usd === "";
+  const missing = !slugOk || !v.title_en.trim() || v.price_egp === "" || v.price_usd === "";
 
   // Create (POST) or save (PATCH).
   async function submit(e: React.FormEvent) {
@@ -75,7 +74,8 @@ export function CourseForm({ locale, course, t }: { locale: Locale; course?: Cou
       kind: v.kind as "live" | "recorded",
       teaching_language: v.teaching_language as "ar" | "en" | "mixed",
       title_en: v.title_en.trim(),
-      title_ar: v.title_ar.trim(),
+      // Technical titles stay in English unless an Arabic one is given.
+      title_ar: v.title_ar.trim() || v.title_en.trim(),
       summary_en: v.summary_en.trim(),
       summary_ar: v.summary_ar.trim(),
       description_en: v.description_en.trim(),
@@ -110,7 +110,14 @@ export function CourseForm({ locale, course, t }: { locale: Locale; course?: Cou
     <form onSubmit={submit} className="flex flex-col gap-4">
       <div className="grid gap-4 sm:grid-cols-2">
         <Field label={c.titleEn} dir="ltr" value={v.title_en} onChange={set("title_en")} />
-        <Field label={c.titleAr} dir="rtl" value={v.title_ar} onChange={set("title_ar")} />
+        <Field
+          label={c.titleAr}
+          hint={c.titleArHint}
+          placeholder={v.title_en}
+          dir="auto"
+          value={v.title_ar}
+          onChange={set("title_ar")}
+        />
       </div>
       <Field
         label={c.slug}

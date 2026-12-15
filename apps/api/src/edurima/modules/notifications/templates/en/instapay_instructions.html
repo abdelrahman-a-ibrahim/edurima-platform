@@ -1,5 +1,6 @@
 {% extends "en/base.html" %}
 {% from "macros.html" import button %}
+{% block headline %}Your seat is held. One step left{% endblock %}
 {% block content %}
 <p>Hi {{ name }},</p>
 <p>Your seat in <strong>{{ course_title }}</strong> ({{ cohort_name }}) is held until <strong>{{ hold_until }}</strong>. Pay with InstaPay in 3 steps:</p>

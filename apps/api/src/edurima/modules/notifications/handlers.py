@@ -49,11 +49,16 @@ async def send_password_reset_email(ctx: JobContext, payload: dict[str, Any]) ->
 @job_handler("notifications.send_session_reminder")
 async def send_session_reminder(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Remind an enrolled student that a live session starts soon (enqueued by cohorts)."""
-    context = {
-        k: payload[k] for k in ("name", "session_title", "cohort_name", "starts_local", "link")
-    }
-    # City name instead of the raw zone id ("Cairo" / "القاهرة").
-    context["timezone"] = zone_name(payload["timezone"], payload.get("locale", "ar"))
+    locale = payload.get("locale", "ar")
+    context = {k: payload[k] for k in ("name", "session_title", "cohort_name", "link")}
+    # Written date and city name in the student's language, not raw values.
+    # Jobs queued before #224 carry ``starts_local`` (already formatted).
+    context["starts_local"] = (
+        format_when(payload["starts_at"], payload["timezone"], locale)
+        if "starts_at" in payload
+        else payload["starts_local"]
+    )
+    context["timezone"] = zone_name(payload["timezone"], locale)
     await _send(f"session_reminder_{payload['kind']}", payload, context)
 
 

@@ -41,3 +41,8 @@ No tables. Job payloads are redacted by the queue after sending.
 
 ## How to test
 `uv run pytest tests/test_notifications.py`. Locally, `make dev` and open Mailpit at http://localhost:8025 to see real rendered emails.
+
+### Design and review (#224)
+`base.html` is a 720px card on a full-width brand background (gradient, with a solid colour for Outlook). The hero has the logo block on the left, a `headline` block each template fills, and the cubes image (`/brand/email-blocks.png`). A small `<style>` only tunes phones; the layout works without it. Course and lecture titles stay in English in both languages. Reminders take `starts_at` (UTC ISO) and write the date in the student's language.
+
+Review every email locally: `SMTP_HOST=localhost SMTP_PORT=1025 uv run python scripts/preview_emails.py`, then open Mailpit. It runs the real handlers and refuses non-local SMTP.

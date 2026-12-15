@@ -30,13 +30,14 @@ from edurima.modules.catalog.models import Course
 from edurima.modules.cohorts.models import Cohort, CohortSession
 
 # The six sessions of the first cohort, from the "Kubernetes with Abdelrahman" series.
+# Technical titles stay in English in both languages (owner decision, 2026-12-15).
 SESSIONS = [
-    ("Why Kubernetes", "لماذا Kubernetes"),
-    ("Kubernetes architecture", "معمارية Kubernetes"),
-    ("Workloads and resources", "الأحمال والموارد"),
-    ("Networking and storage", "الشبكات والتخزين"),
-    ("Cluster operations", "تشغيل الكلاستر"),
-    ("Production practices", "ممارسات بيئة الإنتاج"),
+    "Why Kubernetes",
+    "Kubernetes architecture",
+    "Workloads and resources",
+    "Networking and storage",
+    "Cluster operations",
+    "Production practices",
 ]
 
 
@@ -109,9 +110,9 @@ async def seed(session: AsyncSession, admin_email: str, admin_password: str | No
             kind="live",
             status="draft",
             title_en="Kubernetes from zero to production",
-            title_ar="Kubernetes من الصفر حتى بيئة الإنتاج",
+            title_ar="Kubernetes from zero to production",
             summary_en="Build, run and troubleshoot real Kubernetes clusters.",
-            summary_ar="ابنِ وشغّل وعالج مشاكل كلاسترات Kubernetes حقيقية.",
+            summary_ar="ابنِ Kubernetes clusters حقيقية وشغّلها وعالج مشاكلها.",
             teaching_language="ar",
             price_egp_minor=0,
             price_usd_minor=0,
@@ -133,14 +134,14 @@ async def seed(session: AsyncSession, admin_email: str, admin_password: str | No
         )
         session.add(cohort)
         await session.flush()
-        for i, (title_en, title_ar) in enumerate(SESSIONS, start=1):
+        for i, title in enumerate(SESSIONS, start=1):
             session.add(
                 CohortSession(
                     tenant_id=tenant.id,
                     cohort_id=cohort.id,
                     position=i,
-                    title_en=title_en,
-                    title_ar=title_ar,
+                    title_en=title,
+                    title_ar=title,
                     starts_at=first_session + timedelta(weeks=i - 1),
                     duration_minutes=120,
                     # Unguessable room name; joining still requires a personal token.
