@@ -15,7 +15,7 @@ import { connection } from "next/server";
 import type { ReactNode } from "react";
 import { Suspense } from "react";
 
-import { AutoRefresh } from "@/components/checkout/auto-refresh";
+import { AutoRefresh } from "@/components/auto-refresh";
 import { type InstapayInstructions, InstapayPanel } from "@/components/checkout/instapay-panel";
 import { CheckIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
