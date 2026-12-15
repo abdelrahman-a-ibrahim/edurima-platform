@@ -17,6 +17,28 @@
             "title": "Currency",
             "type": "string"
           },
+          "customer_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Email"
+          },
+          "customer_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Customer Name"
+          },
           "customer_reference": {
             "anyOf": [
               {
@@ -45,10 +67,37 @@
             "title": "Id",
             "type": "string"
           },
+          "item": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OrderItemOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "item_id": {
             "format": "uuid",
             "title": "Item Id",
             "type": "string"
+          },
+          "order_number": {
+            "default": "",
+            "title": "Order Number",
+            "type": "string"
+          },
+          "paid_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Paid At"
           },
           "provider": {
             "title": "Provider",
@@ -1075,7 +1124,7 @@
     },
     "/admin/orders/{order_id}/mark-paid": {
       "post": {
-        "description": "Confirm an InstaPay transfer arrived: enrolls the student (idempotent).",
+        "description": "Confirm an InstaPay transfer arrived: enrolls the student and emails the receipt.\n\nIdempotent: confirming twice changes nothing the second time. Logged with\nthe admin's id for the audit trail.",
         "operationId": "admin_mark_paid_admin_orders__order_id__mark_paid_post",
         "parameters": [
           {

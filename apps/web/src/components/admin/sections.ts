@@ -14,7 +14,7 @@ export type AdminSection = {
 };
 
 export const ADMIN_SECTIONS: AdminSection[] = [
-  { path: "/orders", label: "orders", body: "ordersBody", ready: false },
+  { path: "/orders", label: "orders", body: "ordersBody", ready: true },
   { path: "/cohorts", label: "cohorts", body: "cohortsBody", ready: false },
   { path: "/enrollments", label: "enrollments", body: "enrollmentsBody", ready: false },
   { path: "/coupons", label: "coupons", body: "couponsBody", ready: false },

@@ -1,0 +1,200 @@
+/**
+ * Admin orders (#114): the InstaPay confirmation queue and order history.
+ *
+ * Tabs filter by status (?status=pending by default). Each order card shows
+ * the student, the course, the amount, the code the student wrote in the
+ * transfer note and the transfer reference they sent, so the admin can match
+ * it in the bank app and confirm. Expired orders can be confirmed too (money
+ * that arrived late). Payment screenshots arrive with proof uploads (#152).
+ */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+
+import { ConfirmPayment } from "@/components/admin/confirm-payment";
+import { isLocale, type Locale } from "@/i18n/config";
+import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
+import { cn } from "@/lib/cn";
+import {
+  type AdminOrder,
+  listOrders,
+  ORDER_STATUSES,
+  type OrderStatus,
+  orderStatus,
+} from "@/lib/admin";
+import { formatDateTime, formatMoney, interpolate } from "@/lib/format";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[lang]/admin/orders">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) return {};
+  return { title: (await getDictionary(lang)).adminOrders.title };
+}
+
+/** Tab label for each status. */
+const STATUS_LABEL: Record<OrderStatus, keyof Dictionary["adminOrders"]> = {
+  pending: "statusPending",
+  paid: "statusPaid",
+  expired: "statusExpired",
+  failed: "statusFailed",
+  refunded: "statusRefunded",
+};
+
+/** One order, as a card (readable on phones, scannable on desktop). */
+function OrderCard({ order, locale, t }: { order: AdminOrder; locale: Locale; t: Dictionary }) {
+  const ar = locale === "ar";
+  const amount = formatMoney(order.amount_minor, order.currency, locale);
+  const tz = "Africa/Cairo";
+  const canConfirm = order.status === "pending" || order.status === "expired";
+
+  return (
+    <li className="border-stroke bg-surface rounded-2xl border-2 p-5">
+      <div className="flex flex-wrap items-start justify-between gap-3">
+        {/* Who and what. */}
+        <div>
+          <p className="font-semibold">{order.customer_name ?? "—"}</p>
+          <p className="text-ink-muted text-sm">
+            <bdi dir="ltr">{order.customer_email}</bdi>
+          </p>
+          {order.item && (
+            <p className="mt-1 text-sm">
+              {ar ? order.item.course_title_ar : order.item.course_title_en} ·{" "}
+              {ar ? order.item.name_ar : order.item.name_en}
+            </p>
+          )}
+        </div>
+        {/* How much, and the order number support will hear. */}
+        <div className="text-end">
+          <p className="font-display text-xl font-extrabold">{amount}</p>
+          <p className="text-ink-muted font-mono text-xs">
+            <bdi dir="ltr">#{order.order_number}</bdi>
+          </p>
+        </div>
+      </div>
+
+      {/* What to match in the bank app. */}
+      <dl className="mt-4 grid gap-x-6 gap-y-2 text-sm sm:grid-cols-2">
+        <div>
+          <dt className="text-ink-muted">{t.adminOrders.code}</dt>
+          <dd className="font-mono font-semibold">
+            <bdi dir="ltr">{order.provider_ref ?? "—"}</bdi>
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink-muted">{t.adminOrders.reference}</dt>
+          <dd
+            className={cn(order.customer_reference ? "font-mono font-semibold" : "text-ink-muted")}
+          >
+            {order.customer_reference ? (
+              <bdi dir="ltr">{order.customer_reference}</bdi>
+            ) : (
+              t.adminOrders.noReference
+            )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink-muted">{t.adminOrders.created}</dt>
+          <dd>{formatDateTime(order.created_at, locale, tz)}</dd>
+        </div>
+        {order.status === "pending" && order.expires_at && (
+          <div>
+            <dt className="text-ink-muted">{t.adminOrders.holdUntil}</dt>
+            <dd>{formatDateTime(order.expires_at, locale, tz)}</dd>
+          </div>
+        )}
+        {order.paid_at && (
+          <div>
+            <dt className="text-ink-muted">{t.adminOrders.paidAt}</dt>
+            <dd>{formatDateTime(order.paid_at, locale, tz)}</dd>
+          </div>
+        )}
+      </dl>
+
+      {/* Confirm (with a second step) for waiting or late payments. */}
+      {canConfirm && (
+        <div className="mt-4">
+          {order.status === "expired" && (
+            <p className="text-ink-muted mb-2 text-xs">{t.adminOrders.lateNote}</p>
+          )}
+          <ConfirmPayment
+            orderId={order.id}
+            question={interpolate(t.adminOrders.confirmQuestion, {
+              amount,
+              name: order.customer_name ?? order.customer_email ?? "",
+              code: order.provider_ref ?? "—",
+            })}
+            t={{ adminOrders: t.adminOrders, errors: t.errors }}
+          />
+        </div>
+      )}
+    </li>
+  );
+}
+
+/** Tabs and the list for the chosen status (request-time data). */
+async function Orders({
+  locale,
+  searchParams,
+}: {
+  locale: Locale;
+  searchParams: PageProps<"/[lang]/admin/orders">["searchParams"];
+}) {
+  await connection();
+  const status = orderStatus((await searchParams).status);
+  const [t, result] = await Promise.all([getDictionary(locale), listOrders(status)]);
+
+  return (
+    <>
+      <nav aria-label={t.adminOrders.title} className="mt-6 flex flex-wrap gap-2">
+        {ORDER_STATUSES.map((s) => (
+          <Link
+            key={s}
+            href={`/${locale}/admin/orders?status=${s}`}
+            aria-current={s === status ? "page" : undefined}
+            className={cn(
+              "rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold",
+              s === status ? "border-ink bg-ink text-page" : "border-stroke hover:border-ink",
+            )}
+          >
+            {t.adminOrders[STATUS_LABEL[s]]}
+          </Link>
+        ))}
+      </nav>
+
+      {!result.ok ? (
+        <p className="text-ink-muted mt-8">{t.adminOrders.unavailable}</p>
+      ) : result.data.length === 0 ? (
+        <p className="border-stroke text-ink-muted mt-8 rounded-2xl border-2 border-dashed p-8 text-center">
+          {t.adminOrders.empty}
+        </p>
+      ) : (
+        <ul className="mt-6 flex flex-col gap-4">
+          {result.data.map((o) => (
+            <OrderCard key={o.id} order={o} locale={locale} t={t} />
+          ))}
+        </ul>
+      )}
+    </>
+  );
+}
+
+export default async function AdminOrdersPage({
+  params,
+  searchParams,
+}: PageProps<"/[lang]/admin/orders">) {
+  const { lang } = await params;
+  if (!isLocale(lang)) notFound();
+  const t = await getDictionary(lang);
+  return (
+    <div>
+      <h1 className="font-display text-3xl font-extrabold">{t.adminOrders.title}</h1>
+      <p className="text-ink-muted mt-1 max-w-2xl">{t.adminOrders.body}</p>
+      <Suspense fallback={<div className="bg-surface-2 mt-8 h-64 animate-pulse rounded-2xl" />}>
+        <Orders locale={lang} searchParams={searchParams} />
+      </Suspense>
+    </div>
+  );
+}

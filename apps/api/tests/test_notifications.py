@@ -50,3 +50,26 @@ async def test_verification_handler_sends_localised_link(monkeypatch: pytest.Mon
     assert len(mailer.sent) == 1
     assert mailer.sent[0].to == "a@x.com"
     assert "/ar/verify-email?token=tok123" in mailer.sent[0].text
+
+
+async def test_payment_receipt_in_both_languages(monkeypatch: pytest.MonkeyPatch) -> None:
+    mailer = MemoryMailer()
+    monkeypatch.setattr(handlers, "get_mailer", lambda: mailer)
+    ctx = JobContext(job_id=uuid4(), tenant_id=None, attempt=1, session=None)  # type: ignore[arg-type]
+    base = {
+        "email": "a@x.com",
+        "name": "Mona",
+        "order_number": "4316162B",
+        "course_title": "Kubernetes",
+        "cohort_name": "January 2027",
+        "amount_minor": 450000,
+        "currency": "EGP",
+        "paid_at": "2026-12-15T10:00:00+00:00",
+    }
+    await handlers.send_payment_receipt(ctx, {**base, "locale": "en"})
+    await handlers.send_payment_receipt(ctx, {**base, "locale": "ar"})
+
+    en, ar = mailer.sent
+    # Order number, amount and the localised dashboard link are in the receipt.
+    assert "4316162B" in en.text and "EGP 4,500" in en.text and "/en/dashboard" in en.text
+    assert "4,500 ج.م." in ar.text and "/ar/dashboard" in ar.text

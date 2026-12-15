@@ -1,0 +1,12 @@
+{% extends "en/base.html" %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>We've received your payment. You're in <strong>{{ course_title }}</strong> ({{ cohort_name }}).</p>
+<table role="presentation" style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;">
+  <tr><td style="padding:6px 0;color:#6b7280;">Order number</td><td style="padding:6px 0;font-weight:600;">{{ order_number }}</td></tr>
+  <tr><td style="padding:6px 0;color:#6b7280;">Amount paid</td><td style="padding:6px 0;font-weight:600;">{{ amount }}</td></tr>
+  <tr><td style="padding:6px 0;color:#6b7280;">Date</td><td style="padding:6px 0;font-weight:600;">{{ paid_on }}</td></tr>
+</table>
+<p style="margin:28px 0;"><a href="{{ link }}" style="background:#2563eb;color:#ffffff;padding:12px 20px;border-radius:8px;text-decoration:none;">Open My learning</a></p>
+<p style="font-size:13px;color:#6b7280;">Keep this email: it is your receipt. Your lecture schedule and join buttons are in My learning.</p>
+{% endblock %}

@@ -455,3 +455,13 @@ async def get_user_contact(session: AsyncSession, user_id: UUID) -> UserContact 
     if user is None:
         return None
     return UserContact(user.id, user.email, user.full_name, user.locale)
+
+
+async def get_user_contacts(session: AsyncSession, user_ids: set[UUID]) -> dict[UUID, UserContact]:
+    """Contact details for many users in one query (admin lists), keyed by id."""
+    if not user_ids:
+        return {}
+    rows = await session.scalars(
+        select(User).where(User.tenant_id == current_tenant(), User.id.in_(user_ids))
+    )
+    return {u.id: UserContact(u.id, u.email, u.full_name, u.locale) for u in rows}

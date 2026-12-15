@@ -10,6 +10,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `render.py`: Jinja2 templates per language (`templates/en`, `templates/ar`), RTL layout for Arabic, autoescaping, strict variables, subjects per language.
 - `handlers.py`: jobs `notifications.send_verification_email` and `notifications.send_password_reset_email`.
 - `notifications.send_session_reminder` (enqueued by `cohorts`, 24 h and 1 h).
+- `notifications.send_payment_receipt` (enqueued by `billing` when a payment is confirmed: order number, course, amount, date; one per order, #114).
 - Templates: `verify_email`, `reset_password`, `session_reminder_24h`, `session_reminder_1h` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
 
 ## Public interface

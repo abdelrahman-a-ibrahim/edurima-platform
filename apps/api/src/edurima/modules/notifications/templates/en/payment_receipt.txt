@@ -1,0 +1,11 @@
+Hi {{ name }},
+
+We've received your payment. You're in {{ course_title }} ({{ cohort_name }}).
+
+Order number: {{ order_number }}
+Amount paid: {{ amount }}
+Date: {{ paid_on }}
+
+Open My learning: {{ link }}
+
+Keep this email: it is your receipt.
