@@ -58,6 +58,34 @@ async def send_session_reminder(ctx: JobContext, payload: dict[str, Any]) -> Non
     )
 
 
+@job_handler("notifications.send_payment_receipt")
+async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email the receipt when a payment is confirmed (enqueued by billing, #114)."""
+    locale = payload.get("locale", "ar")
+    await _send(
+        "payment_receipt",
+        payload,
+        {
+            "name": payload["name"],
+            "order_number": payload["order_number"],
+            "course_title": payload["course_title"],
+            "cohort_name": payload["cohort_name"],
+            "amount": format_money(payload["amount_minor"], payload["currency"], locale),
+            "paid_on": payload["paid_at"][:10],
+            "link": f"{get_settings().web_base_url}/{locale}/dashboard",
+        },
+    )
+
+
+def format_money(minor: int, currency: str, locale: str) -> str:
+    """Amount for emails, e.g. "EGP 4,500" / "4,500 ج.م." (minor units in)."""
+    amount = minor / 100
+    number = f"{amount:,.0f}" if minor % 100 == 0 else f"{amount:,.2f}"
+    if locale == "ar":
+        return f"{number} {'ج.م.' if currency == 'EGP' else '$'}"
+    return f"{currency} {number}"
+
+
 # Event subscriptions: which events trigger which emails.
 subscribe("auth.verification_requested", "notifications.send_verification_email")
 subscribe("auth.password_reset_requested", "notifications.send_password_reset_email")

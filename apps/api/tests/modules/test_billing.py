@@ -12,6 +12,7 @@ from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from edurima.core.config import DEFAULT_TENANT_ID, Settings
+from edurima.core.queue.models import Job
 from edurima.core.queue.periodic import PeriodicRunner
 from edurima.core.queue.registry import PeriodicTask
 from edurima.core.tenancy import reset_current_tenant, set_current_tenant
@@ -146,11 +147,25 @@ def test_admin_confirms_instapay_and_student_is_enrolled(
     headers = _admin_headers(app_settings)
     with TestClient(create_app(app_settings)) as admin:
         queue = admin.get("/admin/orders?status=pending", headers=headers).json()
-        assert order_id in {o["id"] for o in queue}
+        row = next(o for o in queue if o["id"] == order_id)
+        # The queue row says who paid, for what, and the reference to match.
+        assert row["customer_email"] and row["item"]["slug"] and row["order_number"]
+        assert row["customer_reference"] == "IPN-98765"
         first = admin.post(f"/admin/orders/{order_id}/mark-paid", headers=headers)
         again = admin.post(f"/admin/orders/{order_id}/mark-paid", headers=headers)
     assert first.json() == {"changed": True, "status": "paid"}
     assert again.json() == {"changed": False, "status": "paid"}
+
+    # Exactly one receipt email is queued, even though "paid" was confirmed twice.
+    receipts = _db(
+        lambda s: s.scalars(
+            select(Job.payload).where(
+                Job.kind == "notifications.send_payment_receipt",
+                Job.payload["order_number"].astext == order_id.replace("-", "")[-8:].upper(),
+            )
+        )
+    )
+    assert len(list(receipts)) == 1
 
     # Exactly one active enrollment, and buying again is refused.
     count = _db(

@@ -74,6 +74,12 @@ class AdminOrderOut(BaseModel):
     customer_reference: str | None
     created_at: datetime
     expires_at: datetime | None
+    # For the admin table (#114): who paid, for what, and the short order number.
+    paid_at: datetime | None = None
+    order_number: str = ""
+    customer_name: str | None = None
+    customer_email: str | None = None
+    item: OrderItemOut | None = None
 
 
 class MarkPaidOut(BaseModel):

@@ -55,7 +55,10 @@ export interface paths {
         put?: never;
         /**
          * Admin Mark Paid
-         * @description Confirm an InstaPay transfer arrived: enrolls the student (idempotent).
+         * @description Confirm an InstaPay transfer arrived: enrolls the student and emails the receipt.
+         *
+         *     Idempotent: confirming twice changes nothing the second time. Logged with
+         *     the admin's id for the audit trail.
          */
         post: operations["admin_mark_paid_admin_orders__order_id__mark_paid_post"];
         delete?: never;
@@ -525,6 +528,10 @@ export interface components {
             created_at: string;
             /** Currency */
             currency: string;
+            /** Customer Email */
+            customer_email?: string | null;
+            /** Customer Name */
+            customer_name?: string | null;
             /** Customer Reference */
             customer_reference: string | null;
             /** Expires At */
@@ -534,11 +541,19 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            item?: components["schemas"]["OrderItemOut"] | null;
             /**
              * Item Id
              * Format: uuid
              */
             item_id: string;
+            /**
+             * Order Number
+             * @default
+             */
+            order_number: string;
+            /** Paid At */
+            paid_at?: string | null;
             /** Provider */
             provider: string;
             /** Provider Ref */

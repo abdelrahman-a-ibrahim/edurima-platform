@@ -23,8 +23,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from edurima.core.config import Settings
 from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
 from edurima.core.logging import get_logger
+from edurima.core.queue.jobs import enqueue_job
 from edurima.core.queue.outbox import publish_event
 from edurima.core.tenancy import current_tenant
+from edurima.modules.auth.service import get_user_contact
 from edurima.modules.billing.models import Coupon, Order
 from edurima.modules.billing.ports import CheckoutRequest, CheckoutResult
 from edurima.modules.billing.pricing import quote
@@ -285,8 +287,57 @@ async def mark_paid(
             "currency": order.currency,
         },
     )
+    await _enqueue_receipt(session, order)
     log.info("order_paid", order_id=str(order.id), provider=order.provider)
     return True
+
+
+def order_number(order_id: UUID) -> str:
+    """Short order number shown to students and support (last 8 hex digits)."""
+    return order_id.hex[-8:].upper()
+
+
+async def _enqueue_receipt(session: AsyncSession, order: Order) -> None:
+    """Queue the "payment confirmed" receipt email in the same transaction (#114).
+
+    Enqueued here rather than from the ``billing.order_paid`` event because the
+    email needs the buyer's contact and the cohort's names, which billing can
+    look up. The dedupe key guarantees one receipt per order, even if the
+    payment is confirmed twice.
+    """
+    contact = await get_user_contact(session, order.user_id)
+    item = await describe_item(session, order)
+    if contact is None:
+        return
+    ar = contact.locale == "ar"
+    await enqueue_job(
+        session,
+        "notifications.send_payment_receipt",
+        {
+            "email": contact.email,
+            "name": contact.full_name,
+            "locale": contact.locale,
+            "order_number": order_number(order.id),
+            "course_title": (item.course_title_ar if ar else item.course_title_en) if item else "",
+            "cohort_name": (item.name_ar if ar else item.name_en) if item else "",
+            "amount_minor": order.amount_minor,
+            "currency": order.currency,
+            "paid_at": (order.paid_at or _now()).isoformat(),
+        },
+        tenant_id=current_tenant(),
+        dedupe_key=f"receipt:{order.id}",
+    )
+
+
+async def describe_items(session: AsyncSession, orders: list[Order]) -> dict[UUID, ItemInfo]:
+    """Describe the items of many orders (one lookup per distinct cohort), keyed by item id."""
+    out: dict[UUID, ItemInfo] = {}
+    for order in orders:
+        if order.item_id not in out:
+            info = await describe_item(session, order)
+            if info is not None:
+                out[order.item_id] = info
+    return out
 
 
 async def expire_stale_orders(session: AsyncSession, *, limit: int = 200) -> int:

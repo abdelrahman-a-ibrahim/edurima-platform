@@ -338,5 +338,31 @@
     "soon": "Soon",
     "open": "Open",
     "backToSite": "Back to the site"
+  },
+  "adminOrders": {
+    "title": "Orders",
+    "body": "Match each InstaPay transfer in the bank app to an order, then confirm it. The student is enrolled and gets the receipt by email.",
+    "statusPending": "Waiting",
+    "statusPaid": "Paid",
+    "statusExpired": "Expired",
+    "statusFailed": "Failed",
+    "statusRefunded": "Refunded",
+    "empty": "No orders here.",
+    "student": "Student",
+    "course": "Course",
+    "amount": "Amount",
+    "code": "Code in transfer note",
+    "reference": "Transfer reference",
+    "noReference": "Not sent yet",
+    "created": "Ordered",
+    "holdUntil": "Seat held until",
+    "paidAt": "Paid",
+    "confirm": "Confirm payment",
+    "confirmQuestion": "Did {amount} arrive from {name}? Check the code {code} in the transfer note.",
+    "confirmYes": "Yes, mark as paid",
+    "cancel": "Cancel",
+    "confirmed": "Confirmed. The student is enrolled and the receipt is on its way.",
+    "lateNote": "The seat hold ended. Confirming re-takes a seat if one is free.",
+    "unavailable": "Can't load orders right now. Refresh in a moment."
   }
 }

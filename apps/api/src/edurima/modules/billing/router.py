@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from edurima.core.config import Settings
 from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.errors import UnauthorizedError
+from edurima.core.logging import get_logger
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.deps import (
     AppSettings,
@@ -23,7 +24,7 @@ from edurima.modules.auth.deps import (
     enforce_rate_limit,
     require_role,
 )
-from edurima.modules.auth.service import get_user_contact
+from edurima.modules.auth.service import UserContact, get_user_contact, get_user_contacts
 from edurima.modules.billing import service
 from edurima.modules.billing.models import ORDER_STATUSES, Order
 from edurima.modules.billing.schemas import (
@@ -37,6 +38,7 @@ from edurima.modules.billing.schemas import (
 )
 
 router = APIRouter(tags=["billing"])
+log = get_logger(__name__)
 
 AdminUser = Annotated[Principal, Depends(require_role("admin"))]
 
@@ -142,6 +144,32 @@ async def submit_payment_reference(
 
 
 # --- Admin payments queue (#107, part of #111) ------------------------------------------
+def _admin_order_out(
+    o: Order, contacts: dict[UUID, UserContact], items: dict[UUID, service.ItemInfo]
+) -> AdminOrderOut:
+    """One row of the admin orders table."""
+    contact = contacts.get(o.user_id)
+    item = items.get(o.item_id)
+    return AdminOrderOut(
+        id=o.id,
+        user_id=o.user_id,
+        status=o.status,
+        item_id=o.item_id,
+        currency=o.currency,
+        amount_minor=o.amount_minor,
+        provider=o.provider,
+        provider_ref=o.provider_ref,
+        customer_reference=o.customer_reference,
+        created_at=o.created_at,
+        expires_at=o.expires_at,
+        paid_at=o.paid_at,
+        order_number=service.order_number(o.id),
+        customer_name=contact.full_name if contact else None,
+        customer_email=contact.email if contact else None,
+        item=OrderItemOut(**asdict(item)) if item else None,
+    )
+
+
 @router.get("/admin/orders")
 async def admin_list_orders(
     admin: AdminUser,
@@ -150,33 +178,32 @@ async def admin_list_orders(
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
 ) -> list[AdminOrderOut]:
     """List orders by status, oldest first (the InstaPay confirmation queue)."""
-    rows = await session.scalars(
-        select(Order)
-        .where(Order.tenant_id == current_tenant(), Order.status == status)
-        .order_by(Order.id)
-        .limit(limit)
-    )
-    return [
-        AdminOrderOut(
-            id=o.id,
-            user_id=o.user_id,
-            status=o.status,
-            item_id=o.item_id,
-            currency=o.currency,
-            amount_minor=o.amount_minor,
-            provider=o.provider,
-            provider_ref=o.provider_ref,
-            customer_reference=o.customer_reference,
-            created_at=o.created_at,
-            expires_at=o.expires_at,
+    # The confirmation queue (pending) is oldest first; history is newest first.
+    order_by = Order.id.asc() if status == "pending" else Order.id.desc()
+    rows = list(
+        await session.scalars(
+            select(Order)
+            .where(Order.tenant_id == current_tenant(), Order.status == status)
+            .order_by(order_by)
+            .limit(limit)
         )
-        for o in rows
-    ]
+    )
+    # Names, emails and cohort titles in a few batched lookups (not per row).
+    contacts = await get_user_contacts(session, {o.user_id for o in rows})
+    items = await service.describe_items(session, rows)
+    return [_admin_order_out(o, contacts, items) for o in rows]
 
 
 @router.post("/admin/orders/{order_id}/mark-paid")
 async def admin_mark_paid(order_id: UUID, admin: AdminUser, session: WriteSession) -> MarkPaidOut:
-    """Confirm an InstaPay transfer arrived: enrolls the student (idempotent)."""
+    """Confirm an InstaPay transfer arrived: enrolls the student and emails the receipt.
+
+    Idempotent: confirming twice changes nothing the second time. Logged with
+    the admin's id for the audit trail.
+    """
     changed = await service.mark_paid(session, order_id, provider_ref=None)
+    log.info(
+        "admin_mark_paid", admin_id=str(admin.user_id), order_id=str(order_id), changed=changed
+    )
     order = await service.get_order(session, order_id, user_id=None)
     return MarkPaidOut(changed=changed, status=order.status)

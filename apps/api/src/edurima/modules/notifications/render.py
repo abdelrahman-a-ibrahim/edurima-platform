@@ -37,6 +37,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Starting in 1 hour: your Edurima live session",
         "ar": "تبدأ خلال ساعة: محاضرتك المباشرة على إديوريما",
     },
+    "payment_receipt": {
+        "en": "Payment confirmed: you're in! (Edurima receipt)",
+        "ar": "تم تأكيد الدفع، أهلًا بك في المجموعة (إيصال إديوريما)",
+    },
     "reset_password": {
         "en": "Reset your Edurima password",
         "ar": "إعادة تعيين كلمة مرور إديوريما",

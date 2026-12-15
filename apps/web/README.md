@@ -31,7 +31,8 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 - **Silent session renewal:** access tokens last 15 minutes and the refresh cookie is only sent to the API's `/auth` path, so server-rendered pages can't renew it. `requireUser` sends visitors who still have a session (the `edurima_csrf` cookie) to `/session/refresh`, which renews it and returns to the page; the header mounts `SilentRefresh` for the same case. All renewals go through `refreshSession()` in `lib/api/client.ts`: one request shared per tab and serialized across tabs (Web Locks), because the API revokes a session when a rotated refresh token is reused.
 - **Mobile menu:** shows "My learning" and log out when signed in (account slot streamed in Suspense).
 - **Admin area (#112):** `/admin/*` shares a layout whose guard requires the admin role (logged out: login with `next`; other roles: home). The API re-checks the role on every admin endpoint. Side navigation and overview cards come from `components/admin/sections.ts` (`ready: false` shows a "Soon" tag). Admins see an "Admin" link in the header and mobile menu.
-- Coming (see the [roadmap](../../docs/roadmap.md)): admin orders (#114), cohorts (#113), enrollments and coupons (#115).
+- **Admin orders (#114):** `/admin/orders?status=` tabs (waiting, paid, expired, failed, refunded). Each card shows the student, course, amount, order number, the InstaPay code from the transfer note and the reference the student sent. "Confirm payment" asks a second time (amount, name, code) before `POST /admin/orders/{id}/mark-paid`; expired orders can be confirmed too (late money). Data via `lib/admin.ts`.
+- Coming (see the [roadmap](../../docs/roadmap.md)): cohorts (#113), enrollments and coupons (#115).
 
 ## Layout
 
