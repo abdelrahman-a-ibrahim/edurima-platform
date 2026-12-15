@@ -1,11 +1,12 @@
 /**
- * Edurima brand lockup, identical to edurima.com: logo mark, wordmark and the
- * three-colour slogan (Understand · Build · Grow). The wordmark stays English in
- * both languages (it is the brand); the slogan is translated.
+ * Edurima logo block, identical to edurima.com: logo mark, wordmark and the
+ * three-colour slogan (Understand. Build. Grow.).
  *
- * The lockup is one fixed graphic, so it is always laid out left-to-right (mark
- * right before the wordmark, slogan under it), even on Arabic pages. Only the
- * Arabic slogan itself reads right-to-left inside that box.
+ * The logo block is the brand, so it is never translated or mirrored: the same
+ * English graphic, laid out left-to-right, on Arabic and English pages (as
+ * large sites do). It is only as wide as its content (`w-fit`), so the page
+ * direction puts it at the same edge spacing in both languages: left in
+ * English, right in Arabic.
  */
 import Image from "next/image";
 import Link from "next/link";
@@ -19,7 +20,7 @@ export function BrandLockup({ locale, t }: { locale: Locale; t: Dictionary }) {
       href={`/${locale}`}
       aria-label={t.brand.homeLabel}
       dir="ltr"
-      className="flex shrink-0 items-center gap-1.5"
+      className="flex w-fit shrink-0 items-center gap-1.5 justify-self-start"
     >
       {/* Logo mark; gets a light backing in dark mode so the navy stays visible. */}
       <Image
@@ -30,7 +31,7 @@ export function BrandLockup({ locale, t }: { locale: Locale; t: Dictionary }) {
         priority
         className="h-11 w-auto dark:rounded-lg dark:bg-white dark:p-1"
       />
-      <span className="flex w-[130px] flex-col gap-1">
+      <span className="flex w-[130px] shrink-0 flex-col gap-1">
         {/* The wordmark is a dark SVG; render it white in dark mode. */}
         <Image
           src="/brand/wordmark.svg"
@@ -42,15 +43,15 @@ export function BrandLockup({ locale, t }: { locale: Locale; t: Dictionary }) {
         />
         {/* Same colours as the landing page slogan; the three words are spread to the
             wordmark's exact width (px-0.5 matches the wordmark's built-in side bearing).
-            In Arabic the words read right-to-left across the same width. */}
+            Always the Latin brand font: Arabic pages' font stack would make it wider. */}
         <span
           aria-hidden="true"
-          dir={locale === "ar" ? "rtl" : "ltr"}
-          className="flex justify-between px-0.5 text-[11px] leading-none font-semibold"
+          lang="en"
+          className="flex justify-between px-0.5 font-[family-name:var(--font-latin)] text-[11px] leading-none font-semibold"
         >
-          <span className="text-slogan-1">{t.brand.understand}</span>
-          <span className="text-slogan-2">{t.brand.build}</span>
-          <span className="text-slogan-3">{t.brand.grow}</span>
+          <span className="text-slogan-1">Understand.</span>
+          <span className="text-slogan-2">Build.</span>
+          <span className="text-slogan-3">Grow.</span>
         </span>
       </span>
     </Link>

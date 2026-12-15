@@ -1,17 +1,14 @@
 "use client";
 /**
  * Mobile menu (small screens only): a pill button that opens a panel with the
- * main links and the account actions ("Log in", or "My learning" + log out,
+ * main links (current section highlighted) and the account actions ("Log in", or "My learning" + log out,
  * passed in as `account` because it depends on the session). Built on
  * <details> so it works before JavaScript loads; any link closes it.
  */
-import Link from "next/link";
 import { type ReactNode, useRef } from "react";
 
 import { MenuIcon } from "@/components/icons";
 import { buttonClass } from "@/components/ui/button";
-
-type Item = { href: string; label: string };
 
 export function MobileMenu({
   label,
@@ -19,7 +16,8 @@ export function MobileMenu({
   account,
 }: {
   label: string;
-  links: Item[];
+  /** The main links (highlighted by section, streamed in Suspense by the header). */
+  links: ReactNode;
   account: ReactNode;
 }) {
   const ref = useRef<HTMLDetailsElement>(null);
@@ -45,15 +43,7 @@ export function MobileMenu({
         onClickCapture={closeOnLink}
         className="border-ink bg-surface absolute end-0 top-12 z-50 flex w-56 flex-col gap-1 rounded-2xl border-2 p-3 shadow-[var(--shadow-chunky)]"
       >
-        {links.map((l) => (
-          <Link
-            key={l.href}
-            href={l.href}
-            className="hover:bg-surface-2 rounded-lg px-3 py-2 font-semibold"
-          >
-            {l.label}
-          </Link>
-        ))}
+        {links}
         {account}
       </nav>
     </details>
