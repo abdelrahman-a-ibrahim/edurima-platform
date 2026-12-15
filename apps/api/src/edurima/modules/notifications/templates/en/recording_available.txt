@@ -1,4 +1,11 @@
 Hi {{ name }},
 
-The recording of {{ session_title }} ({{ cohort_name }}) is ready. Watch it as often as you like:
-{{ link }}
+The recording of "{{ session_title }}" is ready. Watch it as often as you like.
+
+Course: {{ course_title }}
+Group: {{ cohort_name }}
+{% if cohort_starts %}
+Group starts: {{ cohort_starts }}
+{% endif %}
+
+Watch the recording: {{ link }}

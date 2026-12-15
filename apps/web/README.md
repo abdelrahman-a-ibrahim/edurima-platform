@@ -2,7 +2,7 @@
 
 ## Purpose
 
-The student-, instructor- and admin-facing website at **learn.edurima.com**, built with Next.js (App Router, TypeScript). It renders public pages (catalog, cohort pages) on the server for SEO and speed, and provides the logged-in experience (dashboard, checkout, joining live sessions, admin panel).
+The student-, instructor- and admin-facing website at **www.edurima.com**, built with Next.js (App Router, TypeScript). It renders public pages (catalog, cohort pages) on the server for SEO and speed, and provides the logged-in experience (dashboard, checkout, joining live sessions, admin panel).
 
 It holds **no business logic or data**: every decision (prices, access, enrollment) is made by the API (`apps/api`).
 
@@ -19,9 +19,9 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 - **Route guards (#87):** `lib/session.ts`: `getCurrentUser`, `requireUser`, `requireRole` (redirect to login with `next`). Protected pages render their dynamic part inside `<Suspense>`, as Cache Components requires.
 - **Auth pages (#88-#91):** `/login`, `/signup`, `/verify-email`, `/forgot-password`, `/reset-password` (`components/auth/`, forms with zod + react-hook-form, server errors translated by code). The header shows "My learning" + log out when signed in (`HeaderAccount`, streamed inside Suspense).
 - **Course catalog (#93):** `/courses` lists the live-course cohorts from `GET /catalog/cohorts` as boarding-pass cards (`components/catalog/cohort-card.tsx`: status, start date, seats meter, price). Streamed inside Suspense with a skeleton; if the API is down the page shows a friendly "unavailable" state instead of failing.
-- **Cohort page (#94):** `/courses/live/[slug]` shows the course, the lecture schedule in the cohort's own time zone, seats left and EGP/USD prices. The booking button appears only when the `booking` flag is `available` and the cohort is open with seats left; until checkout (#104) ships it shows "Booking opens soon" plus sign-up. Unknown slugs render the 404 page. Data loading lives in `lib/catalog.ts` (server-only).
+- **Cohort page (#94):** `/courses/live/[slug]` shows the course, the lecture schedule in the cohort's own time zone, seats left and EGP/USD prices. The booking button appears only when the `booking` flag is `available` and `bookingState()` (`lib/booking.ts`) is `open`: seats left, and more than an hour before the first lecture. The deadline is highlighted above the schedule; until checkout (#104) ships it shows "Booking opens soon" plus sign-up. Unknown slugs render the 404 page. Data loading lives in `lib/catalog.ts` (server-only).
 - **SEO (#95):** per-cohort title, description, Open Graph and `ar`/`en` alternates (`generateMetadata`); `app/robots.ts` and a dynamic `app/sitemap.ts` (static pages plus every published cohort, both languages). The browser tab title ends with the brand in the page's language.
-- **Formatting (`lib/format.ts`):** `formatMoney` (minor units), `formatDate`/`formatTime` (in a given time zone), `formatNumber` (Arabic-Indic digits in Arabic), `formatDateTime`; mixed parts in RTL are isolated with `<bdi>`.
+- **Formatting (`lib/format.ts`):** `formatMoney` (minor units), `formatDate`/`formatTime` (in a given time zone), `formatNumber` (Arabic-Indic digits in Arabic), `formatDateTime`; times always carry their GMT offset ("20:00 (GMT+2)"), because students live in several countries; mixed parts in RTL are isolated with `<bdi>`.
 - **Legal pages (#24):** `/legal/terms`, `/legal/privacy` (Egypt PDPL 151/2020), `/legal/refunds`, `/legal/cookies`, fully static. Texts are plain data in `src/content/legal/{en,ar}.ts` (a test keeps sections identical in both languages); bump `LEGAL_UPDATED` when any text changes. Linked from the footer and the sitemap.
 - **Checkout (#104):** `/checkout/[slug]` (login required): order summary, payment method cards (InstaPay now; Paymob shown as "soon" via the `paymob` flag), optional coupon, consent to the terms and refund policy. `components/checkout/checkout-form.tsx` posts `POST /checkout` with one `Idempotency-Key` per page visit, so double clicks never hold two seats; coupon errors show next to the field. The server always sets the price.
 - **Order page (#104):** `/orders/[id]` (owner only; others get 404) shows each status: pending (seat held until a time, how to pay), paid (link to My learning), failed/expired (try again, contact support), refunded. Data via `lib/orders.ts`.
@@ -70,11 +70,11 @@ Web pages only. No other package imports from `apps/web`.
 
 ## Configuration
 
-| Variable               | Meaning                                                                          |
-| ---------------------- | -------------------------------------------------------------------------------- |
-| `NEXT_PUBLIC_API_URL`  | API URL used by the browser                                                      |
-| `API_INTERNAL_URL`     | API URL used by the Next.js server (in-cluster)                                  |
-| `NEXT_PUBLIC_SITE_URL` | Public site URL for the sitemap and robots (default `https://learn.edurima.com`) |
+| Variable               | Meaning                                                                        |
+| ---------------------- | ------------------------------------------------------------------------------ |
+| `NEXT_PUBLIC_API_URL`  | API URL used by the browser                                                    |
+| `API_INTERNAL_URL`     | API URL used by the Next.js server (in-cluster)                                |
+| `NEXT_PUBLIC_SITE_URL` | Public site URL for the sitemap and robots (default `https://www.edurima.com`) |
 
 Variables starting with `NEXT_PUBLIC_` reach the browser and must never contain secrets.
 

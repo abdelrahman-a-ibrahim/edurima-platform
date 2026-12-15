@@ -6,11 +6,19 @@ idempotent at the queue level (one job per event and subscriber); sending the
 same email twice after a crash is acceptable for these messages.
 """
 
+from datetime import UTC, datetime
 from typing import Any
 
 from edurima.core.config import get_settings
 from edurima.core.queue.registry import JobContext, job_handler, subscribe
-from edurima.modules.notifications.format import format_money, format_when, zone_name
+from edurima.modules.notifications.format import (
+    day_word,
+    format_date,
+    format_money,
+    format_when,
+    time_left,
+    zone_name,
+)
 from edurima.modules.notifications.mailer import Message, get_mailer
 from edurima.modules.notifications.render import render
 
@@ -19,6 +27,15 @@ async def _send(template: str, payload: dict[str, Any], context: dict[str, Any])
     """Render ``template`` in the recipient's language and send it."""
     subject, html, text = render(template, payload.get("locale", "ar"), context)
     await get_mailer().send(Message(to=payload["email"], subject=subject, html=html, text=text))
+
+
+def _group(payload: dict[str, Any], locale: str) -> dict[str, str]:
+    """Which course and group an email is about: full names plus the group's start date."""
+    return {
+        "course_title": payload["course_title"],
+        "cohort_name": payload["cohort_name"],
+        "cohort_starts": format_date(payload.get("cohort_starts_on", ""), locale),
+    }
 
 
 @job_handler("notifications.send_verification_email")
@@ -50,15 +67,18 @@ async def send_password_reset_email(ctx: JobContext, payload: dict[str, Any]) ->
 async def send_session_reminder(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Remind an enrolled student that a live session starts soon (enqueued by cohorts)."""
     locale = payload.get("locale", "ar")
-    context = {k: payload[k] for k in ("name", "session_title", "cohort_name", "link")}
-    # Written date and city name in the student's language, not raw values.
-    # Jobs queued before #224 carry ``starts_local`` (already formatted).
-    context["starts_local"] = (
-        format_when(payload["starts_at"], payload["timezone"], locale)
-        if "starts_at" in payload
-        else payload["starts_local"]
-    )
-    context["timezone"] = zone_name(payload["timezone"], locale)
+    starts_at = datetime.fromisoformat(payload["starts_at"])
+    now = datetime.now(UTC)
+    context = {
+        "name": payload["name"],
+        "session_title": payload["session_title"],
+        "link": payload["link"],
+        **_group(payload, locale),
+        "starts_local": format_when(starts_at, payload["timezone"], locale),
+        # Real distance to the start at sending time ("in 1 hour", "tomorrow").
+        "time_left": time_left(starts_at, now, locale),
+        "day": day_word(starts_at, now, payload["timezone"], locale),
+    }
     await _send(f"session_reminder_{payload['kind']}", payload, context)
 
 
@@ -66,25 +86,23 @@ async def send_session_reminder(ctx: JobContext, payload: dict[str, Any]) -> Non
 async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email the receipt when a payment is confirmed (enqueued by billing, #114)."""
     locale = payload.get("locale", "ar")
+    timezone = payload.get("timezone", "Africa/Cairo")
     await _send(
         "payment_receipt",
         payload,
         {
             "name": payload["name"],
             "order_number": payload["order_number"],
-            "course_title": payload["course_title"],
-            "cohort_name": payload["cohort_name"],
+            **_group(payload, locale),
             "amount": format_money(payload["amount_minor"], payload["currency"], locale),
-            "paid_on": payload["paid_at"][:10],
+            "paid_on": format_when(payload["paid_at"], timezone, locale),
             "link": f"{get_settings().web_base_url}/{locale}/dashboard",
             # Welcome part: the lecture schedule in the cohort's time zone.
-            "timezone": zone_name(payload.get("timezone", "Africa/Cairo"), locale),
+            "timezone": zone_name(timezone, locale),
             "schedule": [
                 {
                     "title": row["title_ar"] if locale == "ar" else row["title_en"],
-                    "when": format_when(
-                        row["starts_at"], payload.get("timezone", "Africa/Cairo"), locale
-                    ),
+                    "when": format_when(row["starts_at"], timezone, locale, with_city=False),
                 }
                 for row in payload.get("schedule", [])
             ],
@@ -101,13 +119,14 @@ async def send_instapay_instructions(ctx: JobContext, payload: dict[str, Any]) -
         payload,
         {
             "name": payload["name"],
-            "course_title": payload["course_title"],
-            "cohort_name": payload["cohort_name"],
+            **_group(payload, locale),
             "pay_to": payload["pay_to"],
             "amount": format_money(payload["amount_minor"], payload["currency"], locale),
             "reference_code": payload["reference_code"],
             "order_number": payload["order_number"],
-            "hold_until": format_when(payload["expires_at"], "Africa/Cairo", locale),
+            "hold_until": format_when(
+                payload["expires_at"], payload.get("timezone", "Africa/Cairo"), locale
+            ),
             "link": f"{get_settings().web_base_url}/{locale}/orders/{payload['order_id']}",
         },
     )
@@ -119,7 +138,10 @@ async def send_recording_available(ctx: JobContext, payload: dict[str, Any]) -> 
     await _send(
         "recording_available",
         payload,
-        {k: payload[k] for k in ("name", "session_title", "cohort_name", "link")},
+        {
+            **{k: payload[k] for k in ("name", "session_title", "link")},
+            **_group(payload, payload.get("locale", "ar")),
+        },
     )
 
 

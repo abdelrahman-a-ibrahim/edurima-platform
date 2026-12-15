@@ -16,6 +16,7 @@ import { ButtonLink } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { bookingState } from "@/lib/booking";
 import { getCohort } from "@/lib/catalog";
 import { formatDate, formatMoney, formatNumber } from "@/lib/format";
 import { requireUser } from "@/lib/session";
@@ -56,7 +57,7 @@ async function CheckoutView({ params }: { params: Params }) {
   const ar = locale === "ar";
 
   // Full, running or closed groups can't be booked.
-  if (c.status !== "open" || c.seats_left <= 0) {
+  if (bookingState(c) !== "open") {
     return (
       <div className="border-ink bg-surface mx-auto max-w-xl rounded-3xl border-2 p-8 text-center">
         <h1 className="font-display text-2xl font-bold">{t.checkout.notOpenTitle}</h1>

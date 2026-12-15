@@ -1,10 +1,15 @@
 Hi {{ name }},
 
-We've received your payment. You're in {{ course_title }} ({{ cohort_name }}).
+We've received your payment and your seat is confirmed.
 
+Course: {{ course_title }}
+Group: {{ cohort_name }}
+{% if cohort_starts %}
+Group starts: {{ cohort_starts }}
+{% endif %}
 Order number: {{ order_number }}
 Amount paid: {{ amount }}
-Date: {{ paid_on }}
+Paid on: {{ paid_on }}
 
 {% if schedule %}
 Your lecture schedule ({{ timezone }} time):

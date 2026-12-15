@@ -141,14 +141,14 @@ Modules own their tables and talk to each other only through service interfaces 
 
 ### `apps/web` (planned): the frontend
 
-The Next.js app at **learn.edurima.com**: public catalog and course pages (rendered on the server for SEO), the student dashboard, the lesson player, checkout and the admin panel. URLs are `/en/...` and `/ar/...`. It talks only to the API, through a typed client generated from the API's OpenAPI schema.
+The Next.js app at **www.edurima.com**: public catalog and course pages (rendered on the server for SEO), the student dashboard, the lesson player, checkout and the admin panel. URLs are `/en/...` and `/ar/...`. It talks only to the API, through a typed client generated from the API's OpenAPI schema.
 
 ### `apps/temp-landing-page`: TEMPORARY
 
-The static coming-soon page currently live on **edurima.com**: bilingual EN/AR, light/dark theme, and a small "boost the build" mini-game. It was imported with its full git history from the now-archived `edurima-website` repo.
+The static coming-soon page live on **www.edurima.com** until the platform is deployed there: bilingual EN/AR, light/dark theme, and a small "boost the build" mini-game. It was imported with its full git history from the now-archived `edurima-website` repo.
 
 - **How it is deployed:** the static files in `dist/` are published by hand through OpenAI Sites (`.openai/hosting.json`). It is **not** part of the platform CI/CD.
-- **What happens to it:** it gets a pre-sale call to action on 5 Jan 2027 (#25). It is **deleted** once `apps/web` serves Edurima's public pages.
+- **What happens to it:** once `apps/web` is deployed, www.edurima.com points to the platform and this page is **archived** (the code stays, nothing serves it).
 
 | Inside it | What it is |
 | --- | --- |
@@ -182,12 +182,10 @@ Everything about servers, DNS, storage and deployments is code. The whole enviro
 
 ```mermaid
 flowchart LR
-    S([Student browser<br/>EN / AR]) --> LP[edurima.com<br/>temp landing page]
-    S --> WEB
-    LP -- enroll --> WEB
+    S([Student browser<br/>EN / AR]) --> WEB
 
     subgraph VM[Oracle Cloud free ARM VM · k3s]
-        WEB[Next.js web<br/>learn.edurima.com] --> API[FastAPI API<br/>api.edurima.com]
+        WEB[Next.js web<br/>www.edurima.com] --> API[FastAPI API<br/>api.edurima.com]
         API --> DB[(PostgreSQL<br/>CloudNativePG)]
         API --> JOB[ffmpeg transcode<br/>Kubernetes Jobs]
         MON[Prometheus · Grafana · Loki] -.-> API
@@ -286,8 +284,8 @@ Paid content is **never** put on YouTube or any public host. Phase 1 cohort reco
 | Environment | URL | Deploys when |
 | --- | --- | --- |
 | Local | `localhost` | Docker Compose (#1) |
-| Staging | `staging.learn.edurima.com` | Every merge to `main` |
-| Production | `learn.edurima.com`, `api.edurima.com` | A promoted, tagged release |
+| Staging | `staging.edurima.com` | Every merge to `main` |
+| Production | `www.edurima.com`, `api.edurima.com` | A promoted, tagged release |
 
 **Pipeline:** pull request → lint, type-check, tests and a Trivy image scan → merge → build multi-arch images and push them to GHCR → the manifest's image tag is updated in git → Argo CD syncs the cluster.
 

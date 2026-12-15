@@ -19,8 +19,17 @@ import { ButtonLink } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
+import { bookingState } from "@/lib/booking";
 import { getCohort } from "@/lib/catalog";
-import { formatDate, formatMoney, formatNumber, formatTime, interpolate } from "@/lib/format";
+import { cn } from "@/lib/cn";
+import {
+  formatDate,
+  formatDateTime,
+  formatMoney,
+  formatNumber,
+  formatTime,
+  interpolate,
+} from "@/lib/format";
 
 type Params = PageProps<"/[lang]/courses/live/[slug]">["params"];
 
@@ -70,7 +79,9 @@ async function CohortView({ params }: { params: Params }) {
   const tzName = (t.timezones as Record<string, string>)[tz] ?? tz;
   // Description paragraphs (blank-line separated plain text).
   const paragraphs = (ar ? c.description_ar : c.description_en).split(/\n\s*\n/).filter(Boolean);
-  const bookingOpen = isAvailable("booking") && c.status === "open" && c.seats_left > 0;
+  // Open, full, running, or closed (an hour before the first lecture).
+  const state = bookingState(c);
+  const bookingOpen = isAvailable("booking") && state === "open";
 
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
@@ -84,7 +95,7 @@ async function CohortView({ params }: { params: Params }) {
             <span className="bg-ink text-page rounded-full px-2.5 py-0.5 text-xs font-bold">
               {t.cohort.liveCourse}
             </span>
-            <CohortStatus status={c.status} t={t} />
+            <CohortStatus status={state} t={t} />
           </div>
           <h1 className="font-display text-4xl font-extrabold sm:text-5xl">
             {ar ? c.course_title_ar : c.course_title_en}
@@ -113,6 +124,21 @@ async function CohortView({ params }: { params: Params }) {
           <p className="text-ink-muted mt-1 text-sm">
             {interpolate(t.cohort.timezoneNote, { tz: tzName })}
           </p>
+          {/* Booking deadline, highlighted above the lectures. */}
+          {c.booking_closes_at && (state === "open" || state === "closed") && (
+            <p
+              className={cn(
+                "mt-4 rounded-2xl border-2 px-4 py-3 text-sm font-semibold",
+                state === "open" ? "border-sun bg-sun/15" : "border-stroke bg-surface-2",
+              )}
+            >
+              {state === "open"
+                ? interpolate(t.cohort.closesNote, {
+                    time: formatDateTime(c.booking_closes_at, locale, tz),
+                  })
+                : t.cohort.closedNote}
+            </p>
+          )}
           <ol className="mt-5 flex flex-col gap-3">
             {c.sessions.map((s) => (
               <li
@@ -176,6 +202,16 @@ async function CohortView({ params }: { params: Params }) {
               {t.cohort.book}
               <ArrowForwardIcon />
             </ButtonLink>
+          ) : isAvailable("booking") ? (
+            <>
+              {/* Closed, full or already running: point to the other groups. */}
+              <p className="border-stroke bg-surface-2 rounded-xl border-2 px-4 py-2.5 text-center text-sm font-bold">
+                {t.checkout.notOpenTitle}
+              </p>
+              <ButtonLink href={`/${locale}/courses`} variant="secondary">
+                {t.cohort.backToCourses}
+              </ButtonLink>
+            </>
           ) : (
             <>
               {/* Booking not open yet: collect interest instead. */}

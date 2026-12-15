@@ -183,6 +183,7 @@ export function CohortForm({
       <div className="grid gap-4 sm:grid-cols-3">
         <Field
           label={a.startsOn}
+          hint={a.startsOnHint}
           type="date"
           error={formState.errors.starts_on?.message}
           {...register("starts_on")}

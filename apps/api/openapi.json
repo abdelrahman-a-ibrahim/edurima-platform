@@ -1562,6 +1562,18 @@
       "CohortDetailOut": {
         "description": "Everything the cohort page shows.",
         "properties": {
+          "booking_closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Closes At"
+          },
           "course_slug": {
             "title": "Course Slug",
             "type": "string"
@@ -1659,6 +1671,7 @@
           "timezone",
           "seat_limit",
           "seats_left",
+          "booking_closes_at",
           "price",
           "description_en",
           "description_ar",
@@ -1699,6 +1712,18 @@
       "CohortSummaryOut": {
         "description": "One cohort card in the catalog.",
         "properties": {
+          "booking_closes_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Booking Closes At"
+          },
           "course_slug": {
             "title": "Course Slug",
             "type": "string"
@@ -1781,6 +1806,7 @@
           "timezone",
           "seat_limit",
           "seats_left",
+          "booking_closes_at",
           "price"
         ],
         "title": "CohortSummaryOut",

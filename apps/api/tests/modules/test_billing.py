@@ -20,6 +20,7 @@ from edurima.main import create_app
 from edurima.modules.auth.tokens import issue_access_token
 from edurima.modules.billing import service
 from edurima.modules.billing.models import Coupon, Order
+from edurima.modules.cohorts.models import CohortSession
 from edurima.modules.learning.models import Enrollment
 from tests.conftest import TEST_DATABASE_URL, requires_db
 from tests.modules.test_auth import _email, _ensure_default_tenant, _login, _signup_and_verify
@@ -225,6 +226,47 @@ def test_expired_hold_releases_the_seat_and_late_payment_still_works(
     assert _db(lambda s: service.mark_paid(s, order_id, provider_ref=None)) is True
     # ...so the next buyer finds the cohort full.
     assert _buy(b, cohort_id).json()["code"] == "sold_out"
+
+
+def test_unpaid_hold_never_outlives_booking() -> None:
+    now = datetime(2027, 1, 24, 12, 0, tzinfo=UTC)
+    two_days = 48 * 60
+    hold = lambda closes: service.hold_until(now, two_days, closes)  # noqa: E731
+    # Far from the first lecture: the provider's full hold.
+    assert hold(None) == hold(now + timedelta(days=9)) == now + timedelta(days=2)
+    # Booking closes in 5 hours: the hold ends then.
+    assert hold(now + timedelta(hours=5)) == now + timedelta(hours=5)
+    # Booked 5 minutes before closing: still 30 minutes to pay.
+    assert hold(now + timedelta(minutes=5)) == now + timedelta(minutes=30)
+
+
+def test_booking_closed_is_refused_but_an_earlier_order_can_still_be_confirmed(
+    app_settings: Settings,
+) -> None:
+    _, cohort_id = asyncio.run(
+        _make_cohort(first_lecture_at=datetime.now(UTC) + timedelta(hours=3))
+    )
+    early, late = _student(app_settings), _student(app_settings)
+    order_id = UUID(_buy(early, cohort_id).json()["id"])
+
+    # The first lecture is now 30 minutes away and the early order's hold has expired.
+    async def move(s: Any) -> None:
+        await s.execute(
+            update(CohortSession)
+            .where(CohortSession.cohort_id == cohort_id, CohortSession.position == 1)
+            .values(starts_at=datetime.now(UTC) + timedelta(minutes=30))
+        )
+        await s.execute(
+            update(Order).where(Order.id == order_id).values(expires_at=datetime.now(UTC))
+        )
+
+    _db(move)
+    _db(lambda s: service.expire_stale_orders(s))
+
+    # New bookings are refused with their own code; money already sent still counts.
+    refused = _buy(late, cohort_id)
+    assert (refused.status_code, refused.json()["code"]) == (409, "booking_closed")
+    assert _db(lambda s: service.mark_paid(s, order_id, provider_ref=None)) is True
 
 
 def test_orders_of_other_students_are_invisible(app_settings: Settings) -> None:

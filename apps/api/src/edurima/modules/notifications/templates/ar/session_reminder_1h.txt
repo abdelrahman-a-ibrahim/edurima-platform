@@ -1,8 +1,14 @@
-أهلاً {{ name }}،
+أهلًا {{ name }}،
 
-محاضرتك المباشرة "{{ session_title }}" ({{ cohort_name }}) تبدأ بعد ساعة:
-{{ starts_local }} ({{ timezone }})
+محاضرتك المباشرة "{{ session_title }}" تبدأ {{ time_left }}.
 
-{{ link }}
+الموعد: {{ starts_local }}
+الدورة: {{ course_title }}
+المجموعة: {{ cohort_name }}
+{% if cohort_starts %}
+بداية المجموعة: {{ cohort_starts }}
+{% endif %}
+
+ادخل من «تعلّمي»: {{ link }}
 
 يظهر زر الانضمام قبل البداية بـ 15 دقيقة.

@@ -1,9 +1,11 @@
 {% extends "en/base.html" %}
-{% from "macros.html" import button %}
+{% from "macros.html" import button, facts %}
 {% block headline %}Your seat is held. One step left{% endblock %}
 {% block content %}
 <p>Hi {{ name }},</p>
-<p>Your seat in <strong>{{ course_title }}</strong> ({{ cohort_name }}) is held until <strong>{{ hold_until }}</strong>. Pay with InstaPay in 3 steps:</p>
+<p>Your seat is held until <strong>{{ hold_until }}</strong>.</p>
+{{ facts([("Course", course_title), ("Group", cohort_name), ("Group starts", cohort_starts)]) }}
+<p>Pay with InstaPay in 3 steps:</p>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:16px 0;background:#f5f8fc;border-radius:12px;">
   <tr><td style="padding:16px 20px;">
     <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">1. Send to</p>

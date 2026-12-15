@@ -1,14 +1,10 @@
 {% extends "en/base.html" %}
-{% from "macros.html" import button %}
+{% from "macros.html" import button, facts %}
 {% block headline %}You're in!{% endblock %}
 {% block content %}
 <p>Hi {{ name }},</p>
-<p>We've received your payment. You're in <strong>{{ course_title }}</strong> ({{ cohort_name }}).</p>
-<table role="presentation" style="width:100%;border-collapse:collapse;margin:20px 0;font-size:14px;">
-  <tr><td style="padding:6px 0;color:#6b7280;">Order number</td><td style="padding:6px 0;font-weight:600;">{{ order_number }}</td></tr>
-  <tr><td style="padding:6px 0;color:#6b7280;">Amount paid</td><td style="padding:6px 0;font-weight:600;">{{ amount }}</td></tr>
-  <tr><td style="padding:6px 0;color:#6b7280;">Date</td><td style="padding:6px 0;font-weight:600;">{{ paid_on }}</td></tr>
-</table>
+<p>We've received your payment and your seat is confirmed.</p>
+{{ facts([("Course", course_title), ("Group", cohort_name), ("Group starts", cohort_starts), ("Order number", order_number), ("Amount paid", amount), ("Paid on", paid_on)]) }}
 {% if schedule %}
 <p style="margin:24px 0 8px;font-weight:700;">Your lecture schedule ({{ timezone }} time)</p>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:14px;">

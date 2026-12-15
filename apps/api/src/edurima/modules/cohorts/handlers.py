@@ -1,10 +1,10 @@
 """Cohort background work: session reminders 24 hours and 1 hour before (#132).
 
 Runs every minute (one worker at a time), so the 1-hour email leaves on time.
-For each upcoming session and each
-enrolled student it enqueues one email job with a dedupe key, so every student
-gets each reminder exactly once no matter how often this runs. Students who
-enroll late still get an "upcoming session" reminder.
+For each upcoming session and each enrolled student it enqueues one email job
+with a dedupe key, so every student gets each reminder exactly once no matter
+how often this runs. A student whose payment is confirmed late still gets the
+reminder; the email states the real time left, not "1 hour".
 """
 
 from datetime import UTC, datetime, timedelta
@@ -17,6 +17,7 @@ from edurima.core.queue.jobs import enqueue_job
 from edurima.core.queue.registry import periodic_task
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contacts
+from edurima.modules.catalog.service import get_courses
 from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.learning.service import list_cohort_members
 
@@ -43,11 +44,15 @@ async def send_session_reminders(session: AsyncSession) -> int:
         )
     ).all()
 
+    # Course titles, so the email names the course as well as the group.
+    courses = await get_courses(session, {cohort.course_id for _, cohort in rows})
+
     considered = 0
     for s, cohort in rows:
         until_start = s.starts_at - now
         # The most specific reminder that is due (1h beats 24h).
         kind = next(k for k, lead in reversed(REMINDERS) if until_start <= lead)
+        course = courses[cohort.course_id]
         members = await list_cohort_members(session, cohort.id)
         contacts = await get_user_contacts(session, set(members))
         for user_id in members:
@@ -64,6 +69,8 @@ async def send_session_reminders(session: AsyncSession) -> int:
                     "locale": contact.locale,
                     "kind": kind,
                     "session_title": s.title_ar if contact.locale == "ar" else s.title_en,
+                    "course_title": course.title_ar if contact.locale == "ar" else course.title_en,
+                    "cohort_starts_on": cohort.starts_on.isoformat(),
                     "cohort_name": cohort.name_ar if contact.locale == "ar" else cohort.name_en,
                     "starts_at": s.starts_at.isoformat(),
                     "timezone": cohort.timezone,

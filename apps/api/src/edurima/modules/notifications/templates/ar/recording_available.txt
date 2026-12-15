@@ -1,4 +1,11 @@
 أهلًا {{ name }}،
 
-تسجيل محاضرة {{ session_title }} ({{ cohort_name }}) جاهز، وتقدر تشاهده كما تشاء:
-{{ link }}
+تسجيل محاضرة "{{ session_title }}" جاهز، ويمكنك مشاهدته في أي وقت.
+
+الدورة: {{ course_title }}
+المجموعة: {{ cohort_name }}
+{% if cohort_starts %}
+بداية المجموعة: {{ cohort_starts }}
+{% endif %}
+
+شاهد التسجيل: {{ link }}

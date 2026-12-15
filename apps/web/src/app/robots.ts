@@ -1,7 +1,7 @@
 /** robots.txt (#95): allow crawling of public pages; keep private areas out of search. */
 import type { MetadataRoute } from "next";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://learn.edurima.com";
+const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.edurima.com";
 
 export default function robots(): MetadataRoute.Robots {
   return {

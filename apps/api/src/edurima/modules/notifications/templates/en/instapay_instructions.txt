@@ -1,6 +1,14 @@
 Hi {{ name }},
 
-Your seat in {{ course_title }} ({{ cohort_name }}) is held until {{ hold_until }}. Pay with InstaPay in 3 steps:
+Your seat is held until {{ hold_until }}.
+
+Course: {{ course_title }}
+Group: {{ cohort_name }}
+{% if cohort_starts %}
+Group starts: {{ cohort_starts }}
+{% endif %}
+
+Pay with InstaPay in 3 steps:
 
 1. Send to: {{ pay_to }}
 2. The exact amount: {{ amount }}

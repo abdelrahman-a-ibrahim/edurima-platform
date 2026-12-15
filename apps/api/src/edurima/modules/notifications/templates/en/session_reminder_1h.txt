@@ -1,8 +1,14 @@
 Hi {{ name }},
 
-Your live session "{{ session_title }}" ({{ cohort_name }}) starts in 1 hour:
-{{ starts_local }} ({{ timezone }})
+Your live lecture "{{ session_title }}" starts {{ time_left }}.
 
-{{ link }}
+When: {{ starts_local }}
+Course: {{ course_title }}
+Group: {{ cohort_name }}
+{% if cohort_starts %}
+Group starts: {{ cohort_starts }}
+{% endif %}
+
+Join from My learning: {{ link }}
 
 The join button appears 15 minutes before the start.

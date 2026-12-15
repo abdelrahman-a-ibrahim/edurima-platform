@@ -1,14 +1,16 @@
 {% extends "ar/base.html" %}
-{% from "macros.html" import button %}
+{% from "macros.html" import button, facts %}
 {% block headline %}مكانك محجوز، باقي خطوة واحدة{% endblock %}
 {% block content %}
 <p>أهلًا {{ name }}،</p>
-<p>حجزنا لك مكانك في <strong>{{ course_title }}</strong> ({{ cohort_name }}) حتى <strong>{{ hold_until }}</strong>. ادفع عبر إنستاباي في 3 خطوات:</p>
+<p>حجزنا لك مكانًا حتى <strong>{{ hold_until }}</strong>.</p>
+{{ facts([("الدورة", course_title), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts)]) }}
+<p>ادفع عبر إنستاباي في 3 خطوات:</p>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:16px 0;background:#f5f8fc;border-radius:12px;">
   <tr><td style="padding:16px 20px;">
     <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">1. حوّل إلى</p>
     <p style="margin:0 0 14px;font-size:18px;font-weight:700;" dir="ltr" align="right">{{ pay_to }}</p>
-    <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">2. المبلغ بالضبط</p>
+    <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">2. المبلغ المطلوب</p>
     <p style="margin:0 0 14px;font-size:18px;font-weight:700;">{{ amount }}</p>
     <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">3. اكتب هذا الكود في ملاحظة التحويل، لنعرف أن التحويل منك</p>
     <p style="margin:0;font-size:18px;font-weight:700;font-family:Consolas,Menlo,monospace;" dir="ltr" align="right">{{ reference_code }}</p>

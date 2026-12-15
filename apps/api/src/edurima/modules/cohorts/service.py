@@ -3,13 +3,16 @@
 Seat accounting is atomic in the database: one UPDATE checks availability and
 takes the seat, so two buyers can never get the last seat (and the CHECK
 constraint on ``cohorts`` is a second safety net).
+
+Booking closes one hour before a cohort's first lecture, so nobody pays for a
+group that is about to start (or already did). The same UPDATE enforces it.
 """
 
 from dataclasses import dataclass
-from datetime import date, datetime
+from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import case, select, update
+from sqlalchemy import case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import ConflictError, NotFoundError
@@ -19,12 +22,34 @@ from edurima.modules.cohorts.models import Cohort, CohortSession
 # Cohorts that appear in the public catalog.
 LISTED_STATUSES = ("open", "full", "running")
 
+# Booking closes this long before the cohort's first lecture.
+BOOKING_CLOSES_BEFORE = timedelta(hours=1)
+
+# Start of the cohort's first lecture that isn't cancelled (None = no lectures yet).
+FIRST_LECTURE_AT = (
+    select(func.min(CohortSession.starts_at))
+    .where(
+        CohortSession.tenant_id == Cohort.tenant_id,
+        CohortSession.cohort_id == Cohort.id,
+        CohortSession.status != "cancelled",
+    )
+    .correlate(Cohort)
+    .scalar_subquery()
+)
+
 
 class SoldOutError(ConflictError):
     """No seats left (or the cohort isn't open for sale)."""
 
     code = "sold_out"
     title = "This cohort is full"
+
+
+class BookingClosedError(ConflictError):
+    """The first lecture starts in less than an hour (or already started)."""
+
+    code = "booking_closed"
+    title = "Booking is closed for this cohort"
 
 
 @dataclass(frozen=True)
@@ -44,6 +69,8 @@ class CohortInfo:
     # None = use the course price.
     price_egp_minor: int | None
     price_usd_minor: int | None
+    # When booking closes (an hour before the first lecture); None = no lectures yet.
+    booking_closes_at: datetime | None
 
     @property
     def seats_left(self) -> int:
@@ -64,7 +91,8 @@ class SessionInfo:
     status: str
 
 
-def _info(c: Cohort) -> CohortInfo:
+def _info(c: Cohort, first_lecture_at: datetime | None) -> CohortInfo:
+    """Build the public view of a cohort row and its first lecture time."""
     return CohortInfo(
         id=c.id,
         course_id=c.course_id,
@@ -78,6 +106,7 @@ def _info(c: Cohort) -> CohortInfo:
         seats_taken=c.seats_taken,
         price_egp_minor=c.price_egp_minor,
         price_usd_minor=c.price_usd_minor,
+        booking_closes_at=first_lecture_at - BOOKING_CLOSES_BEFORE if first_lecture_at else None,
     )
 
 
@@ -87,12 +116,16 @@ async def get_cohort(session: AsyncSession, cohort_id: UUID) -> CohortInfo:
     Raises:
         NotFoundError: No such cohort in this tenant.
     """
-    cohort = await session.scalar(
-        select(Cohort).where(Cohort.tenant_id == current_tenant(), Cohort.id == cohort_id)
-    )
-    if cohort is None:
+    row = (
+        await session.execute(
+            select(Cohort, FIRST_LECTURE_AT).where(
+                Cohort.tenant_id == current_tenant(), Cohort.id == cohort_id
+            )
+        )
+    ).one_or_none()
+    if row is None:
         raise NotFoundError("Cohort not found.")
-    return _info(cohort)
+    return _info(row[0], row[1])
 
 
 async def list_listed_cohorts(
@@ -100,14 +133,14 @@ async def list_listed_cohorts(
 ) -> list[CohortInfo]:
     """Return publicly listed cohorts in creation order, keyset-paginated by id."""
     stmt = (
-        select(Cohort)
+        select(Cohort, FIRST_LECTURE_AT)
         .where(Cohort.tenant_id == current_tenant(), Cohort.status.in_(LISTED_STATUSES))
         .order_by(Cohort.id)
         .limit(limit)
     )
     if after_id is not None:
         stmt = stmt.where(Cohort.id > after_id)
-    return [_info(c) for c in await session.scalars(stmt)]
+    return [_info(c, first) for c, first in (await session.execute(stmt)).all()]
 
 
 async def get_listed_cohort_by_slug(session: AsyncSession, slug: str) -> CohortInfo:
@@ -116,16 +149,18 @@ async def get_listed_cohort_by_slug(session: AsyncSession, slug: str) -> CohortI
     Raises:
         NotFoundError: Unknown slug, or the cohort is draft/cancelled/completed.
     """
-    cohort = await session.scalar(
-        select(Cohort).where(
-            Cohort.tenant_id == current_tenant(),
-            Cohort.slug == slug,
-            Cohort.status.in_(LISTED_STATUSES),
+    row = (
+        await session.execute(
+            select(Cohort, FIRST_LECTURE_AT).where(
+                Cohort.tenant_id == current_tenant(),
+                Cohort.slug == slug,
+                Cohort.status.in_(LISTED_STATUSES),
+            )
         )
-    )
-    if cohort is None:
+    ).one_or_none()
+    if row is None:
         raise NotFoundError("Cohort not found.")
-    return _info(cohort)
+    return _info(row[0], row[1])
 
 
 async def get_schedule(session: AsyncSession, cohort_id: UUID) -> list[SessionInfo]:
@@ -143,23 +178,38 @@ async def get_schedule(session: AsyncSession, cohort_id: UUID) -> list[SessionIn
     ]
 
 
-async def reserve_seat(session: AsyncSession, cohort_id: UUID) -> int:
+async def reserve_seat(
+    session: AsyncSession, cohort_id: UUID, *, ignore_closing_time: bool = False
+) -> int:
     """Atomically take one seat in an open cohort; return the seats left.
 
     The cohort becomes "full" when the last seat is taken.
 
+    Args:
+        session: Database session (the caller's transaction).
+        cohort_id: The cohort to book.
+        ignore_closing_time: True only when money already arrived for an order
+            placed before booking closed, so the student isn't turned away.
+
     Raises:
+        BookingClosedError: The first lecture starts in less than an hour.
         SoldOutError: The cohort is not open or has no seats left.
     """
+    conditions = [
+        Cohort.tenant_id == current_tenant(),
+        Cohort.id == cohort_id,
+        Cohort.status == "open",
+        Cohort.seats_taken < Cohort.seat_limit,
+    ]
+    # Booking closes an hour before the first lecture (checked in the same statement).
+    latest_start = datetime.now(UTC) + BOOKING_CLOSES_BEFORE
+    if not ignore_closing_time:
+        conditions.append(or_(FIRST_LECTURE_AT.is_(None), latest_start < FIRST_LECTURE_AT))
+
     # One statement: check availability, take the seat, flip to "full" if it was the last.
     taken = await session.scalar(
         update(Cohort)
-        .where(
-            Cohort.tenant_id == current_tenant(),
-            Cohort.id == cohort_id,
-            Cohort.status == "open",
-            Cohort.seats_taken < Cohort.seat_limit,
-        )
+        .where(*conditions)
         .values(
             seats_taken=Cohort.seats_taken + 1,
             status=case((Cohort.seats_taken + 1 >= Cohort.seat_limit, "full"), else_="open"),
@@ -167,6 +217,11 @@ async def reserve_seat(session: AsyncSession, cohort_id: UUID) -> int:
         .returning(Cohort.seat_limit - Cohort.seats_taken)
     )
     if taken is None:
+        # Say why: an open cohort past its closing time is "closed", not "full".
+        cohort = await get_cohort(session, cohort_id)
+        closes_at = cohort.booking_closes_at
+        if not ignore_closing_time and closes_at and closes_at <= datetime.now(UTC):
+            raise BookingClosedError()
         raise SoldOutError()
     return int(taken)
 

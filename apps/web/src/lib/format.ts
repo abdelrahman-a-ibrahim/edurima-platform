@@ -45,16 +45,29 @@ export function formatDate(value: string, locale: string, timeZone: string): str
   }).format(new Date(value));
 }
 
-/** Format the time of an ISO datetime in a time zone, e.g. "20:00". */
+/** Offset of a time zone from GMT at a moment, e.g. "GMT+2" (Cairo in winter; +3 in summer). */
+export function gmtOffset(value: string, timeZone: string): string {
+  const minutes = Math.round(zoneOffsetMs(new Date(value).getTime(), timeZone) / 60_000);
+  if (minutes === 0) return "GMT";
+  const abs = Math.abs(minutes);
+  const rest = abs % 60 ? `:${String(abs % 60).padStart(2, "0")}` : "";
+  return `GMT${minutes > 0 ? "+" : "-"}${Math.floor(abs / 60)}${rest}`;
+}
+
+/**
+ * Format the time of an ISO datetime in a time zone, e.g. "20:00 (GMT+2)".
+ * The offset is always shown: students live in several countries.
+ */
 export function formatTime(value: string, locale: string, timeZone: string): string {
-  return new Intl.DateTimeFormat(intlLocale(locale), {
+  const time = new Intl.DateTimeFormat(intlLocale(locale), {
     hour: "numeric",
     minute: "2-digit",
     timeZone,
   }).format(new Date(value));
+  return `${time} (${gmtOffset(value, timeZone)})`;
 }
 
-/** Date and time together, e.g. "Thursday, 17 December 2026, 13:53" ("، " in Arabic). */
+/** Date and time together, e.g. "Thursday, 17 December 2026, 13:53 (GMT+2)" ("، " in Arabic). */
 export function formatDateTime(value: string, locale: string, timeZone: string): string {
   const sep = locale === "ar" ? "، " : ", ";
   return formatDate(value, locale, timeZone) + sep + formatTime(value, locale, timeZone);
@@ -78,6 +91,7 @@ function zoneOffsetMs(utcMs: number, timeZone: string): number {
     second: "2-digit",
   }).formatToParts(new Date(utcMs));
   const get = (type: string) => Number(parts.find((p) => p.type === type)?.value);
+  // Whole seconds only: the formatter drops milliseconds.
   const asUtc = Date.UTC(
     get("year"),
     get("month") - 1,
@@ -86,7 +100,7 @@ function zoneOffsetMs(utcMs: number, timeZone: string): number {
     get("minute"),
     get("second"),
   );
-  return asUtc - utcMs;
+  return asUtc - Math.floor(utcMs / 1000) * 1000;
 }
 
 /**
