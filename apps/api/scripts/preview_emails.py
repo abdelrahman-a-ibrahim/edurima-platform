@@ -35,7 +35,9 @@ def payload(locale: str) -> dict[str, Any]:
         "expires_hours": 48,
         "expires_minutes": 30,
         "course_title": "Kubernetes from zero to production",
-        "cohort_name": "Kubernetes، مجموعة يناير 2027" if ar else "Kubernetes, January 2027 group",
+        "cohort_name": "Kubernetes، مجموعة 24 يناير 2027"
+        if ar
+        else "Kubernetes, 24 January 2027 group",
         "session_title": titles[0],
         "cohort_starts_on": "2027-01-24",
         "timezone": "Africa/Cairo",

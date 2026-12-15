@@ -27,8 +27,8 @@ def _new_cohort(admin: TestClient, headers: dict[str, str], course_id: UUID, **e
     body = {
         "course_id": str(course_id),
         "slug": f"test-{uuid4().hex[:8]}",
-        "name_en": "Kubernetes, March 2027 group",
-        "name_ar": "Kubernetes، مجموعة مارس 2027",
+        "name_en": "Kubernetes, 7 March 2027 group",
+        "name_ar": "Kubernetes، مجموعة 7 مارس 2027",
         "starts_on": "2027-03-07",
         "timezone": "Africa/Cairo",
         "seat_limit": 20,
