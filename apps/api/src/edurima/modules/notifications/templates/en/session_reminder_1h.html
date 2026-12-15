@@ -1,9 +1,9 @@
 {% extends "en/base.html" %}
 {% from "macros.html" import button %}
-{% block headline %}Starting in one hour{% endblock %}
+{% block headline %}Your lecture starts in 1 hour{% endblock %}
 {% block content %}
 <p>Hi {{ name }},</p>
-<p>Your live session <strong>{{ session_title }}</strong> ({{ cohort_name }}) starts in about an hour:</p>
+<p>Your live session <strong>{{ session_title }}</strong> ({{ cohort_name }}) starts in 1 hour:</p>
 <p style="font-size:18px;font-weight:600;">{{ starts_local }} ({{ timezone }})</p>
 {{ button(link, "Join from My learning") }}
 <p style="font-size:13px;color:#6b7280;">The join button appears 15 minutes before the start.</p>

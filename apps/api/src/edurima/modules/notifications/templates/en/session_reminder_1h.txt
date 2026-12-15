@@ -1,6 +1,6 @@
 Hi {{ name }},
 
-Your live session "{{ session_title }}" ({{ cohort_name }}) starts in about an hour:
+Your live session "{{ session_title }}" ({{ cohort_name }}) starts in 1 hour:
 {{ starts_local }} ({{ timezone }})
 
 {{ link }}

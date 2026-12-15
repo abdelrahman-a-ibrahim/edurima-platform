@@ -160,5 +160,5 @@ async def test_reminder_shows_a_written_date_in_each_language(
     assert "Sun 24 Jan 2027, 20:00" in en.text and "Cairo" in en.text
     # Arabic text around it, but the technical title stays in English (#224).
     assert "الأحد 24 يناير 2027، 8:00 م" in ar.text and "Why Kubernetes" in ar.text
-    # Desktop card width and a solid background colour for Outlook.
-    assert 'width="720"' in ar.html and 'bgcolor="#0a2f8f"' in ar.html
+    # Desktop card width and the calm background colour.
+    assert 'width="960"' in ar.html and 'bgcolor="#f3f7fd"' in ar.html

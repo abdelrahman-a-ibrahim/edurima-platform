@@ -4,9 +4,9 @@ Your seat in {{ course_title }} ({{ cohort_name }}) is held until {{ hold_until 
 
 1. Send to: {{ pay_to }}
 2. The exact amount: {{ amount }}
-3. Write this code in the transfer note: {{ reference_code }}
+3. Write this code in the transfer note, so we know the transfer is yours: {{ reference_code }}
 
-Then send us the transaction reference from your receipt on your order page:
+After the transfer, your bank app shows a transaction reference. Send it to us on your order page:
 {{ link }}
 
 We confirm transfers within a few hours and email you as soon as you're in. Order number: {{ order_number }}.
