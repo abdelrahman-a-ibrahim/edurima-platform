@@ -70,7 +70,8 @@
     "learn": "Learn",
     "account": "Your account",
     "legal": "Legal",
-    "socialLabel": "{name} (opens in a new tab)"
+    "socialLabel": "{name} (opens in a new tab)",
+    "cookies": "Cookies"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -212,5 +213,11 @@
   },
   "timezones": {
     "Africa/Cairo": "Cairo"
+  },
+  "legal": {
+    "label": "Legal",
+    "updated": "Last updated:",
+    "documents": "Legal documents",
+    "contents": "On this page"
   }
 }
