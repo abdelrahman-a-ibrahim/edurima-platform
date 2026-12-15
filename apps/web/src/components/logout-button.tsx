@@ -10,10 +10,16 @@ export function LogoutButton({
   label,
   busyLabel,
   home,
+  className,
+  children,
 }: {
   label: string;
   busyLabel: string;
   home: string;
+  /** Override the default pill look (e.g. as a menu item). */
+  className?: string;
+  /** Optional icon shown before the label. */
+  children?: React.ReactNode;
 }) {
   const router = useRouter();
   const [busy, setBusy] = useState(false);
@@ -27,7 +33,13 @@ export function LogoutButton({
   }
 
   return (
-    <button type="button" onClick={logout} disabled={busy} className={buttonClass("pill", "h-10")}>
+    <button
+      type="button"
+      onClick={logout}
+      disabled={busy}
+      className={className ?? buttonClass("pill", "h-10")}
+    >
+      {children}
       {busy ? busyLabel : label}
     </button>
   );

@@ -11,12 +11,50 @@ export type AdminSection = {
   body: keyof Dictionary["admin"];
   /** False until the section's screens ship (shown with a "Soon" tag). */
   ready: boolean;
+  /** Icon (see components/admin/section-icon.tsx) and its tile colour (#219). */
+  icon: "orders" | "courses" | "cohorts" | "enrollments" | "coupons";
+  tone: string;
 };
 
 export const ADMIN_SECTIONS: AdminSection[] = [
-  { path: "/orders", label: "orders", body: "ordersBody", ready: true },
-  { path: "/courses", label: "courses", body: "coursesBody", ready: true },
-  { path: "/cohorts", label: "cohorts", body: "cohortsBody", ready: true },
-  { path: "/enrollments", label: "enrollments", body: "enrollmentsBody", ready: true },
-  { path: "/coupons", label: "coupons", body: "couponsBody", ready: true },
+  {
+    path: "/orders",
+    label: "orders",
+    body: "ordersBody",
+    ready: true,
+    icon: "orders",
+    tone: "bg-accent",
+  },
+  {
+    path: "/courses",
+    label: "courses",
+    body: "coursesBody",
+    ready: true,
+    icon: "courses",
+    tone: "bg-teal",
+  },
+  {
+    path: "/cohorts",
+    label: "cohorts",
+    body: "cohortsBody",
+    ready: true,
+    icon: "cohorts",
+    tone: "bg-coral",
+  },
+  {
+    path: "/enrollments",
+    label: "enrollments",
+    body: "enrollmentsBody",
+    ready: true,
+    icon: "enrollments",
+    tone: "bg-slogan-1",
+  },
+  {
+    path: "/coupons",
+    label: "coupons",
+    body: "couponsBody",
+    ready: true,
+    icon: "coupons",
+    tone: "bg-sun",
+  },
 ];

@@ -1,0 +1,37 @@
+/** Icon for each admin section (#219), drawn on a coloured tile. */
+import { BookIcon, CalendarIcon, ReceiptIcon, TicketIcon, UsersIcon } from "@/components/icons";
+import { cn } from "@/lib/cn";
+
+import type { AdminSection } from "./sections";
+
+const ICONS = {
+  orders: ReceiptIcon,
+  courses: BookIcon,
+  cohorts: CalendarIcon,
+  enrollments: UsersIcon,
+  coupons: TicketIcon,
+} as const;
+
+export function SectionIcon({
+  section,
+  size = "md",
+}: {
+  section: Pick<AdminSection, "icon" | "tone">;
+  size?: "sm" | "md";
+}) {
+  const Icon = ICONS[section.icon];
+  return (
+    <span
+      aria-hidden
+      className={cn(
+        "border-ink grid shrink-0 place-items-center rounded-lg border-2 text-white",
+        section.tone,
+        // Yellow needs dark ink for contrast.
+        section.tone === "bg-sun" && "text-ink",
+        size === "sm" ? "size-7" : "size-11",
+      )}
+    >
+      <Icon width={size === "sm" ? 15 : 20} height={size === "sm" ? 15 : 20} />
+    </span>
+  );
+}

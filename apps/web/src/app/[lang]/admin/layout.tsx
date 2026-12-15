@@ -33,10 +33,10 @@ async function AdminGate({
 }) {
   await connection();
   await requireRole(locale, `/${locale}/admin`, ["admin"]);
-  const items = ADMIN_SECTIONS.map((s) => ({
+  const items = ADMIN_SECTIONS.filter((s) => s.ready).map((s) => ({
     href: `/${locale}/admin${s.path}`,
     label: t.admin[s.label],
-    ready: s.ready,
+    section: s,
   }));
 
   return (
@@ -48,9 +48,9 @@ async function AdminGate({
         </Link>
         <nav
           aria-label={t.admin.label}
-          className="mt-3 flex gap-2 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible"
+          className="mt-3 flex gap-1 overflow-x-auto pb-2 lg:flex-col lg:overflow-visible"
         >
-          <AdminNav items={items} soon={t.admin.soon} />
+          <AdminNav items={items} />
         </nav>
       </aside>
       <div className="min-w-0">{children}</div>

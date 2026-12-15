@@ -1,14 +1,22 @@
 /**
- * Admin overview (#112): one card per section, linking to the built ones.
+ * Admin overview (#112, #219): a friendly card per section with its icon, a
+ * live number (payments waiting, published courses, open groups, active
+ * coupons) and a link. Numbers load inside <Suspense>; if the API is slow
+ * the cards show without them.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
 
-import { ADMIN_SECTIONS } from "@/components/admin/sections";
-import { StatusBadge } from "@/components/catalog/status-badge";
-import { isLocale } from "@/i18n/config";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { SectionIcon } from "@/components/admin/section-icon";
+import { ADMIN_SECTIONS, type AdminSection } from "@/components/admin/sections";
+import { ArrowForwardIcon } from "@/components/icons";
+import { isLocale, type Locale } from "@/i18n/config";
+import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
+import { listCohorts, listCoupons, listCourses, listOrders } from "@/lib/admin";
+import { formatNumber, interpolate } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): Promise<Metadata> {
   const { lang } = await params;
@@ -16,42 +24,95 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): 
   return { title: (await getDictionary(lang)).admin.title };
 }
 
+/** One line of live status per section (null when unknown). */
+async function stats(locale: Locale, t: Dictionary): Promise<Record<string, string | null>> {
+  await connection();
+  const [orders, courses, cohorts, coupons] = await Promise.all([
+    listOrders("pending"),
+    listCourses(),
+    listCohorts(),
+    listCoupons(),
+  ]);
+  const n = (count: number) => formatNumber(count, locale);
+  return {
+    // The list is capped at 100 rows, so 100 means "100 or more".
+    orders: orders.ok
+      ? interpolate(t.admin.ordersStat, {
+          n: orders.data.length >= 100 ? `${n(100)}+` : n(orders.data.length),
+        })
+      : null,
+    courses: courses.ok
+      ? interpolate(t.admin.coursesStat, {
+          n: n(courses.data.filter((c) => c.status === "published").length),
+        })
+      : null,
+    cohorts: cohorts.ok
+      ? interpolate(t.admin.cohortsStat, {
+          n: n(cohorts.data.filter((c) => c.status === "open").length),
+        })
+      : null,
+    enrollments: t.admin.enrollmentsStat,
+    coupons: coupons.ok
+      ? interpolate(t.admin.couponsStat, { n: n(coupons.data.filter((c) => c.is_active).length) })
+      : null,
+  };
+}
+
+/** The cards (shared by the live version and the loading fallback). */
+function Cards({
+  locale,
+  t,
+  numbers,
+}: {
+  locale: Locale;
+  t: Dictionary;
+  numbers: Record<string, string | null>;
+}) {
+  return (
+    <div className="mt-8 grid gap-4 sm:grid-cols-2">
+      {ADMIN_SECTIONS.filter((s) => s.ready).map((s: AdminSection) => (
+        <Link
+          key={s.path}
+          href={`/${locale}/admin${s.path}`}
+          className="group border-stroke bg-surface hover:border-ink flex flex-col gap-3 rounded-2xl border-2 p-5 transition hover:-translate-y-0.5 hover:shadow-[var(--shadow-chunky-sm)]"
+        >
+          <div className="flex items-center gap-3">
+            <SectionIcon section={s} />
+            <h2 className="font-display text-xl font-bold">{t.admin[s.label]}</h2>
+          </div>
+          <p className="text-ink-muted text-sm">{t.admin[s.body]}</p>
+          <div className="mt-auto flex items-center justify-between gap-2 pt-1">
+            {/* Live number, e.g. "Waiting for confirmation: 3". */}
+            <span className="bg-surface-2 rounded-full px-3 py-1 text-xs font-semibold">
+              {numbers[s.icon] ?? "…"}
+            </span>
+            <span className="text-accent inline-flex items-center gap-1 text-sm font-semibold">
+              {t.admin.open}
+              <ArrowForwardIcon className="transition group-hover:translate-x-0.5 rtl:group-hover:-translate-x-0.5" />
+            </span>
+          </div>
+        </Link>
+      ))}
+    </div>
+  );
+}
+
+/** Cards with their numbers (request-time data). */
+async function LiveCards({ locale, t }: { locale: Locale; t: Dictionary }) {
+  return <Cards locale={locale} t={t} numbers={await stats(locale, t)} />;
+}
+
 export default async function AdminHome({ params }: PageProps<"/[lang]/admin">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = await getDictionary(lang);
-
   return (
     <div>
       <h1 className="font-display text-3xl font-extrabold">{t.admin.overviewTitle}</h1>
       <p className="text-ink-muted mt-1">{t.admin.overviewBody}</p>
-      <div className="mt-8 grid gap-4 sm:grid-cols-2">
-        {ADMIN_SECTIONS.map((s) => {
-          const card = (
-            <>
-              <div className="flex items-center justify-between gap-2">
-                <h2 className="font-display text-xl font-bold">{t.admin[s.label]}</h2>
-                {!s.ready && <StatusBadge status="soon" label={t.admin.soon} />}
-              </div>
-              <p className="text-ink-muted mt-2 text-sm">{t.admin[s.body]}</p>
-            </>
-          );
-          // Built sections are links; the rest are plain cards.
-          return s.ready ? (
-            <Link
-              key={s.path}
-              href={`/${lang}/admin${s.path}`}
-              className="border-ink bg-surface press rounded-2xl border-2 p-5"
-            >
-              {card}
-            </Link>
-          ) : (
-            <div key={s.path} className="border-stroke rounded-2xl border-2 border-dashed p-5">
-              {card}
-            </div>
-          );
-        })}
-      </div>
+      <Suspense fallback={<Cards locale={lang} t={t} numbers={{}} />}>
+        <LiveCards locale={lang} t={t} />
+      </Suspense>
     </div>
   );
 }
