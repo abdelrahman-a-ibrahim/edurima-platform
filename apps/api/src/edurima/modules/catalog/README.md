@@ -25,3 +25,6 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 
 ## How to test
 `uv run pytest tests/modules/catalog` (tests are added with the module).
+
+## Admin management (#213)
+`admin.py` holds the rules; the endpoints live in `cohorts/admin_router.py` (they need cohort counts): `GET/POST /admin/courses`, `GET/PATCH /admin/courses/{id}`. Courses start as drafts; publishing needs summaries in both languages (`missing_summary`); addresses are unique per tenant (`slug_taken`); a course with cohorts can't change kind (`has_cohorts`) and is archived, never deleted. Edits clear the cached catalog pages of the course's cohorts. Admin writes are logged.

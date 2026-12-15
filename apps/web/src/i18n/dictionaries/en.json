@@ -337,7 +337,9 @@
     "couponsBody": "Promo codes and early-bird discounts.",
     "soon": "Soon",
     "open": "Open",
-    "backToSite": "Back to the site"
+    "backToSite": "Back to the site",
+    "courses": "Courses",
+    "coursesBody": "Titles, descriptions, prices and publishing."
   },
   "adminOrders": {
     "title": "Orders",
@@ -431,7 +433,8 @@
     "required": "Required.",
     "unavailable": "Can't load cohorts right now. Refresh in a moment.",
     "back": "All cohorts",
-    "minutes": "{n} min"
+    "minutes": "{n} min",
+    "noCourse": "Course not in the list?"
   },
   "adminEnrollments": {
     "title": "Enrollments",
@@ -496,5 +499,48 @@
     "required": "Required.",
     "unavailable": "Can't load coupons right now. Refresh in a moment.",
     "noDates": "No date limits"
+  },
+  "adminCourses": {
+    "title": "Courses",
+    "body": "The courses you teach. Each group (cohort) belongs to a course; publish a course once its texts are ready.",
+    "new": "New course",
+    "newTitle": "New course",
+    "edit": "Course details",
+    "empty": "No courses yet.",
+    "slug": "Web address",
+    "slugHint": "Lowercase letters, digits and dashes, e.g. kubernetes-production.",
+    "kind": "Type",
+    "kindLive": "Live course",
+    "kindRecorded": "Recorded course",
+    "language": "Taught in",
+    "langAr": "Arabic",
+    "langEn": "English",
+    "langMixed": "Arabic and English",
+    "titleEn": "Title (English)",
+    "titleAr": "Title (Arabic)",
+    "summaryEn": "Summary (English)",
+    "summaryAr": "Summary (Arabic)",
+    "summaryHint": "One sentence for cards and search results (up to 300 characters).",
+    "descriptionEn": "Description (English)",
+    "descriptionAr": "Description (Arabic)",
+    "descriptionHint": "Leave a blank line between paragraphs.",
+    "priceEgp": "Price in EGP",
+    "priceUsd": "Price in USD",
+    "status": "Status",
+    "statusDraft": "Draft",
+    "statusPublished": "Published",
+    "statusArchived": "Archived",
+    "create": "Create course",
+    "save": "Save changes",
+    "saved": "Saved.",
+    "cohorts": "Groups: {n}",
+    "manageCohorts": "Groups of this course",
+    "errSlugTaken": "Another course already uses this web address.",
+    "errMissingSummary": "Add a summary in both languages before publishing.",
+    "errHasCohorts": "This course already has groups, so its type can't change.",
+    "required": "Required.",
+    "unavailable": "Can't load courses right now. Refresh in a moment.",
+    "back": "All courses",
+    "newCourseLink": "New course"
   }
 }

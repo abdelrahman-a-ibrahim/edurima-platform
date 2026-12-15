@@ -104,3 +104,19 @@ export async function listCoupons(): Promise<Loaded<AdminCoupon[]>> {
     return { ok: false, reason: "unavailable" };
   }
 }
+
+export type AdminCourseDetail = components["schemas"]["AdminCourseDetailOut"];
+
+/** One course with all its texts. */
+export async function getCourse(id: string): Promise<Loaded<AdminCourseDetail>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/courses/{course_id}", {
+      params: { path: { course_id: id } },
+    });
+    if (response.status === 404 || response.status === 422) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}

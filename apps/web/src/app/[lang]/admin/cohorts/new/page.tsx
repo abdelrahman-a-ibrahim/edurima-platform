@@ -44,6 +44,13 @@ export default async function NewCohortPage({ params }: PageProps<"/[lang]/admin
         {t.adminCohorts.back}
       </Link>
       <h1 className="font-display mt-2 text-3xl font-extrabold">{t.adminCohorts.newTitle}</h1>
+      {/* Cohorts need a course: link to creating one (#213). */}
+      <p className="text-ink-muted mt-1 text-sm">
+        {t.adminCohorts.noCourse}{" "}
+        <Link href={`/${lang}/admin/courses/new`} className="text-accent font-semibold">
+          {t.adminCourses.newCourseLink}
+        </Link>
+      </p>
       <div className="mt-6">
         <Suspense fallback={<div className="bg-surface-2 h-96 animate-pulse rounded-2xl" />}>
           <NewCohort locale={lang} />
