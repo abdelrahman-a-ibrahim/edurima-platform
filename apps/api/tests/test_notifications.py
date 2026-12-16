@@ -77,9 +77,11 @@ def test_every_template_renders_in_both_languages(template: str, locale: str) ->
     assert f'dir="{"rtl" if locale == "ar" else "ltr"}"' in html
     # Outlook-safe ("bulletproof") button: the colour sits on a table cell.
     assert 'bgcolor="#0956ff"' in html
-    # The full logo block image, on the left, with alt text for image-blocking clients.
-    assert "/brand/email-lockup.png" in html
-    assert 'align="left"' in html and 'alt="Edurima' in html
+    # The logo block on the left: round mark, then the name and tagline as text (never translated).
+    # The mark stays above the size at which Gmail on Android inverts images in dark mode.
+    assert 'align="left"' in html
+    assert '/brand/email-mark.png" width="94" height="92"' in html
+    assert ">Edurima</a>" in html and "Understand. <span" in html
 
 
 def test_email_dates_and_money_in_each_language() -> None:
