@@ -18,7 +18,11 @@
         .card { border-radius: 16px !important; }
         .hero { border-radius: 15px 15px 0 0 !important; }
         .pad { padding-left: 20px !important; padding-right: 20px !important; }
-        .logo { padding: 0 !important; }
+        /* A smaller logo block: 48px circle. */
+        .logo { padding: 1px 0 0 3px !important; }
+        .mark { width: 77px !important; height: 75px !important; }
+        .brand { font-size: 21px !important; }
+        .tagline { font-size: 12px !important; }
         /* The cubes are decoration; without them the headline gets the full width. */
         .blocks { display: none !important; }
         /* Medium weight: Android has no semi-bold and would draw 600 as full bold. */
@@ -44,15 +48,15 @@
           <!-- Hero: logo block on the left in both languages (#209, #222), headline, cubes.
                The round mark is an image; the name and tagline are text, so dark mode recolours them.
                The mark's image includes its own transparent margins (20px left, 14px right, 18px top,
-               14px bottom). Keep them: Gmail on Android inverts images that are small on screen. -->
+               14px bottom). Keep them: without them Gmail on Android inverts the small logo in dark mode. -->
           <tr><td class="hero" bgcolor="#dbe7ff" style="background:#dbe7ff;border-radius:17px 17px 0 0;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" dir="ltr">
               <tr><td class="logo" colspan="2" dir="ltr" align="left" style="padding:8px 24px 0;text-align:left;">
                 <table role="presentation" cellspacing="0" cellpadding="0" border="0" dir="ltr"><tr>
-                  <td><a href="{{ asset_base }}" style="text-decoration:none;"><img src="{{ asset_base }}/brand/email-mark.png" width="90" height="88" alt="" style="display:block;border:0;width:90px;height:88px;"></a></td>
+                  <td><a href="{{ asset_base }}" style="text-decoration:none;"><img src="{{ asset_base }}/brand/email-mark.png" width="90" height="88" alt="" class="mark" style="display:block;border:0;width:90px;height:88px;"></a></td>
                   <td valign="middle" style="padding-top:4px;white-space:nowrap;">
-                    <a href="{{ asset_base }}" style="display:block;font-size:25px;line-height:1.15;font-weight:500;color:#0b1b33;text-decoration:none;">Edurima</a>
-                    <div style="font-size:13px;line-height:1.4;font-weight:500;color:#1f4f7a;">Understand. <span style="color:#0956ff;">Build.</span> <span style="color:#0b7a6b;">Grow.</span></div>
+                    <a class="brand" href="{{ asset_base }}" style="display:block;font-size:25px;line-height:1.15;font-weight:500;color:#0b1b33;text-decoration:none;">Edurima</a>
+                    <div class="tagline" style="font-size:13px;line-height:1.4;font-weight:500;color:#1f4f7a;">Understand. <span style="color:#0956ff;">Build.</span> <span style="color:#0b7a6b;">Grow.</span></div>
                   </td>
                 </tr></table>
               </td></tr>

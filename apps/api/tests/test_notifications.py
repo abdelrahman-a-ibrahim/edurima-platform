@@ -78,7 +78,7 @@ def test_every_template_renders_in_both_languages(template: str, locale: str) ->
     # Outlook-safe ("bulletproof") button: the colour sits on a table cell.
     assert 'bgcolor="#0956ff"' in html
     # The logo block on the left: round mark, then the name and tagline as text (never translated).
-    # The mark stays above the size at which Gmail on Android inverts images in dark mode.
+    # The size includes the transparent margins that stop Gmail on Android inverting the mark.
     assert 'align="left"' in html
     assert '/brand/email-mark.png" width="90" height="88"' in html
     assert ">Edurima</a>" in html and "Understand. <span" in html
@@ -197,6 +197,6 @@ async def test_reminder_shows_a_written_date_in_each_language(
     # Desktop card width and the thin outline that draws the card; nothing is painted behind it.
     assert 'width="960"' in ar.html and "border:1px solid #cfd8e6" in ar.html
     assert '<body style="margin:0;padding:0;font-family' in ar.html
-    # Phone layout: the hooks the media query needs are on the card, hero and facts.
-    for hook in ("card", "hero", "fact-label", "fact-value"):
+    # Phone layout: the hooks the media query needs are on the card, hero, logo and facts.
+    for hook in ("card", "hero", "mark", "brand", "tagline", "fact-label", "fact-value"):
         assert f'class="{hook}"' in ar.html and f".{hook} {{" in ar.html
