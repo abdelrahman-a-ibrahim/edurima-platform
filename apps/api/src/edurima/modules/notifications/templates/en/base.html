@@ -10,10 +10,12 @@
     <style>
       @media (max-width: 600px) {
         /* The same joined card as on desktop: hero on top, white body under it, one outline.
-           A slim grey edge, because mail apps add their own white margin around the email. */
-        .frame { padding: 10px 8px 20px !important; }
-        .card { border-radius: 16px !important; }
-        .hero { border-radius: 16px 16px 0 0 !important; }
+           Mail apps put their own white margin around the email, so a grey page would be a
+           second frame. The page turns white and a thin line draws the card instead. */
+        .page { background: #ffffff !important; background-color: #ffffff !important; }
+        .frame { padding: 0 0 20px !important; }
+        .card { border: 1px solid #cfd8e6 !important; border-collapse: separate !important; border-radius: 16px !important; }
+        .hero { border-radius: 15px 15px 0 0 !important; }
         .pad { padding-left: 20px !important; padding-right: 20px !important; }
         .logo { padding-top: 20px !important; }
         /* The cubes are decoration; without them the headline gets the full width. */
@@ -26,10 +28,10 @@
       }
     </style>
   </head>
-  <body style="margin:0;padding:0;background:#eef0f3;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#0b1b33;">
+  <body class="page" style="margin:0;padding:0;background:#eef0f3;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#0b1b33;">
     <!-- Full-width calm background, a neutral light grey, so the light blue hero, the white body and the button stand out.
          Padding lives on a cell because Outlook ignores body padding. -->
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#eef0f3" style="background-color:#eef0f3;">
+    <table class="page" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#eef0f3" style="background-color:#eef0f3;">
       <tr><td class="frame" align="center" style="padding:40px 16px;">
         <!-- The card: 960px on desktop, full width on phones. -->
         <table class="card" role="presentation" width="960" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:960px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;" dir="ltr">
