@@ -9,26 +9,36 @@
     <!-- Small screens only. The layout is complete without it (some clients drop <style>). -->
     <style>
       @media (max-width: 600px) {
-        .frame { padding: 16px 8px !important; }
-        .pad { padding-left: 22px !important; padding-right: 22px !important; }
-        .headline { font-size: 23px !important; }
-        .blocks { width: 92px !important; }
-        .blocks img { width: 92px !important; height: auto !important; }
+        /* One white surface: mail apps add their own margin, so a grey page and a card
+           inside it would look like boxes inside boxes. Only the hero is a coloured panel. */
+        .page { background: #ffffff !important; background-color: #ffffff !important; }
+        .frame { padding: 0 0 20px !important; }
+        .card { border-radius: 0 !important; }
+        .hero { border-radius: 14px !important; }
+        .pad { padding-left: 20px !important; padding-right: 20px !important; }
+        .logo { padding-top: 20px !important; }
+        /* The cubes are decoration; without them the headline gets the full width. */
+        .blocks { display: none !important; }
+        .headline { font-size: 21px !important; padding-top: 18px !important; padding-bottom: 22px !important; }
+        .content { padding-top: 12px !important; padding-bottom: 12px !important; line-height: 1.6 !important; }
+        /* Label above value, so long values keep to one line. */
+        .fact-label { display: block !important; width: auto !important; padding: 8px 0 0 !important; font-size: 13px !important; }
+        .fact-value { display: block !important; padding: 0 0 8px !important; }
       }
     </style>
   </head>
-  <body style="margin:0;padding:0;background:#eef0f3;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#0b1b33;">
+  <body class="page" style="margin:0;padding:0;background:#eef0f3;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#0b1b33;">
     <!-- Full-width calm background, a neutral light grey, so the light blue hero, the white body and the button stand out.
          Padding lives on a cell because Outlook ignores body padding. -->
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#eef0f3" style="background-color:#eef0f3;">
+    <table class="page" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#eef0f3" style="background-color:#eef0f3;">
       <tr><td class="frame" align="center" style="padding:40px 16px;">
         <!-- The card: 960px on desktop, full width on phones. -->
-        <table role="presentation" width="960" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:960px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;" dir="rtl">
+        <table class="card" role="presentation" width="960" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:960px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;" dir="rtl">
           <!-- Hero: logo block on the left in both languages (#209, #222), headline, cubes.
                Light brand blue, so the logo block looks as it does on the website. -->
-          <tr><td bgcolor="#dbe7ff" style="background:#dbe7ff;border-radius:18px 18px 0 0;">
+          <tr><td class="hero" bgcolor="#dbe7ff" style="background:#dbe7ff;border-radius:18px 18px 0 0;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" dir="rtl">
-              <tr><td class="pad" colspan="2" dir="ltr" align="left" style="padding:28px 44px 0;text-align:left;">
+              <tr><td class="pad logo" colspan="2" dir="ltr" align="left" style="padding:28px 44px 0;text-align:left;">
                 <a href="{{ asset_base }}" style="text-decoration:none;">
                   <img src="{{ asset_base }}/brand/email-lockup.png" width="174" height="44" alt="Edurima: Understand. Build. Grow." style="display:block;border:0;width:174px;height:44px;">
                 </a>
@@ -41,7 +51,7 @@
               </tr>
             </table>
           </td></tr>
-          <tr><td class="pad" style="padding:32px 44px 40px;font-size:16px;line-height:1.7;">
+          <tr><td class="pad content" style="padding:32px 44px 40px;font-size:16px;line-height:1.7;">
             {% block content %}{% endblock %}
           </td></tr>
         </table>
