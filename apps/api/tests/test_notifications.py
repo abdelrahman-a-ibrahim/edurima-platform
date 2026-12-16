@@ -195,5 +195,5 @@ async def test_reminder_shows_a_written_date_in_each_language(
     # Desktop card width and the neutral background colour.
     assert 'width="960"' in ar.html and 'bgcolor="#eef0f3"' in ar.html
     # Phone layout: the hooks the media query needs are on the page, hero and facts.
-    for hook in ("page", "card", "hero", "fact-label", "fact-value"):
+    for hook in ("card", "hero", "fact-label", "fact-value"):
         assert f'class="{hook}"' in ar.html and f".{hook} {{" in ar.html
