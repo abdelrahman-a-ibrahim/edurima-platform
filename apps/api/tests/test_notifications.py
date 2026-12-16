@@ -78,7 +78,7 @@ def test_every_template_renders_in_both_languages(template: str, locale: str) ->
     # Outlook-safe ("bulletproof") button: the colour sits on a table cell.
     assert 'bgcolor="#0956ff"' in html
     # The full logo block image, on the left, with alt text for image-blocking clients.
-    assert "/brand/email-lockup.png" in html and 'align="left"' in html and 'alt="Edurima' in html
+    assert "/brand/email-lockup-on-navy.png" in html and 'align="left"' in html and 'alt="Edurima' in html
 
 
 def test_email_dates_and_money_in_each_language() -> None:
@@ -191,5 +191,5 @@ async def test_reminder_shows_a_written_date_in_each_language(
     assert "بداية المجموعة: الأحد 24 يناير 2027" in ar.text
     # Arabic text around it, but the technical title stays in English (#224).
     assert "8:00 م بتوقيت القاهرة (GMT+2)" in ar.text and "Why Kubernetes" in ar.text
-    # Desktop card width and the calm background colour.
-    assert 'width="960"' in ar.html and 'bgcolor="#b3c6e0"' in ar.html
+    # Desktop card width and the neutral background colour.
+    assert 'width="960"' in ar.html and 'bgcolor="#eef0f3"' in ar.html

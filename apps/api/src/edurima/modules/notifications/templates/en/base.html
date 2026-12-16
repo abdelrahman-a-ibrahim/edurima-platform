@@ -3,6 +3,8 @@
   <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
+    <!-- Designed for light mode; clients that honour this leave the colours alone. -->
+    <meta name="color-scheme" content="light only">
     <title>{{ subject }}</title>
     <!-- Small screens only. The layout is complete without it (some clients drop <style>). -->
     <style>
@@ -15,24 +17,25 @@
       }
     </style>
   </head>
-  <body style="margin:0;padding:0;background:#b3c6e0;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#0b1b33;">
-    <!-- Full-width calm background, a mid blue clearly darker than both the card and its tinted hero (no gradient).
+  <body style="margin:0;padding:0;background:#eef0f3;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#0b1b33;">
+    <!-- Full-width calm background, a neutral light grey, so the only strong colours are the navy hero and the button.
          Padding lives on a cell because Outlook ignores body padding. -->
-    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#b3c6e0" style="background-color:#b3c6e0;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#eef0f3" style="background-color:#eef0f3;">
       <tr><td class="frame" align="center" style="padding:40px 16px;">
         <!-- The card: 960px on desktop, full width on phones. -->
         <table role="presentation" width="960" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:960px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;" dir="ltr">
           <!-- Hero: logo block on the left in both languages (#209, #222), headline, cubes.
-               Tinted, so the header reads apart from the white body. -->
-          <tr><td bgcolor="#e6eeff" style="background:#e6eeff;border-radius:18px 18px 0 0;">
+               Navy with white text. The logo image has the navy baked in, so it stays
+               readable if a dark-mode client recolours the cell. -->
+          <tr><td bgcolor="#10233d" style="background:#10233d;border-radius:18px 18px 0 0;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" dir="ltr">
               <tr><td class="pad" colspan="2" dir="ltr" align="left" style="padding:28px 44px 0;text-align:left;">
                 <a href="{{ asset_base }}" style="text-decoration:none;">
-                  <img src="{{ asset_base }}/brand/email-lockup.png" width="174" height="44" alt="Edurima: Understand. Build. Grow." style="display:block;border:0;width:174px;height:44px;">
+                  <img src="{{ asset_base }}/brand/email-lockup-on-navy.png" width="174" height="44" alt="Edurima: Understand. Build. Grow." style="display:block;border:0;width:174px;height:44px;">
                 </a>
               </td></tr>
               <tr>
-                <td class="pad headline" valign="middle" style="padding:16px 44px 28px;font-size:32px;line-height:1.3;font-weight:800;color:#0b1b33;">{% block headline %}{{ subject }}{% endblock %}</td>
+                <td class="pad headline" valign="middle" style="padding:16px 44px 28px;font-size:32px;line-height:1.3;font-weight:800;color:#ffffff;">{% block headline %}{{ subject }}{% endblock %}</td>
                 <td class="blocks" width="190" valign="bottom" align="center" style="width:190px;padding:0 24px 12px;">
                   <img src="{{ asset_base }}/brand/email-blocks.png" width="160" alt="" style="display:block;border:0;width:160px;height:auto;">
                 </td>
