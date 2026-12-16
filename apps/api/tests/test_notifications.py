@@ -78,7 +78,7 @@ def test_every_template_renders_in_both_languages(template: str, locale: str) ->
     # Outlook-safe ("bulletproof") button: the colour sits on a table cell.
     assert 'bgcolor="#0956ff"' in html
     # The full logo block image, on the left, with alt text for image-blocking clients.
-    assert "/brand/email-lockup-on-navy.png" in html
+    assert "/brand/email-lockup.png" in html
     assert 'align="left"' in html and 'alt="Edurima' in html
 
 
