@@ -192,4 +192,4 @@ async def test_reminder_shows_a_written_date_in_each_language(
     # Arabic text around it, but the technical title stays in English (#224).
     assert "8:00 م بتوقيت القاهرة (GMT+2)" in ar.text and "Why Kubernetes" in ar.text
     # Desktop card width and the calm background colour.
-    assert 'width="960"' in ar.html and 'bgcolor="#d3dfee"' in ar.html
+    assert 'width="960"' in ar.html and 'bgcolor="#b3c6e0"' in ar.html
