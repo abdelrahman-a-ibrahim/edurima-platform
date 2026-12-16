@@ -192,8 +192,8 @@ async def test_reminder_shows_a_written_date_in_each_language(
     assert "بداية المجموعة: الأحد 24 يناير 2027" in ar.text
     # Arabic text around it, but the technical title stays in English (#224).
     assert "8:00 م بتوقيت القاهرة (GMT+2)" in ar.text and "Why Kubernetes" in ar.text
-    # Desktop card width and the neutral background colour.
-    assert 'width="960"' in ar.html and 'bgcolor="#eef0f3"' in ar.html
-    # Phone layout: the hooks the media query needs are on the page, hero and facts.
-    for hook in ("page", "card", "hero", "fact-label", "fact-value"):
+    # Desktop card width and the thin outline that draws the card on a white page.
+    assert 'width="960"' in ar.html and "border:1px solid #cfd8e6" in ar.html
+    # Phone layout: the hooks the media query needs are on the card, hero and facts.
+    for hook in ("card", "hero", "fact-label", "fact-value"):
         assert f'class="{hook}"' in ar.html and f".{hook} {{" in ar.html

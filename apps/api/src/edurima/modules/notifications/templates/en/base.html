@@ -9,12 +9,9 @@
     <!-- Small screens only. The layout is complete without it (some clients drop <style>). -->
     <style>
       @media (max-width: 600px) {
-        /* The same joined card as on desktop: hero on top, white body under it, one outline.
-           Mail apps put their own white margin around the email, so a grey page would be a
-           second frame. The page turns white and a thin line draws the card instead. */
-        .page { background: #ffffff !important; background-color: #ffffff !important; }
+        /* The same outlined card as on desktop, using the full width of the screen. */
         .frame { padding: 0 0 20px !important; }
-        .card { border: 1px solid #cfd8e6 !important; border-collapse: separate !important; border-radius: 16px !important; }
+        .card { border-radius: 16px !important; }
         .hero { border-radius: 15px 15px 0 0 !important; }
         .pad { padding-left: 20px !important; padding-right: 20px !important; }
         .logo { padding-top: 20px !important; }
@@ -28,16 +25,17 @@
       }
     </style>
   </head>
-  <body class="page" style="margin:0;padding:0;background:#eef0f3;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#0b1b33;">
-    <!-- Full-width calm background, a neutral light grey, so the light blue hero, the white body and the button stand out.
+  <body style="margin:0;padding:0;background:#ffffff;font-family:Segoe UI,Tahoma,Arial,sans-serif;color:#0b1b33;">
+    <!-- White page: mail apps put their own white margin around the email, so a coloured page
+         would be a second frame. A thin line draws the card instead.
          Padding lives on a cell because Outlook ignores body padding. -->
-    <table class="page" role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#eef0f3" style="background-color:#eef0f3;">
-      <tr><td class="frame" align="center" style="padding:40px 16px;">
+    <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="background-color:#ffffff;">
+      <tr><td class="frame" align="center" style="padding:24px 16px;">
         <!-- The card: 960px on desktop, full width on phones. -->
-        <table class="card" role="presentation" width="960" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:960px;margin:0 auto;background:#ffffff;border-radius:18px;overflow:hidden;" dir="ltr">
+        <table class="card" role="presentation" width="960" cellspacing="0" cellpadding="0" border="0" bgcolor="#ffffff" style="width:100%;max-width:960px;margin:0 auto;background:#ffffff;border:1px solid #cfd8e6;border-collapse:separate;border-radius:18px;overflow:hidden;" dir="ltr">
           <!-- Hero: logo block on the left in both languages (#209, #222), headline, cubes.
                Light brand blue, so the logo block looks as it does on the website. -->
-          <tr><td class="hero" bgcolor="#dbe7ff" style="background:#dbe7ff;border-radius:18px 18px 0 0;">
+          <tr><td class="hero" bgcolor="#dbe7ff" style="background:#dbe7ff;border-radius:17px 17px 0 0;">
             <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" dir="ltr">
               <tr><td class="pad logo" colspan="2" dir="ltr" align="left" style="padding:28px 44px 0;text-align:left;">
                 <a href="{{ asset_base }}" style="text-decoration:none;">
