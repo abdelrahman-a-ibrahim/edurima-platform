@@ -80,7 +80,7 @@ def test_every_template_renders_in_both_languages(template: str, locale: str) ->
     # The logo block on the left: round mark, then the name and tagline as text (never translated).
     # The mark stays above the size at which Gmail on Android inverts images in dark mode.
     assert 'align="left"' in html
-    assert '/brand/email-mark.png" width="94" height="92"' in html
+    assert '/brand/email-mark.png" width="90" height="88"' in html
     assert ">Edurima</a>" in html and "Understand. <span" in html
 
 
