@@ -9,12 +9,11 @@
     <!-- Small screens only. The layout is complete without it (some clients drop <style>). -->
     <style>
       @media (max-width: 600px) {
-        /* One white surface: mail apps add their own margin, so a grey page and a card
-           inside it would look like boxes inside boxes. Only the hero is a coloured panel. */
-        .page { background: #ffffff !important; background-color: #ffffff !important; }
-        .frame { padding: 0 0 20px !important; }
-        .card { border-radius: 0 !important; }
-        .hero { border-radius: 14px !important; }
+        /* The same joined card as on desktop: hero on top, white body under it, one outline.
+           A slim grey edge, because mail apps add their own white margin around the email. */
+        .frame { padding: 10px 8px 20px !important; }
+        .card { border-radius: 16px !important; }
+        .hero { border-radius: 16px 16px 0 0 !important; }
         .pad { padding-left: 20px !important; padding-right: 20px !important; }
         .logo { padding-top: 20px !important; }
         /* The cubes are decoration; without them the headline gets the full width. */
