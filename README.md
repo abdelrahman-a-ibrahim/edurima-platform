@@ -114,7 +114,7 @@ edurima-platform/
 │   ├── k8s/                  Kubernetes manifests / Helm values per app
 │   └── argocd/               Argo CD "app-of-apps" (what runs in which environment)
 ├── docs/                     Scalability rules, documentation standard, ADRs, runbooks
-├── .github/workflows/        (planned, #5) CI pipelines
+├── .github/workflows/        CI pipelines: api, web, e2e, audit, images
 ├── .gitignore
 └── README.md                 This file
 ```
@@ -288,6 +288,8 @@ Paid content is **never** put on YouTube or any public host. Phase 1 cohort reco
 | Production | `www.edurima.com`, `api.edurima.com` | A promoted, tagged release |
 
 **Pipeline:** pull request → lint, type-check, tests and a Trivy image scan → merge → build multi-arch images and push them to GHCR → the manifest's image tag is updated in git → Argo CD syncs the cluster.
+
+**Images:** `.github/workflows/images.yml` builds the `prod` targets of `apps/api` and `apps/web`, scans them with Trivy (fails on fixable HIGH/CRITICAL) and, on `main`, pushes `ghcr.io/<owner>/edurima-{api,web}:<commit-sha>` and `:main` for linux/amd64 and linux/arm64. Pull requests that touch a Dockerfile or lock file build and scan without pushing; a weekly run rebuilds from fresh base images (#61). The prod stages run `apt-get upgrade` because base tags lag behind Debian security fixes.
 
 **Dependency audit:** `.github/workflows/audit.yml` runs `pip-audit` on `uv.lock` and `pnpm audit --prod --audit-level high` whenever a lock file changes, on every push to `main`, and every Monday (#253).
 

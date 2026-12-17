@@ -1,0 +1,146 @@
+# -----------------------------------------------------------------------------
+# Container images (ticket #61): build the api and web images, scan them with
+# Trivy, and on main push them to GHCR for linux/amd64 and linux/arm64.
+#
+# - Pull requests: build for amd64 and scan only. A vulnerable image fails the
+#   PR before it can merge; nothing is pushed.
+# - Push to main: scan first, then build both platforms and push, tagged with
+#   the full commit SHA (what CD deploys, #62) and `main` (the latest build).
+# - Weekly: rebuild from fresh base images and rescan, because new CVEs appear
+#   in images we did not change.
+#
+# The scan fails on HIGH or CRITICAL findings that have a fix. Unfixed ones
+# can't be acted on and would block every build, so they are ignored; the
+# Trivy Operator (#146) keeps reporting them from the cluster.
+# -----------------------------------------------------------------------------
+name: images
+
+on:
+  pull_request:
+    paths:
+      - "apps/api/Dockerfile"
+      - "apps/api/pyproject.toml"
+      - "apps/api/uv.lock"
+      - "apps/web/Dockerfile"
+      - "apps/web/package.json"
+      - "pnpm-lock.yaml"
+      - ".github/workflows/images.yml"
+  push:
+    branches: [main]
+  schedule:
+    # Mondays 05:00 UTC (07:00 Cairo), an hour before the dependency audit.
+    - cron: "0 5 * * 1"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: images-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+env:
+  # Trivy runs from its image, pinned by digest (version 0.69.0).
+  TRIVY_IMAGE: aquasec/trivy@sha256:33f816d414b9d582d25bb737ffa4a632ae34e222f7ec1b50252cef0ce2266006
+
+jobs:
+  image:
+    name: ${{ matrix.app }}
+    runs-on: ubuntu-latest
+    timeout-minutes: 60
+    permissions:
+      contents: read
+      # Push to GHCR (used on main only; pull requests never log in).
+      packages: write
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          # The api builds from its own folder; web needs the pnpm workspace root.
+          - app: api
+            context: apps/api
+            file: apps/api/Dockerfile
+          - app: web
+            context: .
+            file: apps/web/Dockerfile
+    steps:
+      - uses: actions/checkout@v4
+
+      # Image name: ghcr.io/<owner>/edurima-<app>, lowercase as GHCR requires.
+      - name: Image name
+        id: name
+        run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/edurima-${{ matrix.app }}" >> "$GITHUB_OUTPUT"
+
+      # QEMU emulates arm64 (the Oracle VM's architecture) on the amd64 runner.
+      - uses: docker/setup-qemu-action@v3
+        if: github.event_name != 'pull_request'
+      - uses: docker/setup-buildx-action@v3
+
+      # Build the production target for amd64 into the local Docker daemon so
+      # Trivy can scan it before anything is pushed. `pull` picks up base-image
+      # fixes; the GitHub Actions cache keeps rebuilds fast.
+      - name: Build for scanning
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: prod
+          platforms: linux/amd64
+          pull: true
+          load: true
+          tags: ${{ steps.name.outputs.image }}:scan
+          cache-from: type=gha,scope=${{ matrix.app }}
+          cache-to: type=gha,scope=${{ matrix.app }},mode=max
+
+      # Keep the vulnerability database between runs (it is ~70 MB and its
+      # registry rate-limits anonymous downloads).
+      - name: Cache Trivy database
+        uses: actions/cache@v4
+        with:
+          path: ~/.cache/trivy
+          key: trivy-db-${{ github.run_id }}
+          restore-keys: trivy-db-
+
+      # Fail on fixable HIGH/CRITICAL vulnerabilities in OS and language packages.
+      - name: Scan with Trivy
+        run: |
+          mkdir -p ~/.cache/trivy
+          docker run --rm \
+            -v /var/run/docker.sock:/var/run/docker.sock \
+            -v ~/.cache/trivy:/root/.cache/trivy \
+            "$TRIVY_IMAGE" image \
+            --scanners vuln --severity HIGH,CRITICAL --ignore-unfixed \
+            --exit-code 1 --no-progress \
+            "${{ steps.name.outputs.image }}:scan"
+
+      # Main and weekly runs only: log in with the workflow's own token.
+      - name: Log in to GHCR
+        if: github.event_name != 'pull_request'
+        uses: docker/login-action@v3
+        with:
+          registry: ghcr.io
+          username: ${{ github.actor }}
+          password: ${{ secrets.GITHUB_TOKEN }}
+
+      # Build both platforms (amd64 comes from the cache) and push. The SHA tag
+      # never moves; `main` always points at the newest scanned build.
+      - name: Build and push
+        if: github.event_name != 'pull_request'
+        uses: docker/build-push-action@v6
+        with:
+          context: ${{ matrix.context }}
+          file: ${{ matrix.file }}
+          target: prod
+          platforms: linux/amd64,linux/arm64
+          pull: true
+          push: true
+          # Signatures and SBOMs come with cosign in #148; skip BuildKit's own
+          # attestation manifests until then.
+          provenance: false
+          tags: |
+            ${{ steps.name.outputs.image }}:${{ github.sha }}
+            ${{ steps.name.outputs.image }}:main
+          labels: |
+            org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
+            org.opencontainers.image.revision=${{ github.sha }}
+          cache-from: type=gha,scope=${{ matrix.app }}
