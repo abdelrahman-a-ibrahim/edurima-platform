@@ -56,7 +56,7 @@ jobs:
       JOIN_OPENS_MINUTES_BEFORE: "180"
       E2E_ADMIN_EMAIL: e2e-admin@example.com
       # Web build and test settings.
-      NEXT_PUBLIC_API_URL: http://localhost:8000
+      PUBLIC_API_URL: http://localhost:8000
       NEXT_TELEMETRY_DISABLED: 1
       E2E_BASE_URL: http://localhost:3000
       E2E_MAILPIT_URL: http://localhost:8025

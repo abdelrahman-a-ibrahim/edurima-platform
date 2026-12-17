@@ -29,6 +29,7 @@ import { formatDate, formatNumber, formatTime, interpolate } from "@/lib/format"
 import { endsAt, type MyCohort, nextLecture, upcoming } from "@/lib/learning";
 import { getMyCohorts, requestTime } from "@/lib/learning";
 import { requireUser } from "@/lib/session";
+import { publicApiUrl } from "@/lib/runtime-config";
 
 /** Private page: titled, never indexed. */
 export async function generateMetadata({
@@ -39,8 +40,6 @@ export async function generateMetadata({
   const t = await getDictionary(lang);
   return { title: t.learning.title, robots: { index: false } };
 }
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
 
 /** When a lecture is this close (or running), keep the page fresh. */
 const REFRESH_WINDOW_MS = 2 * 60 * 60_000;
@@ -88,7 +87,7 @@ function CohortCard({
           </p>
         </div>
         <a
-          href={`${API_URL}/me/cohorts/${cohort.id}/calendar.ics`}
+          href={`${publicApiUrl()}/me/cohorts/${cohort.id}/calendar.ics`}
           className={buttonClass("pill", "h-9 px-3 text-sm")}
         >
           {t.learning.addToCalendar}

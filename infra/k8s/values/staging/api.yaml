@@ -1,0 +1,46 @@
+# -----------------------------------------------------------------------------
+# API in staging (#58). Secrets (DATABASE_URL, JWT_SECRET, MFA_ENCRYPTION_KEY,
+# JITSI_APP_SECRET, SMTP_USERNAME, SMTP_PASSWORD) are in the sealed Secret
+# "edurima-api" (#54). The image tag is set by CD (#62).
+# -----------------------------------------------------------------------------
+component: api
+replicaCount: 1
+
+image:
+  repository: ghcr.io/abdelrahman-a-ibrahim/edurima-api
+  tag: main
+
+imagePullSecrets:
+  - name: ghcr
+
+containerPort: 8000
+
+# Run migrations before each rollout (pre-upgrade Job).
+migration:
+  enabled: true
+
+env:
+  EDURIMA_ENV: staging
+  LOG_LEVEL: DEBUG
+  WEB_BASE_URL: https://staging.edurima.com
+  CORS_ORIGINS: '["https://staging.edurima.com"]'
+  # Shared by staging.edurima.com and staging-api.edurima.com so the web server can forward the session.
+  COOKIE_DOMAIN: .edurima.com
+  COOKIE_SECURE: "true"
+  # Behind Cloudflare and Traefik: trust their forwarded client address.
+  TRUST_PROXY_HEADERS: "true"
+  REDIS_URL: redis://valkey:6379/0
+  SMTP_HOST: smtp-relay.brevo.com
+  SMTP_PORT: "587"
+  SMTP_STARTTLS: "true"
+  JITSI_DOMAIN: meet.edurima.com
+
+envFromSecrets:
+  - edurima-api
+
+ingress:
+  enabled: true
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  hosts:
+    - staging-api.edurima.com

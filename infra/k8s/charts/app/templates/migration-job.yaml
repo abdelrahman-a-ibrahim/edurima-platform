@@ -1,0 +1,60 @@
+{{- /*
+Database migrations (api only): a Job that runs before every install and
+upgrade, with the new image. Argo CD runs Helm pre-install/pre-upgrade hooks
+as PreSync hooks, so a failed migration stops the rollout and the old pods
+keep serving. Migrations must stay backward-compatible with the running
+version (expand, then contract).
+*/ -}}
+{{- if .Values.migration.enabled }}
+apiVersion: batch/v1
+kind: Job
+metadata:
+  name: {{ printf "%s-migrate" (include "app.fullname" .) }}
+  labels:
+    {{- include "app.labels" . | nindent 4 }}
+  annotations:
+    helm.sh/hook: pre-install,pre-upgrade
+    helm.sh/hook-weight: "0"
+    # Replace the previous run's Job; keep a failed one for its logs.
+    helm.sh/hook-delete-policy: before-hook-creation,hook-succeeded
+spec:
+  backoffLimit: 1
+  activeDeadlineSeconds: {{ .Values.migration.timeoutSeconds }}
+  ttlSecondsAfterFinished: 86400
+  template:
+    metadata:
+      # Not the Deployment's selector labels: the Service must never send
+      # traffic to a migration pod.
+      labels:
+        app.kubernetes.io/name: {{ printf "%s-migrate" (include "app.fullname" .) }}
+        app.kubernetes.io/instance: {{ .Release.Name }}
+        app.kubernetes.io/component: migration
+    spec:
+      {{- include "app.podCommon" . | trim | nindent 6 }}
+      restartPolicy: Never
+      containers:
+        - name: migrate
+          image: {{ include "app.image" . }}
+          imagePullPolicy: {{ .Values.image.pullPolicy }}
+          command:
+            {{- toYaml .Values.migration.command | nindent 12 }}
+          # A ConfigMap created by this release doesn't exist yet when a
+          # pre-install hook runs, so the Job takes only the Secrets.
+          envFrom:
+            {{- range .Values.envFromSecrets }}
+            - secretRef:
+                name: {{ . }}
+            {{- end }}
+          resources:
+            {{- toYaml .Values.resources | nindent 12 }}
+          securityContext:
+            {{- toYaml .Values.securityContext | nindent 12 }}
+          {{- with (include "app.volumeMounts" .) }}
+          volumeMounts:
+            {{- . | trim | nindent 12 }}
+          {{- end }}
+      {{- with (include "app.volumes" .) }}
+      volumes:
+        {{- . | trim | nindent 8 }}
+      {{- end }}
+{{- end }}

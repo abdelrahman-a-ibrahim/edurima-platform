@@ -34,9 +34,21 @@ const csrf: Middleware = {
   },
 };
 
+/**
+ * API origin for this client. In the browser it comes from the `data-api-url`
+ * attribute the root layout sets from the server's runtime environment, so
+ * the same build works in every environment (#58). During server rendering
+ * the environment is read directly.
+ */
+function apiBaseUrl(): string {
+  const fromPage =
+    typeof document === "undefined" ? undefined : document.documentElement.dataset.apiUrl;
+  return fromPage ?? process.env.PUBLIC_API_URL ?? "http://localhost:8000";
+}
+
 /** The shared browser client. */
 export const api = createClient<paths>({
-  baseUrl: process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000",
+  baseUrl: apiBaseUrl(),
   credentials: "include",
 });
 api.use(csrf);

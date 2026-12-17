@@ -6,7 +6,8 @@ import { staticSecurityHeaders } from "./src/lib/csp";
  * Next.js configuration for the Edurima web app.
  * `output: "standalone"` produces a minimal server bundle for the Docker image.
  * Static security headers go on every response here; the per-request CSP with
- * its nonce is set in `src/proxy.ts` (#120).
+ * its nonce and the Permissions-Policy (it names the per-environment Jitsi
+ * host) are set in `src/proxy.ts` (#120, #58).
  */
 const nextConfig: NextConfig = {
   output: "standalone",
@@ -20,10 +21,7 @@ const nextConfig: NextConfig = {
     return [
       {
         source: "/:path*",
-        headers: staticSecurityHeaders(
-          process.env.JITSI_DOMAIN ?? "meet.edurima.com",
-          process.env.NODE_ENV === "production",
-        ),
+        headers: staticSecurityHeaders(process.env.NODE_ENV === "production"),
       },
     ];
   },

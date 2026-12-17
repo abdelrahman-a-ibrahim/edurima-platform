@@ -16,8 +16,7 @@ import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { listCohorts, listEnrollments } from "@/lib/admin";
 import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
-
-const API_URL = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+import { publicApiUrl } from "@/lib/runtime-config";
 
 export async function generateMetadata({
   params,
@@ -70,7 +69,7 @@ async function Enrollments({
           </button>
         </form>
         <a
-          href={`${API_URL}/admin/cohorts/${cohort.id}/enrollments.csv`}
+          href={`${publicApiUrl()}/admin/cohorts/${cohort.id}/enrollments.csv`}
           className={buttonClass("primary")}
         >
           {e.download}

@@ -1,0 +1,52 @@
+# -----------------------------------------------------------------------------
+# Infrastructure checks (#58): lint the Helm chart, render every component for
+# every environment, and validate the manifests against the Kubernetes schema.
+# -----------------------------------------------------------------------------
+name: infra
+
+on:
+  pull_request:
+    paths: ["infra/**", ".github/workflows/infra.yml"]
+  push:
+    branches: [main]
+    paths: ["infra/**", ".github/workflows/infra.yml"]
+
+permissions:
+  contents: read
+
+concurrency:
+  group: infra-${{ github.ref }}
+  cancel-in-progress: true
+
+env:
+  # Tools run from their images, pinned by digest.
+  HELM_IMAGE: alpine/helm:3.19.0@sha256:aef9b56f64e866207d9591d0abd8f6d767b36aadd12edf68f8a719716d9d29c9
+  KUBECONFORM_IMAGE: ghcr.io/yannh/kubeconform:v0.7.0@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c
+
+jobs:
+  chart:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@v4
+
+      # Chart structure and template errors, with each environment's api values.
+      - name: Lint
+        run: |
+          for env in staging prod; do
+            docker run --rm -v "$PWD/infra/k8s:/k" -w /k "$HELM_IMAGE" \
+              lint charts/app --strict -f "values/$env/api.yaml"
+          done
+
+      # Render all components of both environments into one stream and
+      # validate every resource (unknown fields fail with -strict).
+      - name: Render and validate
+        run: |
+          for env in staging prod; do
+            for component in api worker web; do
+              docker run --rm -v "$PWD/infra/k8s:/k" -w /k "$HELM_IMAGE" \
+                template "$component" charts/app -f "values/$env/$component.yaml" --namespace "$env"
+            done
+          done > rendered.yaml
+          docker run --rm -i "$KUBECONFORM_IMAGE" \
+            -strict -summary -kubernetes-version 1.33.0 - < rendered.yaml

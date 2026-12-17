@@ -11,10 +11,12 @@ import "server-only";
 import createClient from "openapi-fetch";
 import { cookies } from "next/headers";
 
+import { internalApiUrl } from "@/lib/runtime-config";
+
 import type { paths } from "./schema";
 
-const baseUrl =
-  process.env.API_INTERNAL_URL ?? process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
+// Read when the server starts, from its runtime environment (#58).
+const baseUrl = internalApiUrl();
 
 /** Anonymous client for public data. */
 export const publicApi = createClient<paths>({ baseUrl });
