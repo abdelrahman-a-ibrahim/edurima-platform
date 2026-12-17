@@ -39,6 +39,7 @@ from edurima.modules.auth.schemas import (
     MfaEnabledOut,
     MfaSetupOut,
     MfaTokenIn,
+    PasswordChangeIn,
     ProfilePatch,
     ResetConfirmIn,
     SignupIn,
@@ -345,6 +346,33 @@ async def confirm_password_reset(
     response.status_code = status.HTTP_204_NO_CONTENT
     _clear_session_cookies(response, settings)
     return response
+
+
+@router.post("/auth/password/change", status_code=status.HTTP_204_NO_CONTENT)
+async def change_password(
+    body: PasswordChangeIn,
+    user: CurrentUser,
+    request: Request,
+    session: WriteSession,
+    settings: AppSettings,
+) -> Response:
+    """Change the password with the current one (needs CSRF header, #251).
+
+    Other devices are signed out; this one stays logged in. The rate limit
+    stops a stolen session from guessing the current password.
+    """
+    await enforce_rate_limit(
+        request, f"password-change:user:{user.user_id}", limit=5, window_seconds=15 * MINUTE
+    )
+    await service.change_password(
+        session,
+        settings,
+        user_id=user.user_id,
+        session_id=user.session_id,
+        current_password=body.current_password,
+        new_password=body.new_password,
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # --- Profile -----------------------------------------------------------------------

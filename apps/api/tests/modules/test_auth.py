@@ -359,6 +359,93 @@ def test_password_reset_flow_signs_out_everywhere(client: TestClient) -> None:
     assert again.json()["code"] == "invalid_token"
 
 
+async def _event_count(topic: str, email: str) -> int:
+    """Count outbox events of ``topic`` for ``email``."""
+    engine = create_async_engine(TEST_DATABASE_URL)
+    async with engine.connect() as conn:
+        rows = await conn.scalars(
+            select(OutboxEvent.id).where(
+                OutboxEvent.topic == topic, OutboxEvent.payload["email"].astext == email
+            )
+        )
+        count = len(rows.all())
+    await engine.dispose()
+    return count
+
+
+def _change(client: TestClient, current: str, new: str) -> Any:
+    """Call the change-password endpoint with the CSRF header from the cookie jar."""
+    return client.post(
+        "/auth/password/change",
+        json={"current_password": current, "new_password": new},
+        headers={"X-CSRF-Token": client.cookies.get("edurima_csrf") or ""},
+    )
+
+
+def test_change_password_keeps_this_session_and_ends_the_others(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    other_device = _cookie_from(_login(client, email), "edurima_refresh")
+    this_device = _cookie_from(_login(client, email), "edurima_refresh")
+
+    new_password = "Fresh-Kettle-Orbit-2029"
+    assert _change(client, PASSWORD, new_password).status_code == 204
+
+    # The other device is signed out; this one keeps working.
+    assert _refresh(client, other_device).status_code == 401
+    assert _refresh(client, this_device).status_code == 200
+    # Only the new password logs in, and the owner gets a "password changed" email.
+    assert _login(client, email).status_code == 401
+    assert _login(client, email, new_password).status_code == 200
+    assert _run(_event_count("auth.password_changed", email)) == 1
+
+
+def test_change_password_needs_the_current_password(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    _login(client, email)
+    wrong = _change(client, "Not-My-Password-123", "Fresh-Kettle-Orbit-2029")
+    # 400, not 401: the session is fine, only the password is wrong.
+    assert wrong.status_code == 400 and wrong.json()["code"] == "wrong_password"
+    # The same strength rules as sign-up apply to the new password.
+    weak = _change(client, PASSWORD, f"{email.split('@')[0]}-Pass-99")
+    assert weak.json()["reason"] == "similar_to_email"
+    assert _change(client, PASSWORD, "short").status_code == 422
+    assert _run(_event_count("auth.password_changed", email)) == 0
+
+
+def test_change_password_requires_login_and_csrf(client: TestClient) -> None:
+    body = {"current_password": PASSWORD, "new_password": "Fresh-Kettle-Orbit-2029"}
+    assert client.post("/auth/password/change", json=body).status_code == 401
+    email = _email()
+    _signup_and_verify(client, email)
+    _login(client, email)
+    assert client.post("/auth/password/change", json=body).json()["reason"] == "csrf"
+
+
+def test_change_password_guesses_are_rate_limited(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    _login(client, email)
+    statuses = [
+        _change(client, "Wrong-Guess-1234", "Fresh-Kettle-Orbit-2029").status_code for _ in range(6)
+    ]
+    assert statuses == [400] * 5 + [429]
+
+
+def test_password_reset_sends_password_changed_email(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    client.post("/auth/password-reset", json={"email": email})
+    token = _run(_latest_token("auth.password_reset_requested", email))
+    r = client.post(
+        "/auth/password-reset/confirm",
+        json={"token": token, "new_password": "Fresh-Kettle-Orbit-2029"},
+    )
+    assert r.status_code == 204
+    assert _run(_event_count("auth.password_changed", email)) == 1
+
+
 def test_password_reset_for_unknown_email_reveals_nothing(client: TestClient) -> None:
     email = _email()
     r = client.post("/auth/password-reset", json={"email": email})

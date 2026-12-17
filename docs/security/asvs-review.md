@@ -23,11 +23,11 @@ Paths are relative to `apps/api/src/edurima/` unless they start with `apps/`.
 |---|---|---|---|
 | F1 | HIGH | Coupon `max_uses` counted only paid orders. Several buyers could hold the last use at once; paying the extra order then failed the database check `used_count <= max_uses`, so a student who had paid got a 500 and no seat. | Fixed in #122: coupon row lock, pending orders count as uses, guarded increment in `mark_paid` (late payments still enroll). Tests: `test_unpaid_orders_count_toward_coupon_max_uses`, `test_late_payment_on_a_used_up_coupon_still_enrolls`. |
 | F2 | Medium | Password minimum was 10 characters; ASVS 2.1.1 asks for 12. | Fixed in #250: 12 in the API and every web form. |
-| F3 | Medium | No change-password flow for a logged-in user (only reset by email). | #251 |
+| F3 | Medium | No change-password flow for a logged-in user (only reset by email). | Fixed in #251 |
 | F4 | Medium | Staff sessions last 30 days; L2 asks for re-authentication after 12 hours. | #252 |
 | F5 | Medium | No dependency vulnerability scan in CI. | #253 |
 | F6 | Low | Cookies can't use the `__Host-` prefix, because the API and web app share the parent domain. | Accepted: cookies are `Secure`, `HttpOnly`, `SameSite=Lax`, host-only where possible, and every unsafe request needs the CSRF header. |
-| F8 | Low | No show/hide password toggle (2.1.12) and no "password changed" email (2.2.3). | Folded into #251 |
+| F8 | Low | No show/hide password toggle (2.1.12) and no "password changed" email (2.2.3). | Fixed in #251 |
 | F7 | Info | Paymob card webhook (HMAC check, idempotency) is not built yet. | Tracked in #18; review it when it lands. |
 
 ## V2 Authentication
@@ -37,12 +37,12 @@ Paths are relative to `apps/api/src/edurima/` unless they start with `apps/`.
 | 2.1.1 | Passwords at least 12 characters | Pass | `modules/auth/schemas.py` `PASSWORD_MIN_LENGTH`; web `src/lib/password.ts` |
 | 2.1.2 | Passwords up to 128 characters allowed | Pass | `PasswordField` max_length 128 |
 | 2.1.3–2.1.4 | No truncation; any Unicode allowed | Pass | argon2id hashes the full string (`modules/auth/passwords.py`) |
-| 2.1.5–2.1.6 | User can change password (needs current one) | Gap (F3) | Reset by email only |
+| 2.1.5–2.1.6 | User can change password (needs current one) | Pass | `POST /auth/password/change` on the settings page; other sessions end (#251) |
 | 2.1.7 | Breached passwords refused | Pass | HIBP k-anonymity check, `modules/auth/breach.py`, `service.py` |
 | 2.1.9 | No composition rules | Pass | Length and breach check only |
-| 2.1.12 | User can see the password while typing | Gap (F8) | No show/hide toggle in the web forms |
+| 2.1.12 | User can see the password while typing | Pass | Show/Hide button on every password field (#251) |
 | 2.2.1 | Anti-automation on login and recovery | Pass | `router.py`: login 20/min per IP and 5/min per email; reset 5/h per IP and 3/h per email; MFA 20/min per IP and 10/h per user |
-| 2.2.3 | User told about security events | Gap (F8) | A reset ends all sessions, but no "your password changed" email is sent |
+| 2.2.3 | User told about security events | Pass | "Your password was changed" email after a change or a reset (#251) |
 | 2.4.1 | Passwords stored with an approved KDF | Pass | argon2id, `modules/auth/passwords.py` |
 | 2.5.1–2.5.2 | Recovery tokens are random, single use, short-lived; no secret questions | Pass | `_consume_one_time_token` in `service.py`; reset TTL in `RESET_TTL` |
 | 2.5.4 | No shared or default accounts | Pass | Admin created by `scripts/seed.py` with a password from the environment |

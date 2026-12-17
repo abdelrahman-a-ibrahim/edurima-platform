@@ -13,8 +13,15 @@ export type Problem = {
   errors?: { field: string; message: string }[];
 };
 
-/** Localised message for a problem; falls back to a generic message. */
+/**
+ * Localised message for a problem; falls back to a generic message.
+ * A more precise `<code>_<reason>` entry wins when the dictionary has one
+ * (e.g. "weak_password_breached"), so the server's English `detail` is never shown.
+ */
 export function errorMessage(t: Pick<Dictionary, "errors">, problem: Problem | undefined): string {
-  const code = problem?.code as keyof Dictionary["errors"] | undefined;
-  return (code && t.errors[code]) || t.errors.generic;
+  const errors = t.errors as Record<string, string>;
+  const code = problem?.code;
+  if (!code) return t.errors.generic;
+  const precise = problem.reason ? errors[`${code}_${problem.reason}`] : undefined;
+  return precise || errors[code] || t.errors.generic;
 }

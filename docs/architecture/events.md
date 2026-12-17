@@ -6,6 +6,7 @@ Modules communicate through events published with the transactional outbox (`cor
 | --- | --- | --- | --- |
 | `auth.verification_requested` | auth (sign-up, resend) | `user_id`, `email`, `name`, `locale`, `token`, `expires_hours` | `notifications.send_verification_email` |
 | `auth.password_reset_requested` | auth (forgot password) | `user_id`, `email`, `name`, `locale`, `token`, `expires_minutes` | `notifications.send_password_reset_email` |
+| `auth.password_changed` | auth (change password, reset confirm) | `user_id`, `email`, `name`, `locale` | `notifications.send_password_changed_email` |
 | `billing.order_paid` | billing (`mark_paid`) | `order_id`, `user_id`, `item_type`, `item_id`, `amount_minor`, `currency` | (receipt email, #110) |
 
 Add a row whenever a new topic or subscriber is introduced (same PR).

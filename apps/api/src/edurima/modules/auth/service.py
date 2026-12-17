@@ -22,7 +22,7 @@ from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
-from edurima.core.errors import AppError
+from edurima.core.errors import AppError, UnauthorizedError
 from edurima.core.ids import new_id
 from edurima.core.logging import get_logger
 from edurima.core.queue.outbox import publish_event
@@ -97,6 +97,18 @@ class WeakPasswordError(AppError):
     status_code = 422
     code = "weak_password"
     title = "Password is too weak"
+
+
+class WrongPasswordError(AppError):
+    """The current password given to change the password is wrong (#251).
+
+    A 400, not a 401: the caller is logged in, and the web app treats 401 as
+    "session over".
+    """
+
+    status_code = 400
+    code = "wrong_password"
+    title = "Your current password is wrong"
 
 
 class MfaTokenError(AppError):
@@ -698,6 +710,65 @@ async def confirm_password_reset(
     user.email_verified_at = user.email_verified_at or _now()
     # A reset usually means the old password may be compromised: end all sessions.
     await logout_everywhere(session, user.id)
+    await _announce_password_changed(session, user)
+
+
+async def _announce_password_changed(session: AsyncSession, user: User) -> None:
+    """Email the owner that the password changed (ASVS 2.2.3, #251).
+
+    If someone else changed it, this email is how the owner finds out.
+    """
+    await publish_event(
+        session,
+        "auth.password_changed",
+        {
+            "user_id": str(user.id),
+            "email": user.email,
+            "name": user.full_name,
+            "locale": user.locale,
+        },
+    )
+
+
+async def change_password(
+    session: AsyncSession,
+    settings: Settings,
+    *,
+    user_id: UUID,
+    session_id: UUID,
+    current_password: str,
+    new_password: str,
+) -> None:
+    """Change a logged-in user's password (#251, ASVS 2.1.5).
+
+    Needs the current password, so a stolen session alone can't take over the
+    account. Every other session is signed out; the caller's session stays.
+
+    Raises:
+        UnauthorizedError: The account is gone or disabled.
+        WrongPasswordError: ``current_password`` is wrong.
+        WeakPasswordError: ``new_password`` fails the strength checks.
+    """
+    user = await session.get(User, user_id)
+    if user is None or not user.is_active or user.tenant_id != current_tenant():
+        raise UnauthorizedError()
+    # Accounts without a password (none today) can't prove the current one.
+    if user.password_hash is None or not verify_password(user.password_hash, current_password):
+        raise WrongPasswordError()
+    await validate_password(settings, new_password, user.email)
+    user.password_hash = hash_password(new_password)
+    # End every other session; this device stays logged in.
+    await session.execute(
+        update(RefreshToken)
+        .where(
+            RefreshToken.tenant_id == current_tenant(),
+            RefreshToken.user_id == user.id,
+            RefreshToken.family_id != session_id,
+            RefreshToken.revoked_at.is_(None),
+        )
+        .values(revoked_at=_now())
+    )
+    await _announce_password_changed(session, user)
 
 
 # --- Public helpers for other modules -----------------------------------------------

@@ -20,6 +20,7 @@ from edurima.modules.notifications.render import render
 CONTEXTS: dict[str, dict[str, object]] = {
     "verify_email": {"name": "Ahmed", "link": "https://x/y", "expires_hours": 48},
     "reset_password": {"name": "Ahmed", "link": "https://x/y", "expires_minutes": 30},
+    "password_changed": {"name": "Ahmed", "link": "https://x/y"},
     "session_reminder_24h": {
         "name": "Ahmed",
         "session_title": "Pods",

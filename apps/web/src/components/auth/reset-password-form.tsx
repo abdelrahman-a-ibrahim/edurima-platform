@@ -48,16 +48,11 @@ export function ResetPasswordForm({ locale, t }: { locale: Locale; t: AuthText }
   }
   return (
     <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
-      {problem && (
-        <Alert tone="error">
-          {problem.code === "weak_password" && problem.detail
-            ? problem.detail
-            : errorMessage(t, problem)}
-        </Alert>
-      )}
+      {problem && <Alert tone="error">{errorMessage(t, problem)}</Alert>}
       <Field
         label={t.auth.newPassword}
         type="password"
+        reveal={{ show: t.auth.show, hide: t.auth.hide }}
         autoComplete="new-password"
         dir="ltr"
         hint={t.auth.passwordHint}
