@@ -63,6 +63,14 @@ async def send_password_reset_email(ctx: JobContext, payload: dict[str, Any]) ->
     )
 
 
+@job_handler("notifications.send_password_changed_email")
+async def send_password_changed_email(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell the owner their password changed, with a way out if it wasn't them (#251)."""
+    locale = payload.get("locale", "ar")
+    link = f"{get_settings().web_base_url}/{locale}/forgot-password"
+    await _send("password_changed", payload, {"name": payload["name"], "link": link})
+
+
 @job_handler("notifications.send_session_reminder")
 async def send_session_reminder(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Remind an enrolled student that a live session starts soon (enqueued by cohorts)."""
@@ -166,3 +174,4 @@ async def send_waitlist_offer(ctx: JobContext, payload: dict[str, Any]) -> None:
 # Event subscriptions: which events trigger which emails.
 subscribe("auth.verification_requested", "notifications.send_verification_email")
 subscribe("auth.password_reset_requested", "notifications.send_password_reset_email")
+subscribe("auth.password_changed", "notifications.send_password_changed_email")

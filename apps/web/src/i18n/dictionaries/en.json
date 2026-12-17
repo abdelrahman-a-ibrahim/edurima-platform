@@ -92,7 +92,10 @@
     "waitlist_unavailable": "This group has free seats or isn't taking bookings, so there's no waitlist right now.",
     "mfa_expired": "This step took too long. Log in again.",
     "invalid_mfa_code": "That code didn't work. Check your app and try the newest code.",
-    "mfa_state": "Two-step sign-in is already on for this account."
+    "mfa_state": "Two-step sign-in is already on for this account.",
+    "weak_password_breached": "This password appeared in a data breach. Choose another one.",
+    "weak_password_similar_to_email": "Don't use your email address in your password.",
+    "wrong_password": "Your current password is wrong."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -606,7 +609,7 @@
   },
   "settings": {
     "title": "Settings",
-    "body": "Your name and the language we write to you in.",
+    "body": "Your name, your password and the language we write to you in.",
     "name": "Full name",
     "email": "Email",
     "emailHint": "Contact support to change your email.",
@@ -615,7 +618,16 @@
     "ar": "العربية",
     "en": "English",
     "save": "Save changes",
-    "saved": "Saved. Your next emails will use this language."
+    "saved": "Saved. Your next emails will use this language.",
+    "passwordTitle": "Password",
+    "passwordBody": "Changing it signs you out on your other devices. This device stays logged in.",
+    "currentPassword": "Current password",
+    "newPassword": "New password",
+    "passwordHint": "At least 12 characters. Don't use your email.",
+    "passwordSave": "Change password",
+    "passwordSaved": "Password changed. We signed you out on your other devices and emailed you a confirmation.",
+    "show": "Show",
+    "hide": "Hide"
   },
   "adminAudit": {
     "title": "Audit log",

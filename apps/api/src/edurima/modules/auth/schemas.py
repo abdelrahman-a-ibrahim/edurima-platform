@@ -52,6 +52,14 @@ class ResetConfirmIn(BaseModel):
     new_password: str = PasswordField
 
 
+class PasswordChangeIn(BaseModel):
+    """Change the password while logged in (#251): proves the current one first."""
+
+    # Only an upper bound: older passwords may be shorter than today's minimum.
+    current_password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
+    new_password: str = PasswordField
+
+
 class ProfilePatch(BaseModel):
     """Changes to the caller's own profile; omitted fields stay as they are."""
 

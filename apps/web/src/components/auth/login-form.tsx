@@ -101,6 +101,7 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
       <Field
         label={t.auth.password}
         type="password"
+        reveal={{ show: t.auth.show, hide: t.auth.hide }}
         autoComplete="current-password"
         dir="ltr"
         error={formState.errors.password?.message}
