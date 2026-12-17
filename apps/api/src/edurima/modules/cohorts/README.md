@@ -1,6 +1,6 @@
 # `cohorts` module
 
-> Status: data model, public catalog endpoints (#92) and atomic seat accounting and the waitlist (#127) are done. Built in #28, #29.
+> Status: data model, public catalog endpoints (#92) and atomic seat accounting and the waitlist (#127, web UI #130: panel on full cohort pages, held-seat note on checkout) are done. Built in #28, #29.
 
 ## Purpose
 Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal Jitsi join tokens, recordings access, attendance.

@@ -4,7 +4,8 @@
  * Needs a logged-in student (logged-out visitors go to login and come back).
  * Everything depends on the visitor and the slug, so it renders inside
  * <Suspense>. The price shown is for information: the server sets the real
- * price when it creates the order.
+ * price when it creates the order. A full cohort can still be booked by the
+ * student a waitlist seat is held for (#130).
  */
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -18,8 +19,9 @@ import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { bookingState } from "@/lib/booking";
 import { getCohort } from "@/lib/catalog";
-import { formatDate, formatMoney, formatNumber } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney, formatNumber, interpolate } from "@/lib/format";
 import { requireUser } from "@/lib/session";
+import { getWaitlistPlace } from "@/lib/waitlist";
 
 type Params = PageProps<"/[lang]/checkout/[slug]">["params"];
 
@@ -56,8 +58,13 @@ async function CheckoutView({ params }: { params: Params }) {
   const c = result.data;
   const ar = locale === "ar";
 
-  // Full, running or closed groups can't be booked.
-  if (bookingState(c) !== "open") {
+  // A full group can still be booked by the student whose waitlist seat is held.
+  const state = bookingState(c);
+  const place = state === "full" ? await getWaitlistPlace(c.id) : null;
+  const heldUntil = place?.status === "offered" ? place.offer_expires_at : null;
+
+  // Full (without a held seat), running or closed groups can't be booked.
+  if (state !== "open" && !heldUntil) {
     return (
       <div className="border-ink bg-surface mx-auto max-w-xl rounded-3xl border-2 p-8 text-center">
         <h1 className="font-display text-2xl font-bold">{t.checkout.notOpenTitle}</h1>
@@ -74,6 +81,17 @@ async function CheckoutView({ params }: { params: Params }) {
       {/* Form column. */}
       <div>
         <h1 className="font-display text-4xl font-extrabold">{t.checkout.title}</h1>
+        {/* Waitlist seat held for this student: say until when. */}
+        {heldUntil && (
+          <p
+            className="border-teal bg-teal/10 mt-4 rounded-2xl border-2 px-4 py-3 text-sm font-semibold"
+            role="status"
+          >
+            {interpolate(t.checkout.heldNote, {
+              time: formatDateTime(heldUntil, locale, c.timezone),
+            })}
+          </p>
+        )}
         <div className="mt-8">
           <CheckoutForm
             locale={locale}
