@@ -10,7 +10,7 @@
  * The `mfaToken` lives only in this component's memory (10 minutes); session
  * cookies are set by the API only after the code is accepted.
  */
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 
 import { Alert } from "@/components/forms/alert";
 import { Field } from "@/components/forms/field";
@@ -41,18 +41,17 @@ export function MfaStep({
   const [setup, setSetup] = useState<Setup | null>(null);
   const [recoveryCodes, setRecoveryCodes] = useState<string[] | null>(null);
 
-  // Setup mode: fetch a fresh secret and QR code once, when the step opens.
+  // Setup mode: fetch a fresh secret and QR code once per token. Every call
+  // replaces the stored secret, so a second call (React runs effects twice in
+  // development) would make the shown QR code stale: the ref stops that.
+  const requested = useRef<string | null>(null);
   useEffect(() => {
-    if (mode !== "setup") return;
-    let cancelled = false;
+    if (mode !== "setup" || requested.current === mfaToken) return;
+    requested.current = mfaToken;
     api.POST("/auth/mfa/setup", { body: { mfa_token: mfaToken } }).then(({ data, error }) => {
-      if (cancelled) return;
       if (data) setSetup(data);
       else setProblem((error as Problem) ?? {});
     });
-    return () => {
-      cancelled = true;
-    };
   }, [mode, mfaToken]);
 
   // Send the code: "enable" turns MFA on (setup), "verify" finishes a normal login.
