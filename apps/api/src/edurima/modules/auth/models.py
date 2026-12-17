@@ -8,7 +8,7 @@ hashes (``password_hash`` is empty for Google-only accounts).
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, String, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, String, UniqueConstraint, false
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -16,6 +16,8 @@ from edurima.core.db.base import Base, IdMixin, TenantMixin, TimestampMixin
 from edurima.core.db.types import CaseInsensitiveText, one_of
 
 ROLES = ("student", "instructor", "admin")
+# Roles that can't log in without a second factor (#149).
+PRIVILEGED_ROLES = frozenset({"instructor", "admin"})
 
 
 class User(IdMixin, TimestampMixin, TenantMixin, Base):
@@ -41,6 +43,8 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
     # TOTP MFA (#149): the secret is stored encrypted, never in plain text.
     mfa_enabled: Mapped[bool] = mapped_column(Boolean, default=False)
     mfa_secret_encrypted: Mapped[str | None] = mapped_column(String(255))
+    # Last TOTP time step accepted: the same code (or an older one) never works twice.
+    mfa_last_step: Mapped[int | None] = mapped_column(BigInteger)
 
 
 ONE_TIME_PURPOSES = ("verify_email", "reset_password")
@@ -88,3 +92,20 @@ class RefreshToken(IdMixin, TimestampMixin, TenantMixin, Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     user_agent: Mapped[str | None] = mapped_column(String(300))
     ip_address: Mapped[str | None] = mapped_column(String(64))
+    # True when the login that started this family passed the second factor (#149).
+    mfa: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+
+
+class MfaRecoveryCode(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A one-time recovery code for when the authenticator phone is lost (#149).
+
+    Ten are issued when MFA is turned on; only their SHA-256 hash is stored.
+    """
+
+    __tablename__ = "auth_mfa_recovery_codes"
+
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    code_hash: Mapped[str] = mapped_column(String(64), unique=True)
+    used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

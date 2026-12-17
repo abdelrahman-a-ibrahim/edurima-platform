@@ -224,6 +224,15 @@ def test_bearer_token_and_roles(client: TestClient, auth_settings: Settings) -> 
         tenant_id=DEFAULT_TENANT_ID,
         role="admin",
         session_id=uuid4(),
+        mfa=True,
+    )
+    # An admin token without the second factor is not a valid login at all (#149).
+    admin_without_mfa = issue_access_token(
+        auth_settings,
+        user_id=uuid4(),
+        tenant_id=DEFAULT_TENANT_ID,
+        role="admin",
+        session_id=uuid4(),
     )
     assert (
         client.get("/test/admin-only", headers={"Authorization": f"Bearer {student}"}).status_code
@@ -233,12 +242,19 @@ def test_bearer_token_and_roles(client: TestClient, auth_settings: Settings) -> 
         client.get("/test/admin-only", headers={"Authorization": f"Bearer {admin}"}).status_code
         == 200
     )
+    no_mfa = {"Authorization": f"Bearer {admin_without_mfa}"}
+    assert client.get("/test/admin-only", headers=no_mfa).status_code == 401
     assert user_id
 
 
 def test_token_from_another_tenant_is_rejected(client: TestClient, auth_settings: Settings) -> None:
     foreign = issue_access_token(
-        auth_settings, user_id=uuid4(), tenant_id=uuid4(), role="admin", session_id=uuid4()
+        auth_settings,
+        user_id=uuid4(),
+        tenant_id=uuid4(),
+        role="admin",
+        session_id=uuid4(),
+        mfa=True,
     )
     assert (
         client.get("/test/admin-only", headers={"Authorization": f"Bearer {foreign}"}).status_code

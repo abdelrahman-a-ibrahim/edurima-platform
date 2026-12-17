@@ -15,6 +15,8 @@ from pydantic_settings import BaseSettings, SettingsConfigDict
 # The tenant that represents Edurima itself. Until multi-tenancy (#37) resolves
 # tenants by domain, every request belongs to this tenant.
 DEFAULT_TENANT_ID = UUID("00000000-0000-7000-8000-000000000001")
+# Development-only MFA key ("dev-only-mfa-key-0123456789abcde"); production refuses it.
+_DEV_MFA_KEY = "ZGV2LW9ubHktbWZhLWtleS0wMTIzNDU2Nzg5YWJjZGU="
 
 
 class Settings(BaseSettings):
@@ -73,6 +75,9 @@ class Settings(BaseSettings):
     # Secret for signing access tokens (HS256). Must be long and random in production.
     jwt_secret: SecretStr = SecretStr("dev-only-insecure-jwt-secret-change-me-0123456789")
     access_token_minutes: int = 15
+    # AES-256 key (32 bytes, URL-safe base64) that encrypts TOTP secrets at rest (#149).
+    # Generate one: python -c "import secrets;print(secrets.token_urlsafe(32))"
+    mfa_encryption_key: SecretStr = SecretStr(_DEV_MFA_KEY)
     refresh_token_days: int = 30
     # Cookies are Secure (HTTPS-only) everywhere except local/test over plain HTTP.
     cookie_secure: bool = True
@@ -119,6 +124,8 @@ class Settings(BaseSettings):
             secret = self.jwt_secret.get_secret_value()
             if len(secret) < 32 or secret.startswith("dev-only"):
                 raise ValueError("JWT_SECRET must be a strong random value in production")
+            if self.mfa_encryption_key.get_secret_value() == _DEV_MFA_KEY:
+                raise ValueError("MFA_ENCRYPTION_KEY must be set in production")
             if self.jitsi_app_secret.get_secret_value().startswith("dev-only"):
                 raise ValueError("JITSI_APP_SECRET must be set in production")
             if not self.cookie_secure:

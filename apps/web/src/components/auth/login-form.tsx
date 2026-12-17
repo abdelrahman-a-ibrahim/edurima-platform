@@ -3,6 +3,7 @@
  * Login form (#89). On success, goes to the safe `next` page (or the
  * dashboard) and refreshes server components so the header shows the account.
  * If the email isn't confirmed yet, offers to resend the confirmation email.
+ * Accounts with two-step sign-in (#149) continue to the code step instead.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -19,6 +20,7 @@ import { api } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
 import { safeNext } from "@/lib/format";
 
+import { MfaStep } from "./mfa-step";
 import type { AuthText } from "./types";
 
 export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
@@ -32,17 +34,25 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
   const next = safeNext(useSearchParams().get("next"), locale, `/${locale}/dashboard`);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [resent, setResent] = useState(false);
+  const [mfa, setMfa] = useState<{ mode: "verify" | "setup"; token: string } | null>(null);
   const { register, handleSubmit, formState, getValues } = useForm<Values>({
     resolver: zodResolver(schema),
   });
 
-  // Log in; the API sets HttpOnly session cookies on success.
+  // Signed in: go to the next page and re-render server components with the session.
+  function finish() {
+    router.replace(next);
+    router.refresh();
+  }
+
+  // Log in; the API sets HttpOnly session cookies, or asks for a second step.
   async function onSubmit(values: Values) {
     setProblem(null);
-    const { response, error } = await api.POST("/auth/login", { body: values });
-    if (response.ok) {
-      router.replace(next);
-      router.refresh();
+    const { data, error } = await api.POST("/auth/login", { body: values });
+    if (data && "mfa" in data) {
+      setMfa({ mode: data.mfa, token: data.mfa_token });
+    } else if (data) {
+      finish();
     } else {
       setProblem((error as Problem) ?? {});
     }
@@ -52,6 +62,19 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
   async function resend() {
     await api.POST("/auth/verify/resend", { body: { email: getValues("email") } });
     setResent(true);
+  }
+
+  // Password accepted, second step needed: the form is replaced by the code step.
+  if (mfa) {
+    return (
+      <MfaStep
+        mode={mfa.mode}
+        mfaToken={mfa.token}
+        t={t}
+        onDone={finish}
+        onRestart={() => setMfa(null)}
+      />
+    );
   }
 
   return (

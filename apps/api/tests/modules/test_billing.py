@@ -73,7 +73,12 @@ def student(app_settings: Settings) -> Iterator[TestClient]:
 
 def _admin_headers(app_settings: Settings) -> dict[str, str]:
     token = issue_access_token(
-        app_settings, user_id=uuid4(), tenant_id=DEFAULT_TENANT_ID, role="admin", session_id=uuid4()
+        app_settings,
+        user_id=uuid4(),
+        tenant_id=DEFAULT_TENANT_ID,
+        role="admin",
+        session_id=uuid4(),
+        mfa=True,
     )
     return {"Authorization": f"Bearer {token}"}
 
