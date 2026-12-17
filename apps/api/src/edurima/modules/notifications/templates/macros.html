@@ -1,6 +1,7 @@
 {#
   Shared email pieces.
   facts(): label/value rows (course, group, time); rows with an empty value are skipped.
+  On phones base.html stacks the label above the value.
   button(): a "bulletproof" button. Outlook desktop ignores padding on links,
   so the colour sits on a table cell and the link fills it.
 #}
@@ -15,8 +16,8 @@
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0;border-collapse:collapse;">
   {% for label, value in rows if value %}
   <tr>
-    <td valign="top" width="130" style="width:130px;padding:7px 0;color:#5b6b80;font-size:14px;">{{ label }}</td>
-    <td valign="top" style="padding:7px 0;font-weight:600;">{{ value }}</td>
+    <td class="fact-label" valign="top" width="130" style="width:130px;padding:7px 0;color:#5b6b80;font-size:14px;">{{ label }}</td>
+    <td class="fact-value" valign="top" style="padding:7px 0;font-weight:600;">{{ value }}</td>
   </tr>
   {% endfor %}
 </table>

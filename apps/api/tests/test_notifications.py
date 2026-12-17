@@ -77,9 +77,11 @@ def test_every_template_renders_in_both_languages(template: str, locale: str) ->
     assert f'dir="{"rtl" if locale == "ar" else "ltr"}"' in html
     # Outlook-safe ("bulletproof") button: the colour sits on a table cell.
     assert 'bgcolor="#0956ff"' in html
-    # The full logo block image, on the left, with alt text for image-blocking clients.
-    assert "/brand/email-lockup.png" in html
-    assert 'align="left"' in html and 'alt="Edurima' in html
+    # The logo block on the left: round mark, then the name and tagline as text (never translated).
+    # The size includes the transparent margins that stop Gmail on Android inverting the mark.
+    assert 'align="left"' in html
+    assert '/brand/email-mark.png" width="90" height="88"' in html
+    assert ">Edurima</a>" in html and "Understand. <span" in html
 
 
 def test_email_dates_and_money_in_each_language() -> None:
@@ -192,5 +194,9 @@ async def test_reminder_shows_a_written_date_in_each_language(
     assert "بداية المجموعة: الأحد 24 يناير 2027" in ar.text
     # Arabic text around it, but the technical title stays in English (#224).
     assert "8:00 م بتوقيت القاهرة (GMT+2)" in ar.text and "Why Kubernetes" in ar.text
-    # Desktop card width and the neutral background colour.
-    assert 'width="960"' in ar.html and 'bgcolor="#eef0f3"' in ar.html
+    # Desktop card width and the thin outline that draws the card; nothing is painted behind it.
+    assert 'width="960"' in ar.html and "border:1px solid #cfd8e6" in ar.html
+    assert '<body style="margin:0;padding:0;font-family' in ar.html
+    # Phone layout: the hooks the media query needs are on the card, hero, logo and facts.
+    for hook in ("card", "hero", "mark", "brand", "tagline", "fact-label", "fact-value"):
+        assert f'class="{hook}"' in ar.html and f".{hook} {{" in ar.html
