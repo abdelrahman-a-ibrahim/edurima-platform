@@ -314,3 +314,50 @@ def test_periodic_task_runs_on_one_worker_at_a_time() -> None:
     # Three workers try at once; the advisory lock lets exactly one run it.
     assert sorted(asyncio.run(race())) == [0, 0, 1]
     assert len(calls) == 1
+
+
+def _add_limited_coupon(max_uses: int) -> str:
+    """Create a 20% coupon that may be used ``max_uses`` times; return its code."""
+    code = f"LIMIT{uuid4().hex[:6]}"
+
+    async def add(s: Any) -> None:
+        s.add(
+            Coupon(
+                tenant_id=DEFAULT_TENANT_ID, code=code, kind="percent", value=20, max_uses=max_uses
+            )
+        )
+
+    _db(add)
+    return code
+
+
+def test_unpaid_orders_count_toward_coupon_max_uses(app_settings: Settings) -> None:
+    _, cohort_id = asyncio.run(_make_cohort(seats=5))
+    code = _add_limited_coupon(max_uses=1)
+    a, b = _student(app_settings), _student(app_settings)
+    # A's unpaid order holds the only use, so B can't book with it too (#122).
+    assert _buy(a, cohort_id, coupon_code=code).json()["discount_minor"] == 100000
+    assert _buy(b, cohort_id, coupon_code=code).json()["reason"] == "used_up"
+
+
+def test_late_payment_on_a_used_up_coupon_still_enrolls(app_settings: Settings) -> None:
+    _, cohort_id = asyncio.run(_make_cohort(seats=5))
+    code = _add_limited_coupon(max_uses=1)
+    a, b = _student(app_settings), _student(app_settings)
+    late_id = UUID(_buy(a, cohort_id, coupon_code=code).json()["id"])
+
+    # A's hold expires, which frees the coupon; B books with it and pays.
+    _db(
+        lambda s: s.execute(
+            update(Order)
+            .where(Order.id == late_id)
+            .values(expires_at=datetime.now(UTC) - timedelta(minutes=1))
+        )
+    )
+    _db(lambda s: service.expire_stale_orders(s))
+    paid_id = UUID(_buy(b, cohort_id, coupon_code=code).json()["id"])
+    assert _db(lambda s: service.mark_paid(s, paid_id, provider_ref=None)) is True
+
+    # A's money arrives late: A still gets the seat, and the count stays at the limit.
+    assert _db(lambda s: service.mark_paid(s, late_id, provider_ref=None)) is True
+    assert _db(lambda s: s.scalar(select(Coupon.used_count).where(Coupon.code == code))) == 1
