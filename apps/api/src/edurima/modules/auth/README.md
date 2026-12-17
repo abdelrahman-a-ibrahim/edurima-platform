@@ -12,6 +12,8 @@ Who you are and what you may do: accounts, email verification, login sessions, p
 | Email verification | Single-use token (random 256-bit, stored as SHA-256), valid 48 h; a new one invalidates older ones. Login is blocked until verified. |
 | Login | argon2id check; the same timing and error for unknown email and wrong password; hash upgraded automatically when parameters change. |
 | Sessions | Short-lived JWT access token (15 min) + rotating opaque refresh token, both in HttpOnly cookies; refresh cookie only sent to `/auth`. Students: 30 days, renewed on every refresh. Admins and instructors: 12 hours from login, never extended, then log in again with MFA (ASVS 3.3.2, #252). |
+| Device limit | Students can be signed in on at most `MAX_DEVICES` (2) devices (#168). A third login is refused with `409 device_limit`; resending it with `sign_out_oldest: true` ends the least recently used session and continues. Signing in again on the same browser replaces that browser's session, and logging out frees the slot. Staff are exempt (MFA plus 12-hour sessions). See below. |
+| Account-sharing alert | At each student login, the distinct IP addresses and countries of the user's tokens in the last 24 hours are counted. At `SHARING_ALERT_IPS` or `SHARING_ALERT_COUNTRIES` the API logs `account_sharing_suspected` and increments `auth_account_sharing_suspected_total`. Nothing is blocked automatically. |
 | Refresh reuse detection | Replaying an already-rotated refresh token revokes the whole session family; a 10-second grace window tolerates two tabs refreshing at once. |
 | CSRF | Double-submit: state-changing requests authenticated by cookie must send `X-CSRF-Token` equal to the `edurima_csrf` cookie. Bearer tokens (future apps) are exempt. |
 | Logout / logout everywhere | Revokes this session family / all of the user's families. |
@@ -55,7 +57,7 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | --- | --- |
 | `users` | Accounts: unique case-insensitive email per tenant, argon2id hash, role, locale, verification and MFA fields |
 | `auth_one_time_tokens` | Hashed verification and reset tokens with expiry and `used_at` |
-| `auth_refresh_tokens` | Hashed refresh tokens, `family_id` (session), `replaced_at`, `revoked_at`, user agent, IP, `mfa` (session passed the second step) |
+| `auth_refresh_tokens` | Hashed refresh tokens, `family_id` (session), `replaced_at`, `revoked_at`, user agent, IP, `country` (from Cloudflare, #168), `mfa` (session passed the second step) |
 | `auth_mfa_recovery_codes` | SHA-256 of each one-time recovery code, `used_at` |
 
 ## Configuration
@@ -65,14 +67,17 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | `ACCESS_TOKEN_MINUTES` | `15` | Access token lifetime |
 | `REFRESH_TOKEN_DAYS` | `30` | Student session lifetime (sliding) |
 | `STAFF_SESSION_HOURS` | `12` | Admin and instructor session lifetime, from login (absolute) |
+| `MAX_DEVICES` | `2` | Live sessions a student may have at once (#168) |
+| `SHARING_ALERT_IPS` | `6` | Distinct IPs in 24 hours that raise the account-sharing alert |
+| `SHARING_ALERT_COUNTRIES` | `3` | Distinct countries in 24 hours that raise the account-sharing alert |
 | `COOKIE_SECURE` | `true` | HTTPS-only cookies (must be true in production) |
 | `COOKIE_DOMAIN` | unset | e.g. `.edurima.com` to share cookies between learn. and api. |
-| `TRUST_PROXY_HEADERS` | `false` | Use `CF-Connecting-IP` behind Cloudflare |
+| `TRUST_PROXY_HEADERS` | `false` | Use `CF-Connecting-IP` and `CF-IPCountry` behind Cloudflare |
 | `HIBP_ENABLED` | `true` | Breached-password check |
 | `MFA_ENCRYPTION_KEY` | dev-only value | Key that encrypts TOTP secrets at rest (AES-GCM); production refuses the default. Changing it makes stored secrets unreadable, so every MFA user must be reset. |
 
 ## How to test
-`uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset, change password and rate limiting. `tests/modules/test_mfa.py` covers the RFC test vectors, clock drift, code replay, secret encryption, forced setup for admins, recovery codes and old sessions of promoted accounts.
+`uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset, change password, rate limiting, the device limit and the account-sharing alert. `tests/modules/test_mfa.py` covers the RFC test vectors, clock drift, code replay, secret encryption, forced setup for admins, recovery codes and old sessions of promoted accounts.
 
 ## Profile (#226)
 `PATCH /me` lets the caller change their own `full_name` and `locale` (language of emails and notifications; sign-up asks for it, Arabic by default). Only the fields sent are changed. Role, email and status can't be edited here. Cookie requests need the CSRF header.
@@ -85,3 +90,10 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 - **Sessions:** the access token carries `mfa: true` and the refresh family remembers it. An admin or instructor token without it gets `401`, and refreshing an older session without it (say, a student promoted to admin) ends that session.
 - **Rate limits:** 20 attempts a minute per IP and 10 an hour per account on the MFA endpoints.
 - **Lost phone and codes:** after checking identity out of band, an operator runs `uv run python scripts/reset_mfa.py someone@example.com` (inside the API pod in production). MFA is turned off, the codes are deleted and every session ends; an admin or instructor sets it up again at the next login.
+
+## Device limit and account sharing (#168)
+- **What counts as a device:** a live session, that is a refresh-token family whose current token is neither revoked nor expired. Its "last use" is when its current token was issued (the last login or refresh), so the oldest one is the least recently used.
+- **Race safety:** the user row is locked (`SELECT ... FOR UPDATE`) while counting, so two logins at the same moment can't both take the last slot.
+- **Order:** the limit is checked after the password is proven and before any MFA step, so a wrong password never reveals the limit.
+- **Known limit:** a signed-out device keeps its access token until it expires (15 minutes at most), because access tokens are stateless. Its next refresh fails.
+- **Alert tuning:** mobile networks change IP often, so the IP threshold is high. The country count is the stronger signal; it needs `TRUST_PROXY_HEADERS` (Cloudflare), otherwise the country is not recorded.

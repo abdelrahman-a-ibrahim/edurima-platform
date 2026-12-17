@@ -52,6 +52,20 @@ def client_ip(request: Request, settings: Settings) -> str:
     return request.client.host if request.client else "unknown"
 
 
+def client_country(request: Request, settings: Settings) -> str | None:
+    """Two-letter country of the client from Cloudflare's CF-IPCountry header (#168).
+
+    Trusted only behind Cloudflare (like the client IP); None when unknown.
+    Cloudflare's special values (XX unknown, T1 Tor) count as unknown.
+    """
+    if not settings.trust_proxy_headers:
+        return None
+    country = (request.headers.get("cf-ipcountry") or "").strip().upper()
+    if len(country) != 2 or not country.isalpha() or country in {"XX", "T1"}:
+        return None
+    return country
+
+
 @dataclass(frozen=True)
 class Principal:
     """The authenticated caller, taken from a verified access token."""

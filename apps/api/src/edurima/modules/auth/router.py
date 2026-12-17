@@ -27,6 +27,7 @@ from edurima.modules.auth.deps import (
     REFRESH_COOKIE,
     AppSettings,
     CurrentUser,
+    client_country,
     client_ip,
     enforce_rate_limit,
 )
@@ -180,6 +181,10 @@ async def login(
 
     Accounts that need a second factor get ``MfaChallengeOut`` and no cookies;
     the login finishes at ``/auth/mfa/verify`` (or setup + enable).
+
+    A student already signed in on the maximum number of devices gets 409
+    ``device_limit``; retrying with ``sign_out_oldest`` ends the least
+    recently used session and continues (#168).
     """
     ip = client_ip(request, settings)
     # Per-IP limits stop spraying; per-email limits stop brute force on one account.
@@ -194,6 +199,9 @@ async def login(
         password=body.password,
         user_agent=request.headers.get("user-agent"),
         ip=ip,
+        country=client_country(request, settings),
+        sign_out_oldest=body.sign_out_oldest,
+        current_refresh=request.cookies.get(REFRESH_COOKIE),
     )
     if isinstance(issued, service.MfaChallenge):
         return MfaChallengeOut(mfa=issued.step, mfa_token=issued.mfa_token)  # type: ignore[arg-type]
@@ -287,6 +295,7 @@ async def refresh(
         refresh_token=token,
         user_agent=request.headers.get("user-agent"),
         ip=ip,
+        country=client_country(request, settings),
     )
     # Rejected: answer 401 without raising, so any revocation commits with the request.
     if issued is None:

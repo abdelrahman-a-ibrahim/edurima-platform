@@ -26,6 +26,12 @@ LATENCY = Histogram(
     buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5),
 )
 
+# Security signal: student logins that look like a shared account (#168).
+SHARING_ALERTS = Counter(
+    "auth_account_sharing_suspected_total",
+    "Student logins whose last 24h of sessions span too many IP addresses or countries",
+)
+
 
 def _route_template(scope: Scope) -> str:
     """Return the matched route's path template, or "unmatched" (keeps labels bounded).

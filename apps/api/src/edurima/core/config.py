@@ -83,6 +83,13 @@ class Settings(BaseSettings):
     # login, however active they are (OWASP ASVS 3.3.2 L2, #252). Students keep
     # the sliding ``refresh_token_days``.
     staff_session_hours: int = 12
+    # Students may be signed in on this many devices at once (#168): account
+    # sharing is the commonest piracy route. Staff are not limited.
+    max_devices: int = 2
+    # Log an account-sharing alert when one student's sessions used this many
+    # different IP addresses, or countries, in the last 24 hours (#168).
+    sharing_alert_ips: int = 6
+    sharing_alert_countries: int = 3
     # Cookies are Secure (HTTPS-only) everywhere except local/test over plain HTTP.
     cookie_secure: bool = True
     cookie_domain: str | None = None

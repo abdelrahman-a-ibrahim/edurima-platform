@@ -4,6 +4,8 @@
  * dashboard) and refreshes server components so the header shows the account.
  * If the email isn't confirmed yet, offers to resend the confirmation email.
  * Accounts with two-step sign-in (#149) continue to the code step instead.
+ * At the device limit (#168) it explains why and offers to sign out the least
+ * recently used device and continue.
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -46,9 +48,11 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
   }
 
   // Log in; the API sets HttpOnly session cookies, or asks for a second step.
-  async function onSubmit(values: Values) {
+  async function onSubmit(values: Values, signOutOldest = false) {
     setProblem(null);
-    const { data, error } = await api.POST("/auth/login", { body: values });
+    const { data, error } = await api.POST("/auth/login", {
+      body: { ...values, sign_out_oldest: signOutOldest },
+    });
     if (data && "mfa" in data) {
       setMfa({ mode: data.mfa, token: data.mfa_token });
     } else if (data) {
@@ -78,10 +82,24 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form
+      onSubmit={handleSubmit((values) => onSubmit(values))}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       {problem && (
         <Alert tone="error">
           <p>{errorMessage(t, problem)}</p>
+          {problem.code === "device_limit" && (
+            <button
+              type="button"
+              onClick={() => onSubmit(getValues(), true)}
+              disabled={formState.isSubmitting}
+              className="mt-2 font-semibold underline"
+            >
+              {t.auth.signOutOldest}
+            </button>
+          )}
           {problem.code === "email_not_verified" && !resent && (
             <button type="button" onClick={resend} className="mt-2 font-semibold underline">
               {t.auth.resendVerification}

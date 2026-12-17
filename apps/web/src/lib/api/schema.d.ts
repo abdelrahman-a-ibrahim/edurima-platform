@@ -371,6 +371,10 @@ export interface paths {
          *
          *     Accounts that need a second factor get ``MfaChallengeOut`` and no cookies;
          *     the login finishes at ``/auth/mfa/verify`` (or setup + enable).
+         *
+         *     A student already signed in on the maximum number of devices gets 409
+         *     ``device_limit``; retrying with ``sign_out_oldest`` ends the least
+         *     recently used session and continues (#168).
          */
         post: operations["login_auth_login_post"];
         delete?: never;
@@ -1723,6 +1727,11 @@ export interface components {
             email: string;
             /** Password */
             password: string;
+            /**
+             * Sign Out Oldest
+             * @default false
+             */
+            sign_out_oldest: boolean;
         };
         /**
          * MarkPaidOut

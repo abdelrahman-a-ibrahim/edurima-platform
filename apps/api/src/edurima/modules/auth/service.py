@@ -18,13 +18,14 @@ from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import delete, select, update
+from sqlalchemy import delete, distinct, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
 from edurima.core.errors import AppError, UnauthorizedError
 from edurima.core.ids import new_id
 from edurima.core.logging import get_logger
+from edurima.core.observability import SHARING_ALERTS
 from edurima.core.queue.outbox import publish_event
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth import mfa
@@ -109,6 +110,18 @@ class WrongPasswordError(AppError):
     status_code = 400
     code = "wrong_password"
     title = "Your current password is wrong"
+
+
+class DeviceLimitError(AppError):
+    """A student is already signed in on the maximum number of devices (#168).
+
+    The client may retry with ``sign_out_oldest`` to end the least recently
+    used session and continue.
+    """
+
+    status_code = 409
+    code = "device_limit"
+    title = "Signed in on too many devices"
 
 
 class MfaTokenError(AppError):
@@ -346,6 +359,7 @@ async def _new_refresh_token(
     *,
     mfa_passed: bool,
     expires_at: datetime,
+    country: str | None = None,
 ) -> str:
     """Store a new hashed refresh token in ``family_id`` and return the plain token."""
     token = new_opaque_token()
@@ -358,6 +372,7 @@ async def _new_refresh_token(
             expires_at=expires_at,
             user_agent=(user_agent or "")[:300] or None,
             ip_address=ip,
+            country=country,
             mfa=mfa_passed,
         )
     )
@@ -385,6 +400,7 @@ async def _start_session(
     user_agent: str | None,
     ip: str | None,
     mfa_passed: bool,
+    country: str | None = None,
 ) -> IssuedSession:
     """Begin a new refresh-token family for ``user`` and sign its first access token."""
     user.last_login_at = _now()
@@ -399,7 +415,11 @@ async def _start_session(
         ip,
         mfa_passed=mfa_passed,
         expires_at=expires_at,
+        country=country,
     )
+    # Students only: flag accounts used from too many places (#168).
+    if user.role not in PRIVILEGED_ROLES:
+        await _check_account_sharing(session, settings, user)
     access = _access_token(settings, user, family_id, mfa_passed=mfa_passed)
     return IssuedSession(user, access, refresh, family_id, expires_at)
 
@@ -412,14 +432,24 @@ async def login(
     password: str,
     user_agent: str | None,
     ip: str | None,
+    country: str | None = None,
+    sign_out_oldest: bool = False,
+    current_refresh: str | None = None,
 ) -> IssuedSession | MfaChallenge:
     """Check credentials and start a new session (refresh-token family).
 
     Accounts that need a second factor get an ``MfaChallenge`` instead: no
     session exists until the code step succeeds.
 
+    Students are limited to ``max_devices`` sessions (#168). At the limit the
+    login is refused, unless ``sign_out_oldest`` asks to end the least recently
+    used session(s) to make room. The check runs once the password is proven.
+    ``current_refresh`` is the refresh cookie the browser still holds, if any:
+    signing in again on the same browser replaces that session, not a new slot.
+
     Raises:
-        InvalidCredentialsError, AccountDisabledError, EmailNotVerifiedError.
+        InvalidCredentialsError, AccountDisabledError, EmailNotVerifiedError,
+        DeviceLimitError.
     """
     user = await _user_by_email(session, email)
     # Always run one hash verification so timing doesn't reveal whether the email exists.
@@ -437,14 +467,112 @@ async def login(
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
 
+    # Device limit (students): refuse, or make room when the student asked to.
+    await _enforce_device_limit(
+        session, settings, user, sign_out_oldest=sign_out_oldest, current_refresh=current_refresh
+    )
+
     # Second factor: always for admins and instructors, and for anyone who turned it on.
     if user.mfa_enabled or user.role in PRIVILEGED_ROLES:
         step = "verify" if user.mfa_enabled else "setup"
         token = issue_mfa_token(settings, user_id=user.id, tenant_id=user.tenant_id)
         return MfaChallenge(user, step, token)
     return await _start_session(
-        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=False
+        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=False, country=country
     )
+
+
+# --- Device limit and account sharing (#168) ------------------------------------------
+async def _active_sessions(session: AsyncSession, user_id: UUID) -> list[UUID]:
+    """The user's live sessions (one per device), least recently used first.
+
+    A session is live while its current token (the one not yet replaced) is
+    neither revoked nor expired. Its last use is when that token was issued,
+    i.e. the last login or refresh.
+    """
+    rows = await session.execute(
+        select(RefreshToken.family_id)
+        .where(
+            RefreshToken.tenant_id == current_tenant(),
+            RefreshToken.user_id == user_id,
+            RefreshToken.replaced_at.is_(None),
+            RefreshToken.revoked_at.is_(None),
+            RefreshToken.expires_at > _now(),
+        )
+        .order_by(RefreshToken.created_at, RefreshToken.id)
+    )
+    return list(rows.scalars())
+
+
+async def _enforce_device_limit(
+    session: AsyncSession,
+    settings: Settings,
+    user: User,
+    *,
+    sign_out_oldest: bool,
+    current_refresh: str | None,
+) -> None:
+    """Keep a student under ``max_devices`` live sessions, counting the new one.
+
+    Staff are exempt: their sessions already need MFA and end after 12 hours.
+
+    Raises:
+        DeviceLimitError: at the limit and ``sign_out_oldest`` is False.
+    """
+    if user.role in PRIVILEGED_ROLES:
+        return
+    # Lock the user row so two simultaneous logins can't both squeeze in.
+    await session.execute(select(User.id).where(User.id == user.id).with_for_update())
+    # Same browser signing in again: its old session gives way to the new one.
+    if current_refresh:
+        family_id = await session.scalar(
+            select(RefreshToken.family_id).where(
+                RefreshToken.tenant_id == current_tenant(),
+                RefreshToken.user_id == user.id,
+                RefreshToken.token_hash == hash_token(current_refresh),
+            )
+        )
+        if family_id is not None:
+            await revoke_family(session, family_id)
+    live = await _active_sessions(session, user.id)
+    excess = len(live) - settings.max_devices + 1
+    if excess <= 0:
+        return
+    if not sign_out_oldest:
+        raise DeviceLimitError(
+            f"You're signed in on {settings.max_devices} devices, the maximum.",
+            max_devices=settings.max_devices,
+        )
+    # End the least recently used sessions to make room for this one.
+    for family_id in live[:excess]:
+        await revoke_family(session, family_id)
+    log.info("device_limit_signed_out", user_id=str(user.id), sessions=excess)
+
+
+async def _check_account_sharing(session: AsyncSession, settings: Settings, user: User) -> None:
+    """Log an alert when a student's sessions come from too many places (#168).
+
+    Counts the distinct IP addresses and countries of every token issued to
+    the user (logins and refreshes) in the last 24 hours. The warning feeds the
+    security alerts (#154); nothing is blocked automatically, because shared
+    networks and mobile carriers change addresses often.
+    """
+    since = _now() - timedelta(hours=24)
+    ips, countries = (
+        await session.execute(
+            select(
+                func.count(distinct(RefreshToken.ip_address)),
+                func.count(distinct(RefreshToken.country)),
+            ).where(
+                RefreshToken.tenant_id == current_tenant(),
+                RefreshToken.user_id == user.id,
+                RefreshToken.created_at >= since,
+            )
+        )
+    ).one()
+    if ips >= settings.sharing_alert_ips or countries >= settings.sharing_alert_countries:
+        SHARING_ALERTS.inc()
+        log.warning("account_sharing_suspected", user_id=str(user.id), ips=ips, countries=countries)
 
 
 # --- Two-step sign-in (#149) ---------------------------------------------------------
@@ -636,6 +764,7 @@ async def refresh(
     refresh_token: str,
     user_agent: str | None,
     ip: str | None,
+    country: str | None = None,
 ) -> IssuedSession | None:
     """Exchange a refresh token for new tokens (rotation with reuse detection).
 
@@ -690,6 +819,7 @@ async def refresh(
         ip,
         mfa_passed=record.mfa,
         expires_at=expires_at,
+        country=country,
     )
     access = _access_token(settings, user, record.family_id, mfa_passed=record.mfa)
     return IssuedSession(user, access, new_refresh, record.family_id, expires_at)
