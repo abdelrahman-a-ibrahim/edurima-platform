@@ -20,11 +20,6 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { formatDate, formatNumber } from "@/lib/format";
 
-// Every document exists in both languages ([lang] params come from the layout).
-export function generateStaticParams() {
-  return LEGAL_DOCS.map((doc) => ({ doc }));
-}
-
 /** Title and description per document and language. */
 export async function generateMetadata({
   params,
