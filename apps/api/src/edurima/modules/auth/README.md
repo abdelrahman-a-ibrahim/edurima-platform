@@ -11,7 +11,7 @@ Who you are and what you may do: accounts, email verification, login sessions, p
 | Sign-up | Unverified account + verification email. Same `202` answer whether or not the email exists (no account enumeration). |
 | Email verification | Single-use token (random 256-bit, stored as SHA-256), valid 48 h; a new one invalidates older ones. Login is blocked until verified. |
 | Login | argon2id check; the same timing and error for unknown email and wrong password; hash upgraded automatically when parameters change. |
-| Sessions | Short-lived JWT access token (15 min) + rotating opaque refresh token (30 days), both in HttpOnly cookies; refresh cookie only sent to `/auth`. |
+| Sessions | Short-lived JWT access token (15 min) + rotating opaque refresh token, both in HttpOnly cookies; refresh cookie only sent to `/auth`. Students: 30 days, renewed on every refresh. Admins and instructors: 12 hours from login, never extended, then log in again with MFA (ASVS 3.3.2, #252). |
 | Refresh reuse detection | Replaying an already-rotated refresh token revokes the whole session family; a 10-second grace window tolerates two tabs refreshing at once. |
 | CSRF | Double-submit: state-changing requests authenticated by cookie must send `X-CSRF-Token` equal to the `edurima_csrf` cookie. Bearer tokens (future apps) are exempt. |
 | Logout / logout everywhere | Revokes this session family / all of the user's families. |
@@ -63,7 +63,8 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | --- | --- | --- |
 | `JWT_SECRET` | dev-only value | HS256 signing secret; production refuses weak or default values |
 | `ACCESS_TOKEN_MINUTES` | `15` | Access token lifetime |
-| `REFRESH_TOKEN_DAYS` | `30` | Refresh token lifetime |
+| `REFRESH_TOKEN_DAYS` | `30` | Student session lifetime (sliding) |
+| `STAFF_SESSION_HOURS` | `12` | Admin and instructor session lifetime, from login (absolute) |
 | `COOKIE_SECURE` | `true` | HTTPS-only cookies (must be true in production) |
 | `COOKIE_DOMAIN` | unset | e.g. `.edurima.com` to share cookies between learn. and api. |
 | `TRUST_PROXY_HEADERS` | `false` | Use `CF-Connecting-IP` behind Cloudflare |

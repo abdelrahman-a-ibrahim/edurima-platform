@@ -68,8 +68,13 @@ def _cookie_kwargs(settings: Settings) -> dict[str, object]:
 def _set_session_cookies(
     response: Response, settings: Settings, issued: service.IssuedSession
 ) -> None:
-    """Set access, refresh and CSRF cookies after login or refresh."""
+    """Set access, refresh and CSRF cookies after login or refresh.
+
+    The refresh and CSRF cookies live exactly as long as the refresh token:
+    30 days (sliding) for students, at most 12 hours from login for staff (#252).
+    """
     common = _cookie_kwargs(settings)
+    session_seconds = issued.refresh_seconds_left
     response.set_cookie(
         ACCESS_COOKIE,
         issued.access_token,
@@ -83,7 +88,7 @@ def _set_session_cookies(
         issued.refresh_token,
         httponly=True,
         path="/auth",
-        max_age=settings.refresh_token_days * 24 * HOUR,
+        max_age=session_seconds,
         **common,  # type: ignore[arg-type]
     )
     # Not HttpOnly on purpose: the web app reads it to send the CSRF header.
@@ -92,7 +97,7 @@ def _set_session_cookies(
         secrets.token_urlsafe(32),
         httponly=False,
         path="/",
-        max_age=settings.refresh_token_days * 24 * HOUR,
+        max_age=session_seconds,
         **common,  # type: ignore[arg-type]
     )
 
