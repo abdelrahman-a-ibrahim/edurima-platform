@@ -35,6 +35,10 @@ CMD ["uvicorn", "edurima.main:app", "--host", "0.0.0.0", "--port", "8000", "--re
 
 # --- Prod: only the virtualenv and source, running as a non-root user --------
 FROM base AS prod
+# Apply the latest Debian security fixes: the base tag can lag behind them, and
+# the CI image scan (Trivy, #61) fails on fixable HIGH/CRITICAL findings.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 # Create an unprivileged user (fixed UID so Kubernetes securityContext can match it).
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app app
 COPY --from=builder --chown=app:app /app/.venv /app/.venv

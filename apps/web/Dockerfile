@@ -32,6 +32,10 @@ RUN pnpm --filter @edurima/web build
 
 # --- Prod: only the standalone output, running as a non-root user -------------
 FROM node:22-bookworm-slim AS prod
+# Apply the latest Debian security fixes: the base tag can lag behind them, and
+# the CI image scan (Trivy, #61) fails on fixable HIGH/CRITICAL findings.
+RUN apt-get update && apt-get upgrade -y --no-install-recommends \
+    && rm -rf /var/lib/apt/lists/*
 ENV NODE_ENV=production NEXT_TELEMETRY_DISABLED=1 PORT=3000 HOSTNAME=0.0.0.0
 WORKDIR /app
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app app
