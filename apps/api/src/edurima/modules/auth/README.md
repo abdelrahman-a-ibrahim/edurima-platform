@@ -16,7 +16,7 @@ Who you are and what you may do: accounts, email verification, login sessions, p
 | CSRF | Double-submit: state-changing requests authenticated by cookie must send `X-CSRF-Token` equal to the `edurima_csrf` cookie. Bearer tokens (future apps) are exempt. |
 | Logout / logout everywhere | Revokes this session family / all of the user's families. |
 | Password reset | Single-use 30-minute link; setting a new password signs out every device and verifies the email. |
-| Password rules | 10-128 characters, must not contain the email name, must not appear in known breaches (HIBP k-anonymity; fails open if HIBP is down). |
+| Password rules | 12-128 characters (ASVS 2.1.1, #250; older shorter passwords still log in), must not contain the email name, must not appear in known breaches (HIBP k-anonymity; fails open if HIBP is down). |
 | Rate limits | Per IP and per email on sign-up, login, verify, resend and reset, shared across replicas through Valkey; `429` with `Retry-After`. |
 | Two-step sign-in (MFA) | Admins and instructors (and anyone who turned it on) must enter a 6-digit authenticator code (TOTP, RFC 6238) after the password. A privileged account without MFA sets it up during that same login, so there is no admin session without a second factor. See below. |
 | Roles | `student`, `instructor`, `admin`; `require_role(...)` dependency. Tokens from another tenant are rejected. |

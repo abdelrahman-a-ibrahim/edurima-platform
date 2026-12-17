@@ -151,8 +151,16 @@ def test_password_containing_email_is_rejected(client: TestClient) -> None:
 
 
 def test_short_password_is_rejected(client: TestClient) -> None:
-    r = client.post("/auth/signup", json={"email": _email(), "password": "short", "full_name": "A"})
-    assert r.status_code == 422 and r.json()["code"] == "validation_error"
+    # ASVS 2.1.1: 11 characters is refused, 12 is the minimum (#250).
+    for password in ("short", "Kettle-Orb1"):
+        r = client.post(
+            "/auth/signup", json={"email": _email(), "password": password, "full_name": "A"}
+        )
+        assert r.status_code == 422 and r.json()["code"] == "validation_error"
+    r = client.post(
+        "/auth/signup", json={"email": _email(), "password": "Kettle-Orb17", "full_name": "A"}
+    )
+    assert r.status_code == 202
 
 
 def test_breached_password_is_rejected(
