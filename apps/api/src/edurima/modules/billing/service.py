@@ -18,7 +18,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
@@ -300,13 +300,22 @@ async def mark_paid(
     )
     # Enrolled now: off the waitlist (a seat held for them there goes to the next person).
     await leave_waitlist(session, order.item_id, order.user_id)
-    # Count the coupon use now that it was actually used.
+    # Count the coupon use now that it was actually used. A payment that arrives
+    # after its hold expired may find the coupon used up by others meanwhile: the
+    # student paid the discounted price, so keep the order and only log it (the
+    # database refuses used_count above max_uses, and failing here would leave a
+    # paying student without a seat).
     if order.coupon_id is not None:
-        await session.execute(
+        counted = await session.execute(
             update(Coupon)
-            .where(Coupon.id == order.coupon_id)
+            .where(
+                Coupon.id == order.coupon_id,
+                or_(Coupon.max_uses.is_(None), Coupon.used_count < Coupon.max_uses),
+            )
             .values(used_count=Coupon.used_count + 1)
         )
+        if counted.rowcount == 0:  # type: ignore[attr-defined]
+            log.warning("coupon_over_limit_late_payment", order_id=str(order.id))
     await publish_event(
         session,
         "billing.order_paid",

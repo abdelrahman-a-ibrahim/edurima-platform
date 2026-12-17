@@ -12,7 +12,7 @@ Everything about money: what something costs, holding a seat while the student p
 | InstaPay (#105) | Zero fees. Instructions show the InstaPay address, the exact amount and a unique code like `EDU-7K3M9Q`; the student submits their transfer reference; an admin confirms. Holds the seat 48 h. |
 | State machine (#97) | `pending → paid / failed / expired`, `paid → refunded`, plus `expired → paid` for late payments. Transitions are idempotent (`state.py`). |
 | Checkout (#98) | Requires `Idempotency-Key`. Refuses if already enrolled; reuses a live pending order; computes the price from the database (cohort override, else course); applies a coupon; reserves the seat atomically; creates the pending order. |
-| Coupons (#99) | Percent or fixed, start and expiry, total uses, per-user limit, optional item restriction, case-insensitive codes; each failure has a precise `reason`. Uses are counted when paid. |
+| Coupons (#99) | Percent or fixed, start and expiry, total uses, per-user limit, optional item restriction, case-insensitive codes; each failure has a precise `reason`. Total and per-user limits count paid orders plus unpaid orders still holding the coupon, under a row lock, so two buyers can't take its last use (#122). `used_count` goes up when paid; a late payment on a coupon used up meanwhile still enrolls and logs `coupon_over_limit_late_payment`. |
 | Paid → enrolled (#100) | `mark_paid` in one transaction: order paid, enrollment granted (idempotent), coupon use counted, `billing.order_paid` published. Late payments re-take a seat if one is free. |
 | Expiry | Periodic task (every 60 s, one worker at a time via an advisory lock) expires unpaid holds and releases their seats. A hold never outlives booking: it ends when booking closes (an hour before the first lecture), with at least 30 minutes to pay. |
 | Admin queue (#107) | `GET /admin/orders?status=pending` and `POST /admin/orders/{id}/mark-paid` (admin role). |
@@ -36,7 +36,7 @@ HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment-reference
 | `CARD_HOLD_MINUTES` | `15` | Seat hold for card payments (Paymob) |
 
 ## How to test
-`uv run pytest tests/modules/test_billing.py`: server-side pricing, idempotent retries, coupons, admin confirmation (once), sold-out holds, expiry and late payment, booking closing time, privacy of orders, free orders, and periodic tasks running on one worker at a time.
+`uv run pytest tests/modules/test_billing.py`: server-side pricing, idempotent retries, coupons, admin confirmation (once), sold-out holds, expiry and late payment, coupon limits with unpaid holds and late payments, booking closing time, privacy of orders, free orders, and periodic tasks running on one worker at a time.
 
 ## Coupons admin (#115)
 `GET/POST /admin/coupons`, `PATCH /admin/coupons/{id}` (`coupons_admin.py`). Percent 1-100 without currency; fixed > 0 with EGP/USD; end after start; codes unique per tenant, case-insensitive. Coupons are never deleted (switch off with `is_active: false`). Once used, `code`, `kind`, `value` and `currency` are locked (`coupon_in_use`), and `max_uses` can't go below `used_count`. Admin writes are logged with the admin's id.
