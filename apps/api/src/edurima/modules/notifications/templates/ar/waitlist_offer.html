@@ -1,0 +1,10 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}أصبح لك مكان في المجموعة{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>خبر سعيد: توفّر مكان في المجموعة التي كنت تنتظرها، وسنحجزه لك حتى <strong>{{ hold_until }}</strong>.</p>
+{{ facts([("الدورة", course_title), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts)]) }}
+<p>أكمل الحجز قبل هذا الموعد، وبعده ينتقل المكان إلى التالي في قائمة الانتظار.</p>
+{{ button(link, "احجز مكاني") }}
+{% endblock %}

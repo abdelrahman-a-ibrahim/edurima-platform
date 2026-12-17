@@ -47,6 +47,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Your seat is held: pay with InstaPay to confirm",
         "ar": "مكانك محجوز: ادفع عبر إنستاباي لتأكيده",
     },
+    "waitlist_offer": {
+        "en": "A seat opened up for you in {course_title}",
+        "ar": "أصبح لك مكان في {course_title}",
+    },
     "recording_available": {
         "en": "Your lecture recording is ready",
         "ar": "تسجيل محاضرتك جاهز",

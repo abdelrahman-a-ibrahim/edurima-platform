@@ -34,7 +34,13 @@ from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.providers.registry import get_provider
 from edurima.modules.billing.state import check_transition
 from edurima.modules.catalog.service import get_courses
-from edurima.modules.cohorts.service import get_cohort, get_schedule, release_seat, reserve_seat
+from edurima.modules.cohorts.service import (
+    get_cohort,
+    get_schedule,
+    leave_waitlist,
+    release_seat,
+    reserve_seat,
+)
 from edurima.modules.learning.service import grant_cohort_access, has_cohort_access
 
 log = get_logger(__name__)
@@ -156,8 +162,9 @@ async def checkout(
         coupon_code=coupon_code,
     )
 
-    # 4. Hold a seat (refused when full or closed) and create the pending order.
-    await reserve_seat(session, cohort_id)
+    # 4. Hold a seat (refused when full or closed; a waitlist offer uses its held seat)
+    #    and create the pending order.
+    await reserve_seat(session, cohort_id, user_id=buyer.user_id)
     order = Order(
         tenant_id=current_tenant(),
         user_id=buyer.user_id,
@@ -283,7 +290,7 @@ async def mark_paid(
 
     # Late payment: the seat was released when the hold expired, so take it again.
     if order.status == "expired":
-        await reserve_seat(session, order.item_id, ignore_closing_time=True)
+        await reserve_seat(session, order.item_id, user_id=order.user_id, ignore_closing_time=True)
 
     order.status = "paid"
     order.paid_at = _now()
@@ -291,6 +298,8 @@ async def mark_paid(
     await grant_cohort_access(
         session, user_id=order.user_id, cohort_id=order.item_id, source=source, order_id=order.id
     )
+    # Enrolled now: off the waitlist (a seat held for them there goes to the next person).
+    await leave_waitlist(session, order.item_id, order.user_id)
     # Count the coupon use now that it was actually used.
     if order.coupon_id is not None:
         await session.execute(

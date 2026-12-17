@@ -1,0 +1,10 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}A seat opened up for you{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>Good news: a seat in the group you were waiting for is free, and we're holding it for you until <strong>{{ hold_until }}</strong>.</p>
+{{ facts([("Course", course_title), ("Group", cohort_name), ("Group starts", cohort_starts)]) }}
+<p>Book it before then. After that, it goes to the next person on the waitlist.</p>
+{{ button(link, "Book my seat") }}
+{% endblock %}
