@@ -6,15 +6,19 @@
  *    browser's Accept-Language decides; Arabic is the fallback.
  * 2. Content-Security-Policy (#120): a fresh nonce per request. Next.js reads
  *    it from the request's CSP header and stamps it on its own scripts.
+ * 3. Permissions-Policy (#58): names this environment's Jitsi host, so it is
+ *    set here at runtime rather than baked into next.config at build time.
  */
 import { type NextRequest, NextResponse } from "next/server";
 
-import { buildCsp } from "./lib/csp";
+import { buildCsp, permissionsPolicy } from "./lib/csp";
 import { isLocale, LOCALE_COOKIE, negotiateLocale } from "./i18n/config";
+import { jitsiDomain, publicApiUrl } from "./lib/runtime-config";
 
-// Read once per server process; set per environment (see .env.example).
-const API_ORIGIN = process.env.NEXT_PUBLIC_API_URL ?? "http://localhost:8000";
-const JITSI_DOMAIN = process.env.JITSI_DOMAIN ?? "meet.edurima.com";
+// Read once per server process from its runtime environment (#58).
+const API_ORIGIN = publicApiUrl();
+const JITSI_DOMAIN = jitsiDomain();
+const PERMISSIONS_POLICY = permissionsPolicy(JITSI_DOMAIN);
 const IS_DEV = process.env.NODE_ENV === "development";
 
 export function proxy(request: NextRequest) {
@@ -40,6 +44,8 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
+  // Camera and microphone only for the Jitsi room of this environment.
+  response.headers.set("Permissions-Policy", PERMISSIONS_POLICY);
   return response;
 }
 

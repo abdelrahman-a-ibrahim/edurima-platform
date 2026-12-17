@@ -1,0 +1,133 @@
+# -----------------------------------------------------------------------------
+# Defaults for one Edurima component. Environment values files
+# (infra/k8s/values/<env>/<component>.yaml) override them. Every value is
+# documented in this chart's README.
+# -----------------------------------------------------------------------------
+
+# Component name (api, worker, web): container name and the component label.
+component: ""
+
+# Pod count. The HPA and PodDisruptionBudget come with #135.
+replicaCount: 1
+
+# --- Image -------------------------------------------------------------------
+image:
+  # e.g. ghcr.io/abdelrahman-a-ibrahim/edurima-api (built by CI, #61).
+  repository: ""
+  # Required: the commit SHA the image was built from (set by CD, #62).
+  tag: ""
+  # Optional sha256 digest; pins the exact image when set.
+  digest: ""
+  pullPolicy: IfNotPresent
+
+# Secrets for pulling from a private registry (GHCR), e.g. [{name: ghcr}].
+imagePullSecrets: []
+
+# Override the image's entrypoint and arguments (the worker uses this).
+command: []
+args: []
+
+# Port the container listens on; 0 for none (the worker serves no HTTP).
+containerPort: 8000
+
+# --- Configuration -----------------------------------------------------------
+# Plain settings, rendered into a ConfigMap and passed as environment
+# variables. Never put secrets here.
+env: {}
+
+# Existing Secrets whose keys become environment variables. They are created
+# with Sealed Secrets (#54), so their values are never in this repository.
+envFromSecrets: []
+
+# --- Networking --------------------------------------------------------------
+service:
+  enabled: true
+  type: ClusterIP
+  port: 80
+
+ingress:
+  enabled: false
+  className: traefik
+  # e.g. cert-manager.io/cluster-issuer: letsencrypt
+  annotations: {}
+  hosts: []
+  # Serve the hosts over TLS (certificate Secret <release>-tls).
+  tls: true
+
+# --- Health checks -----------------------------------------------------------
+# HTTP GET probes on the container port. Startup gives a slow boot time;
+# liveness restarts a stuck process; readiness takes a pod out of the Service
+# while its dependencies are down.
+probes:
+  startup:
+    enabled: true
+    path: /healthz
+    periodSeconds: 5
+    timeoutSeconds: 3
+    failureThreshold: 24
+  liveness:
+    enabled: true
+    path: /healthz
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+  readiness:
+    enabled: true
+    path: /readyz
+    periodSeconds: 10
+    timeoutSeconds: 3
+    failureThreshold: 3
+
+# Time for in-flight requests to finish after SIGTERM.
+terminationGracePeriodSeconds: 30
+
+# --- Resources ---------------------------------------------------------------
+# Requests for scheduling; a memory limit to contain leaks; no CPU limit
+# (throttling hurts latency more than it protects neighbours on one node).
+resources:
+  requests:
+    cpu: 100m
+    memory: 256Mi
+  limits:
+    memory: 512Mi
+
+# --- Security (Pod Security Standards "restricted") --------------------------
+serviceAccount:
+  # Own service account per component.
+  create: true
+  # Used when create is false.
+  name: ""
+  # The apps never call the Kubernetes API.
+  automountToken: false
+
+podSecurityContext:
+  runAsNonRoot: true
+  # The images' unprivileged user (see the Dockerfiles).
+  runAsUser: 10001
+  runAsGroup: 10001
+  fsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+
+securityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  capabilities:
+    drop: ["ALL"]
+
+# Writable folders on the read-only root filesystem (emptyDir volumes).
+writableDirs:
+  - /tmp
+writableDirSizeLimit: 256Mi
+
+# --- Database migrations (api only) ------------------------------------------
+migration:
+  enabled: false
+  command: ["alembic", "upgrade", "head"]
+  timeoutSeconds: 600
+
+# --- Scheduling --------------------------------------------------------------
+podAnnotations: {}
+nodeSelector: {}
+tolerations: []
+affinity: {}

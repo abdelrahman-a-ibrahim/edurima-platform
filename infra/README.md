@@ -1,0 +1,24 @@
+# `infra`
+
+## Purpose
+Everything that runs Edurima on Kubernetes, kept in git so every change is a reviewed commit (GitOps with Argo CD).
+
+## Layout
+```
+infra/
+└── k8s/
+    ├── charts/app/        Shared Helm chart for api, worker and web (#58)
+    └── values/
+        ├── staging/       One values file per component
+        └── prod/
+```
+
+Coming: Terraform for Oracle Cloud and Cloudflare (#48-#51), cluster add-ons and the Argo CD app-of-apps (#53-#57).
+
+## Rules
+- Provider-neutral: only the Kubernetes API, Helm and OCI images (see `docs/architecture/scalability.md`).
+- No secrets in this folder: Sealed Secrets only (#54).
+- `tenant_id` and every other app rule live in the apps; infra only runs them.
+
+## How to test
+See [`k8s/charts/app/README.md`](k8s/charts/app/README.md#how-to-test).

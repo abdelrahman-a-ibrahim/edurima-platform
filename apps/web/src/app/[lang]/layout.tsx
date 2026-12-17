@@ -20,6 +20,7 @@ import { SiteHeader } from "@/components/site-header";
 import { themeBootScript } from "@/components/theme-toggle";
 import { dir, isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { publicApiUrl } from "@/lib/runtime-config";
 
 // Fonts are self-hosted by Next at build time (no runtime requests to Google).
 // Body (Latin): Geist. Headings: Bricolage Grotesque (Latin), Readex Pro (Arabic).
@@ -64,6 +65,8 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     <html
       lang={lang}
       dir={dir(lang)}
+      // The browser API client reads its origin from here (runtime config, #58).
+      data-api-url={publicApiUrl()}
       className={`${latin.variable} ${arabic.variable} ${displayLatin.variable} ${displayArabic.variable} h-full antialiased`}
       suppressHydrationWarning
     >

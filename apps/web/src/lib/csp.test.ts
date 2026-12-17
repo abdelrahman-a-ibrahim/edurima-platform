@@ -1,7 +1,7 @@
 /** The Content-Security-Policy and static security headers (#120). */
 import { describe, expect, it } from "vitest";
 
-import { buildCsp, staticSecurityHeaders } from "./csp";
+import { buildCsp, permissionsPolicy, staticSecurityHeaders } from "./csp";
 
 const base = {
   nonce: "abc123",
@@ -56,19 +56,17 @@ describe("buildCsp", () => {
 
 describe("staticSecurityHeaders", () => {
   it("sends HSTS only in production", () => {
-    const names = (prod: boolean) =>
-      staticSecurityHeaders("meet.edurima.com", prod).map((h) => h.key);
+    const names = (prod: boolean) => staticSecurityHeaders(prod).map((h) => h.key);
     expect(names(true)).toContain("Strict-Transport-Security");
     expect(names(false)).not.toContain("Strict-Transport-Security");
+    expect(names(true)).not.toContain("Permissions-Policy");
     expect(names(false)).toEqual(
       expect.arrayContaining(["X-Content-Type-Options", "X-Frame-Options", "Referrer-Policy"]),
     );
   });
 
   it("delegates camera and microphone only to the Jitsi room", () => {
-    const policy = staticSecurityHeaders("meet.edurima.com", true).find(
-      (h) => h.key === "Permissions-Policy",
-    )!.value;
+    const policy = permissionsPolicy("meet.edurima.com");
     expect(policy).toContain('camera=(self "https://meet.edurima.com")');
     expect(policy).toContain("geolocation=()");
   });

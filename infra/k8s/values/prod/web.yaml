@@ -1,0 +1,43 @@
+# -----------------------------------------------------------------------------
+# Web (Next.js) in prod (#58). Every setting is read at runtime, so the same
+# image runs in staging and prod. No secrets.
+# -----------------------------------------------------------------------------
+component: web
+replicaCount: 2
+
+image:
+  repository: ghcr.io/abdelrahman-a-ibrahim/edurima-web
+  tag: main
+
+imagePullSecrets:
+  - name: ghcr
+
+containerPort: 3000
+
+env:
+  PUBLIC_API_URL: https://api.edurima.com
+  # Server-side calls stay inside the cluster.
+  API_INTERNAL_URL: http://api
+  SITE_URL: https://www.edurima.com
+  JITSI_DOMAIN: meet.edurima.com
+
+# The web app has no /readyz: it is ready once the server answers.
+probes:
+  startup:
+    path: /robots.txt
+  liveness:
+    path: /robots.txt
+  readiness:
+    path: /robots.txt
+
+# Next.js writes its image and fetch cache here.
+writableDirs:
+  - /tmp
+  - /app/apps/web/.next/cache
+
+ingress:
+  enabled: true
+  annotations:
+    cert-manager.io/cluster-issuer: letsencrypt
+  hosts:
+    - www.edurima.com

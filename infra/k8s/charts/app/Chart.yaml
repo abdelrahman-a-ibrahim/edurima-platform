@@ -1,0 +1,12 @@
+# -----------------------------------------------------------------------------
+# Shared application chart (#58): one chart deploys every Edurima component
+# (api, worker, web). Each component is a separate release with its own values
+# file under infra/k8s/values/<env>/<component>.yaml.
+# -----------------------------------------------------------------------------
+apiVersion: v2
+name: app
+description: Edurima application component (api, worker or web)
+type: application
+version: 0.1.0
+# The image tag is set per release (the commit SHA), not here.
+appVersion: "main"

@@ -8,8 +8,8 @@ import { connection } from "next/server";
 
 import { locales } from "@/i18n/config";
 import { listCohorts } from "@/lib/catalog";
+import { siteUrl } from "@/lib/runtime-config";
 
-const SITE = process.env.NEXT_PUBLIC_SITE_URL ?? "https://www.edurima.com";
 const STATIC_PATHS = [
   "",
   "/courses",
@@ -27,6 +27,7 @@ const STATIC_PATHS = [
 
 /** One entry per path, with Arabic and English alternates. */
 function entry(path: string): MetadataRoute.Sitemap[number] {
+  const SITE = siteUrl();
   return {
     url: `${SITE}/ar${path}`,
     alternates: { languages: Object.fromEntries(locales.map((l) => [l, `${SITE}/${l}${path}`])) },

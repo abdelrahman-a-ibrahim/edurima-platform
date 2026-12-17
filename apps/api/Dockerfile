@@ -43,6 +43,9 @@ RUN apt-get update && apt-get upgrade -y --no-install-recommends \
 RUN groupadd --system --gid 10001 app && useradd --system --uid 10001 --gid app app
 COPY --from=builder --chown=app:app /app/.venv /app/.venv
 COPY --from=builder --chown=app:app /app/src /app/src
+# Alembic config and migrations, run by the chart's pre-upgrade Job (#58).
+COPY --chown=app:app alembic.ini ./
+COPY --chown=app:app migrations ./migrations
 ENV PATH="/app/.venv/bin:$PATH"
 USER 10001
 EXPOSE 8000

@@ -1,0 +1,41 @@
+# -----------------------------------------------------------------------------
+# Background worker in staging (#58): the api image running the outbox relay and
+# job queue. It serves no HTTP, so no Service, Ingress or HTTP probes.
+# -----------------------------------------------------------------------------
+component: worker
+replicaCount: 1
+
+image:
+  repository: ghcr.io/abdelrahman-a-ibrahim/edurima-api
+  tag: main
+
+imagePullSecrets:
+  - name: ghcr
+
+command: ["python", "-m", "edurima.worker"]
+containerPort: 0
+
+service:
+  enabled: false
+
+probes:
+  startup:
+    enabled: false
+  liveness:
+    enabled: false
+  readiness:
+    enabled: false
+
+# Same settings and Secret as the api.
+env:
+  EDURIMA_ENV: staging
+  LOG_LEVEL: DEBUG
+  WEB_BASE_URL: https://staging.edurima.com
+  REDIS_URL: redis://valkey:6379/0
+  SMTP_HOST: smtp-relay.brevo.com
+  SMTP_PORT: "587"
+  SMTP_STARTTLS: "true"
+  JITSI_DOMAIN: meet.edurima.com
+
+envFromSecrets:
+  - edurima-api

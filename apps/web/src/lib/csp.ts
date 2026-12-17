@@ -60,35 +60,38 @@ export function buildCsp({ nonce, apiOrigin, jitsiDomain, isDev }: CspOptions): 
 }
 
 /**
- * Static security headers for every response (pages and assets).
+ * Permissions-Policy for pages: camera, microphone and screen sharing only for
+ * the Jitsi live room. Set by the proxy on every page, not in next.config:
+ * next.config headers are fixed at build time, and the Jitsi host differs per
+ * environment (#58). It only matters for documents, so assets don't need it.
+ */
+export function permissionsPolicy(jitsiDomain: string): string {
+  const jitsi = `"https://${jitsiDomain}"`;
+  return [
+    `camera=(self ${jitsi})`,
+    `microphone=(self ${jitsi})`,
+    `display-capture=(self ${jitsi})`,
+    `fullscreen=(self ${jitsi})`,
+    "geolocation=()",
+    "payment=()",
+    "usb=()",
+    "browsing-topics=()",
+  ].join(", ");
+}
+
+/**
+ * Static security headers for every response (pages and assets). Nothing
+ * here may depend on the environment: next.config bakes them in at build.
  *
  * HSTS is sent only in production: browsers ignore it over plain http, and
  * sending it from localhost would pin developers' machines to https.
  */
-export function staticSecurityHeaders(
-  jitsiDomain: string,
-  isProd: boolean,
-): { key: string; value: string }[] {
-  const jitsi = `"https://${jitsiDomain}"`;
+export function staticSecurityHeaders(isProd: boolean): { key: string; value: string }[] {
   const headers = [
     { key: "X-Content-Type-Options", value: "nosniff" },
     { key: "X-Frame-Options", value: "DENY" },
     { key: "Referrer-Policy", value: "strict-origin-when-cross-origin" },
     { key: "Cross-Origin-Opener-Policy", value: "same-origin" },
-    // Camera, microphone and screen sharing only for the Jitsi live room.
-    {
-      key: "Permissions-Policy",
-      value: [
-        `camera=(self ${jitsi})`,
-        `microphone=(self ${jitsi})`,
-        `display-capture=(self ${jitsi})`,
-        `fullscreen=(self ${jitsi})`,
-        "geolocation=()",
-        "payment=()",
-        "usb=()",
-        "browsing-topics=()",
-      ].join(", "),
-    },
   ];
   if (isProd) {
     headers.push({

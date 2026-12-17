@@ -109,7 +109,7 @@ edurima-platform/
 │   ├── api/                  (planned, #1, #7) FastAPI backend
 │   ├── web/                  (planned, #1, #10) Next.js frontend
 │   └── temp-landing-page/    TEMPORARY: the coming-soon page live on edurima.com today
-├── infra/                    (planned, #2–#6) infrastructure as code
+├── infra/                    infrastructure as code (Helm chart done, #58; Terraform and Argo CD planned)
 │   ├── terraform/            Oracle Cloud VM, Cloudflare DNS and R2
 │   ├── k8s/                  Kubernetes manifests / Helm values per app
 │   └── argocd/               Argo CD "app-of-apps" (what runs in which environment)
@@ -158,12 +158,12 @@ The static coming-soon page live on **www.edurima.com** until the platform is de
 | `docs/` | Notes on hero artwork |
 | `hosting/` | How the domain, DNS and hosting are set up today, and how to move them |
 
-### `infra/` (planned): infrastructure as code
+### `infra/`: infrastructure as code
 
 Everything about servers, DNS, storage and deployments is code. The whole environment can be rebuilt from this folder.
 
 - **`terraform/`** creates the Oracle Cloud VM and network, Cloudflare DNS records and R2 buckets. Its state is stored in R2.
-- **`k8s/`** holds the Kubernetes manifests and Helm values for the API, the web app, PostgreSQL, monitoring and the video-transcoding jobs.
+- **`k8s/`** holds the Kubernetes manifests and Helm values. Done: the shared `charts/app` chart for the api, worker and web, with `values/{staging,prod}` (#58; see [its README](infra/k8s/charts/app/README.md)). Coming: PostgreSQL, monitoring and the video-transcoding jobs.
 - **`argocd/`** describes which apps run in `staging` and `prod`. Argo CD watches this folder and applies changes automatically (GitOps).
 
 ### `docs/`
