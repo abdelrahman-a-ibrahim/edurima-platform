@@ -120,3 +120,33 @@ export async function getCourse(id: string): Promise<Loaded<AdminCourseDetail>> 
     return { ok: false, reason: "unavailable" };
   }
 }
+
+export type AuditEntry = components["schemas"]["AuditEntryOut"];
+export const AUDIT_TARGETS = ["order", "coupon", "course", "cohort", "session"] as const;
+export type AuditTarget = (typeof AUDIT_TARGETS)[number];
+
+/** Narrow a ?target= value to a known target kind (undefined: everything). */
+export function auditTarget(value: string | string[] | undefined): AuditTarget | undefined {
+  return (AUDIT_TARGETS as readonly string[]).includes(String(value))
+    ? (value as AuditTarget)
+    : undefined;
+}
+
+/** One page of the audit log (#153), newest first; `before` is the last id seen. */
+export async function listAuditLog(query: {
+  before?: string;
+  target?: AuditTarget;
+  limit?: number;
+}): Promise<Loaded<AuditEntry[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/audit-log", {
+      params: {
+        query: { before: query.before, target_type: query.target, limit: query.limit ?? 50 },
+      },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}

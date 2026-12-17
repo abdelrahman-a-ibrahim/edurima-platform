@@ -1,5 +1,12 @@
 /** Icon for each admin section (#219), drawn on a coloured tile. */
-import { BookIcon, CalendarIcon, ReceiptIcon, TicketIcon, UsersIcon } from "@/components/icons";
+import {
+  BookIcon,
+  CalendarIcon,
+  ReceiptIcon,
+  ShieldIcon,
+  TicketIcon,
+  UsersIcon,
+} from "@/components/icons";
 import { cn } from "@/lib/cn";
 
 import type { AdminSection } from "./sections";
@@ -10,6 +17,7 @@ const ICONS = {
   cohorts: CalendarIcon,
   enrollments: UsersIcon,
   coupons: TicketIcon,
+  audit: ShieldIcon,
 } as const;
 
 export function SectionIcon({

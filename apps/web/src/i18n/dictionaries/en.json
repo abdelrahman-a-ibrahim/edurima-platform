@@ -371,7 +371,10 @@
     "coursesStat": "Published: {n}",
     "cohortsStat": "Open for booking: {n}",
     "couponsStat": "Active: {n}",
-    "enrollmentsStat": "Lists and CSV per group"
+    "enrollmentsStat": "Lists and CSV per group",
+    "audit": "Audit log",
+    "auditBody": "Who changed what, and when: payments, prices, cohorts and lectures.",
+    "auditStat": "Every admin change, kept for good"
   },
   "adminOrders": {
     "title": "Orders",
@@ -591,5 +594,39 @@
     "en": "English",
     "save": "Save changes",
     "saved": "Saved. Your next emails will use this language."
+  },
+  "adminAudit": {
+    "title": "Audit log",
+    "body": "Every change made from the admin panel, newest first. Entries can't be edited or deleted.",
+    "unavailable": "The audit log couldn't load. Try again in a moment.",
+    "empty": "No admin changes yet.",
+    "by": "by {who}",
+    "from": "from {ip}",
+    "field": "Field",
+    "before": "Before",
+    "after": "After",
+    "older": "Older entries",
+    "newest": "Back to newest",
+    "filterAll": "Everything",
+    "targets": {
+      "order": "Orders",
+      "coupon": "Coupons",
+      "course": "Courses",
+      "cohort": "Cohorts",
+      "session": "Lectures"
+    },
+    "actions": {
+      "order_mark_paid": "Confirmed a payment",
+      "coupon_create": "Created a coupon",
+      "coupon_update": "Changed a coupon",
+      "course_create": "Created a course",
+      "course_update": "Changed a course",
+      "cohort_create": "Created a cohort",
+      "cohort_update": "Changed a cohort",
+      "session_create": "Scheduled a lecture",
+      "session_update": "Changed a lecture",
+      "session_delete": "Removed a lecture"
+    },
+    "emptyValue": "(empty)"
   }
 }

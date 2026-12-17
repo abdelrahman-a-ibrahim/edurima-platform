@@ -1,27 +1,35 @@
 # `admin` module
 
-> Status: skeleton. Built in #21, #153.
+> Status: the audit log is done (#153). Coming: the admin dashboard numbers (#21).
 
 ## Purpose
-Admin-only endpoints that orchestrate other modules' services (never their tables), plus the audit log.
+Admin-only endpoints that coordinate other modules through their services (never their tables), plus the audit log: a permanent record of who changed what, and when, from the admin panel.
 
 ## Features
-- (none yet)
+| Feature | How it works |
+| --- | --- |
+| Audit log (#153) | Every admin write adds one row **in the same transaction** as the change, so a change is never saved without its entry (and a failed change leaves none). The row holds the admin (id and email at that time), the action (`order.mark_paid`, `coupon.update`, …), the target (kind and id), the changed fields before and after, the client IP and the request ID that links to the logs. |
+| Only what changed | `snapshot(row, fields)` takes JSON-safe values (texts longer than 200 characters are shortened); `changed(before, after)` keeps only the fields that differ, for updates with side effects (a coupon switched to percent clears its currency). |
+| Append-only | A database trigger refuses `UPDATE`, `DELETE` and `TRUNCATE` on `audit_log` for every role, the app's included. Fixing a wrong change means a new change, which is logged too. |
+| Admin page | `GET /admin/audit-log`: newest first, filter by target kind or one target, keyset paging on the entry id (`before`), 1–200 per page (default 50). Admin role only. |
+
+Audited today: payment confirmations, coupon create and update, course create and update, cohort create and update, lecture create, update and delete. **New admin writes must call `record`**: refunds (#18) and enrollment changes when they are built.
 
 ## Public interface
-- `service.py`: functions other modules may call (to be added).
-- `router.py`: HTTP endpoints (to be added).
-- `events.py`: domain events published through the outbox (to be added).
+- `service.record(session, request, actor, *, action, target_type, target_id, before=None, after=None)`: add an entry (flushes; the caller's transaction commits it).
+- `service.snapshot(row, fields)`, `service.changed(before, after)`: build `before`/`after`.
+- `service.list_entries(...)`: used by the router.
+- HTTP: `GET /admin/audit-log`.
 
 ## Connections
-- Depends on: `edurima.core` (config, db, tenancy, errors, logging).
-- Used by: (filled in as the module is built).
+- **Calls:** `auth.service` (the admin's email), `auth.deps` (roles, client IP).
+- **Called by:** `billing.router` (orders, coupons), `cohorts.admin_router` (courses, cohorts, lectures). These calls are listed in the import-linter `ignore_imports`.
 
 ## Data
-Planned tables: audit_log. All carry `tenant_id`.
+`audit_log` (`tenant_id`, UUIDv7 `id`, `created_at`, `actor_id` with no foreign key so entries outlive deleted users, `actor_email`, `action`, `target_type`, `target_id`, `before`/`after` JSONB, `ip` INET (empty when not a real address), `request_id`). Indexes: newest first per tenant, by target, by actor. The trigger function is `audit_log_append_only()` (migration `0007`).
 
 ## Configuration
-(none yet)
+(none)
 
 ## How to test
-`uv run pytest tests/modules/admin` (tests are added with the module).
+`uv run pytest tests/modules/test_audit_log.py`: entries with before and after, one entry when a payment is confirmed twice, only changed fields, shortened texts, paging and filters, students refused, and the database refusing update, delete and truncate.

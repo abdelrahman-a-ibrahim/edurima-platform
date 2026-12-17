@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/audit-log": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Audit Log
+         * @description Newest admin actions first; filter by record kind or one record.
+         */
+        get: operations["admin_audit_log_admin_audit_log_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/cohorts": {
         parameters: {
             query?: never;
@@ -39,7 +59,7 @@ export interface paths {
         put?: never;
         /**
          * Admin Create Cohort
-         * @description Create a draft cohort.
+         * @description Create a draft cohort; audited with its seats and price overrides (#153).
          */
         post: operations["admin_create_cohort_admin_cohorts_post"];
         delete?: never;
@@ -123,7 +143,7 @@ export interface paths {
         put?: never;
         /**
          * Admin Add Session
-         * @description Add a lecture; returns the cohort with its renumbered lectures.
+         * @description Add a lecture; returns the cohort with its renumbered lectures. Audited (#153).
          */
         post: operations["admin_add_session_admin_cohorts__cohort_id__sessions_post"];
         delete?: never;
@@ -147,7 +167,7 @@ export interface paths {
         put?: never;
         /**
          * Admin Create Coupon
-         * @description Create a coupon (codes are case-insensitive and unique).
+         * @description Create a coupon (codes are case-insensitive and unique); audited (#153).
          */
         post: operations["admin_create_coupon_admin_coupons_post"];
         delete?: never;
@@ -172,6 +192,8 @@ export interface paths {
         /**
          * Admin Update Coupon
          * @description Edit a coupon or switch it off (``is_active: false``); used coupons keep their terms.
+         *
+         *     The changed fields are audited before and after (#153).
          */
         patch: operations["admin_update_coupon_admin_coupons__coupon_id__patch"];
         trace?: never;
@@ -191,7 +213,7 @@ export interface paths {
         put?: never;
         /**
          * Admin Create Course
-         * @description Create a course (draft by default).
+         * @description Create a course (draft by default); audited with its prices (#153).
          */
         post: operations["admin_create_course_admin_courses_post"];
         delete?: never;
@@ -257,8 +279,8 @@ export interface paths {
          * Admin Mark Paid
          * @description Confirm an InstaPay transfer arrived: enrolls the student and emails the receipt.
          *
-         *     Idempotent: confirming twice changes nothing the second time. Logged with
-         *     the admin's id for the audit trail.
+         *     Idempotent: confirming twice changes nothing the second time. A real change
+         *     is written to the audit log in the same transaction (#153).
          */
         post: operations["admin_mark_paid_admin_orders__order_id__mark_paid_post"];
         delete?: never;
@@ -279,14 +301,14 @@ export interface paths {
         post?: never;
         /**
          * Admin Delete Session
-         * @description Delete a lecture of a cohort nobody booked yet.
+         * @description Delete a lecture of a cohort nobody booked yet. Audited with what was removed (#153).
          */
         delete: operations["admin_delete_session_admin_sessions__session_id__delete"];
         options?: never;
         head?: never;
         /**
          * Admin Update Session
-         * @description Edit or cancel an upcoming lecture.
+         * @description Edit or cancel an upcoming lecture. Audited (#153).
          */
         patch: operations["admin_update_session_admin_sessions__session_id__patch"];
         trace?: never;
@@ -1316,6 +1338,50 @@ export interface components {
             title_en?: string | null;
         };
         /**
+         * AuditEntryOut
+         * @description One audit entry for the admin page.
+         */
+        AuditEntryOut: {
+            /** Action */
+            action: string;
+            /** Actor Email */
+            actor_email: string;
+            /**
+             * Actor Id
+             * Format: uuid
+             */
+            actor_id: string;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            };
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Ip */
+            ip: string | null;
+            /** Request Id */
+            request_id: string | null;
+            /**
+             * Target Id
+             * Format: uuid
+             */
+            target_id: string;
+            /** Target Type */
+            target_type: string;
+        };
+        /**
          * CheckoutIn
          * @description Buy a seat. Only *what* to buy; the server computes the price.
          */
@@ -1798,6 +1864,41 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    admin_audit_log_admin_audit_log_get: {
+        parameters: {
+            query?: {
+                /** @description Last id of the previous page */
+                before?: string | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session") | null;
+                target_id?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AuditEntryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

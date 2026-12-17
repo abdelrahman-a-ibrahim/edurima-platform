@@ -371,7 +371,10 @@
     "coursesStat": "المنشورة: {n}",
     "cohortsStat": "الحجز مفتوح: {n}",
     "couponsStat": "الفعّالة: {n}",
-    "enrollmentsStat": "القوائم وملفات CSV لكل مجموعة"
+    "enrollmentsStat": "القوائم وملفات CSV لكل مجموعة",
+    "audit": "سجل التعديلات",
+    "auditBody": "من عدّل ماذا ومتى: المدفوعات والأسعار والمجموعات والمحاضرات.",
+    "auditStat": "كل تعديل إداري محفوظ دائمًا"
   },
   "adminOrders": {
     "title": "الطلبات",
@@ -591,5 +594,39 @@
     "en": "English",
     "save": "حفظ التعديلات",
     "saved": "تم الحفظ. رسائلك القادمة ستكون بهذه اللغة."
+  },
+  "adminAudit": {
+    "title": "سجل التعديلات",
+    "body": "كل تعديل تم من لوحة الإدارة، الأحدث أولًا. السجل لا يمكن تعديله أو حذفه.",
+    "unavailable": "تعذّر تحميل السجل. حاول مرة أخرى بعد قليل.",
+    "empty": "لا توجد تعديلات إدارية حتى الآن.",
+    "by": "بواسطة {who}",
+    "from": "من {ip}",
+    "field": "الحقل",
+    "before": "قبل",
+    "after": "بعد",
+    "older": "تعديلات أقدم",
+    "newest": "العودة إلى الأحدث",
+    "filterAll": "الكل",
+    "targets": {
+      "order": "الطلبات",
+      "coupon": "الكوبونات",
+      "course": "الدورات",
+      "cohort": "المجموعات",
+      "session": "المحاضرات"
+    },
+    "actions": {
+      "order_mark_paid": "أكّد عملية دفع",
+      "coupon_create": "أنشأ كوبونًا",
+      "coupon_update": "عدّل كوبونًا",
+      "course_create": "أنشأ دورة",
+      "course_update": "عدّل دورة",
+      "cohort_create": "أنشأ مجموعة",
+      "cohort_update": "عدّل مجموعة",
+      "session_create": "أضاف محاضرة",
+      "session_update": "عدّل محاضرة",
+      "session_delete": "حذف محاضرة"
+    },
+    "emptyValue": "(فارغ)"
   }
 }

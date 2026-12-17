@@ -14,6 +14,8 @@ from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.errors import BadRequestError
 from edurima.core.logging import get_logger
 from edurima.core.tenancy import current_tenant
+from edurima.modules.admin.service import record as audit
+from edurima.modules.admin.service import snapshot
 from edurima.modules.auth.deps import Principal, require_role
 from edurima.modules.catalog import admin as course_admin
 from edurima.modules.catalog.models import Course
@@ -137,11 +139,21 @@ async def admin_list_courses(admin_user: AdminUser, session: ReadSession) -> lis
 
 @router.post("/courses", status_code=201)
 async def admin_create_course(
-    body: AdminCourseIn, admin_user: AdminUser, session: WriteSession
+    body: AdminCourseIn, request: Request, admin_user: AdminUser, session: WriteSession
 ) -> AdminCourseDetailOut:
-    """Create a course (draft by default)."""
-    course = await course_admin.create_course(session, body.model_dump())
+    """Create a course (draft by default); audited with its prices (#153)."""
+    fields = body.model_dump()
+    course = await course_admin.create_course(session, fields)
     log.info("admin_course_created", admin_id=str(admin_user.user_id), course_id=str(course.id))
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="course.create",
+        target_type="course",
+        target_id=course.id,
+        after=snapshot(course, fields),
+    )
     return _course_detail(course, 0)
 
 
@@ -165,7 +177,19 @@ async def admin_update_course(
     """Edit, publish or archive a course; clears its cohorts' cached pages."""
     changes = body.model_dump(exclude_unset=True)
     count = (await admin.cohort_counts(session)).get(course_id, 0)
+    # Changed fields as they were, for the audit trail (#153).
+    before = snapshot(await course_admin.get_course_row(session, course_id), changes)
     course = await course_admin.update_course(session, course_id, changes, cohort_count=count)
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="course.update",
+        target_type="course",
+        target_id=course_id,
+        before=before,
+        after=snapshot(course, changes),
+    )
     await _forget_cached(request, *await admin.cohort_slugs_of_course(session, course_id))
     log.info(
         "admin_course_updated",
@@ -187,12 +211,22 @@ async def admin_list_cohorts(admin_user: AdminUser, session: ReadSession) -> lis
 
 @router.post("/cohorts", status_code=201)
 async def admin_create_cohort(
-    body: AdminCohortIn, admin_user: AdminUser, session: WriteSession
+    body: AdminCohortIn, request: Request, admin_user: AdminUser, session: WriteSession
 ) -> AdminCohortDetailOut:
-    """Create a draft cohort."""
+    """Create a draft cohort; audited with its seats and price overrides (#153)."""
     await _course(session, body.course_id)
-    cohort = await admin.create_cohort(session, **body.model_dump())
+    fields = body.model_dump()
+    cohort = await admin.create_cohort(session, **fields)
     log.info("admin_cohort_created", admin_id=str(admin_user.user_id), cohort_id=str(cohort.id))
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="cohort.create",
+        target_type="cohort",
+        target_id=cohort.id,
+        after=snapshot(cohort, fields),
+    )
     return await _detail(session, cohort)
 
 
@@ -216,9 +250,21 @@ async def admin_update_cohort(
     changes = body.model_dump(exclude_unset=True)
     before = await admin.get_cohort_row(session, cohort_id)
     old_slug = before.slug
+    # Changed fields as they were (taken now: the row is updated in place) (#153).
+    audit_before = snapshot(before, changes)
     course = await _course(session, changes.get("course_id") or before.course_id)
     cohort = await admin.update_cohort(
         session, cohort_id, changes, course_price_egp_minor=course.price_egp_minor
+    )
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="cohort.update",
+        target_type="cohort",
+        target_id=cohort_id,
+        before=audit_before,
+        after=snapshot(cohort, changes),
     )
     await _forget_cached(request, old_slug, cohort.slug)
     log.info(
@@ -239,8 +285,18 @@ async def admin_add_session(
     admin_user: AdminUser,
     session: WriteSession,
 ) -> AdminCohortDetailOut:
-    """Add a lecture; returns the cohort with its renumbered lectures."""
-    await admin.add_session(session, cohort_id, **body.model_dump())
+    """Add a lecture; returns the cohort with its renumbered lectures. Audited (#153)."""
+    fields = body.model_dump()
+    lecture = await admin.add_session(session, cohort_id, **fields)
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="session.create",
+        target_type="session",
+        target_id=lecture.id,
+        after={"cohort_id": str(cohort_id), **snapshot(lecture, fields)},
+    )
     cohort = await admin.get_cohort_row(session, cohort_id)
     await _forget_cached(request, cohort.slug)
     return await _detail(session, cohort)
@@ -254,8 +310,20 @@ async def admin_update_session(
     admin_user: AdminUser,
     session: WriteSession,
 ) -> AdminCohortDetailOut:
-    """Edit or cancel an upcoming lecture."""
-    lecture = await admin.update_session(session, session_id, body.model_dump(exclude_unset=True))
+    """Edit or cancel an upcoming lecture. Audited (#153)."""
+    changes = body.model_dump(exclude_unset=True)
+    before = snapshot(await admin.get_session_row(session, session_id), changes)
+    lecture = await admin.update_session(session, session_id, changes)
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="session.update",
+        target_type="session",
+        target_id=session_id,
+        before=before,
+        after=snapshot(lecture, changes),
+    )
     cohort = await admin.get_cohort_row(session, lecture.cohort_id)
     await _forget_cached(request, cohort.slug)
     return await _detail(session, cohort)
@@ -265,9 +333,22 @@ async def admin_update_session(
 async def admin_delete_session(
     session_id: UUID, request: Request, admin_user: AdminUser, session: WriteSession
 ) -> AdminCohortDetailOut:
-    """Delete a lecture of a cohort nobody booked yet."""
+    """Delete a lecture of a cohort nobody booked yet. Audited with what was removed (#153)."""
     lecture_cohort = (await admin.get_cohort_row_for_session(session, session_id)).id
+    removed = snapshot(
+        await admin.get_session_row(session, session_id),
+        ("title_en", "title_ar", "starts_at", "duration_minutes"),
+    )
     await admin.delete_session(session, session_id)
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="session.delete",
+        target_type="session",
+        target_id=session_id,
+        before={"cohort_id": str(lecture_cohort), **removed},
+    )
     cohort = await admin.get_cohort_row(session, lecture_cohort)
     await _forget_cached(request, cohort.slug)
     return await _detail(session, cohort)
