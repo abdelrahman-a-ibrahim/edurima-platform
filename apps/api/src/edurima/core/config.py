@@ -123,6 +123,9 @@ class Settings(BaseSettings):
                 raise ValueError("JITSI_APP_SECRET must be set in production")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true in production")
+            # The CORS allow-list must name exact HTTPS origins, never a wildcard.
+            if any(o == "*" or not o.startswith("https://") for o in self.cors_origins):
+                raise ValueError("CORS_ORIGINS must list exact https:// origins in production")
         return self
 
     @property

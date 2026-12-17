@@ -20,6 +20,7 @@ from edurima.core.health import router as health_router
 from edurima.core.logging import configure_logging
 from edurima.core.middleware import RequestContextMiddleware
 from edurima.core.observability import MetricsMiddleware, configure_tracing, metrics_response
+from edurima.core.security import OriginGuardMiddleware, SecurityHeadersMiddleware
 from edurima.models import import_all_models
 from edurima.modules.auth.router import router as auth_router
 from edurima.modules.billing.router import router as billing_router
@@ -62,6 +63,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         version=__version__,
         description="Backend for the Edurima learning platform.",
         lifespan=lifespan,
+        # Interactive docs and the schema are for development; production hides them (#121).
+        docs_url=None if settings.is_production else "/docs",
+        redoc_url=None if settings.is_production else "/redoc",
+        openapi_url=None if settings.is_production else "/openapi.json",
     )
     app.state.settings = settings
 
@@ -75,6 +80,13 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         expose_headers=["X-Request-ID", "Retry-After"],
         max_age=600,
     )
+
+    # Origin guard: refuse requests from any browser origin outside the allow-list,
+    # so foreign sites can't cause side effects even when CORS hides the response (#121).
+    app.add_middleware(OriginGuardMiddleware, allowed_origins=settings.cors_origins)
+
+    # Security headers on every response, including errors from the guard (#121).
+    app.add_middleware(SecurityHeadersMiddleware, hsts=settings.cookie_secure)
 
     # Middleware (the last added runs first): metrics wrap everything, then request context.
     app.add_middleware(RequestContextMiddleware, default_tenant_id=settings.default_tenant_id)
