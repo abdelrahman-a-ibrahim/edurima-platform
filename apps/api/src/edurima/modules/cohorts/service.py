@@ -22,7 +22,9 @@ from edurima.core.errors import ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.cohorts import waitlist
 from edurima.modules.cohorts.models import Cohort, CohortSession
-from edurima.modules.cohorts.waitlist import WaitlistStatus
+
+# Re-exported: other modules and routers see waitlist places through this file.
+from edurima.modules.cohorts.waitlist import WaitlistStatus as WaitlistStatus
 
 # Cohorts that appear in the public catalog.
 LISTED_STATUSES = ("open", "full", "running")
