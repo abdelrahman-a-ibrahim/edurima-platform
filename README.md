@@ -289,6 +289,8 @@ Paid content is **never** put on YouTube or any public host. Phase 1 cohort reco
 
 **Pipeline:** pull request → lint, type-check, tests and a Trivy image scan → merge → build multi-arch images and push them to GHCR → the manifest's image tag is updated in git → Argo CD syncs the cluster.
 
+**Dependency audit:** `.github/workflows/audit.yml` runs `pip-audit` on `uv.lock` and `pnpm audit --prod --audit-level high` whenever a lock file changes, on every push to `main`, and every Monday (#253).
+
 **Operations:**
 - **Backups:** PostgreSQL base backups and WAL archiving go to R2. A restore is tested before launch (#6).
 - **Monitoring:** Grafana dashboards for API latency and errors, payments and video jobs; alerts within 2 minutes of an outage (#22).
