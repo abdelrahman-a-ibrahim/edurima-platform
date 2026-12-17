@@ -24,7 +24,7 @@ Paths are relative to `apps/api/src/edurima/` unless they start with `apps/`.
 | F1 | HIGH | Coupon `max_uses` counted only paid orders. Several buyers could hold the last use at once; paying the extra order then failed the database check `used_count <= max_uses`, so a student who had paid got a 500 and no seat. | Fixed in #122: coupon row lock, pending orders count as uses, guarded increment in `mark_paid` (late payments still enroll). Tests: `test_unpaid_orders_count_toward_coupon_max_uses`, `test_late_payment_on_a_used_up_coupon_still_enrolls`. |
 | F2 | Medium | Password minimum was 10 characters; ASVS 2.1.1 asks for 12. | Fixed in #250: 12 in the API and every web form. |
 | F3 | Medium | No change-password flow for a logged-in user (only reset by email). | Fixed in #251 |
-| F4 | Medium | Staff sessions last 30 days; L2 asks for re-authentication after 12 hours. | #252 |
+| F4 | Medium | Staff sessions last 30 days; L2 asks for re-authentication after 12 hours. | Fixed in #252 |
 | F5 | Medium | No dependency vulnerability scan in CI. | #253 |
 | F6 | Low | Cookies can't use the `__Host-` prefix, because the API and web app share the parent domain. | Accepted: cookies are `Secure`, `HttpOnly`, `SameSite=Lax`, host-only where possible, and every unsafe request needs the CSRF header. |
 | F8 | Low | No show/hide password toggle (2.1.12) and no "password changed" email (2.2.3). | Fixed in #251 |
@@ -57,7 +57,7 @@ Paths are relative to `apps/api/src/edurima/` unless they start with `apps/`.
 | 3.2.1 | New session token on login | Pass | `service.py` creates a new refresh session per login |
 | 3.2.2–3.2.3 | Tokens random (128+ bits) and stored safely | Pass | `secrets.token_urlsafe`; refresh tokens stored as hashes |
 | 3.3.1 | Logout ends the session | Pass | `logout` and `logout_everywhere` revoke refresh sessions |
-| 3.3.2 | Re-authentication after 12h for L2 | Gap (F4) | `refresh_token_days = 30` in `core/config.py` |
+| 3.3.2 | Re-authentication after 12h for L2 | Pass | Admins and instructors: `staff_session_hours = 12`, absolute from login (#252). Students keep a sliding 30 days (accepted: no staff powers) |
 | 3.3.3 | Option to end all other sessions | Pass | `POST /auth/logout-all` |
 | 3.4.1–3.4.3 | Cookies `Secure`, `HttpOnly`, `SameSite` | Pass | Cookie helpers in `modules/auth/router.py`; `COOKIE_SECURE` must be true in prod |
 | 3.4.4 | `__Host-` prefix | Accepted (F6) | Shared parent domain |

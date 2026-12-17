@@ -299,6 +299,13 @@ class IssuedSession:
     access_token: str
     refresh_token: str
     session_id: UUID
+    # When the refresh token stops working (the refresh cookie lives as long).
+    refresh_expires_at: datetime
+
+    @property
+    def refresh_seconds_left(self) -> int:
+        """Seconds until the refresh token expires (cookie Max-Age; never negative)."""
+        return max(0, int((self.refresh_expires_at - _now()).total_seconds()))
 
 
 @dataclass
@@ -314,6 +321,21 @@ class MfaChallenge:
     mfa_token: str
 
 
+def _refresh_expiry(settings: Settings, user: User, previous: datetime | None) -> datetime:
+    """When a new refresh token in a session expires (#252).
+
+    Students: ``refresh_token_days`` from now, renewed on every refresh (sliding),
+    so an active student is never logged out.
+    Admins and instructors: ``staff_session_hours`` from the login, never
+    extended (absolute), so they re-authenticate, with MFA, at least every 12h
+    (ASVS 3.3.2). ``previous`` is the expiry of the token being rotated, which
+    for staff already carries the login time plus the cap.
+    """
+    if user.role in PRIVILEGED_ROLES:
+        return previous or _now() + timedelta(hours=settings.staff_session_hours)
+    return _now() + timedelta(days=settings.refresh_token_days)
+
+
 async def _new_refresh_token(
     session: AsyncSession,
     settings: Settings,
@@ -323,6 +345,7 @@ async def _new_refresh_token(
     ip: str | None,
     *,
     mfa_passed: bool,
+    expires_at: datetime,
 ) -> str:
     """Store a new hashed refresh token in ``family_id`` and return the plain token."""
     token = new_opaque_token()
@@ -332,7 +355,7 @@ async def _new_refresh_token(
             user_id=user.id,
             family_id=family_id,
             token_hash=hash_token(token),
-            expires_at=_now() + timedelta(days=settings.refresh_token_days),
+            expires_at=expires_at,
             user_agent=(user_agent or "")[:300] or None,
             ip_address=ip,
             mfa=mfa_passed,
@@ -366,11 +389,19 @@ async def _start_session(
     """Begin a new refresh-token family for ``user`` and sign its first access token."""
     user.last_login_at = _now()
     family_id = new_id()
+    expires_at = _refresh_expiry(settings, user, previous=None)
     refresh = await _new_refresh_token(
-        session, settings, user, family_id, user_agent, ip, mfa_passed=mfa_passed
+        session,
+        settings,
+        user,
+        family_id,
+        user_agent,
+        ip,
+        mfa_passed=mfa_passed,
+        expires_at=expires_at,
     )
     access = _access_token(settings, user, family_id, mfa_passed=mfa_passed)
-    return IssuedSession(user, access, refresh, family_id)
+    return IssuedSession(user, access, refresh, family_id, expires_at)
 
 
 async def login(
@@ -648,11 +679,20 @@ async def refresh(
 
     # Rotate: retire the presented token and issue its successor in the same family.
     record.replaced_at = _now()
+    # Staff sessions keep the login-time expiry; students' slides forward.
+    expires_at = _refresh_expiry(settings, user, previous=record.expires_at)
     new_refresh = await _new_refresh_token(
-        session, settings, user, record.family_id, user_agent, ip, mfa_passed=record.mfa
+        session,
+        settings,
+        user,
+        record.family_id,
+        user_agent,
+        ip,
+        mfa_passed=record.mfa,
+        expires_at=expires_at,
     )
     access = _access_token(settings, user, record.family_id, mfa_passed=record.mfa)
-    return IssuedSession(user, access, new_refresh, record.family_id)
+    return IssuedSession(user, access, new_refresh, record.family_id, expires_at)
 
 
 async def logout(session: AsyncSession, refresh_token: str | None) -> None:

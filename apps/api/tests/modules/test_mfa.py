@@ -1,19 +1,22 @@
 """Two-step sign-in for admins and instructors (#149): TOTP, recovery codes, sessions."""
 
 import time
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import uuid4
 
+import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from edurima.modules.auth import mfa
+from edurima.modules.auth import mfa, service
 from edurima.modules.auth.models import User
 from tests.conftest import TEST_DATABASE_URL, requires_db
 from tests.modules.test_auth import (  # noqa: F401
     _email,
     _login,
+    _refresh,
     _run,
     _signup_and_verify,
     auth_settings,
@@ -193,3 +196,57 @@ def test_sessions_without_mfa_end_when_the_account_becomes_admin(client: TestCli
     _run(_set_role(email, "admin"))
     # The old session can't be refreshed into an admin session without MFA.
     assert client.post("/auth/refresh").status_code == 401
+
+
+# --- Session length (#252) -------------------------------------------------------------
+def _travel(monkeypatch: pytest.MonkeyPatch, hours: float) -> None:
+    """Make the auth service believe ``hours`` have passed since now."""
+    later = datetime.now(UTC) + timedelta(hours=hours)
+    monkeypatch.setattr(service, "_now", lambda: later)
+
+
+@requires_db
+def test_staff_sessions_end_12_hours_after_login_even_when_active(
+    client: TestClient,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    email = _new_admin(client)
+    enrolled = _enrol(client, email)
+    assert enrolled
+    token = client.cookies.get("edurima_refresh") or ""
+
+    # Active at hour 11: the refresh works, but the new token keeps the login-time expiry...
+    _travel(monkeypatch, 11)
+    rotated = _refresh(client, token)
+    assert rotated.status_code == 200
+    # ...and the refresh cookie lives only until then (about 1 hour left, not 30 days).
+    cookie = next(
+        c for c in rotated.headers.get_list("set-cookie") if c.startswith("edurima_refresh=")
+    )
+    max_age = int(cookie.split("Max-Age=", 1)[1].split(";", 1)[0])
+    assert max_age <= 3600
+    newest = cookie.split(";", 1)[0].split("=", 1)[1]
+
+    # Past 12 hours from login: refused, so the admin logs in again (with MFA).
+    _travel(monkeypatch, 12.5)
+    assert _refresh(client, newest).status_code == 401
+
+
+@requires_db
+def test_student_sessions_slide_past_12_hours(
+    client: TestClient,  # noqa: F811
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    first = _login(client, email)
+    token = first.cookies.get("edurima_refresh") or ""
+
+    # A day later, a student's session still refreshes, for another 30 days.
+    _travel(monkeypatch, 24)
+    rotated = _refresh(client, token)
+    assert rotated.status_code == 200
+    cookie = next(
+        c for c in rotated.headers.get_list("set-cookie") if c.startswith("edurima_refresh=")
+    )
+    assert int(cookie.split("Max-Age=", 1)[1].split(";", 1)[0]) > 29 * 24 * 3600

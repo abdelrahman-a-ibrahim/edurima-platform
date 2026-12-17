@@ -79,6 +79,10 @@ class Settings(BaseSettings):
     # Generate one: python -c "import secrets;print(secrets.token_urlsafe(32))"
     mfa_encryption_key: SecretStr = SecretStr(_DEV_MFA_KEY)
     refresh_token_days: int = 30
+    # Admins and instructors log in again after this many hours, counted from the
+    # login, however active they are (OWASP ASVS 3.3.2 L2, #252). Students keep
+    # the sliding ``refresh_token_days``.
+    staff_session_hours: int = 12
     # Cookies are Secure (HTTPS-only) everywhere except local/test over plain HTTP.
     cookie_secure: bool = True
     cookie_domain: str | None = None
