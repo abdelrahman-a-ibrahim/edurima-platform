@@ -1,4 +1,8 @@
-"""Courses: the products Edurima sells (live cohorts and, from phase 2, recorded courses).
+"""Courses: the products Edurima sells.
+
+Kinds (see ``docs/glossary.md``): ``live`` courses with several lectures, ``workshop``
+for a one-time short live event, and ``recorded`` self-paced courses (phase 2).
+Live courses and workshops are sold as cohorts.
 
 All student-facing text is stored in English and Arabic. Prices are integers in
 minor units (piasters for EGP, cents for USD): never floats, so money is exact.
@@ -10,7 +14,9 @@ from sqlalchemy.orm import Mapped, mapped_column
 from edurima.core.db.base import Base, IdMixin, TenantMixin, TimestampMixin
 from edurima.core.db.types import one_of
 
-COURSE_KINDS = ("live", "recorded")
+COURSE_KINDS = ("live", "recorded", "workshop")
+# Kinds that run as cohorts with scheduled live lectures.
+LIVE_KINDS = ("live", "workshop")
 COURSE_STATUSES = ("draft", "published", "archived")
 
 

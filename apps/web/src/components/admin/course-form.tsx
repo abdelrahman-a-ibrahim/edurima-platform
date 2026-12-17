@@ -71,7 +71,7 @@ export function CourseForm({ locale, course, t }: { locale: Locale; course?: Cou
     setSaved(false);
     const body = {
       slug: v.slug,
-      kind: v.kind as "live" | "recorded",
+      kind: v.kind as "live" | "workshop" | "recorded",
       teaching_language: v.teaching_language as "ar" | "en" | "mixed",
       title_en: v.title_en.trim(),
       // Technical titles stay in English unless an Arabic one is given.
@@ -131,6 +131,7 @@ export function CourseForm({ locale, course, t }: { locale: Locale; course?: Cou
       <div className="grid gap-4 sm:grid-cols-3">
         <Select label={c.kind} value={v.kind} onChange={set("kind")}>
           <option value="live">{c.kindLive}</option>
+          <option value="workshop">{c.kindWorkshop}</option>
           <option value="recorded">{c.kindRecorded}</option>
         </Select>
         <Select label={c.language} value={v.teaching_language} onChange={set("teaching_language")}>

@@ -21,6 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
+from edurima.modules.catalog.service import get_courses
 from edurima.modules.cohorts.models import Cohort, CohortSession
 
 # Statuses an admin may set by hand ("full" is automatic, see reserve_seat).
@@ -200,6 +201,18 @@ async def add_session(
     cohort = await get_cohort_row(session, cohort_id)
     if cohort.status in ("completed", "cancelled"):
         raise ConflictError("This cohort is closed.", reason="cohort_closed")
+    # A workshop is one live event: it gets one lecture (cancelled ones don't count).
+    course = (await get_courses(session, {cohort.course_id})).get(cohort.course_id)
+    if course is not None and course.kind == "workshop":
+        booked = await session.scalar(
+            select(func.count()).where(
+                CohortSession.cohort_id == cohort_id, CohortSession.status != "cancelled"
+            )
+        )
+        if booked:
+            raise ConflictError(
+                "A workshop has a single session.", reason="workshop_single_session"
+            )
     last = await session.scalar(
         select(func.coalesce(func.max(CohortSession.position), 0)).where(
             CohortSession.cohort_id == cohort_id

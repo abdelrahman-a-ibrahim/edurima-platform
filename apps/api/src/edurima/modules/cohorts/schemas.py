@@ -24,6 +24,8 @@ class CohortSummaryOut(BaseModel):
     course_slug: str
     course_title_en: str
     course_title_ar: str
+    # Product kind of the course: "live" (several lectures) or "workshop" (one event).
+    kind: str
     summary_en: str
     summary_ar: str
     teaching_language: str

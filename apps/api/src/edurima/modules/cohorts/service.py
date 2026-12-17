@@ -150,9 +150,17 @@ async def get_cohort(session: AsyncSession, cohort_id: UUID) -> CohortInfo:
 
 
 async def list_listed_cohorts(
-    session: AsyncSession, *, limit: int, after_id: UUID | None
+    session: AsyncSession,
+    *,
+    limit: int,
+    after_id: UUID | None,
+    course_ids: set[UUID] | None = None,
 ) -> list[CohortInfo]:
-    """Return publicly listed cohorts in creation order, keyset-paginated by id."""
+    """Return publicly listed cohorts in creation order, keyset-paginated by id.
+
+    ``course_ids`` limits the list to cohorts of those courses (the kind filter);
+    filtering in the query keeps every page full.
+    """
     stmt = (
         select(Cohort, FIRST_LECTURE_AT)
         .where(Cohort.tenant_id == current_tenant(), Cohort.status.in_(LISTED_STATUSES))
@@ -161,6 +169,8 @@ async def list_listed_cohorts(
     )
     if after_id is not None:
         stmt = stmt.where(Cohort.id > after_id)
+    if course_ids is not None:
+        stmt = stmt.where(Cohort.course_id.in_(course_ids))
     return [_info(c, first) for c, first in (await session.execute(stmt)).all()]
 
 

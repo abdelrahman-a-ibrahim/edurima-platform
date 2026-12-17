@@ -10,7 +10,14 @@ from edurima.core.config import Settings
 from edurima.main import create_app
 from edurima.modules.cohorts.models import Cohort
 from tests.conftest import requires_db
-from tests.modules.test_billing import _admin_headers, _db, app_settings, student  # noqa: F401
+from tests.modules.test_billing import (  # noqa: F401
+    _admin_headers,
+    _buy,
+    _db,
+    _student,
+    app_settings,
+    student,
+)
 from tests.modules.test_catalog_and_seats import _make_cohort
 
 pytestmark = requires_db
@@ -150,3 +157,63 @@ def test_validation(app_settings: Settings) -> None:  # noqa: F811
             headers=headers,
         )
         assert r.status_code == 422
+
+
+def test_workshop_has_one_session_is_filtered_and_can_be_bought(
+    app_settings: Settings,  # noqa: F811
+) -> None:
+    """A workshop (#194): created like a course, one lecture only, own catalog tab, buyable."""
+    headers = _admin_headers(app_settings)
+    with TestClient(create_app(app_settings)) as admin:
+        # 1. A workshop course, published straight away.
+        course = admin.post(
+            "/admin/courses",
+            json={
+                "slug": f"mcp-{uuid4().hex[:8]}",
+                "kind": "workshop",
+                "title_en": "Build an MCP server",
+                "title_ar": "Build an MCP server",
+                "summary_en": "Two hours, hands-on.",
+                "summary_ar": "ساعتان من التطبيق العملي.",
+                "price_egp_minor": 50000,
+                "price_usd_minor": 2000,
+                "status": "published",
+            },
+            headers=headers,
+        )
+        assert course.status_code == 201, course.text
+        cohort = _new_cohort(admin, headers, UUID(course.json()["id"]), seat_limit=30).json()
+
+        # 2. One session is allowed; a second is refused.
+        def add(when: str):
+            return admin.post(
+                f"/admin/cohorts/{cohort['id']}/sessions",
+                json={"title_en": "Live", "title_ar": "مباشر", "starts_at": when},
+                headers=headers,
+            )
+
+        assert add("2027-03-07T18:00:00+02:00").status_code == 201
+        second = add("2027-03-08T18:00:00+02:00")
+        assert (second.status_code, second.json()["reason"]) == (409, "workshop_single_session")
+        admin.patch(f"/admin/cohorts/{cohort['id']}", json={"status": "open"}, headers=headers)
+
+        # 3. The workshops tab lists it; the live-courses tab doesn't.
+        def slugs(kind: str) -> set[str]:
+            items: list[dict[str, str]] = []
+            cursor = None
+            while True:
+                params = {"kind": kind, "limit": 50} | ({"cursor": cursor} if cursor else {})
+                page = admin.get("/catalog/cohorts", params=params).json()
+                items += page["items"]
+                if not (cursor := page["next_cursor"]):
+                    return {i["slug"] for i in items if i["kind"] == kind}
+
+        assert cohort["slug"] in slugs("workshop")
+        assert cohort["slug"] not in slugs("live")
+        detail = admin.get(f"/catalog/cohorts/{cohort['slug']}").json()
+        assert detail["kind"] == "workshop" and len(detail["sessions"]) == 1
+
+    # 4. Bought like any cohort.
+    buyer = _student(app_settings)
+    order = _buy(buyer, UUID(cohort["id"]))
+    assert order.status_code == 201 and order.json()["amount_minor"] == 50000
