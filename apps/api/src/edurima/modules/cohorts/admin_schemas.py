@@ -46,7 +46,7 @@ class AdminCourseIn(BaseModel):
     """A new course; prices in minor units (piasters / cents)."""
 
     slug: Slug
-    kind: Literal["live", "recorded"] = "live"
+    kind: Literal["live", "workshop", "recorded"] = "live"
     title_en: Name
     title_ar: Name
     summary_en: Summary = ""
@@ -63,7 +63,7 @@ class AdminCoursePatch(BaseModel):
     """Changes to a course; omitted fields stay as they are."""
 
     slug: Slug | None = None
-    kind: Literal["live", "recorded"] | None = None
+    kind: Literal["live", "workshop", "recorded"] | None = None
     title_en: Name | None = None
     title_ar: Name | None = None
     summary_en: Summary | None = None

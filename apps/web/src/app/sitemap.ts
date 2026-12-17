@@ -35,7 +35,10 @@ function entry(path: string): MetadataRoute.Sitemap[number] {
 
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   await connection();
-  const cohorts = await listCohorts();
-  const cohortPaths = cohorts.ok ? cohorts.data.map((c) => `/courses/live/${c.slug}`) : [];
+  // Live courses and workshops both have cohort pages.
+  const lists = await Promise.all([listCohorts("live"), listCohorts("workshop")]);
+  const cohortPaths = lists
+    .flatMap((l) => (l.ok ? l.data : []))
+    .map((c) => `/courses/live/${c.slug}`);
   return [...STATIC_PATHS, ...cohortPaths].map(entry);
 }

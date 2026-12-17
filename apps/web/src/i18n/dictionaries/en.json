@@ -134,7 +134,9 @@
     "body": "Live courses, recorded courses and workshops in AI, Cloud, DevOps and Infrastructure.",
     "tabsLabel": "Course types",
     "liveEmptyTitle": "The first live courses open very soon",
-    "liveEmptyBody": "Sign up and you'll be the first to know when booking opens, with early-bird prices."
+    "liveEmptyBody": "Sign up and you'll be the first to know when booking opens, with early-bird prices.",
+    "workshopsEmptyTitle": "The first workshops open very soon",
+    "workshopsEmptyBody": "Short live sessions where you build one real thing in a few hours. Sign up to hear first when booking opens."
   },
   "hero": {
     "live": "LIVE",
@@ -229,6 +231,7 @@
     "minutes": "{n} min",
     "liveCourse": "Live course",
     "groupLabel": "Group",
+    "kindWorkshop": "Live workshop",
     "closed": "Booking closed",
     "closesNote": "Booking closes one hour before the first lecture: {time}.",
     "closedNote": "Booking is closed: it ends one hour before the first lecture."
@@ -567,6 +570,7 @@
     "slugHint": "Lowercase letters, digits and dashes, e.g. kubernetes-production.",
     "kind": "Type",
     "kindLive": "Live course",
+    "kindWorkshop": "Live workshop",
     "kindRecorded": "Recorded course",
     "language": "Taught in",
     "langAr": "Arabic",

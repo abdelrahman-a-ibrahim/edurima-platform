@@ -18,8 +18,8 @@ export const features: Record<FeatureKey, FeatureStatus> = {
   liveCourses: "available",
   // Phase 2: recorded courses, built from live-course recordings.
   recordedCourses: "soon",
-  // One-time short live events (e.g. "Build an MCP server" in 2 hours).
-  workshops: "soon",
+  // One-time short live events (e.g. "Build an MCP server" in 2 hours), sold as cohorts (#194).
+  workshops: "available",
   // Phase 3: hands-on labs in the browser.
   labs: "soon",
   // Expertise on request: consultations, reviews, team training.

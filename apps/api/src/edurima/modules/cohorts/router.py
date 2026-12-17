@@ -7,7 +7,7 @@ reserves seats atomically in the database.
 """
 
 import json
-from typing import Any
+from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Request
 
@@ -15,7 +15,7 @@ from edurima.core.db.deps import ReadSession
 from edurima.core.errors import NotFoundError
 from edurima.core.pagination import decode_cursor, encode_cursor
 from edurima.core.tenancy import current_tenant
-from edurima.modules.catalog.service import CourseInfo, get_courses
+from edurima.modules.catalog.service import CourseInfo, get_courses, published_course_ids
 from edurima.modules.cohorts import service
 from edurima.modules.cohorts.schemas import (
     CohortDetailOut,
@@ -40,6 +40,7 @@ def _summary(cohort: service.CohortInfo, course: CourseInfo) -> CohortSummaryOut
         course_slug=course.slug,
         course_title_en=course.title_en,
         course_title_ar=course.title_ar,
+        kind=course.kind,
         summary_en=course.summary_en,
         summary_ar=course.summary_ar,
         teaching_language=course.teaching_language,
@@ -79,15 +80,23 @@ async def list_cohorts(
     session: ReadSession,
     limit: int = Query(default=20, ge=1, le=50),
     cursor: str | None = None,
+    kind: Literal["live", "workshop"] | None = None,
 ) -> CohortPageOut:
-    """List cohorts open for sale (and full or running ones), with prices and seats left."""
-    key = f"cohorts:list:{limit}:{cursor or ''}"
+    """List cohorts open for sale (and full or running ones), with prices and seats left.
+
+    ``kind`` shows only live courses or only workshops (the catalog tabs).
+    """
+    key = f"cohorts:list:{kind or 'all'}:{limit}:{cursor or ''}"
     if (hit := await _cached(request, key)) is not None:
         return CohortPageOut.model_validate(hit)
 
     # Fetch one extra row to know whether another page exists.
+    course_ids = await published_course_ids(session, kind) if kind else None
     cohorts = await service.list_listed_cohorts(
-        session, limit=limit + 1, after_id=decode_cursor(cursor) if cursor else None
+        session,
+        limit=limit + 1,
+        after_id=decode_cursor(cursor) if cursor else None,
+        course_ids=course_ids,
     )
     page, has_more = cohorts[:limit], len(cohorts) > limit
     # Only cohorts whose course is published appear publicly.

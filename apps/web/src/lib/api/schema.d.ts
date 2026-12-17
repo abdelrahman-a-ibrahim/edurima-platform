@@ -566,6 +566,8 @@ export interface paths {
         /**
          * List Cohorts
          * @description List cohorts open for sale (and full or running ones), with prices and seats left.
+         *
+         *     ``kind`` shows only live courses or only workshops (the catalog tabs).
          */
         get: operations["list_cohorts_catalog_cohorts_get"];
         put?: never;
@@ -1163,7 +1165,7 @@ export interface components {
              * @default live
              * @enum {string}
              */
-            kind: "live" | "recorded";
+            kind: "live" | "workshop" | "recorded";
             /** Price Egp Minor */
             price_egp_minor: number;
             /** Price Usd Minor */
@@ -1240,7 +1242,7 @@ export interface components {
             /** Description En */
             description_en?: string | null;
             /** Kind */
-            kind?: ("live" | "recorded") | null;
+            kind?: ("live" | "workshop" | "recorded") | null;
             /** Price Egp Minor */
             price_egp_minor?: number | null;
             /** Price Usd Minor */
@@ -1491,6 +1493,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Kind */
+            kind: string;
             /** Name Ar */
             name_ar: string;
             /** Name En */
@@ -1548,6 +1552,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Kind */
+            kind: string;
             /** Name Ar */
             name_ar: string;
             /** Name En */
@@ -2930,6 +2936,7 @@ export interface operations {
             query?: {
                 limit?: number;
                 cursor?: string | null;
+                kind?: ("live" | "workshop") | null;
             };
             header?: never;
             path?: never;

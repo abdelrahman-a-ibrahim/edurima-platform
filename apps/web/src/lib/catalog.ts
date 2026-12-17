@@ -1,5 +1,5 @@
 /**
- * Public catalog data for Server Components (live courses and their cohorts).
+ * Public catalog data for Server Components (live courses, workshops and their cohorts).
  *
  * Calls the API's public /catalog endpoints (cached there for 30 s). These are
  * request-time reads: pages call them inside <Suspense> after `connection()`,
@@ -16,11 +16,14 @@ export type CohortDetail = components["schemas"]["CohortDetailOut"];
 /** Result of a catalog read: data, "missing" (404) or "unavailable" (API down). */
 export type Loaded<T> = { ok: true; data: T } | { ok: false; reason: "missing" | "unavailable" };
 
-/** List open live-course cohorts (first page; the catalog is small for now). */
-export async function listCohorts(): Promise<Loaded<CohortSummary[]>> {
+/** Product kinds sold as cohorts: live courses and live workshops (docs/glossary.md). */
+export type CohortKind = "live" | "workshop";
+
+/** List open cohorts of one kind (first page; the catalog is small for now). */
+export async function listCohorts(kind: CohortKind): Promise<Loaded<CohortSummary[]>> {
   try {
     const { data, response } = await publicApi.GET("/catalog/cohorts", {
-      params: { query: { limit: 50 } },
+      params: { query: { limit: 50, kind } },
     });
     return response.ok && data
       ? { ok: true, data: data.items }

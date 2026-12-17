@@ -1,5 +1,5 @@
 /**
- * Catalog card for one live-course cohort, styled like a boarding pass: course
+ * Catalog card for one cohort (live course or workshop), styled like a boarding pass: course
  * and group name on top, start date like a departure time, seats meter and
  * price, separated by a dashed "tear line".
  */
@@ -31,7 +31,15 @@ export function CohortCard({
     >
       {/* Top: course, group and status. */}
       <div className="flex flex-col gap-2 p-6">
-        <CohortStatus status={bookingState(cohort)} t={t} />
+        <div className="flex flex-wrap items-center gap-2">
+          <CohortStatus status={bookingState(cohort)} t={t} />
+          {/* Workshops are labelled, so they stand out where both kinds appear. */}
+          {cohort.kind === "workshop" && (
+            <span className="border-ink bg-teal/15 text-teal-ink rounded-full border px-2 py-0.5 text-xs font-semibold">
+              {t.cohort.kindWorkshop}
+            </span>
+          )}
+        </div>
         <h3 className="font-display text-xl font-bold">
           {ar ? cohort.course_title_ar : cohort.course_title_en}
         </h3>

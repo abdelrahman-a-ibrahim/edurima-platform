@@ -2,7 +2,7 @@
 
 Courses start as drafts. Publishing needs titles and summaries in both
 languages; archiving hides a course from new cohorts. A course with cohorts
-can't change its kind (live/recorded) or be deleted (archive it instead),
+can't change its kind (live/workshop/recorded) or be deleted (archive it instead),
 because cohorts and orders point at it.
 """
 

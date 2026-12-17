@@ -6,7 +6,7 @@
 Courses and public listing: course and cohort data shown on public pages, pricing in EGP/USD, publishing.
 
 ## Features
-- `models.py`: `Course` (bilingual title, summary and description; kind live/recorded; status; prices in EGP and USD minor units).
+- `models.py`: `Course` (bilingual title, summary and description; kind live/workshop/recorded (see `docs/glossary.md`); status; prices in EGP and USD minor units).
 
 ## Public interface
 - `service.py` (other modules may import only this): `get_courses(session, ids)` returns `CourseInfo` dataclasses.
@@ -27,4 +27,4 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 `uv run pytest tests/modules/catalog` (tests are added with the module).
 
 ## Admin management (#213)
-`admin.py` holds the rules; the endpoints live in `cohorts/admin_router.py` (they need cohort counts): `GET/POST /admin/courses`, `GET/PATCH /admin/courses/{id}`. Courses start as drafts; publishing needs summaries in both languages (`missing_summary`); addresses are unique per tenant (`slug_taken`); a course with cohorts can't change kind (`has_cohorts`) and is archived, never deleted. Edits clear the cached catalog pages of the course's cohorts. Admin writes are logged.
+`admin.py` holds the rules; the endpoints live in `cohorts/admin_router.py` (they need cohort counts): `GET/POST /admin/courses`, `GET/PATCH /admin/courses/{id}`. Courses start as drafts; publishing needs summaries in both languages (`missing_summary`); addresses are unique per tenant (`slug_taken`); a course with cohorts can't change kind (`has_cohorts`). `published_course_ids(kind)` gives the public catalog its kind filter and is archived, never deleted. Edits clear the cached catalog pages of the course's cohorts. Admin writes are logged.

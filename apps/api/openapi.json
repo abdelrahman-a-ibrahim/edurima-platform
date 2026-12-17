@@ -871,6 +871,7 @@
             "default": "live",
             "enum": [
               "live",
+              "workshop",
               "recorded"
             ],
             "title": "Kind",
@@ -1037,6 +1038,7 @@
               {
                 "enum": [
                   "live",
+                  "workshop",
                   "recorded"
                 ],
                 "type": "string"
@@ -1683,6 +1685,10 @@
             "title": "Id",
             "type": "string"
           },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
           "name_ar": {
             "title": "Name Ar",
             "type": "string"
@@ -1747,6 +1753,7 @@
           "course_slug",
           "course_title_en",
           "course_title_ar",
+          "kind",
           "summary_en",
           "summary_ar",
           "teaching_language",
@@ -1825,6 +1832,10 @@
             "title": "Id",
             "type": "string"
           },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
           "name_ar": {
             "title": "Name Ar",
             "type": "string"
@@ -1882,6 +1893,7 @@
           "course_slug",
           "course_title_en",
           "course_title_ar",
+          "kind",
           "summary_en",
           "summary_ar",
           "teaching_language",
@@ -4065,7 +4077,7 @@
     },
     "/catalog/cohorts": {
       "get": {
-        "description": "List cohorts open for sale (and full or running ones), with prices and seats left.",
+        "description": "List cohorts open for sale (and full or running ones), with prices and seats left.\n\n``kind`` shows only live courses or only workshops (the catalog tabs).",
         "operationId": "list_cohorts_catalog_cohorts_get",
         "parameters": [
           {
@@ -4094,6 +4106,26 @@
                 }
               ],
               "title": "Cursor"
+            }
+          },
+          {
+            "in": "query",
+            "name": "kind",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "live",
+                    "workshop"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Kind"
             }
           }
         ],
