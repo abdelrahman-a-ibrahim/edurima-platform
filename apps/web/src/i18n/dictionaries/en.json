@@ -88,7 +88,8 @@
     "sold_out": "This group is full.",
     "already_enrolled": "You're already enrolled in this group.",
     "invalid_coupon": "This coupon can't be used.",
-    "booking_closed": "Booking is closed for this group: it ends one hour before the first lecture."
+    "booking_closed": "Booking is closed for this group: it ends one hour before the first lecture.",
+    "waitlist_unavailable": "This group has free seats or isn't taking bookings, so there's no waitlist right now."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -214,6 +215,19 @@
     "closesNote": "Booking closes one hour before the first lecture: {time}.",
     "closedNote": "Booking is closed: it ends one hour before the first lecture."
   },
+  "waitlist": {
+    "title": "This group is full",
+    "body": "Join the waitlist. When a seat frees up, we hold it for the first person in line and email them.",
+    "join": "Join the waitlist",
+    "joining": "Joining…",
+    "loginToJoin": "Log in to join the waitlist",
+    "position": "You're number {n} on the waitlist",
+    "positionBody": "When a seat frees up and you're first in line, we hold it for you and email you.",
+    "leave": "Leave the waitlist",
+    "offeredTitle": "A seat is held for you",
+    "offeredBody": "Book before {time}. After that, it goes to the next person in line.",
+    "bookHeld": "Book my seat"
+  },
   "timezones": {
     "Africa/Cairo": "Cairo",
     "Asia/Riyadh": "Riyadh",
@@ -276,7 +290,8 @@
     "contactSupport": "Contact support",
     "unavailableTitle": "We can't load this order right now",
     "unavailableBody": "Please refresh in a moment.",
-    "lectures": "Live lectures"
+    "lectures": "Live lectures",
+    "heldNote": "This seat is held for you until {time}. Book before then to keep it."
   },
   "instapay": {
     "stepsTitle": "Pay with InstaPay in 4 steps",

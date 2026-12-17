@@ -2,6 +2,7 @@
  * Live course page for one cohort (#94): what you'll learn, the lecture
  * schedule (times in the cohort's time zone), seats left, price, and the
  * booking button. Booking itself opens with #104 (see config/features.ts).
+ * A full cohort shows its waitlist instead (#130).
  *
  * The cohort slug is only known at request time, so the content renders inside
  * <Suspense>; metadata (title, description, Open Graph) is generated per cohort (#95).
@@ -14,6 +15,7 @@ import { Suspense } from "react";
 
 import { CohortStatus } from "@/components/catalog/cohort-status";
 import { SeatsMeter } from "@/components/catalog/seats-meter";
+import { WaitlistPanel } from "@/components/catalog/waitlist-panel";
 import { ArrowForwardIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
@@ -202,9 +204,18 @@ async function CohortView({ params }: { params: Params }) {
               {t.cohort.book}
               <ArrowForwardIcon />
             </ButtonLink>
+          ) : isAvailable("booking") && state === "full" ? (
+            // Full: join the waitlist (or book a seat held for you).
+            <WaitlistPanel
+              locale={locale}
+              cohortId={c.id}
+              slug={c.slug}
+              timezone={tz}
+              t={{ waitlist: t.waitlist, errors: t.errors }}
+            />
           ) : isAvailable("booking") ? (
             <>
-              {/* Closed, full or already running: point to the other groups. */}
+              {/* Closed or already running: point to the other groups. */}
               <p className="border-stroke bg-surface-2 rounded-xl border-2 px-4 py-2.5 text-center text-sm font-bold">
                 {t.checkout.notOpenTitle}
               </p>
