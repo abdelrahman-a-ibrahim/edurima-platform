@@ -1,0 +1,131 @@
+# -----------------------------------------------------------------------------
+# End-to-end tests (#123): the money path in a real browser against the whole
+# stack started inside the runner: PostgreSQL, Mailpit, the API, the worker and
+# the production build of the web app. Sign up, confirm the email, book a seat
+# with InstaPay, an admin confirms it (with two-step sign-in), Join is enabled.
+#
+# Runs on PRs and pushes to main that touch either app, and by hand. A staging
+# run can reuse the same spec with E2E_BASE_URL once staging exists.
+# -----------------------------------------------------------------------------
+name: e2e
+
+on:
+  pull_request:
+    paths: ["apps/api/**", "apps/web/**", "pnpm-lock.yaml", ".github/workflows/e2e.yml"]
+  push:
+    branches: [main]
+    paths: ["apps/api/**", "apps/web/**", "pnpm-lock.yaml", ".github/workflows/e2e.yml"]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: e2e-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  money-path:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    services:
+      # Throwaway database for this run only.
+      postgres:
+        image: postgres:16-alpine
+        env:
+          POSTGRES_USER: edurima
+          POSTGRES_PASSWORD: edurima-ci-only
+          POSTGRES_DB: edurima_e2e
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U edurima" --health-interval 5s --health-retries 10
+      # Catches the emails; the test reads the confirmation link through its API.
+      mailpit:
+        image: axllent/mailpit:latest
+        ports: ["1025:1025", "8025:8025"]
+    env:
+      # API and worker settings (local-style: plain HTTP on localhost).
+      DATABASE_URL: postgresql+asyncpg://edurima:edurima-ci-only@localhost:5432/edurima_e2e
+      COOKIE_SECURE: "false"
+      SMTP_HOST: localhost
+      SMTP_PORT: "1025"
+      WEB_BASE_URL: http://localhost:3000
+      HIBP_ENABLED: "false"
+      # The seeded lecture starts in 2 hours; open joining 3 hours before so
+      # the Join button is enabled right after the seat is paid.
+      JOIN_OPENS_MINUTES_BEFORE: "180"
+      E2E_ADMIN_EMAIL: e2e-admin@example.com
+      # Web build and test settings.
+      NEXT_PUBLIC_API_URL: http://localhost:8000
+      NEXT_TELEMETRY_DISABLED: 1
+      E2E_BASE_URL: http://localhost:3000
+      E2E_MAILPIT_URL: http://localhost:8025
+    steps:
+      - uses: actions/checkout@v4
+
+      # A random admin password for this run only (the database is thrown away).
+      - name: Admin password for this run
+        run: |
+          pw="E2e-$(openssl rand -hex 16)"
+          echo "::add-mask::$pw"
+          echo "SEED_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
+          echo "E2E_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
+
+      - uses: astral-sh/setup-uv@v6
+        with:
+          enable-cache: true
+          cache-dependency-glob: apps/api/uv.lock
+
+      - uses: pnpm/action-setup@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: pnpm
+
+      - name: Install dependencies
+        run: |
+          (cd apps/api && uv sync --frozen)
+          pnpm install --frozen-lockfile
+
+      # Schema, then the e2e data (admin, published course, open cohort).
+      - name: Migrate and seed
+        working-directory: apps/api
+        run: |
+          uv run alembic upgrade head
+          uv run python scripts/e2e_seed.py
+
+      - name: Start the API and the worker
+        working-directory: apps/api
+        run: |
+          nohup uv run uvicorn edurima.main:app --port 8000 > /tmp/api.log 2>&1 &
+          nohup uv run python -m edurima.worker > /tmp/worker.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf localhost:8000/healthz; do sleep 1; done'
+
+      # Production build, as users get it.
+      - name: Build and start the web app
+        run: |
+          pnpm --filter @edurima/web build
+          nohup pnpm --filter @edurima/web start > /tmp/web.log 2>&1 &
+          timeout 60 bash -c 'until curl -sf -o /dev/null localhost:3000/en; do sleep 1; done'
+
+      - name: Install the browser
+        working-directory: apps/web
+        run: pnpm exec playwright install --with-deps chromium
+
+      - name: Run the end-to-end tests
+        working-directory: apps/web
+        run: pnpm exec playwright test
+
+      # On failure: the HTML report (with traces) and the server logs.
+      - name: Keep the report and logs
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: e2e-report
+          path: |
+            apps/web/playwright-report
+            /tmp/api.log
+            /tmp/worker.log
+            /tmp/web.log
+          retention-days: 7
