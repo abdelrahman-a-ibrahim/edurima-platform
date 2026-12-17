@@ -25,7 +25,7 @@ Paths are relative to `apps/api/src/edurima/` unless they start with `apps/`.
 | F2 | Medium | Password minimum was 10 characters; ASVS 2.1.1 asks for 12. | Fixed in #250: 12 in the API and every web form. |
 | F3 | Medium | No change-password flow for a logged-in user (only reset by email). | Fixed in #251 |
 | F4 | Medium | Staff sessions last 30 days; L2 asks for re-authentication after 12 hours. | Fixed in #252 |
-| F5 | Medium | No dependency vulnerability scan in CI. | #253 |
+| F5 | Medium | No dependency vulnerability scan in CI. | Fixed in #253 |
 | F6 | Low | Cookies can't use the `__Host-` prefix, because the API and web app share the parent domain. | Accepted: cookies are `Secure`, `HttpOnly`, `SameSite=Lax`, host-only where possible, and every unsafe request needs the CSRF header. |
 | F8 | Low | No show/hide password toggle (2.1.12) and no "password changed" email (2.2.3). | Fixed in #251 |
 | F7 | Info | Paymob card webhook (HMAC check, idempotency) is not built yet. | Tracked in #18; review it when it lands. |
@@ -84,7 +84,7 @@ Paths are relative to `apps/api/src/edurima/` unless they start with `apps/`.
 | 7.1.1–7.1.2 | No secrets or tokens in logs | Pass | Searched `log.*(` in auth and billing: ids only |
 | 7.4.1 | Generic error messages | Pass | RFC 7807 `AppError`; no stack traces in responses |
 | 8.1.1 / 14.4 | Security headers and no caching of private data | Pass | `core/security.py`: CSP, HSTS, `X-Content-Type-Options`, `Referrer-Policy`, `Cache-Control: no-store` |
-| 14.2.1 | Components checked for known vulnerabilities | Gap (F5) | No audit job in `.github/workflows` |
+| 14.2.1 | Components checked for known vulnerabilities | Pass | `.github/workflows/audit.yml`: pip-audit + pnpm audit on lock changes, pushes to main and weekly (#253) |
 | 14.3.2 | No debug features in production | Pass | `main.py` turns off `/docs` and OpenAPI in prod; dev MFA key refused in prod |
 | 14.5.3 | CORS allow-list | Pass | `core/config.py` refuses `*` in prod |
 
