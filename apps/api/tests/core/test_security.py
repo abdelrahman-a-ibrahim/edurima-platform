@@ -83,6 +83,7 @@ def _prod(**overrides: object) -> Settings:
         "redis_url": "redis://valkey:6379/0",
         "jwt_secret": "x" * 48,
         "jitsi_app_secret": "y" * 48,
+        "mfa_encryption_key": "a" * 43,
         "cors_origins": ["https://www.edurima.com"],
     }
     values.update(overrides)
@@ -99,3 +100,9 @@ def test_production_hides_docs_and_schema() -> None:
 def test_production_refuses_loose_cors(origins: list[str]) -> None:
     with pytest.raises(ValueError, match="CORS_ORIGINS"):
         _prod(cors_origins=origins)
+
+
+def test_production_refuses_the_development_mfa_key() -> None:
+    # TOTP secrets encrypted with a key in the repository would not be secret (#149).
+    with pytest.raises(ValueError, match="MFA_ENCRYPTION_KEY"):
+        _prod(mfa_encryption_key=Settings().mfa_encryption_key.get_secret_value())

@@ -10,13 +10,15 @@ Security properties:
 - One-time tokens are random, stored hashed, single-use and short-lived; issuing
   a new one invalidates the previous ones.
 - Refresh tokens rotate on every use; replaying an old one revokes the session.
+- Admins and instructors (and anyone who turned MFA on) need a TOTP code or a
+  recovery code after the password; sessions remember that they passed it (#149).
 """
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import select, update
+from sqlalchemy import delete, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
@@ -25,10 +27,23 @@ from edurima.core.ids import new_id
 from edurima.core.logging import get_logger
 from edurima.core.queue.outbox import publish_event
 from edurima.core.tenancy import current_tenant
+from edurima.modules.auth import mfa
 from edurima.modules.auth.breach import is_breached
-from edurima.modules.auth.models import OneTimeToken, RefreshToken, User
+from edurima.modules.auth.models import (
+    PRIVILEGED_ROLES,
+    MfaRecoveryCode,
+    OneTimeToken,
+    RefreshToken,
+    User,
+)
 from edurima.modules.auth.passwords import hash_password, needs_rehash, verify_password
-from edurima.modules.auth.tokens import hash_token, issue_access_token, new_opaque_token
+from edurima.modules.auth.tokens import (
+    hash_token,
+    issue_access_token,
+    issue_mfa_token,
+    new_opaque_token,
+    verify_mfa_token,
+)
 
 log = get_logger(__name__)
 
@@ -82,6 +97,30 @@ class WeakPasswordError(AppError):
     status_code = 422
     code = "weak_password"
     title = "Password is too weak"
+
+
+class MfaTokenError(AppError):
+    """The step between password and code expired or is invalid: log in again."""
+
+    status_code = 401
+    code = "mfa_expired"
+    title = "This sign-in step expired; log in again"
+
+
+class InvalidMfaCodeError(AppError):
+    """The authenticator or recovery code is wrong, already used or too old."""
+
+    status_code = 401
+    code = "invalid_mfa_code"
+    title = "That code didn't work"
+
+
+class MfaStateError(AppError):
+    """The request doesn't fit the account's MFA state (e.g. already turned on)."""
+
+    status_code = 409
+    code = "mfa_state"
+    title = "Two-step sign-in is not in the expected state"
 
 
 # --- Helpers -----------------------------------------------------------------
@@ -250,6 +289,19 @@ class IssuedSession:
     session_id: UUID
 
 
+@dataclass
+class MfaChallenge:
+    """The password was right; a second factor comes next (#149).
+
+    ``step`` is "verify" (type a code) or "setup" (an admin or instructor who
+    hasn't set up an authenticator app yet must do it now).
+    """
+
+    user: User
+    step: str
+    mfa_token: str
+
+
 async def _new_refresh_token(
     session: AsyncSession,
     settings: Settings,
@@ -257,6 +309,8 @@ async def _new_refresh_token(
     family_id: UUID,
     user_agent: str | None,
     ip: str | None,
+    *,
+    mfa_passed: bool,
 ) -> str:
     """Store a new hashed refresh token in ``family_id`` and return the plain token."""
     token = new_opaque_token()
@@ -269,16 +323,42 @@ async def _new_refresh_token(
             expires_at=_now() + timedelta(days=settings.refresh_token_days),
             user_agent=(user_agent or "")[:300] or None,
             ip_address=ip,
+            mfa=mfa_passed,
         )
     )
     await session.flush()
     return token
 
 
-def _access_token(settings: Settings, user: User, family_id: UUID) -> str:
+def _access_token(settings: Settings, user: User, family_id: UUID, *, mfa_passed: bool) -> str:
+    """Sign the access token for a session (``mfa_passed`` comes from the session)."""
     return issue_access_token(
-        settings, user_id=user.id, tenant_id=user.tenant_id, role=user.role, session_id=family_id
+        settings,
+        user_id=user.id,
+        tenant_id=user.tenant_id,
+        role=user.role,
+        session_id=family_id,
+        mfa=mfa_passed,
     )
+
+
+async def _start_session(
+    session: AsyncSession,
+    settings: Settings,
+    user: User,
+    *,
+    user_agent: str | None,
+    ip: str | None,
+    mfa_passed: bool,
+) -> IssuedSession:
+    """Begin a new refresh-token family for ``user`` and sign its first access token."""
+    user.last_login_at = _now()
+    family_id = new_id()
+    refresh = await _new_refresh_token(
+        session, settings, user, family_id, user_agent, ip, mfa_passed=mfa_passed
+    )
+    access = _access_token(settings, user, family_id, mfa_passed=mfa_passed)
+    return IssuedSession(user, access, refresh, family_id)
 
 
 async def login(
@@ -289,8 +369,11 @@ async def login(
     password: str,
     user_agent: str | None,
     ip: str | None,
-) -> IssuedSession:
+) -> IssuedSession | MfaChallenge:
     """Check credentials and start a new session (refresh-token family).
+
+    Accounts that need a second factor get an ``MfaChallenge`` instead: no
+    session exists until the code step succeeds.
 
     Raises:
         InvalidCredentialsError, AccountDisabledError, EmailNotVerifiedError.
@@ -310,11 +393,188 @@ async def login(
     # Upgrade the stored hash if hashing parameters were strengthened since.
     if needs_rehash(user.password_hash):
         user.password_hash = hash_password(password)
-    user.last_login_at = _now()
 
-    family_id = new_id()
-    refresh = await _new_refresh_token(session, settings, user, family_id, user_agent, ip)
-    return IssuedSession(user, _access_token(settings, user, family_id), refresh, family_id)
+    # Second factor: always for admins and instructors, and for anyone who turned it on.
+    if user.mfa_enabled or user.role in PRIVILEGED_ROLES:
+        step = "verify" if user.mfa_enabled else "setup"
+        token = issue_mfa_token(settings, user_id=user.id, tenant_id=user.tenant_id)
+        return MfaChallenge(user, step, token)
+    return await _start_session(
+        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=False
+    )
+
+
+# --- Two-step sign-in (#149) ---------------------------------------------------------
+@dataclass
+class MfaSetup:
+    """What the setup screen shows: the QR code, and the secret for manual entry."""
+
+    secret: str
+    otpauth_uri: str
+    qr_svg: str
+
+
+async def _user_for_mfa_token(session: AsyncSession, settings: Settings, token: str) -> User:
+    """The user who passed the password step, row-locked (codes are checked one at a time).
+
+    Raises:
+        MfaTokenError: Invalid or expired token, another academy, or a disabled account.
+    """
+    claims = verify_mfa_token(settings, token)
+    if claims is None or claims.tenant_id != current_tenant():
+        raise MfaTokenError()
+    user = await session.get(User, claims.user_id, with_for_update=True)
+    if user is None or not user.is_active:
+        raise MfaTokenError()
+    return user
+
+
+def _decrypted_secret(settings: Settings, user: User) -> str:
+    """The user's TOTP secret in plain text.
+
+    Raises:
+        MfaStateError: No secret stored, or it can't be decrypted (wrong key or tampered).
+    """
+    stored = user.mfa_secret_encrypted
+    secret = (
+        mfa.decrypt_secret(
+            stored,
+            user_id=user.id,
+            encryption_key=settings.mfa_encryption_key.get_secret_value(),
+        )
+        if stored
+        else None
+    )
+    if secret is None:
+        raise MfaStateError()
+    return secret
+
+
+async def mfa_setup(session: AsyncSession, settings: Settings, *, mfa_token: str) -> MfaSetup:
+    """Create a new authenticator secret (not active until the first code is confirmed).
+
+    Calling it again replaces the secret, for someone who restarts the setup.
+
+    Raises:
+        MfaTokenError, MfaStateError (MFA is already on).
+    """
+    user = await _user_for_mfa_token(session, settings, mfa_token)
+    if user.mfa_enabled:
+        raise MfaStateError()
+    secret = mfa.new_secret()
+    user.mfa_secret_encrypted = mfa.encrypt_secret(
+        secret, user_id=user.id, encryption_key=settings.mfa_encryption_key.get_secret_value()
+    )
+    uri = mfa.otpauth_uri(secret, user.email)
+    return MfaSetup(secret, uri, mfa.qr_svg_data_uri(uri))
+
+
+async def mfa_enable(
+    session: AsyncSession,
+    settings: Settings,
+    *,
+    mfa_token: str,
+    code: str,
+    user_agent: str | None,
+    ip: str | None,
+) -> tuple[IssuedSession, list[str]]:
+    """Confirm the first code, turn MFA on, issue recovery codes and log in.
+
+    Returns:
+        The new session and the plain recovery codes (shown once, stored hashed).
+
+    Raises:
+        MfaTokenError, MfaStateError (already on, or setup not started),
+        InvalidMfaCodeError.
+    """
+    user = await _user_for_mfa_token(session, settings, mfa_token)
+    if user.mfa_enabled:
+        raise MfaStateError()
+    step = mfa.match_step(_decrypted_secret(settings, user), code, after_step=user.mfa_last_step)
+    if step is None:
+        raise InvalidMfaCodeError()
+    user.mfa_enabled = True
+    user.mfa_last_step = step
+
+    # A fresh set of recovery codes replaces any earlier one.
+    await session.execute(delete(MfaRecoveryCode).where(MfaRecoveryCode.user_id == user.id))
+    codes = mfa.new_recovery_codes()
+    session.add_all(
+        MfaRecoveryCode(
+            tenant_id=user.tenant_id, user_id=user.id, code_hash=mfa.hash_recovery_code(c)
+        )
+        for c in codes
+    )
+    log.info("mfa_enabled", user_id=str(user.id))
+    issued = await _start_session(
+        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True
+    )
+    return issued, codes
+
+
+async def mfa_verify(
+    session: AsyncSession,
+    settings: Settings,
+    *,
+    mfa_token: str,
+    code: str,
+    user_agent: str | None,
+    ip: str | None,
+) -> IssuedSession:
+    """Finish logging in with an authenticator code or a recovery code.
+
+    Raises:
+        MfaTokenError, MfaStateError (MFA isn't on), InvalidMfaCodeError.
+    """
+    user = await _user_for_mfa_token(session, settings, mfa_token)
+    if not user.mfa_enabled:
+        raise MfaStateError()
+
+    if mfa.looks_like_recovery_code(code):
+        # Recovery codes work once each.
+        record = await session.scalar(
+            select(MfaRecoveryCode)
+            .where(
+                MfaRecoveryCode.user_id == user.id,
+                MfaRecoveryCode.code_hash == mfa.hash_recovery_code(code),
+                MfaRecoveryCode.used_at.is_(None),
+            )
+            .with_for_update()
+        )
+        if record is None:
+            raise InvalidMfaCodeError()
+        record.used_at = _now()
+        log.warning("mfa_recovery_code_used", user_id=str(user.id))
+    else:
+        # Authenticator code: a code (or an older one) that already worked is refused.
+        step = mfa.match_step(
+            _decrypted_secret(settings, user), code, after_step=user.mfa_last_step
+        )
+        if step is None:
+            raise InvalidMfaCodeError()
+        user.mfa_last_step = step
+
+    return await _start_session(
+        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True
+    )
+
+
+async def mfa_reset(session: AsyncSession, email: str) -> bool:
+    """Turn MFA off for a user who lost both phone and recovery codes (ops tool).
+
+    Their sessions end; an admin or instructor sets it up again at next login.
+    Returns False if the email is unknown.
+    """
+    user = await _user_by_email(session, email)
+    if user is None:
+        return False
+    user.mfa_enabled = False
+    user.mfa_secret_encrypted = None
+    user.mfa_last_step = None
+    await session.execute(delete(MfaRecoveryCode).where(MfaRecoveryCode.user_id == user.id))
+    await logout_everywhere(session, user.id)
+    log.warning("mfa_reset", user_id=str(user.id))
+    return True
 
 
 async def revoke_family(session: AsyncSession, family_id: UUID) -> None:
@@ -368,15 +628,19 @@ async def refresh(
     if user is None or not user.is_active:
         await revoke_family(session, record.family_id)
         return None
+    # A session that skipped MFA can't continue once the account is an admin or
+    # instructor (promoted, or a session from before MFA was required).
+    if user.role in PRIVILEGED_ROLES and not record.mfa:
+        await revoke_family(session, record.family_id)
+        return None
 
     # Rotate: retire the presented token and issue its successor in the same family.
     record.replaced_at = _now()
     new_refresh = await _new_refresh_token(
-        session, settings, user, record.family_id, user_agent, ip
+        session, settings, user, record.family_id, user_agent, ip, mfa_passed=record.mfa
     )
-    return IssuedSession(
-        user, _access_token(settings, user, record.family_id), new_refresh, record.family_id
-    )
+    access = _access_token(settings, user, record.family_id, mfa_passed=record.mfa)
+    return IssuedSession(user, access, new_refresh, record.family_id)
 
 
 async def logout(session: AsyncSession, refresh_token: str | None) -> None:

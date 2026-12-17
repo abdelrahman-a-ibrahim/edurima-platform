@@ -66,6 +66,47 @@ class UserOut(BaseModel):
     locale: str
     role: str
     email_verified: bool
+    # Two-step sign-in is on for this account (#149).
+    mfa_enabled: bool
+
+
+class MfaChallengeOut(BaseModel):
+    """Login answer when a second factor is needed (no session cookies yet, #149).
+
+    ``mfa`` is "verify" (ask for a code) or "setup" (set up an authenticator first).
+    Send ``mfa_token`` to the ``/auth/mfa/*`` endpoints within 10 minutes.
+    """
+
+    mfa: Literal["verify", "setup"]
+    mfa_token: str
+
+
+class MfaTokenIn(BaseModel):
+    """The token from the password step."""
+
+    mfa_token: str = Field(min_length=20, max_length=1000)
+
+
+class MfaCodeIn(MfaTokenIn):
+    """A 6-digit authenticator code, or a recovery code (``XXXX-XXXX-XXXX-XXXX``)."""
+
+    code: str = Field(min_length=6, max_length=32)
+
+
+class MfaSetupOut(BaseModel):
+    """What the setup screen shows: a QR code, and the secret to type by hand."""
+
+    secret: str
+    otpauth_uri: str
+    # An SVG image as a ``data:`` URI, for <img src>.
+    qr_svg: str
+
+
+class MfaEnabledOut(BaseModel):
+    """MFA is on and the user is logged in; recovery codes are shown only this once."""
+
+    user: UserOut
+    recovery_codes: list[str]
 
 
 class StatusOut(BaseModel):

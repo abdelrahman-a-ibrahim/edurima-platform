@@ -325,6 +325,9 @@ export interface paths {
         /**
          * Login
          * @description Log in with email and password; sets the session cookies.
+         *
+         *     Accounts that need a second factor get ``MfaChallengeOut`` and no cookies;
+         *     the login finishes at ``/auth/mfa/verify`` (or setup + enable).
          */
         post: operations["login_auth_login_post"];
         delete?: never;
@@ -367,6 +370,66 @@ export interface paths {
          * @description End the user's sessions on every device (needs CSRF header).
          */
         post: operations["logout_all_auth_logout_all_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/enable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Enable
+         * @description Confirm the first code: MFA is on, the user is logged in, recovery codes returned.
+         */
+        post: operations["mfa_enable_auth_mfa_enable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/setup": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Setup
+         * @description Start setting up an authenticator app: returns the QR code and secret.
+         */
+        post: operations["mfa_setup_auth_mfa_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/verify": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Verify
+         * @description Finish logging in with an authenticator code or a recovery code.
+         */
+        post: operations["mfa_verify_auth_mfa_verify_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1569,6 +1632,61 @@ export interface components {
             status: string;
         };
         /**
+         * MfaChallengeOut
+         * @description Login answer when a second factor is needed (no session cookies yet, #149).
+         *
+         *     ``mfa`` is "verify" (ask for a code) or "setup" (set up an authenticator first).
+         *     Send ``mfa_token`` to the ``/auth/mfa/*`` endpoints within 10 minutes.
+         */
+        MfaChallengeOut: {
+            /**
+             * Mfa
+             * @enum {string}
+             */
+            mfa: "verify" | "setup";
+            /** Mfa Token */
+            mfa_token: string;
+        };
+        /**
+         * MfaCodeIn
+         * @description A 6-digit authenticator code, or a recovery code (``XXXX-XXXX-XXXX-XXXX``).
+         */
+        MfaCodeIn: {
+            /** Code */
+            code: string;
+            /** Mfa Token */
+            mfa_token: string;
+        };
+        /**
+         * MfaEnabledOut
+         * @description MFA is on and the user is logged in; recovery codes are shown only this once.
+         */
+        MfaEnabledOut: {
+            /** Recovery Codes */
+            recovery_codes: string[];
+            user: components["schemas"]["UserOut"];
+        };
+        /**
+         * MfaSetupOut
+         * @description What the setup screen shows: a QR code, and the secret to type by hand.
+         */
+        MfaSetupOut: {
+            /** Otpauth Uri */
+            otpauth_uri: string;
+            /** Qr Svg */
+            qr_svg: string;
+            /** Secret */
+            secret: string;
+        };
+        /**
+         * MfaTokenIn
+         * @description The token from the password step.
+         */
+        MfaTokenIn: {
+            /** Mfa Token */
+            mfa_token: string;
+        };
+        /**
          * Money
          * @description Prices in minor units (piasters / cents); the client formats them.
          */
@@ -1809,6 +1927,8 @@ export interface components {
             id: string;
             /** Locale */
             locale: string;
+            /** Mfa Enabled */
+            mfa_enabled: boolean;
             /** Role */
             role: string;
         };
@@ -2473,7 +2593,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UserOut"];
+                    "application/json": components["schemas"]["UserOut"] | components["schemas"]["MfaChallengeOut"];
                 };
             };
             /** @description Validation Error */
@@ -2520,6 +2640,105 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    mfa_enable_auth_mfa_enable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaEnabledOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mfa_setup_auth_mfa_setup_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaTokenIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaSetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mfa_verify_auth_mfa_verify_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaCodeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

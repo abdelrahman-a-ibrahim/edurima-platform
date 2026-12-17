@@ -134,6 +134,7 @@ def test_instructor_controls_and_early_entry(app_settings: Settings) -> None:
         tenant_id=DEFAULT_TENANT_ID,
         role="instructor",
         session_id=uuid4(),
+        mfa=True,
     )
     headers = {"Authorization": f"Bearer {token}"}
     instructor_id = student.get("/me").json()["id"]  # any existing user works for the contact
@@ -145,6 +146,7 @@ def test_instructor_controls_and_early_entry(app_settings: Settings) -> None:
             tenant_id=DEFAULT_TENANT_ID,
             role="instructor",
             session_id=uuid4(),
+            mfa=True,
         )
         staff_headers = {"Authorization": f"Bearer {staff_token}"}
         early = staff.post(f"/sessions/{session_id}/join", headers=staff_headers)

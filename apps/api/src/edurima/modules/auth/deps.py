@@ -21,6 +21,7 @@ from edurima.core.cache.port import RateLimiter
 from edurima.core.config import Settings
 from edurima.core.errors import ForbiddenError, TooManyRequestsError, UnauthorizedError
 from edurima.core.tenancy import current_tenant
+from edurima.modules.auth.models import PRIVILEGED_ROLES
 from edurima.modules.auth.tokens import verify_access_token
 
 # Cookie names, shared with router.py.
@@ -59,6 +60,8 @@ class Principal:
     tenant_id: UUID
     role: str
     session_id: UUID
+    # The session passed the second factor (always true for admins and instructors).
+    mfa: bool = False
 
 
 async def get_principal(request: Request, settings: AppSettings) -> Principal:
@@ -70,7 +73,8 @@ async def get_principal(request: Request, settings: AppSettings) -> Principal:
     need it.
 
     Raises:
-        UnauthorizedError: Missing, invalid or expired token, or wrong tenant.
+        UnauthorizedError: Missing, invalid or expired token, wrong tenant, or an
+            admin or instructor token without the second factor (#149).
         ForbiddenError: CSRF check failed.
     """
     token = None
@@ -85,6 +89,9 @@ async def get_principal(request: Request, settings: AppSettings) -> Principal:
     # A token from another academy is never valid here.
     if claims is None or claims.tenant_id != current_tenant():
         raise UnauthorizedError()
+    # Admins and instructors only ever act from a session that passed MFA.
+    if claims.role in PRIVILEGED_ROLES and not claims.mfa:
+        raise UnauthorizedError()
 
     if from_cookie and request.method not in SAFE_METHODS:
         sent = request.headers.get(CSRF_HEADER, "")
@@ -93,7 +100,7 @@ async def get_principal(request: Request, settings: AppSettings) -> Principal:
         if not sent or not expected or not hmac.compare_digest(sent, expected):
             raise ForbiddenError("CSRF check failed.", reason="csrf")
 
-    return Principal(claims.user_id, claims.tenant_id, claims.role, claims.session_id)
+    return Principal(claims.user_id, claims.tenant_id, claims.role, claims.session_id, claims.mfa)
 
 
 CurrentUser = Annotated[Principal, Depends(get_principal)]

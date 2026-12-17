@@ -34,6 +34,11 @@ from edurima.modules.auth.models import User
 from edurima.modules.auth.schemas import (
     EmailIn,
     LoginIn,
+    MfaChallengeOut,
+    MfaCodeIn,
+    MfaEnabledOut,
+    MfaSetupOut,
+    MfaTokenIn,
     ProfilePatch,
     ResetConfirmIn,
     SignupIn,
@@ -41,6 +46,7 @@ from edurima.modules.auth.schemas import (
     TokenIn,
     UserOut,
 )
+from edurima.modules.auth.tokens import verify_mfa_token
 
 router = APIRouter(tags=["auth"])
 
@@ -104,6 +110,7 @@ def _user_out(user: User) -> UserOut:
         locale=user.locale,
         role=user.role,
         email_verified=user.email_verified_at is not None,
+        mfa_enabled=user.mfa_enabled,
     )
 
 
@@ -162,8 +169,12 @@ async def login(
     response: Response,
     session: WriteSession,
     settings: AppSettings,
-) -> UserOut:
-    """Log in with email and password; sets the session cookies."""
+) -> UserOut | MfaChallengeOut:
+    """Log in with email and password; sets the session cookies.
+
+    Accounts that need a second factor get ``MfaChallengeOut`` and no cookies;
+    the login finishes at ``/auth/mfa/verify`` (or setup + enable).
+    """
     ip = client_ip(request, settings)
     # Per-IP limits stop spraying; per-email limits stop brute force on one account.
     await enforce_rate_limit(request, f"login:ip:{ip}", limit=20, window_seconds=MINUTE)
@@ -177,6 +188,78 @@ async def login(
         password=body.password,
         user_agent=request.headers.get("user-agent"),
         ip=ip,
+    )
+    if isinstance(issued, service.MfaChallenge):
+        return MfaChallengeOut(mfa=issued.step, mfa_token=issued.mfa_token)  # type: ignore[arg-type]
+    _set_session_cookies(response, settings, issued)
+    return _user_out(issued.user)
+
+
+# --- Two-step sign-in (#149) --------------------------------------------------------
+async def _limit_mfa(request: Request, settings: Settings, mfa_token: str) -> None:
+    """Rate-limit code attempts per IP and per account (a 6-digit code is guessable).
+
+    10 tries an hour per account keeps a guessing attack far below one success a year.
+    """
+    ip = client_ip(request, settings)
+    await enforce_rate_limit(request, f"mfa:ip:{ip}", limit=20, window_seconds=MINUTE)
+    claims = verify_mfa_token(settings, mfa_token)
+    if claims is not None:
+        await enforce_rate_limit(
+            request, f"mfa:user:{claims.user_id}", limit=10, window_seconds=HOUR
+        )
+
+
+@router.post("/auth/mfa/setup")
+async def mfa_setup(
+    body: MfaTokenIn, request: Request, session: WriteSession, settings: AppSettings
+) -> MfaSetupOut:
+    """Start setting up an authenticator app: returns the QR code and secret."""
+    ip = client_ip(request, settings)
+    await enforce_rate_limit(request, f"mfa-setup:ip:{ip}", limit=10, window_seconds=MINUTE)
+    setup = await service.mfa_setup(session, settings, mfa_token=body.mfa_token)
+    return MfaSetupOut(secret=setup.secret, otpauth_uri=setup.otpauth_uri, qr_svg=setup.qr_svg)
+
+
+@router.post("/auth/mfa/enable")
+async def mfa_enable(
+    body: MfaCodeIn,
+    request: Request,
+    response: Response,
+    session: WriteSession,
+    settings: AppSettings,
+) -> MfaEnabledOut:
+    """Confirm the first code: MFA is on, the user is logged in, recovery codes returned."""
+    await _limit_mfa(request, settings, body.mfa_token)
+    issued, codes = await service.mfa_enable(
+        session,
+        settings,
+        mfa_token=body.mfa_token,
+        code=body.code,
+        user_agent=request.headers.get("user-agent"),
+        ip=client_ip(request, settings),
+    )
+    _set_session_cookies(response, settings, issued)
+    return MfaEnabledOut(user=_user_out(issued.user), recovery_codes=codes)
+
+
+@router.post("/auth/mfa/verify")
+async def mfa_verify(
+    body: MfaCodeIn,
+    request: Request,
+    response: Response,
+    session: WriteSession,
+    settings: AppSettings,
+) -> UserOut:
+    """Finish logging in with an authenticator code or a recovery code."""
+    await _limit_mfa(request, settings, body.mfa_token)
+    issued = await service.mfa_verify(
+        session,
+        settings,
+        mfa_token=body.mfa_token,
+        code=body.code,
+        user_agent=request.headers.get("user-agent"),
+        ip=client_ip(request, settings),
     )
     _set_session_cookies(response, settings, issued)
     return _user_out(issued.user)

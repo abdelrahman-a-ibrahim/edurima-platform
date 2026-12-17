@@ -1995,6 +1995,113 @@
         "title": "MarkPaidOut",
         "type": "object"
       },
+      "MfaChallengeOut": {
+        "description": "Login answer when a second factor is needed (no session cookies yet, #149).\n\n``mfa`` is \"verify\" (ask for a code) or \"setup\" (set up an authenticator first).\nSend ``mfa_token`` to the ``/auth/mfa/*`` endpoints within 10 minutes.",
+        "properties": {
+          "mfa": {
+            "enum": [
+              "verify",
+              "setup"
+            ],
+            "title": "Mfa",
+            "type": "string"
+          },
+          "mfa_token": {
+            "title": "Mfa Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mfa",
+          "mfa_token"
+        ],
+        "title": "MfaChallengeOut",
+        "type": "object"
+      },
+      "MfaCodeIn": {
+        "description": "A 6-digit authenticator code, or a recovery code (``XXXX-XXXX-XXXX-XXXX``).",
+        "properties": {
+          "code": {
+            "maxLength": 32,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string"
+          },
+          "mfa_token": {
+            "maxLength": 1000,
+            "minLength": 20,
+            "title": "Mfa Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mfa_token",
+          "code"
+        ],
+        "title": "MfaCodeIn",
+        "type": "object"
+      },
+      "MfaEnabledOut": {
+        "description": "MFA is on and the user is logged in; recovery codes are shown only this once.",
+        "properties": {
+          "recovery_codes": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Recovery Codes",
+            "type": "array"
+          },
+          "user": {
+            "$ref": "#/components/schemas/UserOut"
+          }
+        },
+        "required": [
+          "user",
+          "recovery_codes"
+        ],
+        "title": "MfaEnabledOut",
+        "type": "object"
+      },
+      "MfaSetupOut": {
+        "description": "What the setup screen shows: a QR code, and the secret to type by hand.",
+        "properties": {
+          "otpauth_uri": {
+            "title": "Otpauth Uri",
+            "type": "string"
+          },
+          "qr_svg": {
+            "title": "Qr Svg",
+            "type": "string"
+          },
+          "secret": {
+            "title": "Secret",
+            "type": "string"
+          }
+        },
+        "required": [
+          "secret",
+          "otpauth_uri",
+          "qr_svg"
+        ],
+        "title": "MfaSetupOut",
+        "type": "object"
+      },
+      "MfaTokenIn": {
+        "description": "The token from the password step.",
+        "properties": {
+          "mfa_token": {
+            "maxLength": 1000,
+            "minLength": 20,
+            "title": "Mfa Token",
+            "type": "string"
+          }
+        },
+        "required": [
+          "mfa_token"
+        ],
+        "title": "MfaTokenIn",
+        "type": "object"
+      },
       "Money": {
         "description": "Prices in minor units (piasters / cents); the client formats them.",
         "properties": {
@@ -2480,6 +2587,10 @@
             "title": "Locale",
             "type": "string"
           },
+          "mfa_enabled": {
+            "title": "Mfa Enabled",
+            "type": "boolean"
+          },
           "role": {
             "title": "Role",
             "type": "string"
@@ -2491,7 +2602,8 @@
           "full_name",
           "locale",
           "role",
-          "email_verified"
+          "email_verified",
+          "mfa_enabled"
         ],
         "title": "UserOut",
         "type": "object"
@@ -3522,7 +3634,7 @@
     },
     "/auth/login": {
       "post": {
-        "description": "Log in with email and password; sets the session cookies.",
+        "description": "Log in with email and password; sets the session cookies.\n\nAccounts that need a second factor get ``MfaChallengeOut`` and no cookies;\nthe login finishes at ``/auth/mfa/verify`` (or setup + enable).",
         "operationId": "login_auth_login_post",
         "requestBody": {
           "content": {
@@ -3539,7 +3651,15 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UserOut"
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/UserOut"
+                    },
+                    {
+                      "$ref": "#/components/schemas/MfaChallengeOut"
+                    }
+                  ],
+                  "title": "Response Login Auth Login Post"
                 }
               }
             },
@@ -3587,6 +3707,132 @@
           }
         },
         "summary": "Logout All",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/mfa/enable": {
+      "post": {
+        "description": "Confirm the first code: MFA is on, the user is logged in, recovery codes returned.",
+        "operationId": "mfa_enable_auth_mfa_enable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaEnabledOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mfa Enable",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/mfa/setup": {
+      "post": {
+        "description": "Start setting up an authenticator app: returns the QR code and secret.",
+        "operationId": "mfa_setup_auth_mfa_setup_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaTokenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaSetupOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mfa Setup",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/mfa/verify": {
+      "post": {
+        "description": "Finish logging in with an authenticator code or a recovery code.",
+        "operationId": "mfa_verify_auth_mfa_verify_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaCodeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UserOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mfa Verify",
         "tags": [
           "auth"
         ]

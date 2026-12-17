@@ -1,6 +1,6 @@
 # `auth` module
 
-> Status: accounts, verification, sessions, password reset, roles, rate limits, breached-password check and refresh-token reuse detection are done (#76-#81, #150, #151). Coming: TOTP MFA for admins and instructors (#149), Google sign-in (#82).
+> Status: accounts, verification, sessions, password reset, roles, rate limits, breached-password check and refresh-token reuse detection and TOTP two-step sign-in for admins and instructors are done (#76-#81, #149, #150, #151). Coming: Google sign-in (#82), turning on two-step sign-in from student settings.
 
 ## Purpose
 Who you are and what you may do: accounts, email verification, login sessions, password reset and roles. Every other module relies on this module's dependencies to protect its endpoints.
@@ -18,6 +18,7 @@ Who you are and what you may do: accounts, email verification, login sessions, p
 | Password reset | Single-use 30-minute link; setting a new password signs out every device and verifies the email. |
 | Password rules | 10-128 characters, must not contain the email name, must not appear in known breaches (HIBP k-anonymity; fails open if HIBP is down). |
 | Rate limits | Per IP and per email on sign-up, login, verify, resend and reset, shared across replicas through Valkey; `429` with `Retry-After`. |
+| Two-step sign-in (MFA) | Admins and instructors (and anyone who turned it on) must enter a 6-digit authenticator code (TOTP, RFC 6238) after the password. A privileged account without MFA sets it up during that same login, so there is no admin session without a second factor. See below. |
 | Roles | `student`, `instructor`, `admin`; `require_role(...)` dependency. Tokens from another tenant are rejected. |
 
 ## Public interface
@@ -28,7 +29,10 @@ HTTP (see `/docs`):
 | `POST /auth/signup` | Create an account (202) |
 | `POST /auth/verify` | Confirm email with token |
 | `POST /auth/verify/resend` | Resend verification (202) |
-| `POST /auth/login` | Log in; sets cookies |
+| `POST /auth/login` | Log in; sets cookies, or answers `{"mfa": "verify" \| "setup", "mfa_token"}` with no cookies when a second step is needed |
+| `POST /auth/mfa/setup` | New authenticator secret, `otpauth://` URI and QR code (SVG data URI) for an `mfa_token` |
+| `POST /auth/mfa/enable` | First code turns MFA on; returns 10 recovery codes (shown once) and sets cookies |
+| `POST /auth/mfa/verify` | Code or recovery code; sets cookies |
 | `POST /auth/refresh` | Rotate tokens |
 | `POST /auth/logout` | End this session |
 | `POST /auth/logout-all` | End all sessions (CSRF header required) |
@@ -48,7 +52,8 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | --- | --- |
 | `users` | Accounts: unique case-insensitive email per tenant, argon2id hash, role, locale, verification and MFA fields |
 | `auth_one_time_tokens` | Hashed verification and reset tokens with expiry and `used_at` |
-| `auth_refresh_tokens` | Hashed refresh tokens, `family_id` (session), `replaced_at`, `revoked_at`, user agent, IP |
+| `auth_refresh_tokens` | Hashed refresh tokens, `family_id` (session), `replaced_at`, `revoked_at`, user agent, IP, `mfa` (session passed the second step) |
+| `auth_mfa_recovery_codes` | SHA-256 of each one-time recovery code, `used_at` |
 
 ## Configuration
 | Variable | Default | Meaning |
@@ -60,9 +65,19 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | `COOKIE_DOMAIN` | unset | e.g. `.edurima.com` to share cookies between learn. and api. |
 | `TRUST_PROXY_HEADERS` | `false` | Use `CF-Connecting-IP` behind Cloudflare |
 | `HIBP_ENABLED` | `true` | Breached-password check |
+| `MFA_ENCRYPTION_KEY` | dev-only value | Key that encrypts TOTP secrets at rest (AES-GCM); production refuses the default. Changing it makes stored secrets unreadable, so every MFA user must be reset. |
 
 ## How to test
-`uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset and rate limiting.
+`uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset and rate limiting. `tests/modules/test_mfa.py` covers the RFC test vectors, clock drift, code replay, secret encryption, forced setup for admins, recovery codes and old sessions of promoted accounts.
 
 ## Profile (#226)
 `PATCH /me` lets the caller change their own `full_name` and `locale` (language of emails and notifications; sign-up asks for it, Arabic by default). Only the fields sent are changed. Role, email and status can't be edited here. Cookie requests need the CSRF header.
+
+## Two-step sign-in (#149)
+- **Flow:** password OK, then instead of cookies the API returns a 10-minute `mfa_token` (a JWT with its own audience, useless as an access token). The web asks for the code, or shows the setup step (QR, manual key, then recovery codes once).
+- **Codes:** SHA-1, 30-second steps, 6 digits, ±1 step of clock drift. The last used step is stored (`users.mfa_last_step`), so a code can't be replayed, even within its window.
+- **Secret storage:** AES-GCM with `MFA_ENCRYPTION_KEY`, with the user id as associated data, so a secret copied onto another account doesn't decrypt.
+- **Recovery codes:** 10 codes of 16 characters, stored as SHA-256, each usable once; spaces, dashes and case don't matter. Enabling again replaces them.
+- **Sessions:** the access token carries `mfa: true` and the refresh family remembers it. An admin or instructor token without it gets `401`, and refreshing an older session without it (say, a student promoted to admin) ends that session.
+- **Rate limits:** 20 attempts a minute per IP and 10 an hour per account on the MFA endpoints.
+- **Lost phone and codes:** after checking identity out of band, an operator runs `uv run python scripts/reset_mfa.py someone@example.com` (inside the API pod in production). MFA is turned off, the codes are deleted and every session ends; an admin or instructor sets it up again at the next login.

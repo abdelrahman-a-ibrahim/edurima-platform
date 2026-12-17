@@ -22,7 +22,12 @@ pytestmark = requires_db
 def _headers(settings: Settings, user_id: UUID) -> dict[str, str]:
     """Bearer token for an admin with a known id (so entries can be matched)."""
     token = issue_access_token(
-        settings, user_id=user_id, tenant_id=DEFAULT_TENANT_ID, role="admin", session_id=uuid4()
+        settings,
+        user_id=user_id,
+        tenant_id=DEFAULT_TENANT_ID,
+        role="admin",
+        session_id=uuid4(),
+        mfa=True,
     )
     return {"Authorization": f"Bearer {token}", "X-Request-ID": f"audit-{uuid4().hex[:12]}"}
 
