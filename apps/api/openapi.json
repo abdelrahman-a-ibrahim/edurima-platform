@@ -2027,6 +2027,11 @@
             "minLength": 1,
             "title": "Password",
             "type": "string"
+          },
+          "sign_out_oldest": {
+            "default": false,
+            "title": "Sign Out Oldest",
+            "type": "boolean"
           }
         },
         "required": [
@@ -3825,7 +3830,7 @@
     },
     "/auth/login": {
       "post": {
-        "description": "Log in with email and password; sets the session cookies.\n\nAccounts that need a second factor get ``MfaChallengeOut`` and no cookies;\nthe login finishes at ``/auth/mfa/verify`` (or setup + enable).",
+        "description": "Log in with email and password; sets the session cookies.\n\nAccounts that need a second factor get ``MfaChallengeOut`` and no cookies;\nthe login finishes at ``/auth/mfa/verify`` (or setup + enable).\n\nA student already signed in on the maximum number of devices gets 409\n``device_limit``; retrying with ``sign_out_oldest`` ends the least\nrecently used session and continues (#168).",
         "operationId": "login_auth_login_post",
         "requestBody": {
           "content": {

@@ -31,6 +31,8 @@ class LoginIn(BaseModel):
 
     email: EmailStr
     password: str = Field(min_length=1, max_length=128)
+    # At the device limit: end the least recently used session to make room (#168).
+    sign_out_oldest: bool = False
 
 
 class EmailIn(BaseModel):

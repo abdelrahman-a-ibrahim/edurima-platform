@@ -13,15 +13,17 @@ from uuid import uuid4
 import pytest
 from fastapi import Depends
 from fastapi.testclient import TestClient
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import create_async_engine
 
 from edurima.core.config import DEFAULT_TENANT_ID, Settings
+from edurima.core.observability import SHARING_ALERTS
 from edurima.core.queue.models import OutboxEvent
 from edurima.core.tenants.models import Tenant
 from edurima.main import create_app
 from edurima.modules.auth import service
 from edurima.modules.auth.deps import Principal, require_role
+from edurima.modules.auth.models import RefreshToken, User
 from edurima.modules.auth.tokens import issue_access_token
 from tests.conftest import TEST_DATABASE_URL, requires_db
 
@@ -460,3 +462,109 @@ def test_login_attempts_are_rate_limited_per_email(client: TestClient) -> None:
     assert statuses[:5] == [401] * 5
     last = _login(client, email, "Wrong-Password-123")
     assert last.status_code == 429 and int(last.headers["Retry-After"]) > 0
+
+
+# --- Device limit and account sharing (#168) ------------------------------------------
+def _device_login(client: TestClient, email: str, **extra: Any) -> Any:
+    """Log in as a fresh device: no cookies from earlier logins are sent."""
+    client.cookies.clear()
+    return client.post("/auth/login", json={"email": email, "password": PASSWORD, **extra})
+
+
+def test_third_device_is_refused_with_a_clear_reason(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    assert _device_login(client, email).status_code == 200
+    assert _device_login(client, email).status_code == 200
+    third = _device_login(client, email)
+    assert third.status_code == 409
+    assert third.json()["code"] == "device_limit"
+    assert third.json()["max_devices"] == 2
+
+
+def test_sign_out_oldest_makes_room_and_ends_that_session(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    oldest = _cookie_from(_device_login(client, email), "edurima_refresh")
+    newer = _cookie_from(_device_login(client, email), "edurima_refresh")
+    assert _device_login(client, email, sign_out_oldest=True).status_code == 200
+    # The least recently used device is signed out; the other one keeps working.
+    assert _refresh(client, oldest).status_code == 401
+    assert _refresh(client, newer).status_code == 200
+
+
+def test_signing_in_again_on_the_same_browser_uses_no_extra_slot(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    assert _device_login(client, email).status_code == 200
+    # The same browser (cookie still set) signs in twice more: still one session.
+    for _ in range(2):
+        assert _login(client, email).status_code == 200
+    # So a second device still fits, and only a third is refused.
+    assert _device_login(client, email).status_code == 200
+    assert _device_login(client, email).status_code == 409
+
+
+def test_a_logged_out_device_frees_its_slot(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    _device_login(client, email)
+    _device_login(client, email)
+    assert client.post("/auth/logout").status_code == 204
+    assert _device_login(client, email).status_code == 200
+
+
+async def _set_role(email: str, role: str) -> None:
+    engine = create_async_engine(TEST_DATABASE_URL)
+    async with engine.begin() as conn:
+        await conn.execute(update(User).where(User.email == email).values(role=role))
+    await engine.dispose()
+
+
+def test_staff_are_not_device_limited(client: TestClient) -> None:
+    email = _email()
+    _signup_and_verify(client, email)
+    _run(_set_role(email, "instructor"))
+    # Staff go to the second factor every time; never refused for devices.
+    for _ in range(3):
+        response = _device_login(client, email)
+        assert response.status_code == 200 and "mfa" in response.json()
+
+
+async def _countries(email: str) -> set[str | None]:
+    engine = create_async_engine(TEST_DATABASE_URL)
+    async with engine.connect() as conn:
+        rows = await conn.scalars(
+            select(RefreshToken.country)
+            .join(User, User.id == RefreshToken.user_id)
+            .where(User.email == email)
+        )
+        countries = set(rows)
+    await engine.dispose()
+    return countries
+
+
+def test_logins_from_many_countries_raise_a_sharing_alert(auth_settings: Settings) -> None:
+    _run(_ensure_default_tenant())
+    settings = auth_settings.model_copy(
+        update={"trust_proxy_headers": True, "sharing_alert_countries": 2}
+    )
+    with TestClient(create_app(settings)) as c:
+        email = _email()
+        _signup_and_verify(c, email)
+        before = SHARING_ALERTS._value.get()
+        c.cookies.clear()
+        c.post(
+            "/auth/login",
+            json={"email": email, "password": PASSWORD},
+            headers={"cf-ipcountry": "EG", "cf-connecting-ip": "203.0.113.1"},
+        )
+        assert SHARING_ALERTS._value.get() == before
+        c.cookies.clear()
+        c.post(
+            "/auth/login",
+            json={"email": email, "password": PASSWORD},
+            headers={"cf-ipcountry": "SA", "cf-connecting-ip": "203.0.113.2"},
+        )
+        assert SHARING_ALERTS._value.get() == before + 1
+        assert _run(_countries(email)) == {"EG", "SA"}

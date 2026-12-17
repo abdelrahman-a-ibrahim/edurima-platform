@@ -92,6 +92,8 @@ class RefreshToken(IdMixin, TimestampMixin, TenantMixin, Base):
     revoked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     user_agent: Mapped[str | None] = mapped_column(String(300))
     ip_address: Mapped[str | None] = mapped_column(String(64))
+    # Two-letter country from Cloudflare, for account-sharing alerts (#168).
+    country: Mapped[str | None] = mapped_column(String(2))
     # True when the login that started this family passed the second factor (#149).
     mfa: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 

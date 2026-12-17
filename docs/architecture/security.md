@@ -67,7 +67,7 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 - **Never on public or unlisted YouTube.** Videos live in **private R2**, streamed as **HLS with AES-128 encryption**. The decryption key is served by the API only to enrolled, logged-in users.
 - **Short-lived signed URLs** (minutes), bound to the user's session and checked at the edge by a Cloudflare Worker.
 - **No visible watermark (product decision, 2026-12-13).** Viewing must stay clean and comfortable. Leaks are traced with an **invisible forensic watermark** instead (see below).
-- **Concurrent stream limit:** at most 2 active devices per account; new logins revoke old sessions beyond the limit.
+- **Concurrent device limit (#168):** at most 2 live sessions per student account. A third login is refused with a clear message; the student may choose to sign out the least recently used device and continue. Logins from too many IPs or countries in 24 hours raise an account-sharing alert (log and metric).
 - **Abuse detection:** alert on one account streaming from many IPs or countries, or unusual download volume.
 - No download button; right-click and devtools hints disabled. These are minor speed bumps, not real protection.
 - **Anti screen-recording:** see the next section (DRM, mobile and desktop apps with OS-level capture blocking).

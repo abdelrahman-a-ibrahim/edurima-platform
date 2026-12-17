@@ -95,7 +95,8 @@
     "mfa_state": "Two-step sign-in is already on for this account.",
     "weak_password_breached": "This password appeared in a data breach. Choose another one.",
     "weak_password_similar_to_email": "Don't use your email address in your password.",
-    "wrong_password": "Your current password is wrong."
+    "wrong_password": "Your current password is wrong.",
+    "device_limit": "Your account is already signed in on the most devices it can use. Sign out of one of them, or sign out of the device you used least recently and continue here."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -170,6 +171,7 @@
     "loginSubmit": "Log in",
     "loginNoAccount": "New to Edurima?",
     "forgotLink": "Forgot your password?",
+    "signOutOldest": "Sign out my least recently used device and continue",
     "resendVerification": "Resend the confirmation email",
     "resendDone": "If that account exists and isn't confirmed yet, a new link is on its way.",
     "verifyTitle": "Confirming your email…",
