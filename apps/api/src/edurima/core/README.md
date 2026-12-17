@@ -19,12 +19,15 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `pagination.py` | Opaque cursors and `Page` |
 | `errors.py` | `AppError` hierarchy and RFC 7807 problem+json handlers (no internals leaked) |
 | `middleware.py` | Request ID (`X-Request-ID`) and tenant binding for every request |
+| `security.py` | Origin guard (403 `origin_not_allowed` for any browser `Origin` outside `CORS_ORIGINS`) and security headers on every response: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a `default-src 'none'` CSP, COOP/CORP, HSTS when `COOKIE_SECURE`, `Cache-Control: no-store` unless an endpoint sets its own (#121) |
 | `observability.py` | Prometheus RED metrics, `/metrics`, optional OpenTelemetry tracing |
 | `tenants/models.py` | `Tenant`: the academies using the platform (Edurima = tenant #1) |
 | `db/types.py` | `CaseInsensitiveText` (citext) and `one_of()` CHECK-constraint helper |
 | `queue/` | Transactional outbox, PostgreSQL job queue, handler registry (see `queue/README.md`) |
 | `cache/` | Key-value store port (Valkey or memory) and distributed rate limiter (see `cache/README.md`) |
 | `health.py` | `/healthz` (liveness) and `/readyz` (database reachable) |
+
+Production (`EDURIMA_ENV=prod`) turns off `/docs`, `/redoc` and `/openapi.json`; the web client is generated from the committed `openapi.json` instead.
 
 ## Public interface
 Business modules may import anything listed above. Typical use:
@@ -52,7 +55,7 @@ Owns the `tenants` table. Every other table references it through `TenantMixin` 
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `5` / `5` | Per-pod pool (kept small on purpose) |
 | `DEFAULT_TENANT_ID` | Edurima's tenant | Tenant for every request until #37 |
 | `REDIS_URL` | unset | Valkey/Redis; required in production |
-| `CORS_ORIGINS` | `["http://localhost:3000"]` | Browser origins allowed to call the API with cookies |
+| `CORS_ORIGINS` | `["http://localhost:3000"]` | Browser origins allowed to call the API with cookies; any other `Origin` gets 403. Production requires exact `https://` origins (no `*`) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Enables tracing when set |
 
 ## How to test
