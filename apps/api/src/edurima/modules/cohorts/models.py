@@ -139,3 +139,24 @@ class WaitlistEntry(IdMixin, TimestampMixin, TenantMixin, Base):
     # Set when a held seat is offered; the student must start checkout before it expires.
     offered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     offer_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CohortInstructor(IdMixin, TimestampMixin, TenantMixin, Base):
+    """An instructor assigned to teach one cohort (#255).
+
+    Instructors reach only their own cohorts: they can see the schedule, join as
+    moderator and start or end lectures there, and nowhere else. Admins assign
+    and remove them from the cohort's admin page (audited); admins themselves
+    reach every cohort without a row here.
+    """
+
+    __tablename__ = "cohort_instructors"
+    __table_args__ = (UniqueConstraint("cohort_id", "user_id"),)
+
+    cohort_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("cohorts.id", ondelete="CASCADE")
+    )
+    # Index: "which cohorts does this instructor teach" (dashboard, access checks).
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )

@@ -2,7 +2,7 @@
   "components": {
     "schemas": {
       "AdminCohortDetailOut": {
-        "description": "A cohort with its lectures (the edit page).",
+        "description": "A cohort with its lectures and instructors (the edit page).",
         "properties": {
           "course_id": {
             "format": "uuid",
@@ -21,6 +21,13 @@
             "format": "uuid",
             "title": "Id",
             "type": "string"
+          },
+          "instructors": {
+            "items": {
+              "$ref": "#/components/schemas/AdminInstructorOut"
+            },
+            "title": "Instructors",
+            "type": "array"
           },
           "name_ar": {
             "title": "Name Ar",
@@ -105,7 +112,8 @@
           "price_egp_minor",
           "price_usd_minor",
           "session_count",
-          "sessions"
+          "sessions",
+          "instructors"
         ],
         "title": "AdminCohortDetailOut",
         "type": "object"
@@ -1226,6 +1234,46 @@
           "enrolled_at"
         ],
         "title": "AdminEnrollmentOut",
+        "type": "object"
+      },
+      "AdminInstructorIn": {
+        "description": "Assign an instructor by the email of their account (role must be instructor).",
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email"
+        ],
+        "title": "AdminInstructorIn",
+        "type": "object"
+      },
+      "AdminInstructorOut": {
+        "description": "An instructor assigned to a cohort (#255).",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "email",
+          "full_name"
+        ],
+        "title": "AdminInstructorOut",
         "type": "object"
       },
       "AdminOrderOut": {
@@ -3113,6 +3161,114 @@
         ]
       }
     },
+    "/admin/cohorts/{cohort_id}/instructors": {
+      "post": {
+        "description": "Assign an instructor account to teach this cohort. Audited.\n\nThe account must exist, be active and have the instructor role: admins\nalready reach every cohort, and students can't teach.",
+        "operationId": "admin_assign_instructor_admin_cohorts__cohort_id__instructors_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminInstructorIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCohortDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Assign Instructor",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/cohorts/{cohort_id}/instructors/{user_id}": {
+      "delete": {
+        "description": "Unassign an instructor; they lose access to the cohort at once. Audited.",
+        "operationId": "admin_remove_instructor_admin_cohorts__cohort_id__instructors__user_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCohortDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Remove Instructor",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/cohorts/{cohort_id}/sessions": {
       "post": {
         "description": "Add a lecture; returns the cohort with its renumbered lectures. Audited (#153).",
@@ -4470,7 +4626,7 @@
     },
     "/instructor/sessions/{session_id}/end": {
       "post": {
-        "description": "Instructor ends the session; joining closes for everyone.",
+        "description": "Instructor ends the session; joining closes for everyone (cohorts they teach only).",
         "operationId": "end_session_instructor_sessions__session_id__end_post",
         "parameters": [
           {
@@ -4507,7 +4663,7 @@
     },
     "/instructor/sessions/{session_id}/start": {
       "post": {
-        "description": "Instructor marks the session live.",
+        "description": "Instructor marks the session live (only in a cohort they teach).",
         "operationId": "start_session_instructor_sessions__session_id__start_post",
         "parameters": [
           {
@@ -4606,7 +4762,7 @@
     },
     "/me/cohorts": {
       "get": {
-        "description": "The student's cohorts with their full schedule and join status.",
+        "description": "The caller's cohorts with their full schedule and join status.\n\nStudents see the cohorts they are enrolled in; instructors also see the\ncohorts they teach (#255).",
         "operationId": "my_cohorts_me_cohorts_get",
         "responses": {
           "200": {

@@ -832,6 +832,25 @@ async def get_user_contact(session: AsyncSession, user_id: UUID) -> UserContact 
     return UserContact(user.id, user.email, user.full_name, user.locale)
 
 
+@dataclass(frozen=True)
+class UserAccount:
+    """Who an email belongs to, with the role (admin screens that assign staff)."""
+
+    user_id: UUID
+    email: str
+    full_name: str
+    role: str
+    is_active: bool
+
+
+async def find_user_by_email(session: AsyncSession, email: str) -> UserAccount | None:
+    """Look up an account by email in the current tenant (None if unknown)."""
+    user = await _user_by_email(session, email.strip().lower())
+    if user is None:
+        return None
+    return UserAccount(user.id, user.email, user.full_name, user.role, user.is_active)
+
+
 async def get_user_contacts(session: AsyncSession, user_ids: set[UUID]) -> dict[UUID, UserContact]:
     """Contact details for many users in one query (admin lists), keyed by id."""
     if not user_ids:

@@ -3,8 +3,9 @@
 Covers: my cohorts, schedule, join, calendar export, the waitlist of a full
 cohort (#127), and instructor start/end.
 
-Access to a cohort's sessions requires an active enrollment (or a staff role).
-Unknown and forbidden cohorts both answer 404 so ids can't be probed.
+Access to a cohort's sessions requires an active enrollment, being assigned to
+teach it (instructors, #255), or the admin role. Unknown and forbidden cohorts
+both answer 404 so ids can't be probed.
 """
 
 from datetime import datetime
@@ -71,14 +72,30 @@ class JoinOut(BaseModel):
     expires_at: datetime
 
 
+async def _teaches(session: ReadSession | WriteSession, user: Principal, cohort_id: UUID) -> bool:
+    """Admins teach every cohort; instructors only those they are assigned to (#255)."""
+    if user.role == "admin":
+        return True
+    return user.role == "instructor" and await service.is_cohort_instructor(
+        session, cohort_id, user.user_id
+    )
+
+
 async def _ensure_access(
     session: ReadSession | WriteSession, user: Principal, cohort_id: UUID
 ) -> None:
-    """Allow staff and enrolled students; everyone else gets 404."""
-    if user.role in live.STAFF_ROLES:
+    """Allow the cohort's staff and enrolled students; everyone else gets 404."""
+    if await _teaches(session, user, cohort_id):
         return
     if not await has_cohort_access(session, user.user_id, cohort_id):
         raise NotFoundError("Cohort not found.")
+
+
+async def _ensure_teaches(session: WriteSession, user: Principal, cohort_id: UUID) -> None:
+    """Start/end: students get 403; instructors of other cohorts get 404 (no probing)."""
+    live.ensure_staff(user.role)
+    if not await _teaches(session, user, cohort_id):
+        raise NotFoundError("Session not found.")
 
 
 async def _sessions_out(
@@ -108,9 +125,17 @@ async def _sessions_out(
 async def my_cohorts(
     user: CurrentUser, session: ReadSession, settings: AppSettings
 ) -> list[MyCohortOut]:
-    """The student's cohorts with their full schedule and join status."""
+    """The caller's cohorts with their full schedule and join status.
+
+    Students see the cohorts they are enrolled in; instructors also see the
+    cohorts they teach (#255).
+    """
+    cohort_ids = await list_user_cohorts(session, user.user_id)
+    if user.role == "instructor":
+        taught = await service.taught_cohort_ids(session, user.user_id)
+        cohort_ids = [*cohort_ids, *(c for c in taught if c not in cohort_ids)]
     result = []
-    for cohort_id in await list_user_cohorts(session, user.user_id):
+    for cohort_id in cohort_ids:
         cohort = await service.get_cohort(session, cohort_id)
         result.append(
             MyCohortOut(
@@ -173,16 +198,18 @@ async def cohort_calendar(
 
 @router.post("/instructor/sessions/{session_id}/start", status_code=204)
 async def start_session(session_id: UUID, user: CurrentUser, session: WriteSession) -> None:
-    """Instructor marks the session live."""
-    live.ensure_staff(user.role)
-    live.start_session(await live.get_session(session, session_id))
+    """Instructor marks the session live (only in a cohort they teach)."""
+    record = await live.get_session(session, session_id)
+    await _ensure_teaches(session, user, record.cohort_id)
+    live.start_session(record)
 
 
 @router.post("/instructor/sessions/{session_id}/end", status_code=204)
 async def end_session(session_id: UUID, user: CurrentUser, session: WriteSession) -> None:
-    """Instructor ends the session; joining closes for everyone."""
-    live.ensure_staff(user.role)
-    live.end_session(await live.get_session(session, session_id))
+    """Instructor ends the session; joining closes for everyone (cohorts they teach only)."""
+    record = await live.get_session(session, session_id)
+    await _ensure_teaches(session, user, record.cohort_id)
+    live.end_session(record)
 
 
 def _waitlist_out(status: service.WaitlistStatus) -> WaitlistOut:
