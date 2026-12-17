@@ -132,6 +132,49 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/cohorts/{cohort_id}/instructors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Assign Instructor
+         * @description Assign an instructor account to teach this cohort. Audited.
+         *
+         *     The account must exist, be active and have the instructor role: admins
+         *     already reach every cohort, and students can't teach.
+         */
+        post: operations["admin_assign_instructor_admin_cohorts__cohort_id__instructors_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/cohorts/{cohort_id}/instructors/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Admin Remove Instructor
+         * @description Unassign an instructor; they lose access to the cohort at once. Audited.
+         */
+        delete: operations["admin_remove_instructor_admin_cohorts__cohort_id__instructors__user_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/cohorts/{cohort_id}/sessions": {
         parameters: {
             query?: never;
@@ -703,7 +746,7 @@ export interface paths {
         put?: never;
         /**
          * End Session
-         * @description Instructor ends the session; joining closes for everyone.
+         * @description Instructor ends the session; joining closes for everyone (cohorts they teach only).
          */
         post: operations["end_session_instructor_sessions__session_id__end_post"];
         delete?: never;
@@ -723,7 +766,7 @@ export interface paths {
         put?: never;
         /**
          * Start Session
-         * @description Instructor marks the session live.
+         * @description Instructor marks the session live (only in a cohort they teach).
          */
         post: operations["start_session_instructor_sessions__session_id__start_post"];
         delete?: never;
@@ -765,7 +808,10 @@ export interface paths {
         };
         /**
          * My Cohorts
-         * @description The student's cohorts with their full schedule and join status.
+         * @description The caller's cohorts with their full schedule and join status.
+         *
+         *     Students see the cohorts they are enrolled in; instructors also see the
+         *     cohorts they teach (#255).
          */
         get: operations["my_cohorts_me_cohorts_get"];
         put?: never;
@@ -882,7 +928,7 @@ export interface components {
     schemas: {
         /**
          * AdminCohortDetailOut
-         * @description A cohort with its lectures (the edit page).
+         * @description A cohort with its lectures and instructors (the edit page).
          */
         AdminCohortDetailOut: {
             /**
@@ -899,6 +945,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Instructors */
+            instructors: components["schemas"]["AdminInstructorOut"][];
             /** Name Ar */
             name_ar: string;
             /** Name En */
@@ -1305,6 +1353,32 @@ export interface components {
             source: string;
             /** Status */
             status: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
+         * AdminInstructorIn
+         * @description Assign an instructor by the email of their account (role must be instructor).
+         */
+        AdminInstructorIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+        };
+        /**
+         * AdminInstructorOut
+         * @description An instructor assigned to a cohort (#255).
+         */
+        AdminInstructorOut: {
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
             /**
              * User Id
              * Format: uuid
@@ -2229,6 +2303,73 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_assign_instructor_admin_cohorts__cohort_id__instructors_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminInstructorIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_remove_instructor_admin_cohorts__cohort_id__instructors__user_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
             };
             /** @description Validation Error */
             422: {

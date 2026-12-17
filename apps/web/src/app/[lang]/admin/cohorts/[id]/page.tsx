@@ -1,5 +1,6 @@
 /**
- * Edit a cohort (#113): status and actions, details form, and lectures.
+ * Edit a cohort (#113): status and actions, lectures, instructors (#255) and
+ * the details form.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { Suspense } from "react";
 import { CohortForm } from "@/components/admin/cohort-form";
 import { CohortStatusActions } from "@/components/admin/cohort-status-actions";
 import { CohortStatusBadge } from "@/components/admin/cohort-status-badge";
+import { Instructors } from "@/components/admin/instructors";
 import { Lectures } from "@/components/admin/lectures";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -81,6 +83,12 @@ async function EditCohort({ params }: { params: Params }) {
           closed={closed}
           t={text}
         />
+      </section>
+
+      {/* Who teaches this cohort: only they can run its live lectures. */}
+      <section className="max-w-3xl">
+        <h2 className="font-display mb-4 text-xl font-bold">{a.instructors}</h2>
+        <Instructors cohortId={c.id} instructors={c.instructors} t={text} />
       </section>
 
       <section className="max-w-3xl">

@@ -13,6 +13,9 @@ const REASONS: Record<string, keyof Dictionary["adminCohorts"]> = {
   below_seats_taken: "errBelowSeats",
   not_scheduled: "errNotScheduled",
   cohort_closed: "errClosed",
+  unknown_user: "errUnknownUser",
+  not_instructor: "errNotInstructor",
+  already_assigned: "errAlreadyAssigned",
 };
 
 /** Message for an admin API error. */

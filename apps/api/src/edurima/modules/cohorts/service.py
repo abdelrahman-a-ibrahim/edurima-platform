@@ -21,7 +21,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from edurima.core.errors import ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.cohorts import waitlist
-from edurima.modules.cohorts.models import Cohort, CohortSession
+from edurima.modules.cohorts.models import Cohort, CohortInstructor, CohortSession
 
 # Re-exported: other modules and routers see waitlist places through this file.
 from edurima.modules.cohorts.waitlist import WaitlistStatus as WaitlistStatus
@@ -390,3 +390,26 @@ async def offer_free_seats(session: AsyncSession) -> int:
                 break
             offered += 1
     return offered
+
+
+# --- Instructors (#255) ----------------------------------------------------------------
+async def is_cohort_instructor(session: AsyncSession, cohort_id: UUID, user_id: UUID) -> bool:
+    """True when ``user_id`` is assigned to teach ``cohort_id`` in this tenant."""
+    found = await session.scalar(
+        select(CohortInstructor.id).where(
+            CohortInstructor.tenant_id == current_tenant(),
+            CohortInstructor.cohort_id == cohort_id,
+            CohortInstructor.user_id == user_id,
+        )
+    )
+    return found is not None
+
+
+async def taught_cohort_ids(session: AsyncSession, user_id: UUID) -> list[UUID]:
+    """The cohorts an instructor teaches, oldest assignment first."""
+    rows = await session.scalars(
+        select(CohortInstructor.cohort_id)
+        .where(CohortInstructor.tenant_id == current_tenant(), CohortInstructor.user_id == user_id)
+        .order_by(CohortInstructor.created_at)
+    )
+    return list(rows)

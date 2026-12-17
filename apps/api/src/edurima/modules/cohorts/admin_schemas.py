@@ -5,7 +5,7 @@ from typing import Annotated, Literal
 from uuid import UUID
 from zoneinfo import available_timezones
 
-from pydantic import AfterValidator, AwareDatetime, BaseModel, Field
+from pydantic import AfterValidator, AwareDatetime, BaseModel, EmailStr, Field
 
 # Cohort URL part: lowercase letters, digits and dashes (e.g. kubernetes-jan-2027).
 Slug = Annotated[str, Field(pattern=r"^[a-z0-9]+(?:-[a-z0-9]+)*$", min_length=3, max_length=80)]
@@ -167,7 +167,22 @@ class AdminCohortOut(BaseModel):
     session_count: int
 
 
+class AdminInstructorOut(BaseModel):
+    """An instructor assigned to a cohort (#255)."""
+
+    user_id: UUID
+    email: str
+    full_name: str
+
+
+class AdminInstructorIn(BaseModel):
+    """Assign an instructor by the email of their account (role must be instructor)."""
+
+    email: EmailStr
+
+
 class AdminCohortDetailOut(AdminCohortOut):
-    """A cohort with its lectures (the edit page)."""
+    """A cohort with its lectures and instructors (the edit page)."""
 
     sessions: list[AdminSessionOut]
+    instructors: list[AdminInstructorOut]

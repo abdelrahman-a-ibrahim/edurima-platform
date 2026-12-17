@@ -1,4 +1,4 @@
-"""Admin endpoints for courses, cohorts and lectures (#113). Admin role only.
+"""Admin endpoints for courses, cohorts, lectures (#113) and instructors (#255). Admin role only.
 
 Writes clear the public catalog cache for the cohort, so its page shows the
 change at once (other catalog pages refresh within ``CACHE_TTL_SECONDS``).
@@ -11,12 +11,13 @@ from fastapi import APIRouter, Depends, Request
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.db.deps import ReadSession, WriteSession
-from edurima.core.errors import BadRequestError
+from edurima.core.errors import BadRequestError, ConflictError
 from edurima.core.logging import get_logger
 from edurima.core.tenancy import current_tenant
 from edurima.modules.admin.service import record as audit
 from edurima.modules.admin.service import snapshot
 from edurima.modules.auth.deps import Principal, require_role
+from edurima.modules.auth.service import find_user_by_email, get_user_contacts
 from edurima.modules.catalog import admin as course_admin
 from edurima.modules.catalog.models import Course
 from edurima.modules.catalog.service import CourseInfo, get_courses
@@ -30,6 +31,8 @@ from edurima.modules.cohorts.admin_schemas import (
     AdminCourseIn,
     AdminCourseOut,
     AdminCoursePatch,
+    AdminInstructorIn,
+    AdminInstructorOut,
     AdminSessionIn,
     AdminSessionOut,
     AdminSessionPatch,
@@ -75,12 +78,27 @@ def _session_out(s: CohortSession) -> AdminSessionOut:
     )
 
 
+async def _instructors(session: AsyncSession, cohort_id: UUID) -> list[AdminInstructorOut]:
+    """The cohort's instructors with their names and emails, in assignment order."""
+    ids = await admin.list_instructor_ids(session, cohort_id)
+    contacts = await get_user_contacts(session, set(ids))
+    return [
+        AdminInstructorOut(user_id=i, email=contacts[i].email, full_name=contacts[i].full_name)
+        for i in ids
+        if i in contacts
+    ]
+
+
 async def _detail(session: AsyncSession, cohort: Cohort) -> AdminCohortDetailOut:
-    """A cohort with its course titles and lectures."""
+    """A cohort with its course titles, lectures and instructors."""
     course = (await get_courses(session, {cohort.course_id})).get(cohort.course_id)
     lectures = await admin.list_session_rows(session, cohort.id)
     row = _cohort_out(cohort, course, len(lectures))
-    return AdminCohortDetailOut(**row.model_dump(), sessions=[_session_out(s) for s in lectures])
+    return AdminCohortDetailOut(
+        **row.model_dump(),
+        sessions=[_session_out(s) for s in lectures],
+        instructors=await _instructors(session, cohort.id),
+    )
 
 
 async def _forget_cached(request: Request, *slugs: str) -> None:
@@ -352,3 +370,54 @@ async def admin_delete_session(
     cohort = await admin.get_cohort_row(session, lecture_cohort)
     await _forget_cached(request, cohort.slug)
     return await _detail(session, cohort)
+
+
+# ------------------------------------------------------------------ Instructors (#255)
+@router.post("/cohorts/{cohort_id}/instructors", status_code=201)
+async def admin_assign_instructor(
+    cohort_id: UUID,
+    body: AdminInstructorIn,
+    request: Request,
+    admin_user: AdminUser,
+    session: WriteSession,
+) -> AdminCohortDetailOut:
+    """Assign an instructor account to teach this cohort. Audited.
+
+    The account must exist, be active and have the instructor role: admins
+    already reach every cohort, and students can't teach.
+    """
+    account = await find_user_by_email(session, str(body.email))
+    if account is None or not account.is_active:
+        raise BadRequestError("No active account with this email.", reason="unknown_user")
+    if account.role != "instructor":
+        raise ConflictError("This account isn't an instructor.", reason="not_instructor")
+    await admin.assign_instructor(session, cohort_id, account.user_id)
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="cohort.instructor_add",
+        target_type="cohort",
+        target_id=cohort_id,
+        after={"user_id": str(account.user_id), "email": account.email},
+    )
+    return await _detail(session, await admin.get_cohort_row(session, cohort_id))
+
+
+@router.delete("/cohorts/{cohort_id}/instructors/{user_id}")
+async def admin_remove_instructor(
+    cohort_id: UUID, user_id: UUID, request: Request, admin_user: AdminUser, session: WriteSession
+) -> AdminCohortDetailOut:
+    """Unassign an instructor; they lose access to the cohort at once. Audited."""
+    removed = (await get_user_contacts(session, {user_id})).get(user_id)
+    await admin.remove_instructor(session, cohort_id, user_id)
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="cohort.instructor_remove",
+        target_type="cohort",
+        target_id=cohort_id,
+        before={"user_id": str(user_id), "email": removed.email if removed else None},
+    )
+    return await _detail(session, await admin.get_cohort_row(session, cohort_id))

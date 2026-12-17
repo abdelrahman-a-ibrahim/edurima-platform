@@ -22,7 +22,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.catalog.service import get_courses
-from edurima.modules.cohorts.models import Cohort, CohortSession
+from edurima.modules.cohorts.models import Cohort, CohortInstructor, CohortSession
 
 # Statuses an admin may set by hand ("full" is automatic, see reserve_seat).
 ADMIN_STATUSES = ("draft", "open", "running", "completed", "cancelled")
@@ -302,3 +302,49 @@ async def cohort_slugs_of_course(session: AsyncSession, course_id: UUID) -> list
         )
     )
     return list(rows)
+
+
+# --- Instructors (#255) ----------------------------------------------------------------
+async def list_instructor_ids(session: AsyncSession, cohort_id: UUID) -> list[UUID]:
+    """Who teaches a cohort, in the order they were assigned."""
+    rows = await session.scalars(
+        select(CohortInstructor.user_id)
+        .where(
+            CohortInstructor.tenant_id == current_tenant(), CohortInstructor.cohort_id == cohort_id
+        )
+        .order_by(CohortInstructor.created_at)
+    )
+    return list(rows)
+
+
+async def assign_instructor(session: AsyncSession, cohort_id: UUID, user_id: UUID) -> None:
+    """Assign an instructor to a cohort (the caller checked the account's role).
+
+    Raises:
+        NotFoundError: Unknown cohort.
+        ConflictError: Already assigned (``reason`` "already_assigned").
+    """
+    await get_cohort_row(session, cohort_id)
+    if user_id in await list_instructor_ids(session, cohort_id):
+        raise ConflictError("Already teaches this cohort.", reason="already_assigned")
+    session.add(CohortInstructor(tenant_id=current_tenant(), cohort_id=cohort_id, user_id=user_id))
+    await session.flush()
+
+
+async def remove_instructor(session: AsyncSession, cohort_id: UUID, user_id: UUID) -> None:
+    """Unassign an instructor; they lose access to this cohort at once.
+
+    Raises:
+        NotFoundError: The instructor isn't assigned to this cohort.
+    """
+    row = await session.scalar(
+        select(CohortInstructor).where(
+            CohortInstructor.tenant_id == current_tenant(),
+            CohortInstructor.cohort_id == cohort_id,
+            CohortInstructor.user_id == user_id,
+        )
+    )
+    if row is None:
+        raise NotFoundError("This instructor isn't assigned to the cohort.")
+    await session.delete(row)
+    await session.flush()

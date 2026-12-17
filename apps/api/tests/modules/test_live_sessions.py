@@ -13,7 +13,9 @@ from sqlalchemy import func, select, update
 from edurima.core.config import DEFAULT_TENANT_ID, Settings
 from edurima.core.queue.models import Job
 from edurima.main import create_app
+from edurima.modules.auth.models import User
 from edurima.modules.auth.tokens import issue_access_token
+from edurima.modules.cohorts import admin as cohort_admin
 from edurima.modules.cohorts import handlers as cohort_handlers
 from edurima.modules.cohorts import live
 from edurima.modules.cohorts.models import CohortSession
@@ -51,6 +53,30 @@ def _move_session(session_id: UUID, starts_at: datetime, status: str = "schedule
             .values(starts_at=starts_at, status=status)
         )
     )
+
+
+def _make_instructor(app_settings: Settings, client: TestClient) -> tuple[UUID, dict[str, str]]:
+    """Turn the client's account into an instructor; returns its id and MFA bearer headers."""
+    user_id = UUID(client.get("/me").json()["id"])
+
+    async def promote(s: Any) -> None:
+        await s.execute(update(User).where(User.id == user_id).values(role="instructor"))
+
+    _db(promote)
+    token = issue_access_token(
+        app_settings,
+        user_id=user_id,
+        tenant_id=DEFAULT_TENANT_ID,
+        role="instructor",
+        session_id=uuid4(),
+        mfa=True,
+    )
+    return user_id, {"Authorization": f"Bearer {token}"}
+
+
+def _assign(cohort_id: UUID, user_id: UUID) -> None:
+    """Assign an instructor to a cohort directly in the database (#255)."""
+    _db(lambda s: cohort_admin.assign_instructor(s, cohort_id, user_id))
 
 
 def _enroll(client: TestClient, cohort_id: UUID) -> UUID:
@@ -128,38 +154,20 @@ def test_instructor_controls_and_early_entry(app_settings: Settings) -> None:
     # Students can't start or end sessions.
     assert student.post(f"/instructor/sessions/{session_id}/end").status_code == 403
 
-    token = issue_access_token(
-        app_settings,
-        user_id=uuid4(),
-        tenant_id=DEFAULT_TENANT_ID,
-        role="instructor",
-        session_id=uuid4(),
-        mfa=True,
-    )
-    headers = {"Authorization": f"Bearer {token}"}
-    instructor_id = student.get("/me").json()["id"]  # any existing user works for the contact
+    # An instructor assigned to this cohort (#255).
+    teacher = _student(app_settings)
+    teacher_id, headers = _make_instructor(app_settings, teacher)
+    _assign(cohort_id, teacher_id)
     with TestClient(create_app(app_settings)) as staff:
-        # Contact lookup needs a real user, so act as the student's user id with staff role.
-        staff_token = issue_access_token(
-            app_settings,
-            user_id=UUID(instructor_id),
-            tenant_id=DEFAULT_TENANT_ID,
-            role="instructor",
-            session_id=uuid4(),
-            mfa=True,
-        )
-        staff_headers = {"Authorization": f"Bearer {staff_token}"}
-        early = staff.post(f"/sessions/{session_id}/join", headers=staff_headers)
+        # Staff may enter before the join window opens, as moderators.
+        early = staff.post(f"/sessions/{session_id}/join", headers=headers)
         assert early.status_code == 200
         claims = jwt.decode(early.json()["jwt"], options={"verify_signature": False})
         assert claims["context"]["user"]["moderator"] is True
-        assert (
-            staff.post(f"/instructor/sessions/{session_id}/start", headers=headers).status_code
-            == 204
-        )
-        assert (
-            staff.post(f"/instructor/sessions/{session_id}/end", headers=headers).status_code == 204
-        )
+        start = staff.post(f"/instructor/sessions/{session_id}/start", headers=headers)
+        assert start.status_code == 204
+        end = staff.post(f"/instructor/sessions/{session_id}/end", headers=headers)
+        assert end.status_code == 204
     assert student.post(f"/sessions/{session_id}/join").json()["reason"] == "ended"
 
 

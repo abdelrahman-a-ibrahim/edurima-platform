@@ -496,7 +496,16 @@
     "noCourse": "Course not in the list?",
     "titleArHint": "Leave empty to use the English title. Technical titles stay in English.",
     "startsOnHint": "Booking closes by itself one hour before the first lecture.",
-    "nameHint": "Fills in from the start date. If two groups start on the same day, add the time."
+    "nameHint": "Fills in from the start date. If two groups start on the same day, add the time.",
+    "instructors": "Instructors",
+    "instructorsHint": "Instructors run the live lectures of this cohort: they join as moderators and start and end each lecture. They can only reach the cohorts listed here.",
+    "noInstructors": "No instructor yet.",
+    "instructorEmail": "Instructor's email",
+    "addInstructor": "Add instructor",
+    "removeInstructor": "Remove",
+    "errUnknownUser": "No account uses this email.",
+    "errNotInstructor": "This account is not an instructor. Give it the instructor role first.",
+    "errAlreadyAssigned": "This instructor already teaches this cohort."
   },
   "adminEnrollments": {
     "title": "Enrollments",
