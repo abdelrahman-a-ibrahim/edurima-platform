@@ -2398,7 +2398,7 @@
         "properties": {
           "new_password": {
             "maxLength": 128,
-            "minLength": 10,
+            "minLength": 12,
             "title": "New Password",
             "type": "string"
           },
@@ -2532,7 +2532,7 @@
           },
           "password": {
             "maxLength": 128,
-            "minLength": 10,
+            "minLength": 12,
             "title": "Password",
             "type": "string"
           }

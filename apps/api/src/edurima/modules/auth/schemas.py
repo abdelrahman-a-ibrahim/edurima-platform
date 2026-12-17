@@ -10,8 +10,11 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field
 
-# NIST SP 800-63B: at least 8 characters; we require 10. Cap length to bound hashing cost.
-PasswordField = Field(min_length=10, max_length=128)
+# OWASP ASVS 2.1.1 (L2): at least 12 characters (#250). Existing shorter passwords
+# still log in; the rule applies when a password is set. Cap length to bound hashing cost.
+PASSWORD_MIN_LENGTH = 12
+PASSWORD_MAX_LENGTH = 128
+PasswordField = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
 
 
 class SignupIn(BaseModel):

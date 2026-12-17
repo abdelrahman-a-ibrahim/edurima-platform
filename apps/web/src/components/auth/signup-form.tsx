@@ -17,6 +17,7 @@ import type { Locale } from "@/i18n/config";
 import { api } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
 import { interpolate } from "@/lib/format";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
 
 import type { AuthText } from "./types";
 
@@ -25,7 +26,7 @@ export function SignupForm({ locale, t }: { locale: Locale; t: AuthText }) {
   const schema = z.object({
     full_name: z.string().trim().min(1, t.auth.required).max(120),
     email: z.string().email(t.auth.invalidEmail),
-    password: z.string().min(10, t.auth.passwordTooShort).max(128),
+    password: z.string().min(PASSWORD_MIN_LENGTH, t.auth.passwordTooShort).max(PASSWORD_MAX_LENGTH),
     locale: z.enum(["ar", "en"]),
   });
   type Values = z.infer<typeof schema>;

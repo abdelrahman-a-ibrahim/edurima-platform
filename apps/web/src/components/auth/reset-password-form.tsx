@@ -12,11 +12,17 @@ import { Button, ButtonLink } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import { api } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
+import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
 
 import type { AuthText } from "./types";
 
 export function ResetPasswordForm({ locale, t }: { locale: Locale; t: AuthText }) {
-  const schema = z.object({ new_password: z.string().min(10, t.auth.passwordTooShort).max(128) });
+  const schema = z.object({
+    new_password: z
+      .string()
+      .min(PASSWORD_MIN_LENGTH, t.auth.passwordTooShort)
+      .max(PASSWORD_MAX_LENGTH),
+  });
   type Values = z.infer<typeof schema>;
   const token = useSearchParams().get("token") ?? "";
   const [done, setDone] = useState(false);

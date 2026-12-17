@@ -22,7 +22,7 @@ Paths are relative to `apps/api/src/edurima/` unless they start with `apps/`.
 | # | Severity | Finding | Status |
 |---|---|---|---|
 | F1 | HIGH | Coupon `max_uses` counted only paid orders. Several buyers could hold the last use at once; paying the extra order then failed the database check `used_count <= max_uses`, so a student who had paid got a 500 and no seat. | Fixed in #122: coupon row lock, pending orders count as uses, guarded increment in `mark_paid` (late payments still enroll). Tests: `test_unpaid_orders_count_toward_coupon_max_uses`, `test_late_payment_on_a_used_up_coupon_still_enrolls`. |
-| F2 | Medium | Password minimum is 10 characters; ASVS 2.1.1 asks for 12. | #250 |
+| F2 | Medium | Password minimum was 10 characters; ASVS 2.1.1 asks for 12. | Fixed in #250: 12 in the API and every web form. |
 | F3 | Medium | No change-password flow for a logged-in user (only reset by email). | #251 |
 | F4 | Medium | Staff sessions last 30 days; L2 asks for re-authentication after 12 hours. | #252 |
 | F5 | Medium | No dependency vulnerability scan in CI. | #253 |
@@ -34,7 +34,7 @@ Paths are relative to `apps/api/src/edurima/` unless they start with `apps/`.
 
 | ASVS | Requirement | Status | Evidence |
 |---|---|---|---|
-| 2.1.1 | Passwords at least 12 characters | Gap (F2) | `modules/auth/schemas.py` `PasswordField` |
+| 2.1.1 | Passwords at least 12 characters | Pass | `modules/auth/schemas.py` `PASSWORD_MIN_LENGTH`; web `src/lib/password.ts` |
 | 2.1.2 | Passwords up to 128 characters allowed | Pass | `PasswordField` max_length 128 |
 | 2.1.3–2.1.4 | No truncation; any Unicode allowed | Pass | argon2id hashes the full string (`modules/auth/passwords.py`) |
 | 2.1.5–2.1.6 | User can change password (needs current one) | Gap (F3) | Reset by email only |
