@@ -64,6 +64,14 @@ CONTEXTS: dict[str, dict[str, object]] = {
         "link": "https://x/y",
     },
 }
+CONTEXTS["waitlist_offer"] = {
+    "name": "Ahmed",
+    "course_title": "Kubernetes",
+    "cohort_name": "24 January 2027 group",
+    "cohort_starts": "Sun 24 Jan 2027",
+    "hold_until": "Fri 18 Dec 2026, 13:53",
+    "link": "https://x/y",
+}
 CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]
 
 

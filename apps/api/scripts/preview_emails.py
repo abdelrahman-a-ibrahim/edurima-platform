@@ -58,7 +58,7 @@ def payload(locale: str) -> dict[str, Any]:
 
 
 async def main() -> None:
-    """Send the eight previews in Arabic, then in English."""
+    """Send the nine previews in Arabic, then in English."""
     if get_settings().smtp_host not in ("localhost", "127.0.0.1"):
         raise SystemExit("Refusing to send previews: SMTP_HOST is not local.")
     ctx = JobContext(job_id=uuid4(), tenant_id=None, attempt=1, session=None)  # type: ignore[arg-type]
@@ -73,7 +73,15 @@ async def main() -> None:
         # A student whose transfer was confirmed 20 minutes before the lecture.
         await h.send_session_reminder(ctx, {**data, "kind": "1h", "starts_at": starts_in(1 / 3)})
         await h.send_recording_available(ctx, data)
-    print("Sent 16 emails. Open http://localhost:8025")
+        await h.send_waitlist_offer(
+            ctx,
+            {
+                **data,
+                "offer_expires_at": data["expires_at"],
+                "link": f"{data['link'].rsplit('/', 1)[0]}/checkout/k8s-jan-2027",
+            },
+        )
+    print("Sent 18 emails. Open http://localhost:8025")
 
 
 if __name__ == "__main__":

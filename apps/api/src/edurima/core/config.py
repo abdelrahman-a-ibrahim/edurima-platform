@@ -88,6 +88,8 @@ class Settings(BaseSettings):
     # How long a pending order holds a seat. InstaPay needs time for a manual check.
     instapay_hold_hours: int = 48
     card_hold_minutes: int = 15
+    # How long a freed seat is held for the next student on a cohort's waitlist.
+    waitlist_offer_hours: int = 24
 
     # --- Live sessions (self-hosted Jitsi with JWT auth) ------------------------
     jitsi_domain: str = "meet.edurima.com"

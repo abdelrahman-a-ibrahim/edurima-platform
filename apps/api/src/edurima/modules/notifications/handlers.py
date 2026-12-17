@@ -145,6 +145,24 @@ async def send_recording_available(ctx: JobContext, payload: dict[str, Any]) -> 
     )
 
 
+@job_handler("notifications.send_waitlist_offer")
+async def send_waitlist_offer(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email that a seat is held for a waitlisted student (enqueued by cohorts, #127)."""
+    locale = payload.get("locale", "ar")
+    await _send(
+        "waitlist_offer",
+        payload,
+        {
+            "name": payload["name"],
+            **_group(payload, locale),
+            "hold_until": format_when(
+                payload["offer_expires_at"], payload.get("timezone", "Africa/Cairo"), locale
+            ),
+            "link": payload["link"],
+        },
+    )
+
+
 # Event subscriptions: which events trigger which emails.
 subscribe("auth.verification_requested", "notifications.send_verification_email")
 subscribe("auth.password_reset_requested", "notifications.send_password_reset_email")

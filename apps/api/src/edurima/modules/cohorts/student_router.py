@@ -1,6 +1,7 @@
 """Endpoints for enrolled students and instructors.
 
-Covers: my cohorts, schedule, join, calendar export, and instructor start/end.
+Covers: my cohorts, schedule, join, calendar export, the waitlist of a full
+cohort (#127), and instructor start/end.
 
 Access to a cohort's sessions requires an active enrollment (or a staff role).
 Unknown and forbidden cohorts both answer 404 so ids can't be probed.
@@ -48,6 +49,17 @@ class MyCohortOut(BaseModel):
     status: str
     timezone: str
     sessions: list[SessionStatusOut]
+
+
+class WaitlistOut(BaseModel):
+    """The student's place on a full cohort's waitlist."""
+
+    # "waiting" (in the queue) or "offered" (a seat is held for them).
+    status: str
+    # 1 = next in line; null while a seat is offered.
+    position: int | None
+    # Start checkout before this moment to keep the held seat; null unless offered.
+    offer_expires_at: datetime | None
 
 
 class JoinOut(BaseModel):
@@ -171,3 +183,34 @@ async def end_session(session_id: UUID, user: CurrentUser, session: WriteSession
     """Instructor ends the session; joining closes for everyone."""
     live.ensure_staff(user.role)
     live.end_session(await live.get_session(session, session_id))
+
+
+def _waitlist_out(status: service.WaitlistStatus) -> WaitlistOut:
+    """API shape of a waitlist place."""
+    return WaitlistOut(
+        status=status.status, position=status.position, offer_expires_at=status.offer_expires_at
+    )
+
+
+@router.get("/cohorts/{cohort_id}/waitlist")
+async def my_waitlist_place(
+    cohort_id: UUID, user: CurrentUser, session: ReadSession
+) -> WaitlistOut | None:
+    """The student's place on this cohort's waitlist (null = not on it)."""
+    status = await service.get_waitlist_status(session, cohort_id, user.user_id)
+    return _waitlist_out(status) if status else None
+
+
+@router.post("/cohorts/{cohort_id}/waitlist")
+async def join_waitlist(cohort_id: UUID, user: CurrentUser, session: WriteSession) -> WaitlistOut:
+    """Join a full cohort's waitlist (calling again returns the same place)."""
+    # Students who already have a seat don't queue for another one.
+    if await has_cohort_access(session, user.user_id, cohort_id):
+        raise service.AlreadyInCohortError()
+    return _waitlist_out(await service.join_waitlist(session, cohort_id, user.user_id))
+
+
+@router.delete("/cohorts/{cohort_id}/waitlist", status_code=204)
+async def leave_waitlist(cohort_id: UUID, user: CurrentUser, session: WriteSession) -> None:
+    """Leave the waitlist; a seat held for the student moves to the next person."""
+    await service.leave_waitlist(session, cohort_id, user.user_id)

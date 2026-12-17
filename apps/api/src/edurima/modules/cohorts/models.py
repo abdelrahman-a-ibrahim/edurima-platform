@@ -14,9 +14,11 @@ from sqlalchemy import (
     Date,
     DateTime,
     ForeignKey,
+    Index,
     Integer,
     String,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -26,6 +28,11 @@ from edurima.core.db.types import one_of
 
 COHORT_STATUSES = ("draft", "open", "full", "running", "completed", "cancelled")
 SESSION_STATUSES = ("scheduled", "live", "ended", "cancelled")
+# waiting: in the queue; offered: a freed seat is held for them until offer_expires_at;
+# claimed: they started checkout with the held seat; left / expired: no longer queued.
+WAITLIST_STATUSES = ("waiting", "offered", "claimed", "left", "expired")
+# Statuses that still count as "on the waitlist" (at most one per student and cohort).
+ACTIVE_WAITLIST_STATUSES = ("waiting", "offered")
 
 
 class Cohort(IdMixin, TimestampMixin, TenantMixin, Base):
@@ -91,3 +98,44 @@ class CohortSession(IdMixin, TimestampMixin, TenantMixin, Base):
     room_name: Mapped[str] = mapped_column(String(80))
     # Private object-storage key of the recording (never a public link).
     recording_key: Mapped[str | None] = mapped_column(String(300))
+
+
+class WaitlistEntry(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A student queued for a seat in a full cohort (table ``cohort_waitlist``).
+
+    The queue order is ``created_at`` then ``id``. When a seat frees up it stays
+    taken in ``cohorts.seats_taken`` and is held for the first waiting student
+    (status "offered") until the offer expires, so nobody else can grab it.
+    """
+
+    __tablename__ = "cohort_waitlist"
+    __table_args__ = (
+        one_of("status", WAITLIST_STATUSES, "status"),
+        # One active entry per student and cohort (rejoining after leaving is allowed).
+        Index(
+            "uq_cohort_waitlist_active_user",
+            "cohort_id",
+            "user_id",
+            unique=True,
+            postgresql_where=text("status IN ('waiting', 'offered')"),
+        ),
+        # Finding "who is next" and a student's position.
+        Index("ix_cohort_waitlist_queue", "cohort_id", "status", "created_at"),
+        # The periodic sweep looks for offers past their deadline.
+        Index(
+            "ix_cohort_waitlist_offer_expiry",
+            "offer_expires_at",
+            postgresql_where=text("status = 'offered'"),
+        ),
+    )
+
+    cohort_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("cohorts.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    status: Mapped[str] = mapped_column(String(16), default="waiting")
+    # Set when a held seat is offered; the student must start checkout before it expires.
+    offered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    offer_expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

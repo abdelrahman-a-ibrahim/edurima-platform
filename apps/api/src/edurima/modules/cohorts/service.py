@@ -6,6 +6,9 @@ constraint on ``cohorts`` is a second safety net).
 
 Booking closes one hour before a cohort's first lecture, so nobody pays for a
 group that is about to start (or already did). The same UPDATE enforces it.
+
+A full cohort has a waitlist (#127): a freed seat is held for the next student
+in line instead of going back on sale (see ``waitlist.py`` for the mechanics).
 """
 
 from dataclasses import dataclass
@@ -17,7 +20,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
+from edurima.modules.cohorts import waitlist
 from edurima.modules.cohorts.models import Cohort, CohortSession
+
+# Re-exported: other modules and routers see waitlist places through this file.
+from edurima.modules.cohorts.waitlist import WaitlistStatus as WaitlistStatus
 
 # Cohorts that appear in the public catalog.
 LISTED_STATUSES = ("open", "full", "running")
@@ -50,6 +57,20 @@ class BookingClosedError(ConflictError):
 
     code = "booking_closed"
     title = "Booking is closed for this cohort"
+
+
+class WaitlistUnavailableError(ConflictError):
+    """The cohort still has seats, isn't on sale, or booking has closed."""
+
+    code = "waitlist_unavailable"
+    title = "This cohort has no waitlist right now"
+
+
+class AlreadyInCohortError(ConflictError):
+    """The student already has a seat, so the waitlist makes no sense."""
+
+    code = "already_enrolled"
+    title = "You're already in this cohort"
 
 
 @dataclass(frozen=True)
@@ -179,15 +200,22 @@ async def get_schedule(session: AsyncSession, cohort_id: UUID) -> list[SessionIn
 
 
 async def reserve_seat(
-    session: AsyncSession, cohort_id: UUID, *, ignore_closing_time: bool = False
+    session: AsyncSession,
+    cohort_id: UUID,
+    *,
+    user_id: UUID | None = None,
+    ignore_closing_time: bool = False,
 ) -> int:
     """Atomically take one seat in an open cohort; return the seats left.
 
-    The cohort becomes "full" when the last seat is taken.
+    The cohort becomes "full" when the last seat is taken. A student holding a
+    live waitlist offer gets the seat already held for them.
 
     Args:
         session: Database session (the caller's transaction).
         cohort_id: The cohort to book.
+        user_id: The buyer; lets a waitlist offer be claimed and removes them
+            from the waitlist once they have a seat.
         ignore_closing_time: True only when money already arrived for an order
             placed before booking closed, so the student isn't turned away.
 
@@ -195,6 +223,10 @@ async def reserve_seat(
         BookingClosedError: The first lecture starts in less than an hour.
         SoldOutError: The cohort is not open or has no seats left.
     """
+    # A seat freed for this student from the waitlist is already counted as taken.
+    if user_id is not None and await waitlist.claim_offer(session, cohort_id, user_id):
+        return (await get_cohort(session, cohort_id)).seats_left
+
     conditions = [
         Cohort.tenant_id == current_tenant(),
         Cohort.id == cohort_id,
@@ -223,11 +255,39 @@ async def reserve_seat(
         if not ignore_closing_time and closes_at and closes_at <= datetime.now(UTC):
             raise BookingClosedError()
         raise SoldOutError()
+
+    # Bought without waiting for an offer (e.g. the seat limit was raised): leave the queue.
+    if user_id is not None:
+        await waitlist.drop_waiting(session, cohort_id, user_id)
     return int(taken)
 
 
 async def release_seat(session: AsyncSession, cohort_id: UUID) -> None:
-    """Give a seat back (expired checkout or refund); a full cohort reopens."""
+    """Give a seat back (expired checkout, refund, offer ran out).
+
+    If students are waiting, the seat stays taken and is offered to the first
+    one; otherwise it goes back on sale and a full cohort reopens.
+    """
+    # Lock the cohort row so concurrent releases hand seats out one at a time.
+    row = (
+        await session.execute(
+            select(Cohort, FIRST_LECTURE_AT)
+            .where(Cohort.tenant_id == current_tenant(), Cohort.id == cohort_id)
+            .with_for_update(of=Cohort)
+            # Fresh values even if this cohort was loaded earlier in the transaction.
+            .execution_options(populate_existing=True)
+        )
+    ).one_or_none()
+    if row is None:
+        return
+    cohort, first_lecture_at = row
+    closes_at = first_lecture_at - BOOKING_CLOSES_BEFORE if first_lecture_at else None
+
+    # Next student in line gets the seat (held, not put back on sale).
+    if await waitlist.offer_next_seat(session, cohort, closes_at):
+        return
+
+    # Nobody waiting: the seat goes back on sale.
     await session.execute(
         update(Cohort)
         .where(
@@ -240,3 +300,83 @@ async def release_seat(session: AsyncSession, cohort_id: UUID) -> None:
             status=case((Cohort.status == "full", "open"), else_=Cohort.status),
         )
     )
+
+
+async def join_waitlist(session: AsyncSession, cohort_id: UUID, user_id: UUID) -> WaitlistStatus:
+    """Queue a student for a full cohort; joining again returns their current place.
+
+    The caller checks the student isn't already enrolled.
+
+    Raises:
+        NotFoundError: No such cohort.
+        WaitlistUnavailableError: The cohort has seats, isn't on sale, or booking closed.
+    """
+    # Already queued (or holding an offer): nothing to do.
+    current = await waitlist.status_of(session, cohort_id, user_id)
+    if current is not None:
+        return current
+
+    # Only a full cohort that is still taking bookings has a waitlist.
+    cohort = await get_cohort(session, cohort_id)
+    closes_at = cohort.booking_closes_at
+    if cohort.status != "full" or (closes_at is not None and closes_at <= datetime.now(UTC)):
+        raise WaitlistUnavailableError()
+
+    await waitlist.add(session, cohort_id, user_id)
+    status = await waitlist.status_of(session, cohort_id, user_id)
+    # Just inserted (or by a concurrent double click); missing only if that one rolled back.
+    if status is None:
+        raise WaitlistUnavailableError()
+    return status
+
+
+async def leave_waitlist(session: AsyncSession, cohort_id: UUID, user_id: UUID) -> None:
+    """Take a student off the waitlist; a seat held for them moves to the next person."""
+    if await waitlist.remove(session, cohort_id, user_id):
+        await release_seat(session, cohort_id)
+
+
+async def get_waitlist_status(
+    session: AsyncSession, cohort_id: UUID, user_id: UUID
+) -> WaitlistStatus | None:
+    """The student's place on a cohort's waitlist (None = not on it)."""
+    return await waitlist.status_of(session, cohort_id, user_id)
+
+
+async def expire_waitlist_offers(session: AsyncSession) -> int:
+    """Expire offers past their deadline and pass their seats on; return how many expired."""
+    cohort_ids = await waitlist.expire_due_offers(session)
+    for cohort_id in cohort_ids:
+        await release_seat(session, cohort_id)
+    return len(cohort_ids)
+
+
+async def offer_free_seats(session: AsyncSession) -> int:
+    """Offer seats to waiting students when an open cohort has free ones; return offers made.
+
+    Happens when an admin raises the seat limit of a full cohort. Each seat is
+    taken first (atomically, like a purchase), then offered; if nobody can take
+    it after all, it is released again.
+    """
+    offered = 0
+    for cohort_id in await waitlist.cohorts_with_free_seats_and_queue(session):
+        # Offer at most one seat per waiting student; stop when seats or students run out.
+        while True:
+            try:
+                await reserve_seat(session, cohort_id)
+            except (SoldOutError, BookingClosedError):
+                break
+            row = (
+                await session.execute(
+                    select(Cohort, FIRST_LECTURE_AT)
+                    .where(Cohort.tenant_id == current_tenant(), Cohort.id == cohort_id)
+                    .with_for_update(of=Cohort)
+                    .execution_options(populate_existing=True)
+                )
+            ).one()
+            closes_at = row[1] - BOOKING_CLOSES_BEFORE if row[1] else None
+            if not await waitlist.offer_next_seat(session, row[0], closes_at):
+                await release_seat(session, cohort_id)
+                break
+            offered += 1
+    return offered

@@ -13,10 +13,11 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_payment_receipt` (enqueued by `billing` when a payment is confirmed; one per order, #114). It doubles as the cohort welcome: it lists the lecture schedule in the cohort's time zone (#110).
 - `notifications.send_instapay_instructions` (enqueued by `billing` at checkout for InstaPay orders: address, exact amount, reference code, hold deadline, link to the order page; one per order, #110).
 - `notifications.send_recording_available` (template and handler ready; triggered when recordings ship, #30).
+- `notifications.send_waitlist_offer` (enqueued by `cohorts` when a freed seat is held for the next student on a waitlist: course, group, hold deadline in the cohort's time zone, link to book; one per offer, #127).
 
 ### Templates (#110)
 Every template has HTML and plain-text versions in `templates/en` and `templates/ar` and extends the shared `base.html`: an outer framed table (padding on a cell, since Outlook ignores body padding), the logo block on the left in both languages (the round mark `{asset_base}/brand/email-mark.png`, served by the web app from `WEB_BASE_URL`, beside the name and tagline as text; #222, #241), then the content and a footer. Emails go out in each student's chosen language (sign-up asks, Arabic by default), which is what email-delivery guides recommend over two languages in one message. Buttons use the `button()` macro from `templates/macros.html`: the colour sits on a table cell so Outlook desktop shows it. Dates, money and time-zone names are formatted per language in `format.py` (Arabic day and month names, Western digits). A test renders every template in both languages.
-- Templates: `verify_email`, `reset_password`, `session_reminder_24h`, `session_reminder_1h` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
+- Templates: `verify_email`, `reset_password`, `session_reminder_24h`, `session_reminder_1h`, `waitlist_offer` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
 
 ## Public interface
 None for other modules. Publish an event instead (see [events catalogue](../../../../../../docs/architecture/events.md)).

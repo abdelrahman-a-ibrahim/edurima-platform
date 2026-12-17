@@ -1,4 +1,6 @@
-"""Cohort background work: session reminders 24 hours and 1 hour before (#132).
+"""Cohort background work: session reminders (#132) and waitlist offers (#127).
+
+Session reminders go out 24 hours and 1 hour before each lecture.
 
 Runs every minute (one worker at a time), so the 1-hour email leaves on time.
 For each upcoming session and each enrolled student it enqueues one email job
@@ -18,6 +20,7 @@ from edurima.core.queue.registry import periodic_task
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contacts
 from edurima.modules.catalog.service import get_courses
+from edurima.modules.cohorts import service
 from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.learning.service import list_cohort_members
 
@@ -81,3 +84,16 @@ async def send_session_reminders(session: AsyncSession) -> int:
                 dedupe_key=f"reminder:{kind}:{s.id}:{user_id}",
             )
     return considered
+
+
+@periodic_task("cohorts.waitlist_offers", every_seconds=60)
+async def process_waitlist_offers(session: AsyncSession) -> int:
+    """Expire offers past their deadline and offer free seats to waiting students.
+
+    An expired offer's seat goes to the next student in line (or back on sale).
+    Free seats in an open cohort with a queue appear when an admin raises the
+    seat limit; they go to waiting students before anyone else can buy them.
+    Returns how many offers changed.
+    """
+    expired = await service.expire_waitlist_offers(session)
+    return expired + await service.offer_free_seats(session)

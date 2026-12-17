@@ -1,0 +1,13 @@
+Hi {{ name }},
+
+Good news: a seat in the group you were waiting for is free, and we're holding it for you until {{ hold_until }}.
+
+Course: {{ course_title }}
+Group: {{ cohort_name }}
+{% if cohort_starts %}
+Group starts: {{ cohort_starts }}
+{% endif %}
+
+Book it before then. After that, it goes to the next person on the waitlist.
+
+Book my seat: {{ link }}

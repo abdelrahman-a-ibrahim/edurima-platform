@@ -2451,6 +2451,45 @@
         ],
         "title": "ValidationError",
         "type": "object"
+      },
+      "WaitlistOut": {
+        "description": "The student's place on a full cohort's waitlist.",
+        "properties": {
+          "offer_expires_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Offer Expires At"
+          },
+          "position": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Position"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "position",
+          "offer_expires_at"
+        ],
+        "title": "WaitlistOut",
+        "type": "object"
       }
     }
   },
@@ -3742,6 +3781,135 @@
         "summary": "Checkout",
         "tags": [
           "billing"
+        ]
+      }
+    },
+    "/cohorts/{cohort_id}/waitlist": {
+      "delete": {
+        "description": "Leave the waitlist; a seat held for the student moves to the next person.",
+        "operationId": "leave_waitlist_cohorts__cohort_id__waitlist_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Leave Waitlist",
+        "tags": [
+          "live sessions"
+        ]
+      },
+      "get": {
+        "description": "The student's place on this cohort's waitlist (null = not on it).",
+        "operationId": "my_waitlist_place_cohorts__cohort_id__waitlist_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "anyOf": [
+                    {
+                      "$ref": "#/components/schemas/WaitlistOut"
+                    },
+                    {
+                      "type": "null"
+                    }
+                  ],
+                  "title": "Response My Waitlist Place Cohorts  Cohort Id  Waitlist Get"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Waitlist Place",
+        "tags": [
+          "live sessions"
+        ]
+      },
+      "post": {
+        "description": "Join a full cohort's waitlist (calling again returns the same place).",
+        "operationId": "join_waitlist_cohorts__cohort_id__waitlist_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WaitlistOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Join Waitlist",
+        "tags": [
+          "live sessions"
         ]
       }
     },
