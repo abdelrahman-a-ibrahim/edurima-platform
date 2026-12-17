@@ -40,7 +40,7 @@ async function AdminGate({
   }));
 
   return (
-    <div className="grid gap-8 lg:grid-cols-[220px_1fr]">
+    <div className="grid grid-cols-[minmax(0,1fr)] gap-8 lg:grid-cols-[220px_minmax(0,1fr)]">
       {/* Side navigation (a scrollable row on phones). */}
       <aside className="lg:sticky lg:top-24 lg:self-start">
         <Link href={`/${locale}/admin`} className="font-display text-lg font-bold">

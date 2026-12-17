@@ -102,6 +102,7 @@ forbidden_modules = ["edurima.modules"]
 name = "business modules are independent"
 type = "independence"
 modules = [
+    "edurima.modules.admin",
     "edurima.modules.auth",
     "edurima.modules.catalog",
     "edurima.modules.cohorts",
@@ -134,6 +135,12 @@ ignore_imports = [
     # The waitlist emails the student a seat offer: their contact and the course title.
     "edurima.modules.cohorts.waitlist -> edurima.modules.auth.service",
     "edurima.modules.cohorts.waitlist -> edurima.modules.catalog.service",
+    # The audit log (#153): admin records actions with the caller's IP and email;
+    # billing and cohorts admin endpoints write their audit entries through it.
+    "edurima.modules.admin.service -> edurima.modules.auth.deps",
+    "edurima.modules.admin.service -> edurima.modules.auth.service",
+    "edurima.modules.billing.router -> edurima.modules.admin.service",
+    "edurima.modules.cohorts.admin_router -> edurima.modules.admin.service",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).
     "edurima.modules.*.router -> edurima.modules.auth.deps",
 ]

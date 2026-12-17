@@ -1517,6 +1517,90 @@
         "title": "AdminSessionPatch",
         "type": "object"
       },
+      "AuditEntryOut": {
+        "description": "One audit entry for the admin page.",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_email": {
+            "title": "Actor Email",
+            "type": "string"
+          },
+          "actor_id": {
+            "format": "uuid",
+            "title": "Actor Id",
+            "type": "string"
+          },
+          "after": {
+            "additionalProperties": true,
+            "title": "After",
+            "type": "object"
+          },
+          "before": {
+            "additionalProperties": true,
+            "title": "Before",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "ip": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Ip"
+          },
+          "request_id": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Request Id"
+          },
+          "target_id": {
+            "format": "uuid",
+            "title": "Target Id",
+            "type": "string"
+          },
+          "target_type": {
+            "title": "Target Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "actor_id",
+          "actor_email",
+          "action",
+          "target_type",
+          "target_id",
+          "before",
+          "after",
+          "ip",
+          "request_id"
+        ],
+        "title": "AuditEntryOut",
+        "type": "object"
+      },
       "CheckoutIn": {
         "description": "Buy a seat. Only *what* to buy; the server computes the price.",
         "properties": {
@@ -2526,6 +2610,115 @@
         ]
       }
     },
+    "/admin/audit-log": {
+      "get": {
+        "description": "Newest admin actions first; filter by record kind or one record.",
+        "operationId": "admin_audit_log_admin_audit_log_get",
+        "parameters": [
+          {
+            "description": "Last id of the previous page",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last id of the previous page",
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_type",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "order",
+                    "coupon",
+                    "course",
+                    "cohort",
+                    "session"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Type"
+            }
+          },
+          {
+            "in": "query",
+            "name": "target_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Target Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AuditEntryOut"
+                  },
+                  "title": "Response Admin Audit Log Admin Audit Log Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Audit Log",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/cohorts": {
       "get": {
         "description": "Every cohort (drafts included), newest start first.",
@@ -2552,7 +2745,7 @@
         ]
       },
       "post": {
-        "description": "Create a draft cohort.",
+        "description": "Create a draft cohort; audited with its seats and price overrides (#153).",
         "operationId": "admin_create_cohort_admin_cohorts_post",
         "requestBody": {
           "content": {
@@ -2775,7 +2968,7 @@
     },
     "/admin/cohorts/{cohort_id}/sessions": {
       "post": {
-        "description": "Add a lecture; returns the cohort with its renumbered lectures.",
+        "description": "Add a lecture; returns the cohort with its renumbered lectures. Audited (#153).",
         "operationId": "admin_add_session_admin_cohorts__cohort_id__sessions_post",
         "parameters": [
           {
@@ -2853,7 +3046,7 @@
         ]
       },
       "post": {
-        "description": "Create a coupon (codes are case-insensitive and unique).",
+        "description": "Create a coupon (codes are case-insensitive and unique); audited (#153).",
         "operationId": "admin_create_coupon_admin_coupons_post",
         "requestBody": {
           "content": {
@@ -2895,7 +3088,7 @@
     },
     "/admin/coupons/{coupon_id}": {
       "patch": {
-        "description": "Edit a coupon or switch it off (``is_active: false``); used coupons keep their terms.",
+        "description": "Edit a coupon or switch it off (``is_active: false``); used coupons keep their terms.\n\nThe changed fields are audited before and after (#153).",
         "operationId": "admin_update_coupon_admin_coupons__coupon_id__patch",
         "parameters": [
           {
@@ -2973,7 +3166,7 @@
         ]
       },
       "post": {
-        "description": "Create a course (draft by default).",
+        "description": "Create a course (draft by default); audited with its prices (#153).",
         "operationId": "admin_create_course_admin_courses_post",
         "requestBody": {
           "content": {
@@ -3189,7 +3382,7 @@
     },
     "/admin/orders/{order_id}/mark-paid": {
       "post": {
-        "description": "Confirm an InstaPay transfer arrived: enrolls the student and emails the receipt.\n\nIdempotent: confirming twice changes nothing the second time. Logged with\nthe admin's id for the audit trail.",
+        "description": "Confirm an InstaPay transfer arrived: enrolls the student and emails the receipt.\n\nIdempotent: confirming twice changes nothing the second time. A real change\nis written to the audit log in the same transaction (#153).",
         "operationId": "admin_mark_paid_admin_orders__order_id__mark_paid_post",
         "parameters": [
           {
@@ -3233,7 +3426,7 @@
     },
     "/admin/sessions/{session_id}": {
       "delete": {
-        "description": "Delete a lecture of a cohort nobody booked yet.",
+        "description": "Delete a lecture of a cohort nobody booked yet. Audited with what was removed (#153).",
         "operationId": "admin_delete_session_admin_sessions__session_id__delete",
         "parameters": [
           {
@@ -3275,7 +3468,7 @@
         ]
       },
       "patch": {
-        "description": "Edit or cancel an upcoming lecture.",
+        "description": "Edit or cancel an upcoming lecture. Audited (#153).",
         "operationId": "admin_update_session_admin_sessions__session_id__patch",
         "parameters": [
           {

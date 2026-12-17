@@ -17,6 +17,8 @@ from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.errors import UnauthorizedError
 from edurima.core.logging import get_logger
 from edurima.core.tenancy import current_tenant
+from edurima.modules.admin.service import changed, snapshot
+from edurima.modules.admin.service import record as audit
 from edurima.modules.auth.deps import (
     AppSettings,
     CurrentUser,
@@ -201,17 +203,34 @@ async def admin_list_orders(
 
 
 @router.post("/admin/orders/{order_id}/mark-paid")
-async def admin_mark_paid(order_id: UUID, admin: AdminUser, session: WriteSession) -> MarkPaidOut:
+async def admin_mark_paid(
+    order_id: UUID, request: Request, admin: AdminUser, session: WriteSession
+) -> MarkPaidOut:
     """Confirm an InstaPay transfer arrived: enrolls the student and emails the receipt.
 
-    Idempotent: confirming twice changes nothing the second time. Logged with
-    the admin's id for the audit trail.
+    Idempotent: confirming twice changes nothing the second time. A real change
+    is written to the audit log in the same transaction (#153).
     """
+    # The order as it was, for the audit trail.
+    fields = ("status", "amount_minor", "currency")
+    before = snapshot(await service.get_order(session, order_id, user_id=None), fields)
     changed = await service.mark_paid(session, order_id, provider_ref=None)
     log.info(
         "admin_mark_paid", admin_id=str(admin.user_id), order_id=str(order_id), changed=changed
     )
     order = await service.get_order(session, order_id, user_id=None)
+    # Audit only real changes (a repeated click changes nothing).
+    if changed:
+        await audit(
+            session,
+            request,
+            admin,
+            action="order.mark_paid",
+            target_type="order",
+            target_id=order_id,
+            before=before,
+            after=snapshot(order, fields),
+        )
     return MarkPaidOut(changed=changed, status=order.status)
 
 
@@ -242,21 +261,52 @@ async def admin_list_coupons(admin: AdminUser, session: ReadSession) -> list[Adm
 
 @router.post("/admin/coupons", status_code=201)
 async def admin_create_coupon(
-    body: AdminCouponIn, admin: AdminUser, session: WriteSession
+    body: AdminCouponIn, request: Request, admin: AdminUser, session: WriteSession
 ) -> AdminCouponOut:
-    """Create a coupon (codes are case-insensitive and unique)."""
-    coupon = await coupons_admin.create_coupon(session, body.model_dump())
+    """Create a coupon (codes are case-insensitive and unique); audited (#153)."""
+    fields = body.model_dump()
+    coupon = await coupons_admin.create_coupon(session, fields)
     log.info("admin_coupon_created", admin_id=str(admin.user_id), coupon_id=str(coupon.id))
+    await audit(
+        session,
+        request,
+        admin,
+        action="coupon.create",
+        target_type="coupon",
+        target_id=coupon.id,
+        after=snapshot(coupon, fields),
+    )
     return _coupon_out(coupon)
 
 
 @router.patch("/admin/coupons/{coupon_id}")
 async def admin_update_coupon(
-    coupon_id: UUID, body: AdminCouponPatch, admin: AdminUser, session: WriteSession
+    coupon_id: UUID,
+    body: AdminCouponPatch,
+    request: Request,
+    admin: AdminUser,
+    session: WriteSession,
 ) -> AdminCouponOut:
-    """Edit a coupon or switch it off (``is_active: false``); used coupons keep their terms."""
+    """Edit a coupon or switch it off (``is_active: false``); used coupons keep their terms.
+
+    The changed fields are audited before and after (#153).
+    """
     changes = body.model_dump(exclude_unset=True)
+    # Every editable field, so side effects of the update (a cleared currency) are logged too.
+    fields = AdminCouponPatch.model_fields
+    before = snapshot(await coupons_admin.get_coupon(session, coupon_id), fields)
     coupon = await coupons_admin.update_coupon(session, coupon_id, changes)
+    old, new = changed(before, snapshot(coupon, fields))
+    await audit(
+        session,
+        request,
+        admin,
+        action="coupon.update",
+        target_type="coupon",
+        target_id=coupon_id,
+        before=old,
+        after=new,
+    )
     log.info(
         "admin_coupon_updated",
         admin_id=str(admin.user_id),

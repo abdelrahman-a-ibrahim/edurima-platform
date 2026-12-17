@@ -39,6 +39,7 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 - **Admin enrollments (#115):** `/admin/enrollments?cohort=`: pick a group (plain GET form), see who is enrolled (name, email, status, source, order number, date in the group's time zone) and download the CSV straight from the API.
 - **Admin coupons (#115):** `/admin/coupons`: create percent or fixed (EGP/USD) codes with optional dates (Cairo days), total and per-student limits and a target group; switch them on or off. Used coupons keep their terms (the API refuses changes and there is no delete).
 - **Admin courses (#213):** `/admin/courses` (list with type, price, status, number of groups), `/admin/courses/new`, `/admin/courses/[id]`: bilingual titles, summaries and descriptions, teaching language, type, EGP/USD prices and status (draft, published, archived). Publishing needs both summaries; a course with groups can't change type. The new-cohort page links here when a course is missing.
+- **Admin audit log (#153):** `/admin/audit?target=&before=`: every admin change, newest first, with the action, the admin, the time (Cairo), the IP and each changed field before and after. Filter by kind (orders, coupons, courses, cohorts, lectures); "Older entries" pages back. Read-only. The admin layout grid uses `minmax(0,1fr)` columns so the scrolling nav row can't widen the page on phones.
 
 ## Layout
 

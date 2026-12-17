@@ -222,7 +222,7 @@ async def add_session(
     return lecture
 
 
-async def _get_session_row(session: AsyncSession, session_id: UUID) -> CohortSession:
+async def get_session_row(session: AsyncSession, session_id: UUID) -> CohortSession:
     """Load a lecture of the current tenant for editing."""
     lecture = await session.scalar(
         select(CohortSession).where(
@@ -238,7 +238,7 @@ async def update_session(
     session: AsyncSession, session_id: UUID, changes: dict[str, Any]
 ) -> CohortSession:
     """Edit a lecture that hasn't started (title, time, length), or cancel it."""
-    lecture = await _get_session_row(session, session_id)
+    lecture = await get_session_row(session, session_id)
     if lecture.status != "scheduled":
         raise ConflictError("Only upcoming lectures can be changed.", reason="not_scheduled")
     for key in ("title_en", "title_ar", "starts_at", "duration_minutes"):
@@ -254,13 +254,13 @@ async def update_session(
 
 async def get_cohort_row_for_session(session: AsyncSession, session_id: UUID) -> Cohort:
     """The cohort a lecture belongs to."""
-    lecture = await _get_session_row(session, session_id)
+    lecture = await get_session_row(session, session_id)
     return await get_cohort_row(session, lecture.cohort_id)
 
 
 async def delete_session(session: AsyncSession, session_id: UUID) -> None:
     """Delete a lecture of a cohort nobody booked yet (otherwise cancel it)."""
-    lecture = await _get_session_row(session, session_id)
+    lecture = await get_session_row(session, session_id)
     cohort = await get_cohort_row(session, lecture.cohort_id)
     if cohort.seats_taken > 0:
         raise ConflictError(

@@ -44,7 +44,7 @@ async def list_coupons(session: AsyncSession) -> list[Coupon]:
     return list(rows)
 
 
-async def _get(session: AsyncSession, coupon_id: UUID) -> Coupon:
+async def get_coupon(session: AsyncSession, coupon_id: UUID) -> Coupon:
     """Load one coupon of the current tenant."""
     coupon = await session.scalar(
         select(Coupon).where(Coupon.tenant_id == current_tenant(), Coupon.id == coupon_id)
@@ -78,7 +78,7 @@ async def create_coupon(session: AsyncSession, fields: dict[str, Any]) -> Coupon
 
 async def update_coupon(session: AsyncSession, coupon_id: UUID, changes: dict[str, Any]) -> Coupon:
     """Edit a coupon (see the module docstring for what is locked)."""
-    coupon = await _get(session, coupon_id)
+    coupon = await get_coupon(session, coupon_id)
     if coupon.used_count > 0 and any(
         k in changes and changes[k] != getattr(coupon, k) for k in LOCKED_AFTER_USE
     ):

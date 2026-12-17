@@ -26,6 +26,7 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - Depends on: `edurima.core` (config, db, tenancy, errors, logging).
 - Uses: `catalog.service.get_courses` (course titles, descriptions, default prices).
 - Uses: `learning.service` (enrollment checks, members), `auth.service` (names and emails), `auth.deps`.
+- Uses: `admin.service.record` (every course, cohort and lecture change from the admin router is audited, #153).
 - Used by: `billing` (reserve and release seats at checkout, #98; a paid student leaves the waitlist).
 - Enqueues: `notifications.send_session_reminder` and `notifications.send_waitlist_offer` jobs.
 

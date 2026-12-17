@@ -21,7 +21,7 @@ Everything about money: what something costs, holding a seat while the student p
 HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment-reference`, `GET /admin/orders`, `POST /admin/orders/{id}/mark-paid`. No Python interface for other modules yet; other modules react to `billing.order_paid`. `GET /admin/orders` rows include the student's name and email, the item and the short `order_number` (batched lookups, #114). Confirming a payment queues the receipt email (`notifications.send_payment_receipt`, dedupe key `receipt:{order_id}`, so one per order) in the same transaction, and logs the admin's id. Order responses include `item` (cohort slug and name, course title) so the web order pages can show what was bought without a second call (#104).
 
 ## Connections
-- **Calls:** `cohorts.service` (get cohort, reserve and release seats), `catalog.service` (course prices), `learning.service` (enrollment checks and grants), `auth.service` (buyer contact), `auth.deps` (login, roles).
+- **Calls:** `admin.service` (audit log of payment confirmations and coupon changes, #153), `cohorts.service` (get cohort, reserve and release seats), `catalog.service` (course prices), `learning.service` (enrollment checks and grants), `auth.service` (buyer contact), `auth.deps` (login, roles).
 - **Publishes:** `billing.order_paid` (see the [events catalogue](../../../../../../docs/architecture/events.md)).
 - **Runs in the worker:** `billing.expire_stale_orders` (periodic).
 
