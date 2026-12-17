@@ -3,19 +3,22 @@
  *
  * Sets <html lang dir>, loads fonts (Latin from next/font/google, Arabic from the
  * bundled Noto Sans Arabic file), applies the saved theme before paint, and
- * renders the shared header and footer.
+ * renders the shared header and footer. Pages render per request so the
+ * Content-Security-Policy nonce reaches every script (#120).
  */
 import "../globals.css";
 
 import type { Metadata } from "next";
 import { Bricolage_Grotesque, Geist, Readex_Pro } from "next/font/google";
 import localFont from "next/font/local";
+import { headers } from "next/headers";
 import { notFound } from "next/navigation";
+import { connection } from "next/server";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { themeBootScript } from "@/components/theme-toggle";
-import { dir, isLocale, locales } from "@/i18n/config";
+import { dir, isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 
 // Fonts are self-hosted by Next at build time (no runtime requests to Google).
@@ -34,11 +37,6 @@ const arabic = localFont({
   display: "swap",
 });
 
-// Both locales are known at build time, so every page can be prerendered.
-export function generateStaticParams() {
-  return locales.map((lang) => ({ lang }));
-}
-
 // Localised default title and description (pages override them).
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
@@ -52,6 +50,11 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
 }
 
 export default async function RootLayout({ children, params }: LayoutProps<"/[lang]">) {
+  // Render per request: the proxy's CSP nonce must be stamped on every script,
+  // which a page prerendered at build time can't have (#120).
+  await connection();
+  // The proxy's nonce, for our own inline script (Next stamps its scripts itself).
+  const nonce = (await headers()).get("x-nonce") ?? undefined;
   const { lang } = await params;
   // Unknown locale segments (e.g. /fr) are 404s.
   if (!isLocale(lang)) notFound();
@@ -66,7 +69,7 @@ export default async function RootLayout({ children, params }: LayoutProps<"/[la
     >
       <head>
         {/* Apply the saved dark/light theme before the first paint. */}
-        <script dangerouslySetInnerHTML={{ __html: themeBootScript }} />
+        <script nonce={nonce} dangerouslySetInnerHTML={{ __html: themeBootScript }} />
       </head>
       <body className="flex min-h-full flex-col">
         <a

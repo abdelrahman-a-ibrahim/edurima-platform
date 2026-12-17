@@ -9,6 +9,7 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 ## Features
 
 - **Languages (#83):** every page lives under `/ar/...` or `/en/...`. `src/proxy.ts` redirects other URLs using the saved choice (cookie) or the browser's languages; Arabic is the default. `<html lang dir>` follows the locale (Arabic is RTL). Strings live in `src/i18n/dictionaries/{en,ar}.json` (a test enforces identical keys). Built-in Next.js approach, no i18n library.
+- **Security headers and CSP (#120):** `src/proxy.ts` gives every page a fresh nonce and a strict `Content-Security-Policy` (built by `lib/csp.ts`): scripts only with our nonce plus `'strict-dynamic'` (so Jitsi's `external_api.js` can load), no `unsafe-inline` scripts, `frame-ancestors 'none'`, `object-src 'none'`, the API and Jitsi as the only outside hosts, and `upgrade-insecure-requests` in production. Next.js stamps the nonce on its own scripts; the layout passes it to the theme boot script. `next.config.ts` adds `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy`, COOP, a `Permissions-Policy` (camera, microphone and screen sharing only for the Jitsi room) and HSTS in production, and drops `X-Powered-By`. A nonce can't live in a page built ahead of time, so pages render per request (`connection()` in the root layout; Cache Components and partial prerendering are off).
 - **Design system (#84):** brand tokens in `globals.css` (same palette as the landing page) with a dark theme (`dark` class, saved in localStorage, applied before paint); fonts: Geist (Latin) and bundled Noto Sans Arabic; `components/ui/button.tsx`; use logical utilities (`ms-*`, `pe-*`, `start-*`) so RTL works automatically.
 - **Design system "Blueprint & Blocks" (#189):** matches edurima.com (brand lockup with the three-colour slogan, pill buttons) with a playful engineering style: ink outlines, chunky `press` buttons with an offset shadow, `bg-blueprint` grid, `marker` highlight, and the original isometric `BuildCluster` illustration (`components/illustrations/`). Display fonts: Bricolage Grotesque (Latin) and Readex Pro (Arabic). Tokens and utilities live in `globals.css`; every animation stops under `prefers-reduced-motion`. Button variants: `primary`, `secondary`, `pill`, `ghost` (`components/ui/button.tsx`).
 - **Full product range with feature flags:** `src/config/features.ts` marks each product (live courses, recorded courses, live workshops, labs, team training) `available` or `soon`. The whole range is visible everywhere (home "What Edurima offers" grid, header, `/courses` tabs, `/labs`, `/consulting`, the hero's `kubectl get trainings` card: Running/Pending); unlaunched products show the `UnderConstruction` view. Launching a product = flip one line and ship its screens.
@@ -44,14 +45,14 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 ```
 apps/web/
 ├── src/app/[lang]/     App Router: localised routes, root layout, pages
-├── src/proxy.ts        Locale redirect (formerly middleware)
+├── src/proxy.ts        Locale redirect and per-request CSP nonce (formerly middleware)
 ├── src/i18n/           Locales, dictionaries (en.json, ar.json), loader
 ├── src/components/     Header, footer, switches, ui/ primitives
 ├── src/content/        Long-form texts as data (legal pages)
 ├── src/lib/            API clients, error mapping, session guards, cn()
 ├── src/fonts/          Bundled Noto Sans Arabic (+ OFL license)
 ├── public/             Static files served as-is (brand/email-mark.png: the round logo mark for emails, 4x PNG with transparent margins)
-├── next.config.ts      Next.js config (standalone output for Docker)
+├── next.config.ts      Next.js config (standalone output for Docker, security headers)
 ├── vitest.config.ts    Unit/component test config (jsdom)
 ├── eslint.config.mjs   Lint rules (eslint-config-next)
 ├── .prettierrc.json    Formatting (with Tailwind class sorting)
@@ -70,11 +71,12 @@ Web pages only. No other package imports from `apps/web`.
 
 ## Configuration
 
-| Variable               | Meaning                                                                        |
-| ---------------------- | ------------------------------------------------------------------------------ |
-| `NEXT_PUBLIC_API_URL`  | API URL used by the browser                                                    |
-| `API_INTERNAL_URL`     | API URL used by the Next.js server (in-cluster)                                |
-| `NEXT_PUBLIC_SITE_URL` | Public site URL for the sitemap and robots (default `https://www.edurima.com`) |
+| Variable               | Meaning                                                                           |
+| ---------------------- | --------------------------------------------------------------------------------- |
+| `NEXT_PUBLIC_API_URL`  | API URL used by the browser                                                       |
+| `API_INTERNAL_URL`     | API URL used by the Next.js server (in-cluster)                                   |
+| `NEXT_PUBLIC_SITE_URL` | Public site URL for the sitemap and robots (default `https://www.edurima.com`)    |
+| `JITSI_DOMAIN`         | Jitsi host allowed by the CSP and Permissions-Policy (default `meet.edurima.com`) |
 
 Variables starting with `NEXT_PUBLIC_` reach the browser and must never contain secrets.
 

@@ -16,14 +16,10 @@ const TYPES: Record<string, Exclude<CourseTab, "liveCourses">> = {
   workshops: "workshops",
 };
 
-// Only these two URLs exist (prerendered for both languages).
-export function generateStaticParams() {
-  return Object.keys(TYPES).map((type) => ({ type }));
-}
-
 export default async function CourseTypePage({ params }: PageProps<"/[lang]/courses/[type]">) {
   const { lang, type } = await params;
-  const key = TYPES[type];
+  // Only the listed types exist (own keys only, so "constructor" etc. 404).
+  const key = Object.hasOwn(TYPES, type) ? TYPES[type] : undefined;
   if (!isLocale(lang) || !key) notFound();
   const t = await getDictionary(lang);
 
