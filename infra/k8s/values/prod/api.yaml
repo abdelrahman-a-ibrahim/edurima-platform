@@ -6,6 +6,12 @@
 component: api
 replicaCount: 2
 
+# Scale on CPU and memory between 2 and 4 pods (#135).
+autoscaling:
+  enabled: true
+  minReplicas: 2
+  maxReplicas: 4
+
 image:
   repository: ghcr.io/abdelrahman-a-ibrahim/edurima-api
   tag: main

@@ -7,8 +7,29 @@
 # Component name (api, worker, web): container name and the component label.
 component: ""
 
-# Pod count. The HPA and PodDisruptionBudget come with #135.
+# Pod count when autoscaling is off.
 replicaCount: 1
+
+# --- Scaling and availability (#135) -----------------------------------------
+# HorizontalPodAutoscaler on CPU and memory, as a percentage of the requests
+# below. Off by default; prod turns it on per component.
+autoscaling:
+  enabled: false
+  minReplicas: 2
+  maxReplicas: 4
+  targetCPUUtilizationPercentage: 70
+  targetMemoryUtilizationPercentage: 80
+  # Wait this long at low load before removing a pod.
+  scaleDownStabilizationSeconds: 300
+
+# Limit evictions during node drains and upgrades to one pod at a time.
+podDisruptionBudget:
+  enabled: true
+  maxUnavailable: 1
+
+# Prefer putting replicas on different nodes (soft rule).
+topologySpread:
+  enabled: true
 
 # --- Image -------------------------------------------------------------------
 image:
@@ -78,7 +99,11 @@ probes:
     timeoutSeconds: 3
     failureThreshold: 3
 
-# Time for in-flight requests to finish after SIGTERM.
+# Graceful shutdown. HTTP pods first wait preStopSleepSeconds (still serving)
+# so load balancers drop them, then get SIGTERM and drain in-flight requests.
+# The kill comes terminationGracePeriodSeconds after shutdown starts, so it
+# must exceed the sleep plus the app's own drain timeout (api: 20 s).
+preStopSleepSeconds: 5
 terminationGracePeriodSeconds: 30
 
 # --- Resources ---------------------------------------------------------------
