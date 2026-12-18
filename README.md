@@ -186,7 +186,7 @@ Everything about servers, DNS, storage and deployments is code. The whole enviro
 flowchart LR
     S([Student browser<br/>EN / AR]) --> WEB
 
-    subgraph VM[Oracle Cloud free ARM VM · k3s]
+    subgraph VM[Oracle Cloud free ARM VM 2 OCPU / 12 GB · k3s]
         WEB[Next.js web<br/>www.edurima.com] --> API[FastAPI API<br/>api.edurima.com]
         API --> DB[(PostgreSQL<br/>CloudNativePG)]
         API --> JOB[ffmpeg transcode<br/>Kubernetes Jobs]
@@ -220,7 +220,7 @@ flowchart LR
 | Backend | **Python 3.12, FastAPI**, SQLAlchemy 2, Alembic, Pydantic v2 | Fast to build, typed, automatic OpenAPI docs; Python is the team's strongest language |
 | Frontend | **Next.js 16** (App Router, Cache Components, TypeScript), built-in i18n (`[lang]` routes + proxy + dictionaries), Tailwind v4 | Server-side rendering for SEO, a mature i18n/RTL story, and the biggest ecosystem, which matters when the LMS is sold |
 | Database | **PostgreSQL 16** via the CloudNativePG operator | Reliable and relational; row-level security later enforces tenant isolation |
-| Runtime | **k3s** on an Oracle Cloud Always Free ARM VM | Production-grade Kubernetes on a free VM; the same cluster later hosts student labs |
+| Runtime | **k3s** on an Oracle Cloud Always Free ARM VM (2 OCPU, 12 GB, account on Pay As You Go with a $1 budget alert) | Production-grade Kubernetes on a free VM; the same cluster later hosts student labs. Fits ~9–10 GB at launch; CPU during live lectures is the limit, so Jitsi moves out first. Setup and limits: [`docs/runbooks/oracle-cloud-setup.md`](docs/runbooks/oracle-cloud-setup.md) |
 | Delivery | **Argo CD** (GitOps), **GitHub Actions**, **GHCR** | Every deploy is a git commit, and rollbacks are a revert; images are built for ARM64 and AMD64 |
 | Ingress / TLS | Traefik, cert-manager, Let's Encrypt | Free, automatic HTTPS |
 | Secrets | Sealed Secrets (or SOPS) | Secrets can be stored encrypted in git and stay safe |
@@ -308,7 +308,7 @@ Paid content is **never** put on YouTube or any public host. Phase 1 cohort reco
 
 | Item | Year-1 cost |
 | --- | --- |
-| Server (Oracle Always Free ARM VM) | $0 |
+| Server (Oracle Always Free ARM VM, 2 OCPU / 12 GB) | $0 (Pay As You Go account, $1 budget alert) |
 | Database, monitoring, CI/CD (self-hosted / GitHub free) | $0 |
 | Video storage and delivery (R2, 10 GB free, no egress fees) | $0 at launch size |
 | DNS, CDN, landing page | $0 |
@@ -316,7 +316,7 @@ Paid content is **never** put on YouTube or any public host. Phase 1 cohort reco
 | Domain | Already paid (Hostinger) |
 | **Per sale** | ~3% (Paymob) · 0% (InstaPay) · 5% + $0.50 (Paddle) |
 
-**Upgrade triggers:** move to a paid VM (Hetzner, about €5/month) after the first paying cohort. Add paid worker nodes when labs need capacity. Use paid video DRM only if piracy shows up.
+**Upgrade triggers:** move to a paid ARM VM (Hetzner CAX21 at about €7/month, or CAX31 at about €13/month) after the first paying cohort, or earlier if Oracle has no A1 capacity or live lectures saturate the 2 OCPU (move Jitsi first). Add paid worker nodes when labs need capacity. Use paid video DRM only if piracy shows up.
 
 ---
 

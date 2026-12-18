@@ -5,6 +5,7 @@ Step-by-step plans for operating Edurima when something needs a human. Follow th
 | Runbook | Use it when |
 | --- | --- |
 | [`incident-response.md`](incident-response.md) | Anything goes wrong: outage, security incident, data breach, leaked secret (#155). Severity levels, containment, secret rotation, restore, notifying users and the regulator, post-mortem template |
+| [`oracle-cloud-setup.md`](oracle-cloud-setup.md) | Opening the Oracle Cloud account once: free limits, home region, MFA, Pay As You Go, $1 budget alert, A1 capacity test, Terraform access, Hetzner plan B (#2, #50) |
 | [`live-session.md`](live-session.md) | Every live lecture: preparing, joining as moderator, starting, recording, ending, uploading the recording, and what to do when Jitsi fails (#133) |
 
 Planned: database restore (#6), Sealed Secrets and `kubeseal` (#54).
