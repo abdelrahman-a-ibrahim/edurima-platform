@@ -1,0 +1,45 @@
+# -----------------------------------------------------------------------------
+# Every app container declares CPU and memory requests and a memory limit
+# (#145). Requests let the scheduler and the HPA (#135) work; the memory limit
+# stops one leaking pod from starving the node. No CPU limit is required on
+# purpose: throttling hurts latency more than it protects neighbours (see the
+# app chart's values.yaml).
+# -----------------------------------------------------------------------------
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: require-requests-and-memory-limits
+  annotations:
+    policies.kyverno.io/title: Require resource requests and memory limits
+    policies.kyverno.io/severity: medium
+spec:
+  validationActions: [Deny]
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    # The app namespaces (#55). Platform charts set their own resources.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [staging, prod]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  # Init containers run too and count towards the pod's footprint.
+  variables:
+    - name: containers
+      expression: object.spec.containers + object.spec.?initContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.containers.all(c,
+          has(c.resources) && has(c.resources.requests)
+          && 'cpu' in c.resources.requests && 'memory' in c.resources.requests)
+      message: Every container needs resources.requests.cpu and resources.requests.memory.
+    - expression: >-
+        variables.containers.all(c,
+          has(c.resources) && has(c.resources.limits) && 'memory' in c.resources.limits)
+      message: Every container needs resources.limits.memory.

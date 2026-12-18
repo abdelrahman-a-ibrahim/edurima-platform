@@ -1,0 +1,15 @@
+# Namespace labels for the CLI test: policies select namespaces by the
+# kubernetes.io/metadata.name label that Kubernetes sets automatically.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Value
+metadata:
+  name: values
+namespaceSelector:
+  - name: prod
+    labels: {kubernetes.io/metadata.name: prod}
+  - name: staging
+    labels: {kubernetes.io/metadata.name: staging}
+  - name: monitoring
+    labels: {kubernetes.io/metadata.name: monitoring}
+  - name: kube-system
+    labels: {kubernetes.io/metadata.name: kube-system}

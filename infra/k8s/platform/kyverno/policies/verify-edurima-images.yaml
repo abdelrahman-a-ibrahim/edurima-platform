@@ -1,0 +1,71 @@
+# -----------------------------------------------------------------------------
+# Edurima images must be signed by our CI and carry a signed SBOM (#145, #148).
+# Only `images.yml` running on `main` can produce a valid signature (cosign
+# keyless, GitHub OIDC), so an image pushed by hand or from a branch, or one
+# changed after the scan, is refused.
+#
+# Kyverno also rewrites each image tag to its digest (mutateDigest), so the
+# pod runs exactly the bytes that were verified, even if the tag moves later.
+#
+# Starts in Audit: signing is opt-in (repository variable IMAGE_SIGNING, #148).
+# Switch validationActions to [Deny] once a signed image has passed here.
+# The `ghcr` pull Secret must exist in the kyverno namespace to read signatures
+# of the private images.
+# -----------------------------------------------------------------------------
+apiVersion: policies.kyverno.io/v1
+kind: ImageValidatingPolicy
+metadata:
+  name: verify-edurima-images
+  annotations:
+    policies.kyverno.io/title: Verify Edurima image signatures and SBOMs
+    policies.kyverno.io/severity: high
+spec:
+  validationActions: [Audit]
+  # Registry or Rekor outages must not block deploys while in Audit; set to
+  # Fail together with Deny.
+  failurePolicy: Ignore
+  # Signature checks call the registry and Rekor; give them time.
+  webhookConfiguration:
+    timeoutSeconds: 30
+  matchConstraints:
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: In
+          values: [staging, prod]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  # Only our images; third-party images are covered by the Trivy Operator (#146).
+  matchImageReferences:
+    - glob: ghcr.io/abdelrahman-a-ibrahim/edurima-*
+  validationConfigurations:
+    mutateDigest: true
+    verifyDigest: true
+    required: true
+  credentials:
+    secrets: [ghcr]
+  # The signer: images.yml on main, identified by GitHub's OIDC issuer.
+  attestors:
+    - name: ci
+      cosign:
+        keyless:
+          identities:
+            - issuer: https://token.actions.githubusercontent.com
+              subject: https://github.com/abdelrahman-a-ibrahim/edurima-platform/.github/workflows/images.yml@refs/heads/main
+        ctlog:
+          url: https://rekor.sigstore.dev
+  # The SPDX SBOM attached by `cosign attest --type spdxjson`.
+  attestations:
+    - name: sbom
+      intoto:
+        type: https://spdx.dev/Document
+  validations:
+    - expression: >-
+        images.containers.map(image, verifyImageSignatures(image, [attestors.ci])).all(e, e > 0)
+      message: Image is not signed by Edurima CI (images.yml on main).
+    - expression: >-
+        images.containers.map(image, verifyAttestationSignatures(image, attestations.sbom, [attestors.ci])).all(e, e > 0)
+      message: Image has no SBOM signed by Edurima CI.
