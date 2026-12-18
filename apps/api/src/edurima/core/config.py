@@ -122,6 +122,30 @@ class Settings(BaseSettings):
     # Safety cap if an instructor forgets to end a session.
     join_hard_close_hours_after_end: int = 12
 
+    # --- Object storage (S3 API: R2 in production, MinIO locally) ---------------
+    # "memory" keeps objects in-process (tests and runs without MinIO).
+    storage_backend: Literal["s3", "memory"] = "s3"
+    # Endpoint the API calls. Presigned URLs point here too, unless
+    # S3_PUBLIC_ENDPOINT_URL is set.
+    # R2: https://<account>.r2.cloudflarestorage.com. AWS S3: leave unset.
+    s3_endpoint_url: str | None = "http://localhost:9000"
+    # Host the browser uses, when it differs from the API's (e.g. the API in
+    # docker compose reaches http://minio:9000). Presigned URLs are signed for it.
+    s3_public_endpoint_url: str | None = None
+    # R2 accepts "auto" or "us-east-1"; MinIO expects "us-east-1".
+    s3_region: str = "us-east-1"
+    # Private bucket: no public access, reads only through presigned URLs.
+    s3_bucket: str = "edurima-private"
+    s3_access_key_id: str = "edurima"
+    s3_secret_access_key: SecretStr = SecretStr("dev-only-minio-secret")
+    # Lifetime of a playback URL. Never tied to the video length: the player
+    # renews it silently in the background (docs/architecture/security.md).
+    media_url_ttl_seconds: int = Field(default=300, ge=30, le=3600)
+    # Lifetime of an admin upload URL (large files over slow links need time).
+    recording_upload_ttl_seconds: int = Field(default=3 * 3600, ge=60, le=12 * 3600)
+    # Largest recording accepted (checked when the upload is confirmed).
+    recording_max_bytes: int = 10 * 1024**3
+
     # --- Tenancy ----------------------------------------------------------------
     default_tenant_id: UUID = DEFAULT_TENANT_ID
 
@@ -144,6 +168,10 @@ class Settings(BaseSettings):
                 raise ValueError("MFA_ENCRYPTION_KEY must be set in production")
             if self.jitsi_app_secret.get_secret_value().startswith("dev-only"):
                 raise ValueError("JITSI_APP_SECRET must be set in production")
+            if self.storage_backend != "s3":
+                raise ValueError("STORAGE_BACKEND must be s3 in production")
+            if self.s3_secret_access_key.get_secret_value().startswith("dev-only"):
+                raise ValueError("S3_SECRET_ACCESS_KEY must be set in production")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true in production")
             # The CORS allow-list must name exact HTTPS origins, never a wildcard.

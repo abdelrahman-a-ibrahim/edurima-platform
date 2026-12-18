@@ -356,10 +356,20 @@
     "liveNow": "مباشر الآن",
     "startsIn": "تبدأ {when}",
     "recordingSoon": "التسجيل متاح قريبًا",
+    "watchRecording": "شاهد التسجيل",
     "lecture": "المحاضرة {n}",
     "timesIn": "المواعيد بتوقيت {tz}.",
     "unavailableTitle": "تعذّر تحميل دوراتك الآن",
     "unavailableBody": "حدّث الصفحة بعد قليل."
+  },
+  "recording": {
+    "title": "تسجيل المحاضرة",
+    "loading": "جارٍ تحميل التسجيل…",
+    "noAccess": "هذا التسجيل غير متاح لحسابك.",
+    "unavailable": "تعذّر تحميل التسجيل. تأكّد من اتصالك وحاول مرة أخرى.",
+    "retry": "حاول مرة أخرى",
+    "back": "العودة إلى تعلّمي",
+    "unlimited": "شاهد التسجيل كلما أردت طوال فترة اشتراكك، ويمكنك الإيقاف والعودة في أي وقت."
   },
   "live": {
     "title": "محاضرة مباشرة",
@@ -508,6 +518,16 @@
     "removeInstructor": "إزالة",
     "errUnknownUser": "لا يوجد حساب بهذا البريد الإلكتروني.",
     "errNotInstructor": "هذا الحساب ليس حساب مدرّب. امنحه صلاحية المدرّب أولًا.",
+    "recording": "التسجيل",
+    "recordingAttached": "تم رفع التسجيل",
+    "uploadRecording": "رفع التسجيل",
+    "replaceRecording": "استبدال",
+    "removeRecording": "حذف",
+    "removeRecordingConfirm": "حذف هذا التسجيل؟ لن يتمكّن الطلاب من مشاهدته بعد ذلك.",
+    "uploading": "جارٍ الرفع… {n}٪",
+    "recordingHint": "فيديو MP4 بحجم أقصاه 10 GB. لا يشاهده إلا الطلاب المسجّلون في المجموعة.",
+    "errRecordingType": "اختر فيديو MP4 بحجم أقصاه 10 GB.",
+    "errUploadFailed": "تعذّر رفع الملف. تأكّد من اتصالك وحاول مرة أخرى.",
     "errAlreadyAssigned": "هذا المدرّب مُضاف إلى المجموعة بالفعل."
   },
   "adminEnrollments": {

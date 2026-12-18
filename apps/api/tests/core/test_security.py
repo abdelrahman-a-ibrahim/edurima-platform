@@ -83,6 +83,7 @@ def _prod(**overrides: object) -> Settings:
         "redis_url": "redis://valkey:6379/0",
         "jwt_secret": "x" * 48,
         "jitsi_app_secret": "y" * 48,
+        "s3_secret_access_key": "z" * 40,
         "mfa_encryption_key": "a" * 43,
         "cors_origins": ["https://www.edurima.com"],
     }

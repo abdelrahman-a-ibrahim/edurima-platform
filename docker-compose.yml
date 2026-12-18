@@ -30,6 +30,27 @@ services:
     image: axllent/mailpit:latest
     ports: ["1025:1025", "8025:8025"]
 
+  # MinIO: S3-compatible private object storage (production uses Cloudflare R2).
+  # Console UI at http://localhost:9001. Chainguard builds MinIO from source;
+  # the official Docker Hub image is no longer published.
+  minio:
+    image: cgr.dev/chainguard/minio:latest@sha256:2ef0154c31a4a98c80a338a39776e8797c13068bcfd9313fa77b8de95584fae5
+    command: ["server", "/data", "--console-address", ":9001"]
+    environment:
+      MINIO_ROOT_USER: edurima
+      MINIO_ROOT_PASSWORD: dev-only-minio-secret   # local development only
+    ports: ["9000:9000", "9001:9001"]
+    volumes: [miniodata:/data]
+
+  # One-shot: create the private bucket (no anonymous access) if it is missing.
+  minio-init:
+    image: cgr.dev/chainguard/minio-client:latest@sha256:e235f05bdf576fe2baec83ab6d833a0acfe3bebf602d53bd2d445fec9c5b79d5
+    environment:
+      MC_HOST_local: http://edurima:dev-only-minio-secret@minio:9000
+    command: ["mb", "--ignore-existing", "local/edurima-private"]
+    restart: on-failure
+    depends_on: [minio]
+
   # API with hot reload: source is mounted, uvicorn restarts on change.
   api:
     build: { context: apps/api, target: dev }
@@ -40,6 +61,7 @@ services:
       postgres: { condition: service_healthy }
       valkey: { condition: service_started }
       mailpit: { condition: service_started }
+      minio: { condition: service_started }
 
   # Background worker: relays outbox events and runs queued jobs (emails, reminders ...).
   worker:
@@ -63,3 +85,4 @@ services:
 
 volumes:
   pgdata:
+  miniodata:

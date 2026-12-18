@@ -1,6 +1,7 @@
 "use client";
 /**
- * A cohort's lectures (#113): list, add, edit, cancel and delete.
+ * A cohort's lectures (#113): list, add, edit, cancel and delete, plus each
+ * past lecture's recording (#163).
  *
  * Times are entered and shown in the cohort's own time zone and sent to the
  * API in UTC (`zonedToUtcIso`). The API renumbers lectures by start time and
@@ -21,6 +22,7 @@ import type { Problem } from "@/lib/api/errors";
 import { formatDateTime, formatNumber, interpolate, utcToZoned, zonedToUtcIso } from "@/lib/format";
 
 import { adminProblem } from "./problem";
+import { RecordingUpload } from "./recording-upload";
 
 type Lecture = components["schemas"]["AdminSessionOut"];
 type Text = Pick<Dictionary, "adminCohorts" | "errors">;
@@ -147,6 +149,8 @@ export function Lectures({
   const [confirmCancel, setConfirmCancel] = useState<string | null>(null);
   const [problem, setProblem] = useState<Problem | null>(null);
   const ar = locale === "ar";
+  // Read once per render; lectures that started show the recording controls.
+  const [now] = useState(() => Date.now());
 
   // Run an API change, then refresh; keep any error on screen.
   async function run(call: () => Promise<{ response: Response; error?: unknown }>) {
@@ -260,6 +264,15 @@ export function Lectures({
                     </div>
                   ))}
               </div>
+            )}
+            {/* Recordings belong to lectures that already started. */}
+            {editing !== l.id && l.status !== "cancelled" && Date.parse(l.starts_at) <= now && (
+              <RecordingUpload
+                sessionId={l.id}
+                hasRecording={l.has_recording ?? false}
+                locale={locale}
+                t={t}
+              />
             )}
           </li>
         ))}

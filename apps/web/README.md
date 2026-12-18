@@ -75,12 +75,13 @@ Web pages only. No other package imports from `apps/web`.
 
 ## Configuration
 
-| Variable           | Meaning                                                                           |
-| ------------------ | --------------------------------------------------------------------------------- |
-| `PUBLIC_API_URL`   | API URL used by the browser (default `http://localhost:8000`)                     |
-| `API_INTERNAL_URL` | API URL used by the Next.js server (in-cluster); defaults to `PUBLIC_API_URL`     |
-| `SITE_URL`         | Public site URL for the sitemap and robots (default `https://www.edurima.com`)    |
-| `JITSI_DOMAIN`     | Jitsi host allowed by the CSP and Permissions-Policy (default `meet.edurima.com`) |
+| Variable           | Meaning                                                                                                       |
+| ------------------ | ------------------------------------------------------------------------------------------------------------- |
+| `PUBLIC_API_URL`   | API URL used by the browser (default `http://localhost:8000`)                                                 |
+| `API_INTERNAL_URL` | API URL used by the Next.js server (in-cluster); defaults to `PUBLIC_API_URL`                                 |
+| `SITE_URL`         | Public site URL for the sitemap and robots (default `https://www.edurima.com`)                                |
+| `JITSI_DOMAIN`     | Jitsi host allowed by the CSP and Permissions-Policy (default `meet.edurima.com`)                             |
+| `STORAGE_ORIGIN`   | Origin of signed recording URLs, allowed by the CSP for upload and playback (default `http://localhost:9000`) |
 
 All of them are read when the server runs, never at build time (`src/lib/runtime-config.ts`, #58), so one image serves every environment. The browser gets the API URL from the `data-api-url` attribute on `<html>`; never put a secret in `PUBLIC_API_URL`. Don't add `NEXT_PUBLIC_*` variables: Next.js bakes them into the build.
 

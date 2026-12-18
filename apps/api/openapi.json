@@ -1431,6 +1431,55 @@
         "title": "AdminOrderOut",
         "type": "object"
       },
+      "AdminRecordingIn": {
+        "description": "Attach an uploaded recording to its lecture.",
+        "properties": {
+          "key": {
+            "maxLength": 300,
+            "minLength": 1,
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "AdminRecordingIn",
+        "type": "object"
+      },
+      "AdminRecordingUploadOut": {
+        "description": "A presigned upload for one lecture recording (#163).\n\nThe browser sends ``PUT url`` with ``headers`` and the MP4 file as the body,\nthen confirms with ``PUT /admin/sessions/{id}/recording`` and ``key``.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "url",
+          "headers",
+          "expires_at"
+        ],
+        "title": "AdminRecordingUploadOut",
+        "type": "object"
+      },
       "AdminSessionIn": {
         "description": "A new lecture. ``starts_at`` must include its UTC offset.",
         "properties": {
@@ -1473,6 +1522,11 @@
           "duration_minutes": {
             "title": "Duration Minutes",
             "type": "integer"
+          },
+          "has_recording": {
+            "default": false,
+            "title": "Has Recording",
+            "type": "boolean"
           },
           "id": {
             "format": "uuid",
@@ -2485,6 +2539,32 @@
         "title": "ProfilePatch",
         "type": "object"
       },
+      "RecordingOut": {
+        "description": "A short-lived URL to stream a lecture recording (#163).\n\nFetch a new one after ``renew_after`` (and whenever playback fails). The\nlifetime is minutes, never the video length.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "renew_after": {
+            "format": "date-time",
+            "title": "Renew After",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at",
+          "renew_after"
+        ],
+        "title": "RecordingOut",
+        "type": "object"
+      },
       "ResetConfirmIn": {
         "description": "Set a new password using a reset token.",
         "properties": {
@@ -2550,6 +2630,10 @@
             "title": "Duration Minutes",
             "type": "integer"
           },
+          "has_recording": {
+            "title": "Has Recording",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2594,7 +2678,8 @@
           "duration_minutes",
           "status",
           "join_available",
-          "join_reason"
+          "join_reason",
+          "has_recording"
         ],
         "title": "SessionStatusOut",
         "type": "object"
@@ -3844,6 +3929,146 @@
         ]
       }
     },
+    "/admin/sessions/{session_id}/recording": {
+      "delete": {
+        "description": "Remove a lecture's recording and delete the file. Audited.",
+        "operationId": "admin_remove_recording_admin_sessions__session_id__recording_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCohortDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Remove Recording",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Attach an uploaded recording to its lecture (replacing any old one). Audited.",
+        "operationId": "admin_attach_recording_admin_sessions__session_id__recording_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminRecordingIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCohortDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Attach Recording",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/sessions/{session_id}/recording/upload": {
+      "post": {
+        "description": "Presign the upload of a lecture recording straight to private storage.\n\nNothing changes until the upload is confirmed, so an abandoned upload\nnever replaces the current recording.",
+        "operationId": "admin_start_recording_upload_admin_sessions__session_id__recording_upload_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminRecordingUploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Start Recording Upload",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "description": "Log in with email and password; sets the session cookies.\n\nAccounts that need a second factor get ``MfaChallengeOut`` and no cookies;\nthe login finishes at ``/auth/mfa/verify`` (or setup + enable).\n\nA student already signed in on the maximum number of devices gets 409\n``device_limit``; retrying with ``sign_out_oldest`` ends the least\nrecently used session and continues (#168).",
@@ -5065,6 +5290,50 @@
           }
         },
         "summary": "Join Session",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/recording": {
+      "get": {
+        "description": "A fresh streaming URL for a lecture recording (enrolled students and staff).\n\nWatching is unlimited while the enrollment lasts. Not enrolled, unknown\nlecture, or no recording yet all answer 404.",
+        "operationId": "recording_url_sessions__session_id__recording_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordingOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Recording Url",
         "tags": [
           "live sessions"
         ]

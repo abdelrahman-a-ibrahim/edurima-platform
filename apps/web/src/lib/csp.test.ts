@@ -7,6 +7,7 @@ const base = {
   nonce: "abc123",
   apiOrigin: "https://api.edurima.com/v1",
   jitsiDomain: "meet.edurima.com",
+  storageOrigin: "https://acct.r2.cloudflarestorage.com/",
   isDev: false,
 };
 
@@ -37,12 +38,14 @@ describe("buildCsp", () => {
     expect(d).toHaveProperty("upgrade-insecure-requests");
   });
 
-  it("lets the browser reach only the API origin and Jitsi", () => {
+  it("lets the browser reach only the API origin, Jitsi and storage", () => {
     const d = directives(buildCsp(base));
     // The path is dropped: CSP sources are origins.
     expect(d["connect-src"]).toBe(
-      "'self' https://api.edurima.com https://meet.edurima.com wss://meet.edurima.com",
+      "'self' https://api.edurima.com https://meet.edurima.com wss://meet.edurima.com https://acct.r2.cloudflarestorage.com",
     );
+    // Recordings stream from storage, nowhere else.
+    expect(d["media-src"]).toBe("'self' blob: https://acct.r2.cloudflarestorage.com");
     expect(d["frame-src"]).toBe("https://meet.edurima.com");
   });
 

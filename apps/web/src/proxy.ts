@@ -13,11 +13,12 @@ import { type NextRequest, NextResponse } from "next/server";
 
 import { buildCsp, permissionsPolicy } from "./lib/csp";
 import { isLocale, LOCALE_COOKIE, negotiateLocale } from "./i18n/config";
-import { jitsiDomain, publicApiUrl } from "./lib/runtime-config";
+import { jitsiDomain, publicApiUrl, storageOrigin } from "./lib/runtime-config";
 
 // Read once per server process from its runtime environment (#58).
 const API_ORIGIN = publicApiUrl();
 const JITSI_DOMAIN = jitsiDomain();
+const STORAGE_ORIGIN = storageOrigin();
 const PERMISSIONS_POLICY = permissionsPolicy(JITSI_DOMAIN);
 const IS_DEV = process.env.NODE_ENV === "development";
 
@@ -36,7 +37,13 @@ export function proxy(request: NextRequest) {
 
   // Fresh, unguessable nonce for this response only.
   const nonce = btoa(crypto.randomUUID());
-  const csp = buildCsp({ nonce, apiOrigin: API_ORIGIN, jitsiDomain: JITSI_DOMAIN, isDev: IS_DEV });
+  const csp = buildCsp({
+    nonce,
+    apiOrigin: API_ORIGIN,
+    jitsiDomain: JITSI_DOMAIN,
+    storageOrigin: STORAGE_ORIGIN,
+    isDev: IS_DEV,
+  });
 
   // Pass the policy to the renderer (it extracts the nonce) and to the browser.
   const requestHeaders = new Headers(request.headers);
