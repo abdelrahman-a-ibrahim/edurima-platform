@@ -381,7 +381,13 @@
     "noAccess": "You're not enrolled in this group.",
     "roomUnreachable": "We couldn't reach the live room. Check your connection and try again.",
     "retry": "Try again",
-    "back": "Back to My learning"
+    "back": "Back to My learning",
+    "staffTitle": "Lecture controls",
+    "start": "Start lecture",
+    "started": "Lecture is live",
+    "end": "End for everyone",
+    "endConfirm": "End this lecture for everyone? Students can't rejoin after it ends.",
+    "staffError": "That didn't work. Try again."
   },
   "session": {
     "refreshing": "Signing you back in…"
