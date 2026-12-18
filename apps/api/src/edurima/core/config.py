@@ -90,6 +90,11 @@ class Settings(BaseSettings):
     # different IP addresses, or countries, in the last 24 hours (#168).
     sharing_alert_ips: int = 6
     sharing_alert_countries: int = 3
+    # Retention (#159, see docs/security/privacy.md). Sign-in records (IP,
+    # browser, country) are security logs: kept 12 months after they end.
+    retention_sign_in_days: int = 365
+    # Sent events and finished jobs carry email addresses: kept 30 days.
+    retention_queue_days: int = 30
     # Cookies are Secure (HTTPS-only) everywhere except local/test over plain HTTP.
     cookie_secure: bool = True
     cookie_domain: str | None = None

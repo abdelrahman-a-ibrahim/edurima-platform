@@ -1,0 +1,74 @@
+# Privacy: retention, export, deletion and the PDPL checklist (#159)
+
+How Edurima handles personal data, and how the code matches the public
+[privacy policy](../../apps/web/src/content/legal/en.ts) (`/legal/privacy`).
+The law is Egypt's Personal Data Protection Law, No. 151 of 2020 (PDPL), and
+its executive regulations. GDPR basics are followed too, for students abroad.
+
+> This is an engineering record, not legal advice. A lawyer reviews the policy
+> and this checklist before launch (owner: Abdelrahman).
+
+## What we hold, and for how long
+
+| Data | Where | Kept | How it ends |
+| --- | --- | --- | --- |
+| Account: email, name, language, role, password hash, MFA secret | `users` (auth) | While the account is open | Owner deletes the account: anonymised at once (see below) |
+| Sign-in records: time, browser, IP, country | `auth_refresh_tokens` (auth) | 12 months after the session ended | `auth.purge_old_records` (hourly); deleted at once with the account |
+| One-time links (verify email, reset password) | `auth_one_time_tokens` (auth) | 7 days after expiry | `auth.purge_old_records`; deleted with the account |
+| MFA recovery codes (hashed) | `auth_mfa_recovery_codes` (auth) | While MFA is on | Deleted with the account |
+| Orders: item, amount, provider reference, transfer reference | `orders` (billing) | As long as tax and accounting law requires | Kept after deletion, but the account they point to is anonymised |
+| Enrollments | `enrollments` (learning) | Same as orders (they link to them) | Kept, anonymised through the account |
+| Waitlist places | `cohort_waitlist` (cohorts) | While the account is open | Deleted with the account; a held seat moves to the next person |
+| Sent events and emails (payload has email and name) | `outbox_events`, `jobs` (core) | 30 days after sending | `core.purge_old_queue_rows` (hourly); deleted at once with the account |
+| Admin audit log (admin email, IP) | `audit_log` (admin) | Kept (it can't be edited or deleted) | Staff data; staff accounts are not self-deleted |
+| Application logs (user id, IP) | Log backend | 30 days (set in the log stack) | Rotation |
+| Database backups | R2, encrypted | Must be 90 days at most (#6) | Rotation; deleted accounts leave backups within 90 days |
+
+Retention windows are settings: `RETENTION_SIGN_IN_DAYS` (365) and
+`RETENTION_QUEUE_DAYS` (30). The tax-law period for purchase records is to be
+confirmed by the lawyer; until then nothing purges orders.
+
+## Export (right of access)
+- Settings, "Download my data", calls `GET /me/export`.
+- The file is JSON with one section per module: `account`, `sign_ins`,
+  `orders`, `enrollments`, `waitlist`, plus `exported_at`.
+- Each module registers its own exporter (`core/privacy.py`), so a new table
+  with personal data adds a section in its module's `privacy.py`.
+- Never exported: password hash, MFA secret, token hashes.
+- Login required; 5 exports an hour per user; `Cache-Control: no-store`.
+
+## Deletion (right of erasure)
+- Settings, "Delete my account", calls `POST /me/delete` with the password and a
+  ticked confirmation. CSRF header required; 5 tries per 15 minutes.
+- Order of work:
+  1. Each module's eraser runs (today: leave waitlists, then delete them).
+  2. Sign-in records, one-time links and recovery codes are deleted.
+  3. Queued events and jobs that name the person are deleted.
+  4. The account row is anonymised: `deleted-<id>@deleted.edurima.com`, empty
+     name, no password, no MFA, inactive, `deleted_at` set.
+- The row stays so purchase records keep a valid owner; nothing in it identifies
+  the person. The same email can sign up again as a new account.
+- Admins and instructors get `409 staff_account`: the owner closes staff
+  accounts by hand, because the audit log must keep who did what.
+- An access token already issued keeps working until it expires (15 minutes at
+  most). `/me` refuses it at once, and every refresh fails.
+
+## PDPL 151/2020 checklist
+
+| Requirement | Status | Where |
+| --- | --- | --- |
+| Lawful basis for each use (contract, legal duty, legitimate interest, consent) | Done | Privacy policy, "Why we use it" |
+| Tell people what we collect and why, before we collect it | Done | Privacy policy; sign-up links to it |
+| Collect only what we need | Done | No phone, address or ID number collected; country only from Cloudflare |
+| Right of access and a copy | Done | `GET /me/export` |
+| Right to correction | Done | Name and language in Settings; email through support |
+| Right to erasure | Done | `POST /me/delete` |
+| Withdraw marketing consent | Not needed yet | No marketing emails are sent; add an unsubscribe before the first one |
+| Answer requests within 30 days | Process | `support@edurima.com`, owner answers |
+| Retention limits | Done | Table above; purge jobs |
+| Security of processing | Done | `docs/architecture/security.md` (ASVS L2, encryption, least privilege) |
+| Breach notice to the Data Protection Center within 72 hours, and to people affected | Process | Incident runbook (#154 alerts); owner notifies |
+| Processors bound by contract (hosting, email, payments) | To check | Cloudflare, Oracle, Brevo, Paymob terms; lawyer review |
+| Transfers outside Egypt with adequate safeguards | To check | Lawyer review of provider locations |
+| Data Protection Officer and Center licence, if required by size | To check | Lawyer review |
+| Children's data needs a guardian's consent | To check | Terms set a minimum age; lawyer review |

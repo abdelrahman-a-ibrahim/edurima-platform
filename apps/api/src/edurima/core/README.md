@@ -23,7 +23,8 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `observability.py` | Prometheus RED metrics, `/metrics`, optional OpenTelemetry tracing |
 | `tenants/models.py` | `Tenant`: the academies using the platform (Edurima = tenant #1) |
 | `db/types.py` | `CaseInsensitiveText` (citext) and `one_of()` CHECK-constraint helper |
-| `queue/` | Transactional outbox, PostgreSQL job queue, handler registry (see `queue/README.md`) |
+| `queue/` | Transactional outbox, PostgreSQL job queue, handler registry, retention purge (see `queue/README.md`) |
+| `privacy.py` | Registry of personal-data exporters and erasers that modules plug into (`GET /me/export`, `POST /me/delete`, #159) |
 | `cache/` | Key-value store port (Valkey or memory) and distributed rate limiter (see `cache/README.md`) |
 | `health.py` | `/healthz` (liveness) and `/readyz` (database reachable) |
 

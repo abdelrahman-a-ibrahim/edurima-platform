@@ -148,7 +148,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
               "Account data: your name, email address and a secure hash of your password (we never store the password itself).",
               "Purchase data: what you bought, the amount, the payment method and the transfer reference you give us. Card details are handled by the payment provider and never reach us.",
               "Learning data: your enrollments, which sessions you joined and when, and your progress.",
-              "Technical data: IP address, browser and device type, and security logs (for example sign-ins).",
+              "Technical data: IP address, approximate country, browser and device type, and security logs (for example sign-ins).",
               "Content-protection data: an invisible identifier linked to your account is added to the videos you watch, so a leaked copy can be traced.",
             ],
           },
@@ -163,7 +163,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
               "To run your account and deliver the courses you bought (performance of our agreement).",
               "To take payments, issue receipts and keep accounting records (legal obligation).",
               "To send service emails: confirmations, schedules and session reminders (performance of our agreement).",
-              "To keep the platform secure and protect our content against misuse (legitimate interest).",
+              "To keep the platform secure and protect our content against misuse, for example by limiting how many devices one account uses at once and spotting shared accounts (legitimate interest).",
               "To send news about new courses, only if you agree; you can stop at any time (consent).",
             ],
           },
@@ -195,7 +195,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         id: "retention",
         heading: "How long we keep it",
         body: [
-          "We keep account and learning data while your account is open. When you close it we delete or anonymise it within 90 days, except purchase records, which we keep as long as tax and accounting law requires. Security logs are kept for up to 12 months.",
+          "We keep account and learning data while your account is open. When you delete your account we anonymise it straight away, and remove it from backups within 90 days. Purchase records are the exception: we keep them, without your name or email, as long as tax and accounting law requires. Security logs (sign-ins) are kept for up to 12 months. Emails we've sent are logged for 30 days.",
         ],
       },
       {
@@ -212,7 +212,8 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
               "object to processing you think is unlawful.",
             ],
           },
-          `Write to ${LEGAL_EMAIL}; we'll answer within 30 days. You can also complain to Egypt's Personal Data Protection Center.`,
+          "You can download a copy of your data and delete your account yourself, from Settings, at any time.",
+          `For anything else, write to ${LEGAL_EMAIL}; we'll answer within 30 days. You can also complain to Egypt's Personal Data Protection Center.`,
         ],
       },
       {

@@ -26,6 +26,8 @@ HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment-reference
 - **Runs in the worker:** `billing.expire_stale_orders` (periodic).
 
 ## Data
+Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export`. Orders and payments are kept after account deletion for tax law; the user row they point to is anonymised.
+
 `orders` (amounts in minor units, provider reference unique per provider, idempotency key unique per user, seat-hold `expires_at`, `customer_reference`) and `coupons`. See the data-model constraints in `models.py`.
 
 ## Configuration

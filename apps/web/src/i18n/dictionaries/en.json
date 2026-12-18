@@ -95,6 +95,7 @@
     "mfa_state": "Two-step sign-in is already on for this account.",
     "weak_password_breached": "This password appeared in a data breach. Choose another one.",
     "weak_password_similar_to_email": "Don't use your email address in your password.",
+    "staff_account": "Admin and instructor accounts are closed by the site owner. Contact support.",
     "wrong_password": "Your current password is wrong.",
     "device_limit": "Your account is already signed in on the most devices it can use. Sign out of one of them, or sign out of the device you used least recently and continue here."
   },
@@ -638,7 +639,18 @@
     "passwordSave": "Change password",
     "passwordSaved": "Password changed. We signed you out on your other devices and emailed you a confirmation.",
     "show": "Show",
-    "hide": "Hide"
+    "hide": "Hide",
+    "dataTitle": "Your data",
+    "dataBody": "Download a copy of everything we hold about you, or delete your account. How we use your data is in the",
+    "privacyLink": "privacy policy",
+    "exportButton": "Download my data",
+    "exportHint": "A JSON file with your account, sign-ins, orders, enrollments and waitlist places.",
+    "deleteTitle": "Delete my account",
+    "deleteBody": "This can't be undone. You lose access to every course you bought, and we sign you out everywhere. We keep your purchase records because tax law requires it, without your name or email.",
+    "deletePassword": "Your password",
+    "deleteConfirm": "I understand that my account and my access to my courses will be deleted for good.",
+    "deleteConfirmRequired": "Tick the box to confirm.",
+    "deleteButton": "Delete my account"
   },
   "adminAudit": {
     "title": "Audit log",

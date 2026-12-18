@@ -16,6 +16,8 @@ Who may access what. An **enrollment** grants one user access to one cohort (liv
 - Used by: `billing` (creates an enrollment when an order is paid, via the outbox event `OrderPaid`), `cohorts` (join and recording access checks), `admin` (manual enrollments, audited).
 
 ## Data
+Personal data (#159): `privacy.py` exports the user's enrollments for `GET /me/export`. Enrollments stay after account deletion, linked only to the anonymised user.
+
 `enrollments`: a CHECK constraint requires exactly one of `cohort_id` / `course_id`; partial unique indexes allow only one **active** enrollment per user per cohort and per course. All rows carry `tenant_id`.
 
 ## Configuration

@@ -13,6 +13,7 @@ All are ``SameSite=Lax`` and ``Secure`` outside local development.
 """
 
 import secrets
+from typing import Any
 
 from fastapi import APIRouter, Request, Response, status
 from fastapi.responses import JSONResponse
@@ -33,6 +34,7 @@ from edurima.modules.auth.deps import (
 )
 from edurima.modules.auth.models import User
 from edurima.modules.auth.schemas import (
+    AccountDeleteIn,
     EmailIn,
     LoginIn,
     MfaChallengeOut,
@@ -410,3 +412,48 @@ async def update_me(body: ProfilePatch, user: CurrentUser, session: WriteSession
         setattr(record, field, value)
     await session.flush()
     return _user_out(record)
+
+
+# --- Privacy: my data (#159) ----------------------------------------------------------
+@router.get("/me/export")
+async def export_my_data(
+    user: CurrentUser, request: Request, session: ReadSession
+) -> dict[str, Any]:
+    """Download everything we hold about the caller as JSON (PDPL right of access).
+
+    Sent as a file (``Content-Disposition: attachment``) and never cached.
+    Rate limited: building it reads every module.
+    """
+    await enforce_rate_limit(request, f"export:user:{user.user_id}", limit=5, window_seconds=HOUR)
+    data = await service.export_my_data(session, user.user_id)
+    filename = f"edurima-my-data-{data['exported_at'][:10]}.json"
+    return JSONResponse(  # type: ignore[return-value]
+        data,
+        headers={
+            "Content-Disposition": f'attachment; filename="{filename}"',
+            "Cache-Control": "no-store",
+        },
+    )
+
+
+@router.post("/me/delete", status_code=status.HTTP_204_NO_CONTENT)
+async def delete_my_account(
+    body: AccountDeleteIn,
+    user: CurrentUser,
+    request: Request,
+    response: Response,
+    session: WriteSession,
+    settings: AppSettings,
+) -> Response:
+    """Delete the caller's account with their password (needs CSRF header, #159).
+
+    Students only (staff get 409 ``staff_account``). Signs out everywhere and
+    clears this browser's cookies. Same rate limit as changing the password.
+    """
+    await enforce_rate_limit(
+        request, f"account-delete:user:{user.user_id}", limit=5, window_seconds=15 * MINUTE
+    )
+    await service.delete_account(session, user_id=user.user_id, password=body.password)
+    response.status_code = status.HTTP_204_NO_CONTENT
+    _clear_session_cookies(response, settings)
+    return response

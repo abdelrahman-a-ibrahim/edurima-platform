@@ -1,6 +1,6 @@
 /**
- * Account settings (#226): name and email language, and changing the
- * password (#251). Login required; linked
+ * Account settings (#226): name and email language, changing the
+ * password (#251), and downloading or deleting my data (#159). Login required; linked
  * from the account menu and from the footer of every email.
  */
 import type { Metadata } from "next";
@@ -9,6 +9,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { PasswordForm } from "@/components/settings/password-form";
+import { PrivacySection } from "@/components/settings/privacy-section";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
@@ -31,6 +32,10 @@ async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
     <div className="flex flex-col gap-8">
       <SettingsForm user={user} t={{ settings: t.settings, errors: t.errors }} />
       <PasswordForm t={{ settings: t.settings, errors: t.errors, auth: t.auth }} />
+      <PrivacySection
+        locale={locale}
+        t={{ settings: t.settings, errors: t.errors, auth: t.auth }}
+      />
     </div>
   );
 }
