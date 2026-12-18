@@ -52,7 +52,7 @@ jobs:
             done
           done > rendered.yaml
           # Platform manifests applied as plain YAML (Valkey, #134).
-          cat infra/k8s/platform/valkey/valkey.yaml >> rendered.yaml
+          { echo '---'; cat infra/k8s/platform/valkey/valkey.yaml; } >> rendered.yaml
           docker run --rm -i "$KUBECONFORM_IMAGE" \
             -strict -summary -kubernetes-version 1.33.0 - < rendered.yaml
 
