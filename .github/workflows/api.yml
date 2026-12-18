@@ -36,9 +36,10 @@ jobs:
         ports: ["5432:5432"]
         options: >-
           --health-cmd "pg_isready -U edurima" --health-interval 5s --health-retries 10
-      # Valkey so the Redis adapter and distributed rate limiting are tested for real.
+      # Valkey so the Redis adapter and distributed rate limiting are tested for real
+      # (same 9.2.2 image as the cluster, pinned by digest).
       valkey:
-        image: valkey/valkey:8-alpine
+        image: valkey/valkey:9-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
         ports: ["6379:6379"]
     env:
       DATABASE_URL: postgresql+asyncpg://edurima:edurima-ci-only@localhost:5432/edurima_test
