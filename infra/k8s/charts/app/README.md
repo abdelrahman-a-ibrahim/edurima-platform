@@ -1,12 +1,16 @@
 # `app` Helm chart
 
-> Status: done (#58). Coming: HPA, PodDisruptionBudget and graceful-shutdown defaults (#135); Argo CD applications that install it (#57); image tag bumps by CD (#62).
+> Status: done (#58, #135). Coming: Argo CD applications that install it (#57); image tag bumps by CD (#62).
 
 ## Purpose
 One chart for every Edurima component. The api, the worker and the web app share the same deployment shape, so one chart keeps them consistent across environments and clouds (any Kubernetes: k3s today, EKS/GKE/AKS later; see [`scalability.md`](../../../../docs/architecture/scalability.md)).
 
 ## Features
 - Deployment with rolling updates (`maxUnavailable: 0`), startup, liveness and readiness probes, and a config checksum that rolls pods when settings change.
+- Optional HorizontalPodAutoscaler on CPU and memory (#135): scales up by up to 2 pods a minute, down by 1 a minute after 5 quiet minutes. When on, the Deployment leaves `replicas` to it.
+- PodDisruptionBudget (`maxUnavailable: 1`): node drains and k3s upgrades evict one pod at a time, and never hang on a single-replica component.
+- Graceful shutdown: HTTP pods sleep 5 s in `preStop` (still serving) so Traefik and kube-proxy drop them before SIGTERM, then drain in-flight requests (uvicorn `--timeout-graceful-shutdown 20`) inside the 30 s grace period. The worker gets 60 s to finish its batch.
+- Soft topology spread across nodes, so extra nodes later spread the replicas without any change.
 - Optional Service and Ingress (Traefik, TLS from cert-manager).
 - ConfigMap for plain settings; secrets only from existing Secrets (Sealed Secrets, #54).
 - Own ServiceAccount with no API token.
@@ -25,7 +29,15 @@ helm template api infra/k8s/charts/app -f infra/k8s/values/prod/api.yaml --names
 | Value | Default | Meaning |
 | --- | --- | --- |
 | `component` | `""` | Component name (api, worker, web): container name and `app.kubernetes.io/component` label |
-| `replicaCount` | `1` | Pod count |
+| `replicaCount` | `1` | Pod count when autoscaling is off |
+| `autoscaling.enabled` | `false` | Create an HPA (prod api and web: on, 2-4 pods) |
+| `autoscaling.minReplicas` / `maxReplicas` | `2` / `4` | Pod range |
+| `autoscaling.targetCPUUtilizationPercentage` | `70` | Average CPU, as % of requests; empty to skip |
+| `autoscaling.targetMemoryUtilizationPercentage` | `80` | Average memory, as % of requests; empty to skip |
+| `autoscaling.scaleDownStabilizationSeconds` | `300` | Low-load time before a pod is removed |
+| `podDisruptionBudget.enabled` | `true` | Create a PodDisruptionBudget |
+| `podDisruptionBudget.maxUnavailable` | `1` | Pods that may be evicted at once |
+| `topologySpread.enabled` | `true` | Prefer different nodes for replicas (soft) |
 | `image.repository` | `""` | Image without tag, e.g. `ghcr.io/<owner>/edurima-api` |
 | `image.tag` | `""` (required) | Commit SHA the image was built from |
 | `image.digest` | `""` | Optional `sha256:…`; pins the exact image |
@@ -48,7 +60,8 @@ helm template api infra/k8s/charts/app -f infra/k8s/values/prod/api.yaml --names
 | `probes.*.periodSeconds` | `5`, `10`, `10` | Seconds between checks |
 | `probes.*.timeoutSeconds` | `3` | Seconds before a check fails |
 | `probes.*.failureThreshold` | `24`, `3`, `3` | Failures before acting (startup allows 2 minutes) |
-| `terminationGracePeriodSeconds` | `30` | Time to finish in-flight work after SIGTERM |
+| `preStopSleepSeconds` | `5` | Wait before SIGTERM so load balancers stop routing to the pod; `0` to skip. HTTP components only |
+| `terminationGracePeriodSeconds` | `30` | From shutdown start to SIGKILL; must exceed the sleep plus the app's drain time (worker: `60`) |
 | `resources` | 100m CPU / 256Mi requested, 512Mi memory limit | No CPU limit on purpose (throttling hurts latency) |
 | `serviceAccount.create` | `true` | Own ServiceAccount per release |
 | `serviceAccount.name` | `""` | Existing account when `create` is false |
@@ -69,6 +82,7 @@ helm template api infra/k8s/charts/app -f infra/k8s/values/prod/api.yaml --names
 - Secrets: Sealed Secrets (#54); the api and worker read the `edurima-api` Secret.
 - TLS: cert-manager `letsencrypt` ClusterIssuer (#53).
 - Cache: the `valkey` Service in the same namespace (#134).
+- Autoscaling metrics: metrics-server (bundled with k3s).
 
 ## Data
 None. The chart keeps no state; the database is CloudNativePG (#63).

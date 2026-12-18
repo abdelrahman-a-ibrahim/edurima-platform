@@ -9,7 +9,11 @@ metadata:
   labels:
     {{- include "app.labels" . | nindent 4 }}
 spec:
+  # With the HPA on, it owns the pod count; a fixed value here would fight it
+  # on every sync.
+  {{- if not .Values.autoscaling.enabled }}
   replicas: {{ .Values.replicaCount }}
+  {{- end }}
   revisionHistoryLimit: 5
   selector:
     matchLabels:
@@ -33,6 +37,17 @@ spec:
     spec:
       {{- include "app.podCommon" . | trim | nindent 6 }}
       terminationGracePeriodSeconds: {{ .Values.terminationGracePeriodSeconds }}
+      # Spread replicas across nodes when there is more than one, so losing a
+      # node doesn't take every pod. Soft: a single-node cluster still schedules.
+      {{- if .Values.topologySpread.enabled }}
+      topologySpreadConstraints:
+        - maxSkew: 1
+          topologyKey: kubernetes.io/hostname
+          whenUnsatisfiable: ScheduleAnyway
+          labelSelector:
+            matchLabels:
+              {{- include "app.selectorLabels" . | nindent 14 }}
+      {{- end }}
       {{- with .Values.affinity }}
       affinity:
         {{- toYaml . | nindent 8 }}
@@ -68,6 +83,17 @@ spec:
             timeoutSeconds: {{ $probe.timeoutSeconds }}
             failureThreshold: {{ $probe.failureThreshold }}
           {{- end }}
+          {{- end }}
+          # Graceful shutdown, step 1: on termination the pod is removed from the
+          # Service endpoints while it still serves. Waiting a few seconds before
+          # SIGTERM lets Traefik and kube-proxy stop sending new requests first,
+          # so none hit a closing socket. Step 2 is the app draining in-flight
+          # requests on SIGTERM, within terminationGracePeriodSeconds.
+          {{- if and .Values.containerPort .Values.preStopSleepSeconds }}
+          lifecycle:
+            preStop:
+              sleep:
+                seconds: {{ .Values.preStopSleepSeconds }}
           {{- end }}
           resources:
             {{- toYaml .Values.resources | nindent 12 }}

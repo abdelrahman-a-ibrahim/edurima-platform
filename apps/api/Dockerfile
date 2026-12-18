@@ -51,5 +51,6 @@ COPY --chown=app:app migrations ./migrations
 ENV PATH="/app/.venv/bin:$PATH"
 USER 10001
 EXPOSE 8000
-# Graceful shutdown: uvicorn handles SIGTERM and finishes in-flight requests.
-CMD ["uvicorn", "edurima.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*"]
+# Graceful shutdown: on SIGTERM uvicorn stops accepting connections and waits up
+# to 20 s for in-flight requests, inside the pod's 30 s grace period (#135).
+CMD ["uvicorn", "edurima.main:app", "--host", "0.0.0.0", "--port", "8000", "--proxy-headers", "--forwarded-allow-ips", "*", "--timeout-graceful-shutdown", "20"]
