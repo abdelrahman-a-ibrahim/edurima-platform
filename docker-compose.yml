@@ -20,9 +20,10 @@ services:
       interval: 5s
       retries: 10
 
-  # Valkey (Redis-compatible): cache and distributed rate limits.
+  # Valkey (Redis-compatible): cache and distributed rate limits. Same 9.2.2
+  # image as the cluster (infra/k8s/platform/valkey), pinned by digest.
   valkey:
-    image: valkey/valkey:8-alpine
+    image: valkey/valkey:9-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
     ports: ["6379:6379"]
 
   # Mailpit: catches every email the API sends; inbox UI at http://localhost:8025.
