@@ -293,6 +293,8 @@ Paid content is **never** put on YouTube or any public host. Phase 1 cohort reco
 
 **Dependency audit:** `.github/workflows/audit.yml` runs `pip-audit` on `uv.lock` and `pnpm audit --prod --audit-level high` whenever a lock file changes, on every push to `main`, and every Monday (#253).
 
+**Code and secret scanning:** `.github/workflows/security.yml` runs Semgrep (SAST) and gitleaks (whole history) on every PR and push to `main`. All actions are pinned by commit SHA and updated weekly by Dependabot (#147). See [`docs/security/README.md`](docs/security/README.md).
+
 **Operations:**
 - **Backups:** PostgreSQL base backups and WAL archiving go to R2. A restore is tested before launch (#6).
 - **Monitoring:** Grafana dashboards for API latency and errors, payments and video jobs; alerts within 2 minutes of an outage (#22).

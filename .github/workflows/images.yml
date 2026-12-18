@@ -64,7 +64,7 @@ jobs:
             context: .
             file: apps/web/Dockerfile
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # Image name: ghcr.io/<owner>/edurima-<app>, lowercase as GHCR requires.
       - name: Image name
@@ -72,15 +72,15 @@ jobs:
         run: echo "image=ghcr.io/${GITHUB_REPOSITORY_OWNER,,}/edurima-${{ matrix.app }}" >> "$GITHUB_OUTPUT"
 
       # QEMU emulates arm64 (the Oracle VM's architecture) on the amd64 runner.
-      - uses: docker/setup-qemu-action@v3
+      - uses: docker/setup-qemu-action@c7c53464625b32c7a7e944ae62b3e17d2b600130 # v3.7.0
         if: github.event_name != 'pull_request'
-      - uses: docker/setup-buildx-action@v3
+      - uses: docker/setup-buildx-action@8d2750c68a42422c14e847fe6c8ac0403b4cbd6f # v3.12.0
 
       # Build the production target for amd64 into the local Docker daemon so
       # Trivy can scan it before anything is pushed. `pull` picks up base-image
       # fixes; the GitHub Actions cache keeps rebuilds fast.
       - name: Build for scanning
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
@@ -95,7 +95,7 @@ jobs:
       # Keep the vulnerability database between runs (it is ~70 MB and its
       # registry rate-limits anonymous downloads).
       - name: Cache Trivy database
-        uses: actions/cache@v4
+        uses: actions/cache@0057852bfaa89a56745cba8c7296529d2fc39830 # v4.3.0
         with:
           path: ~/.cache/trivy
           key: trivy-db-${{ github.run_id }}
@@ -116,7 +116,7 @@ jobs:
       # Main and weekly runs only: log in with the workflow's own token.
       - name: Log in to GHCR
         if: github.event_name != 'pull_request'
-        uses: docker/login-action@v3
+        uses: docker/login-action@c94ce9fb468520275223c153574b00df6fe4bcc9 # v3.7.0
         with:
           registry: ghcr.io
           username: ${{ github.actor }}
@@ -126,7 +126,7 @@ jobs:
       # never moves; `main` always points at the newest scanned build.
       - name: Build and push
         if: github.event_name != 'pull_request'
-        uses: docker/build-push-action@v6
+        uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}

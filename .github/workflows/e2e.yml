@@ -61,24 +61,26 @@ jobs:
       E2E_BASE_URL: http://localhost:3000
       E2E_MAILPIT_URL: http://localhost:8025
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
       # A random admin password for this run only (the database is thrown away).
       - name: Admin password for this run
         run: |
           pw="E2e-$(openssl rand -hex 16)"
+          # The value is generated just above, not taken from untrusted input.
+          # nosemgrep: yaml.github-actions.security.audit.unsafe-add-mask-workflow-command.unsafe-add-mask-workflow-command
           echo "::add-mask::$pw"
           echo "SEED_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
           echo "E2E_ADMIN_PASSWORD=$pw" >> "$GITHUB_ENV"
 
-      - uses: astral-sh/setup-uv@v6
+      - uses: astral-sh/setup-uv@d0cc045d04ccac9d8b7881df0226f9e82c39688e # v6.8.0
         with:
           enable-cache: true
           cache-dependency-glob: apps/api/uv.lock
 
-      - uses: pnpm/action-setup@v4
+      - uses: pnpm/action-setup@fc06bc1257f339d1d5d8b3a19a8cae5388b55320 # v4.4.0
 
-      - uses: actions/setup-node@v4
+      - uses: actions/setup-node@49933ea5288caeca8642d1e84afbd3f7d6820020 # v4.4.0
         with:
           node-version: 22
           cache: pnpm
@@ -120,7 +122,7 @@ jobs:
       # On failure: the HTML report (with traces) and the server logs.
       - name: Keep the report and logs
         if: failure()
-        uses: actions/upload-artifact@v4
+        uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
         with:
           name: e2e-report
           path: |

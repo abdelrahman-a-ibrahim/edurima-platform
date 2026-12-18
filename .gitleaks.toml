@@ -1,0 +1,21 @@
+# Gitleaks configuration (ticket #147): the default rules, plus an allow-list of
+# values that look like secrets but are public on purpose. Add a value here only
+# when it is provably fake (a test vector or a dev-only default the production
+# config refuses), and say why next to it. Never allow-list a path.
+
+title = "edurima gitleaks config"
+
+[extend]
+useDefault = true
+
+[[allowlists]]
+description = "Public test vectors and dev-only defaults"
+regexes = [
+  # Dev-only MFA_ENCRYPTION_KEY ("dev-only-mfa-key-0123456789abcde", base64);
+  # core/config.py refuses it in production.
+  '''ZGV2LW9ubHktbWZhLWtleS0wMTIzNDU2Nzg5YWJjZGU=''',
+  # RFC 6238 appendix B TOTP test secret ("12345678901234567890", base32).
+  '''GEZDGNBVGY3TQOJQGEZDGNBVGY3TQOJQ''',
+  # Idempotency key used in billing tests.
+  '''same-key-12345''',
+]

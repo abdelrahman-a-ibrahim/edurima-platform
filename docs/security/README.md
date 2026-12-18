@@ -11,6 +11,16 @@ Evidence that Edurima meets its security bar. The rules themselves live in
 
 Dependencies are audited for known vulnerabilities by `.github/workflows/audit.yml` (on lock changes, pushes to `main` and every Monday).
 
+## Code and secret scanning (#147)
+`.github/workflows/security.yml` runs on every pull request and every push to `main`:
+
+- **Semgrep (SAST):** community rule packs for Python, TypeScript, React, GitHub Actions and Dockerfiles. Any finding fails the job. Skipped paths are in `.semgrepignore` (dependencies, Helm templates, generated code, tests). A false positive is marked in place with a `# nosemgrep: <rule>` comment and the reason, so every exception is reviewed in a PR.
+- **Gitleaks (secrets):** scans the whole git history, so a secret that was committed and deleted later still fails. Fake values (test vectors, dev-only keys) are allow-listed by exact value in `.gitleaks.toml`; never by path.
+- **Pinned tools:** both scanners run from container images pinned by digest. Every action in every workflow is pinned to a commit SHA (version in a comment), and `.github/dependabot.yml` opens one weekly PR to update the pins.
+- **Repository settings (owner):** branch protection on `main` (PR required; `semgrep`, `gitleaks` and the test jobs required; no force pushes) and GitHub secret scanning with push protection, which stops a known secret before it reaches GitHub.
+
+If a real secret is ever found, rotate it first, then remove it. Deleting the commit is not enough: forks and caches keep it.
+
 Every pentest attack is also a test in `apps/api/tests/security/test_pentest.py`, which runs in CI.
 Repeat both reviews before launch, and whenever `modules/auth`, `modules/billing` or `modules/cohorts` changes access rules.
 Findings get a GitHub issue. No HIGH finding may be open at launch.

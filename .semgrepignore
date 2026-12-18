@@ -1,0 +1,15 @@
+# Paths Semgrep skips (ticket #147). Keep this list short: silence a single
+# false positive in place with `nosemgrep` instead of hiding a whole path.
+
+# Dependencies and build output.
+node_modules/
+.venv/
+.next/
+dist/
+# Helm templates are Go templates, not valid YAML, so they can't be parsed.
+infra/k8s/charts/*/templates/
+# Generated from the API's OpenAPI document.
+apps/web/src/lib/api/schema.d.ts
+# Tests forge tokens and use fake secrets on purpose (pentest suite); Semgrep's
+# own defaults skip test folders for the same reason.
+tests/
