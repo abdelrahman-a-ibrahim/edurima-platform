@@ -1,6 +1,22 @@
 {
   "components": {
     "schemas": {
+      "AccountDeleteIn": {
+        "description": "Delete my account (#159): the password again, so an open session alone can't.",
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "AccountDeleteIn",
+        "type": "object"
+      },
       "AdminCohortDetailOut": {
         "description": "A cohort with its lectures and instructors (the edit page).",
         "properties": {
@@ -4830,6 +4846,65 @@
         "summary": "Cohort Calendar",
         "tags": [
           "live sessions"
+        ]
+      }
+    },
+    "/me/delete": {
+      "post": {
+        "description": "Delete the caller's account with their password (needs CSRF header, #159).\n\nStudents only (staff get 409 ``staff_account``). Signs out everywhere and\nclears this browser's cookies. Same rate limit as changing the password.",
+        "operationId": "delete_my_account_me_delete_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AccountDeleteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete My Account",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/me/export": {
+      "get": {
+        "description": "Download everything we hold about the caller as JSON (PDPL right of access).\n\nSent as a file (``Content-Disposition: attachment``) and never cached.\nRate limited: building it reads every module.",
+        "operationId": "export_my_data_me_export_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export My Data Me Export Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Export My Data",
+        "tags": [
+          "auth"
         ]
       }
     },

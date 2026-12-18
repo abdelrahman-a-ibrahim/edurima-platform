@@ -24,6 +24,9 @@ Who you are and what you may do: accounts, email verification, login sessions, p
 | Rate limits | Per IP and per email on sign-up, login, verify, resend and reset, shared across replicas through Valkey; `429` with `Retry-After`. |
 | Two-step sign-in (MFA) | Admins and instructors (and anyone who turned it on) must enter a 6-digit authenticator code (TOTP, RFC 6238) after the password. A privileged account without MFA sets it up during that same login, so there is no admin session without a second factor. See below. |
 | Roles | `student`, `instructor`, `admin`; `require_role(...)` dependency. Tokens from another tenant are rejected. |
+| Data export | `GET /me/export` downloads everything we hold about the caller as one JSON file (PDPL access right, #159). Each module adds its own section through `core/privacy.py`. No password hash, MFA secret or token is ever included. |
+| Account deletion | `POST /me/delete` with the current password erases the account (PDPL erasure right, #159). The row is anonymised, not deleted, so orders keep their foreign key for tax records. Staff accounts are refused (`409 staff_account`). See below. |
+| Retention | The worker purges old sign-in records (`auth.purge_old_records`, hourly) after `RETENTION_SIGN_IN_DAYS`, and used one-time tokens 7 days after expiry. |
 
 ## Public interface
 HTTP (see `/docs`):
@@ -44,6 +47,8 @@ HTTP (see `/docs`):
 | `POST /auth/password-reset/confirm` | Set a new password |
 | `POST /auth/password/change` | Change the password with the current one (204; needs CSRF header) |
 | `GET /me` | Current user's profile |
+| `GET /me/export` | Download my data as JSON (`Content-Disposition: attachment`; 5 per hour) |
+| `POST /me/delete` | Delete my account with the current password (204; needs CSRF header; clears cookies) |
 
 Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, `enforce_rate_limit` from `deps.py`.
 
@@ -55,7 +60,7 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 ## Data
 | Table | Contents |
 | --- | --- |
-| `users` | Accounts: unique case-insensitive email per tenant, argon2id hash, role, locale, verification and MFA fields |
+| `users` | Accounts: unique case-insensitive email per tenant, argon2id hash, role, locale, verification and MFA fields, `deleted_at` (account erased, #159) |
 | `auth_one_time_tokens` | Hashed verification and reset tokens with expiry and `used_at` |
 | `auth_refresh_tokens` | Hashed refresh tokens, `family_id` (session), `replaced_at`, `revoked_at`, user agent, IP, `country` (from Cloudflare, #168), `mfa` (session passed the second step) |
 | `auth_mfa_recovery_codes` | SHA-256 of each one-time recovery code, `used_at` |
@@ -74,10 +79,12 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | `COOKIE_DOMAIN` | unset | e.g. `.edurima.com` to share cookies between learn. and api. |
 | `TRUST_PROXY_HEADERS` | `false` | Use `CF-Connecting-IP` and `CF-IPCountry` behind Cloudflare |
 | `HIBP_ENABLED` | `true` | Breached-password check |
+| `RETENTION_SIGN_IN_DAYS` | `365` | Days to keep ended sign-in records (IP, device, country) |
+| `RETENTION_QUEUE_DAYS` | `30` | Days to keep finished jobs and published events (see `core/queue`) |
 | `MFA_ENCRYPTION_KEY` | dev-only value | Key that encrypts TOTP secrets at rest (AES-GCM); production refuses the default. Changing it makes stored secrets unreadable, so every MFA user must be reset. |
 
 ## How to test
-`uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset, change password, rate limiting, the device limit and the account-sharing alert. `tests/modules/test_mfa.py` covers the RFC test vectors, clock drift, code replay, secret encryption, forced setup for admins, recovery codes and old sessions of promoted accounts.
+`uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset, change password, rate limiting, the device limit and the account-sharing alert. `tests/modules/test_mfa.py` covers the RFC test vectors, clock drift, code replay, secret encryption, forced setup for admins, recovery codes and old sessions of promoted accounts. `tests/modules/test_privacy.py` covers the export, account deletion and the retention purges.
 
 ## Profile (#226)
 `PATCH /me` lets the caller change their own `full_name` and `locale` (language of emails and notifications; sign-up asks for it, Arabic by default). Only the fields sent are changed. Role, email and status can't be edited here. Cookie requests need the CSRF header.
@@ -97,3 +104,9 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 - **Order:** the limit is checked after the password is proven and before any MFA step, so a wrong password never reveals the limit.
 - **Known limit:** a signed-out device keeps its access token until it expires (15 minutes at most), because access tokens are stateless. Its next refresh fails.
 - **Alert tuning:** mobile networks change IP often, so the IP threshold is high. The country count is the stronger signal; it needs `TRUST_PROXY_HEADERS` (Cloudflare), otherwise the country is not recorded.
+
+## Data export and account deletion (#159)
+- **Registry:** each module that stores personal data has a `privacy.py` with `@personal_data_exporter("section")` and, when it needs to act on deletion, `@personal_data_eraser("name")` (see `core/privacy.py`). `edurima/handlers.py` `register_privacy_modules()` imports them at start-up, so `auth` never imports another business module.
+- **Deletion order:** check password, lock the row, run every module eraser (for example the waitlist frees held seats), delete refresh tokens, one-time tokens and recovery codes, purge queued jobs and events that carry the email, then anonymise the row: email `deleted-<random>@deleted.edurima.com`, empty name, no phone, no password hash, inactive, MFA cleared, `deleted_at` set.
+- **What stays:** orders and payments, without name or email, for tax and accounting law. Backups age out within 90 days.
+- **Process and PDPL checklist:** [`docs/security/privacy.md`](../../../../../../docs/security/privacy.md).

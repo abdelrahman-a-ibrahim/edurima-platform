@@ -45,6 +45,9 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
     mfa_secret_encrypted: Mapped[str | None] = mapped_column(String(255))
     # Last TOTP time step accepted: the same code (or an older one) never works twice.
     mfa_last_step: Mapped[int | None] = mapped_column(BigInteger)
+    # Set when the owner deleted the account (#159): the row stays, anonymised,
+    # because purchase records the law makes us keep still point to it.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 ONE_TIME_PURPOSES = ("verify_email", "reset_password")

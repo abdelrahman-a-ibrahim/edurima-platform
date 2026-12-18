@@ -62,6 +62,12 @@ class PasswordChangeIn(BaseModel):
     new_password: str = PasswordField
 
 
+class AccountDeleteIn(BaseModel):
+    """Delete my account (#159): the password again, so an open session alone can't."""
+
+    password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
+
+
 class ProfilePatch(BaseModel):
     """Changes to the caller's own profile; omitted fields stay as they are."""
 

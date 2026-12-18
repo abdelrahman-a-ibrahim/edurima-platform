@@ -21,6 +21,7 @@ from edurima.core.logging import configure_logging
 from edurima.core.middleware import RequestContextMiddleware
 from edurima.core.observability import MetricsMiddleware, configure_tracing, metrics_response
 from edurima.core.security import OriginGuardMiddleware, SecurityHeadersMiddleware
+from edurima.handlers import register_privacy_modules
 from edurima.models import import_all_models
 from edurima.modules.admin.router import router as admin_router
 from edurima.modules.auth.router import router as auth_router
@@ -78,7 +79,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_credentials=True,
         allow_methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
         allow_headers=["Content-Type", "X-CSRF-Token", "Idempotency-Key", "Authorization"],
-        expose_headers=["X-Request-ID", "Retry-After"],
+        # Content-Disposition: the data export download keeps its file name (#159).
+        expose_headers=["X-Request-ID", "Retry-After", "Content-Disposition"],
         max_age=600,
     )
 
@@ -95,6 +97,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
 
     # Consistent problem+json errors.
     register_error_handlers(app)
+
+    # Each module's personal-data export and erasure hooks (#159).
+    register_privacy_modules()
 
     # Root status endpoint: service name and version.
     @app.get("/", tags=["meta"])

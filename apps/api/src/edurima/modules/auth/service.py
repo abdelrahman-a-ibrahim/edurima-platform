@@ -16,6 +16,7 @@ Security properties:
 
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, distinct, func, select, update
@@ -26,7 +27,9 @@ from edurima.core.errors import AppError, UnauthorizedError
 from edurima.core.ids import new_id
 from edurima.core.logging import get_logger
 from edurima.core.observability import SHARING_ALERTS
+from edurima.core.privacy import erase_user_data, export_user_data
 from edurima.core.queue.outbox import publish_event
+from edurima.core.queue.retention import purge_queue_rows_for
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth import mfa
 from edurima.modules.auth.breach import is_breached
@@ -110,6 +113,17 @@ class WrongPasswordError(AppError):
     status_code = 400
     code = "wrong_password"
     title = "Your current password is wrong"
+
+
+class StaffAccountError(AppError):
+    """Admins and instructors can't delete their own account (#159).
+
+    Removing staff changes who runs courses and who audits; an owner does it.
+    """
+
+    status_code = 409
+    code = "staff_account"
+    title = "Staff accounts are closed by an administrator"
 
 
 class DeviceLimitError(AppError):
@@ -989,3 +1003,100 @@ async def get_user_contacts(session: AsyncSession, user_ids: set[UUID]) -> dict[
         select(User).where(User.tenant_id == current_tenant(), User.id.in_(user_ids))
     )
     return {u.id: UserContact(u.id, u.email, u.full_name, u.locale) for u in rows}
+
+
+# --- Privacy: export, deletion and retention (#159) ---------------------------------
+# The email a deleted account gets: unique per user, on a domain we own, never sent to.
+DELETED_EMAIL = "deleted-{hex}@deleted.edurima.com"
+
+
+async def export_my_data(session: AsyncSession, user_id: UUID) -> dict[str, Any]:
+    """Everything the platform holds about the caller, by section (PDPL right of access).
+
+    Raises:
+        UnauthorizedError: The account is gone or disabled.
+    """
+    user = await session.get(User, user_id)
+    if user is None or not user.is_active or user.tenant_id != current_tenant():
+        raise UnauthorizedError()
+    return {"exported_at": _now().isoformat(), **await export_user_data(session, user.id)}
+
+
+async def delete_account(session: AsyncSession, *, user_id: UUID, password: str) -> None:
+    """Delete the caller's account at their request (PDPL right of erasure).
+
+    Needs the password again, so an open session alone can't do it. Every
+    module erases its own data first; then the account row is anonymised
+    (not dropped, because purchase records the law makes us keep point to it),
+    sign-in records and MFA data are deleted, every session ends, and queued
+    events or emails that name the person are dropped.
+
+    Raises:
+        UnauthorizedError: The account is gone or disabled.
+        StaffAccountError: Admins and instructors are closed by an operator.
+        WrongPasswordError: ``password`` is wrong.
+    """
+    user = await session.get(User, user_id)
+    if user is None or not user.is_active or user.tenant_id != current_tenant():
+        raise UnauthorizedError()
+    if user.role in PRIVILEGED_ROLES:
+        raise StaffAccountError()
+    if user.password_hash is None or not verify_password(user.password_hash, password):
+        raise WrongPasswordError()
+
+    # Lock the row so a parallel request can't act on a half-deleted account.
+    await session.execute(select(User.id).where(User.id == user.id).with_for_update())
+    original_email = user.email
+
+    # Other modules first (waitlists...), while the account still exists.
+    erased = await erase_user_data(session, user.id)
+
+    # Sign-in history, one-time links and MFA recovery codes go entirely.
+    for model in (RefreshToken, OneTimeToken, MfaRecoveryCode):
+        await session.execute(
+            delete(model).where(model.tenant_id == current_tenant(), model.user_id == user.id)
+        )
+    await purge_queue_rows_for(session, original_email, user.id)
+
+    # Anonymise the account: nothing left identifies the person, and no one can log in.
+    user.email = DELETED_EMAIL.format(hex=user.id.hex)
+    user.full_name = ""
+    user.phone = None
+    user.password_hash = None
+    user.is_active = False
+    user.email_verified_at = None
+    user.last_login_at = None
+    user.mfa_enabled = False
+    user.mfa_secret_encrypted = None
+    user.mfa_last_step = None
+    user.deleted_at = _now()
+    await session.flush()
+    log.info("account_deleted", user_id=str(user.id), erased=erased)
+
+
+async def purge_old_auth_records(session: AsyncSession, settings: Settings) -> int:
+    """Delete sign-in records and one-time tokens past retention; return the count.
+
+    A sign-in record (refresh token: IP, browser, country) is a security log.
+    It is kept ``retention_sign_in_days`` after it stopped being usable
+    (expired, revoked or replaced). One-time links go a week after expiry.
+    """
+    now = _now()
+    cutoff = now - timedelta(days=settings.retention_sign_in_days)
+    sign_ins = await session.execute(
+        delete(RefreshToken).where(
+            RefreshToken.tenant_id == current_tenant(),
+            RefreshToken.created_at < cutoff,
+            func.coalesce(
+                RefreshToken.revoked_at, RefreshToken.replaced_at, RefreshToken.expires_at
+            )
+            < cutoff,
+        )
+    )
+    links = await session.execute(
+        delete(OneTimeToken).where(
+            OneTimeToken.tenant_id == current_tenant(),
+            OneTimeToken.expires_at < now - timedelta(days=7),
+        )
+    )
+    return int(sign_ins.rowcount or 0) + int(links.rowcount or 0)  # type: ignore[attr-defined]

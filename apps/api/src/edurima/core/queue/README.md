@@ -8,6 +8,7 @@ Reliable background work. Slow or failure-prone work (emails, reminders, grantin
 - **Relay** (`postgres.relay_outbox`): turns each event into one job per subscriber; safe to run concurrently (`SKIP LOCKED`) and repeatedly (dedupe keys).
 - **Job queue** (`postgres.enqueue`, `claim_jobs`, `run_job`): PostgreSQL-backed, `SKIP LOCKED` claiming, 5-minute leases (crashed workers' jobs are picked up again), exponential backoff with jitter, `dead` after `max_attempts`, optional `dedupe_key`.
 - **Registry** (`registry.py`): `@job_handler("kind")` and `subscribe("topic", "kind")`.
+- **Retention** (`retention.py`, #159): `core.purge_old_queue_rows` (hourly) deletes published events and `done`/`dead` jobs older than `RETENTION_QUEUE_DAYS`, because payloads can hold emails. `purge_queue_rows_for(session, email, user_id)` removes a deleted user's events and non-running jobs.
 - **Worker** (`edurima/worker.py`): `python -m edurima.worker`, graceful SIGTERM shutdown, scales horizontally.
 
 ## Public interface
@@ -33,7 +34,7 @@ Business modules never import `postgres.py` directly.
 - `jobs`: kind, payload, status (`queued`, `running`, `done`, `dead`), attempts, `run_at`, `locked_until`, `dedupe_key` (unique when set), `last_error`.
 
 ## Configuration
-None beyond `DATABASE_URL`. Worker replicas are set in the Helm chart (#58, #135).
+`RETENTION_QUEUE_DAYS` (default `30`) besides `DATABASE_URL`. Worker replicas are set in the Helm chart (#58, #135).
 
 ## How to test
 `uv run pytest tests/core/test_queue.py` (needs PostgreSQL).

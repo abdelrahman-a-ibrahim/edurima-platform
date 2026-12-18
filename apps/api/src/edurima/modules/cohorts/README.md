@@ -33,6 +33,8 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - Enqueues: `notifications.send_session_reminder` and `notifications.send_waitlist_offer` jobs.
 
 ## Data
+Personal data (#159): `privacy.py` exports the user's waitlist entries for `GET /me/export`. On account deletion its eraser leaves every active waitlist (freeing a held seat for the next person) and deletes the entries.
+
 `cohorts`: the database refuses overbooking (`seats_taken <= seat_limit`). `cohort_sessions`: unique `(cohort_id, position)` and unique `room_name`. `cohort_waitlist`: one active (`waiting`/`offered`) entry per student and cohort (partial unique index); queue order is `created_at`, then `id`. `cohort_instructors` (#255): unique `(cohort_id, user_id)`, both foreign keys cascade on delete, indexed by `user_id`. All tables carry `tenant_id`.
 
 ## Configuration
