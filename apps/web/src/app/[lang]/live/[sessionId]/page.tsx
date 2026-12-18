@@ -1,7 +1,8 @@
 /**
  * /live/[sessionId] (#129): the live lecture room for an enrolled student.
  * Login is checked on the server; the API checks enrollment and the join
- * window when it issues the personal Jitsi ticket (see LiveRoom).
+ * window when it issues the personal Jitsi ticket (see LiveRoom). The
+ * instructor and admins also get the lecture controls (#133).
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,6 +11,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { LiveRoom } from "@/components/learning/live-room";
+import { StaffControls } from "@/components/learning/staff-controls";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { requireUser } from "@/lib/session";
@@ -30,13 +32,17 @@ async function Room({ params }: { params: Params }) {
   const { lang, sessionId } = await params;
   if (!isLocale(lang)) notFound();
   const locale: Locale = lang;
-  await requireUser(locale, `/${locale}/live/${sessionId}`);
+  const user = await requireUser(locale, `/${locale}/live/${sessionId}`);
   const t = await getDictionary(locale);
   return (
     <div className="flex flex-col gap-3">
       <Link href={`/${locale}/dashboard`} className="text-accent text-sm font-semibold">
         {t.live.back}
       </Link>
+      {/* Start and end buttons for staff; the API checks they teach this cohort. */}
+      {user.role !== "student" && (
+        <StaffControls sessionId={sessionId} locale={locale} t={{ live: t.live }} />
+      )}
       <LiveRoom sessionId={sessionId} locale={locale} t={{ live: t.live }} />
     </div>
   );
