@@ -1,0 +1,28 @@
+{
+  "apiVersion": "v1",
+  "kind": "Pod",
+  "metadata": {
+    "name": "privileged-app",
+    "namespace": "prod"
+  },
+  "spec": {
+    "containers": [
+      {
+        "name": "app",
+        "image": "ghcr.io/abdelrahman-a-ibrahim/edurima-api:abc",
+        "securityContext": {
+          "privileged": true
+        },
+        "resources": {
+          "requests": {
+            "cpu": "100m",
+            "memory": "256Mi"
+          },
+          "limits": {
+            "memory": "512Mi"
+          }
+        }
+      }
+    ]
+  }
+}

@@ -8,6 +8,8 @@ Everything that runs Edurima on Kubernetes, kept in git so every change is a rev
 infra/
 └── k8s/
     ├── charts/app/        Shared Helm chart for api, worker and web (#58)
+    ├── platform/
+    │   └── kyverno/       Admission policies and Kyverno values (#145)
     └── values/
         ├── staging/       One values file per component
         └── prod/

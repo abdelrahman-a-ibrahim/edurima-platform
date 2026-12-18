@@ -1,0 +1,53 @@
+# Offline tests for the CEL policies (#145): `kyverno test infra/k8s/platform/kyverno/tests`.
+# The image signature policy needs the registry and Rekor, so it is checked in
+# the cluster (policy reports), not here.
+apiVersion: cli.kyverno.io/v1alpha1
+kind: Test
+metadata:
+  name: edurima-policies
+policies:
+  - ../policies/disallow-privileged-containers.yaml
+  - ../policies/require-requests-and-memory-limits.yaml
+resources:
+  - resources/good-app.yaml
+  - resources/privileged-app.yaml
+  - resources/privileged-tool.yaml
+  - resources/privileged-system.yaml
+  - resources/no-limits.yaml
+  - resources/no-requests.yaml
+  - resources/tool-no-resources.yaml
+variables: values.yaml
+results:
+  # Privileged: refused in app and platform namespaces, kube-system exempt.
+  - isValidatingPolicy: true
+    policy: disallow-privileged-containers
+    kind: Pod
+    resources: [privileged-app, privileged-tool]
+    result: fail
+  - isValidatingPolicy: true
+    policy: disallow-privileged-containers
+    kind: Pod
+    resources: [good-app, no-limits, no-requests, tool-no-resources]
+    result: pass
+  # Resources: required in staging and prod only.
+  - isValidatingPolicy: true
+    policy: require-requests-and-memory-limits
+    kind: Pod
+    resources: [no-limits, no-requests]
+    result: fail
+  - isValidatingPolicy: true
+    policy: require-requests-and-memory-limits
+    kind: Pod
+    resources: [good-app, privileged-app]
+    result: pass
+  # Out of scope: kube-system for privileged, platform namespaces for resources.
+  - isValidatingPolicy: true
+    policy: disallow-privileged-containers
+    kind: Pod
+    resources: [privileged-system]
+    result: skip
+  - isValidatingPolicy: true
+    policy: require-requests-and-memory-limits
+    kind: Pod
+    resources: [tool-no-resources, privileged-tool]
+    result: skip

@@ -1,0 +1,44 @@
+# -----------------------------------------------------------------------------
+# No privileged containers anywhere except the system namespaces (#145).
+# A privileged container is root on the node: it can read every Secret and
+# escape to the host. Nothing Edurima runs needs it. The app namespaces also
+# enforce the full Pod Security "restricted" profile (#144); this policy covers
+# every other namespace (platform tools, Jitsi, operators).
+# -----------------------------------------------------------------------------
+apiVersion: policies.kyverno.io/v1
+kind: ValidatingPolicy
+metadata:
+  name: disallow-privileged-containers
+  annotations:
+    policies.kyverno.io/title: Disallow privileged containers
+    policies.kyverno.io/severity: high
+spec:
+  validationActions: [Deny]
+  # Also report existing pods that break the rule.
+  evaluation:
+    background:
+      enabled: true
+  matchConstraints:
+    # kube-system runs the CNI and k3s internals, which need privileges;
+    # kyverno must stay schedulable even if a policy is wrong.
+    namespaceSelector:
+      matchExpressions:
+        - key: kubernetes.io/metadata.name
+          operator: NotIn
+          values: [kube-system, kyverno]
+    resourceRules:
+      - apiGroups: [""]
+        apiVersions: [v1]
+        operations: [CREATE, UPDATE]
+        resources: [pods]
+  # Every kind of container in the pod: init, regular and ephemeral (debug).
+  variables:
+    - name: allContainers
+      expression: >-
+        object.spec.containers
+        + object.spec.?initContainers.orValue([])
+        + object.spec.?ephemeralContainers.orValue([])
+  validations:
+    - expression: >-
+        variables.allContainers.all(c, !(c.?securityContext.?privileged.orValue(false)))
+      message: Privileged containers are not allowed. Remove securityContext.privileged.

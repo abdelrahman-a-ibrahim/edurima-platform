@@ -1,0 +1,40 @@
+# -----------------------------------------------------------------------------
+# Kyverno (#145): admission policies for the cluster. Installed from the
+# upstream chart, pinned: https://kyverno.github.io/kyverno, chart 3.10.0
+# (Kyverno 1.20.0). Argo CD installs it with these values (app-of-apps, #57);
+# the policies in ./policies are a separate Argo CD application that syncs
+# after the CRDs exist.
+#
+# Single node today, so one replica per controller. Raise the admission
+# controller to 3 when the cluster has 3 nodes; with one replica, pods in the
+# policed namespaces can't be created while it restarts (failurePolicy Fail).
+# -----------------------------------------------------------------------------
+admissionController:
+  replicas: 1
+  container:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 256Mi
+      limits:
+        memory: 512Mi
+
+backgroundController:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+reportsController:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 256Mi
+
+# Cleanup policies are not used.
+cleanupController:
+  enabled: false
