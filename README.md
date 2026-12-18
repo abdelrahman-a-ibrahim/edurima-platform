@@ -114,6 +114,7 @@ edurima-platform/
 │   ├── k8s/                  Kubernetes manifests / Helm values per app
 │   └── argocd/               Argo CD "app-of-apps" (what runs in which environment)
 ├── docs/                     Scalability rules, documentation standard, ADRs, runbooks
+├── tests/load/               k6 launch-day load test and results (#124)
 ├── .github/workflows/        CI pipelines: api, web, e2e, audit, images
 ├── .gitignore
 └── README.md                 This file
