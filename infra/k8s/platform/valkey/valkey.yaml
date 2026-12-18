@@ -1,0 +1,157 @@
+# -----------------------------------------------------------------------------
+# Valkey (#134): the shared cache and rate-limit store for the API and worker
+# replicas in one environment. Apply into each environment namespace:
+#   kubectl apply -n staging -f valkey.yaml
+# Nothing here is durable: persistence is off, and losing the data only empties
+# caches and resets rate-limit counters. See README.md.
+# -----------------------------------------------------------------------------
+
+# Server settings: memory cap below the container limit, evict least recently
+# used keys when full, no snapshots or append-only file.
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: valkey
+  labels:
+    app.kubernetes.io/name: valkey
+    app.kubernetes.io/part-of: edurima
+data:
+  valkey.conf: |
+    port 6379
+    bind 0.0.0.0
+    # No password: only the API and worker pods can connect (NetworkPolicy below).
+    protected-mode no
+    # Leave headroom under the 256Mi container limit for buffers and fragmentation.
+    maxmemory 192mb
+    # Every key we write has a TTL, but evict any key rather than refuse writes.
+    maxmemory-policy allkeys-lru
+    # Persistence off: a cache and counters, nothing to restore.
+    save ""
+    appendonly no
+    dir /data
+    # Drop idle clients and detect dead peers.
+    timeout 300
+    tcp-keepalive 60
+---
+# One replica: a restart costs a cold cache for a few seconds, which the API
+# tolerates. Recreate, so two pods never run at once.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: valkey
+  labels:
+    app.kubernetes.io/name: valkey
+    app.kubernetes.io/part-of: edurima
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: valkey
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: valkey
+        app.kubernetes.io/part-of: edurima
+      annotations:
+        # Restart the pod when the config changes (bump by hand with the config).
+        edurima.com/config-version: "1"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Pod Security Standards "restricted": non-root (the image's valkey user),
+      # no privilege escalation, no capabilities, default seccomp profile.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 999
+        runAsGroup: 999
+        fsGroup: 999
+        seccompProfile:
+          type: RuntimeDefault
+      containers:
+        - name: valkey
+          # valkey 9.2.2 (multi-arch index, ARM included), pinned by digest.
+          image: valkey/valkey:9-alpine@sha256:ae04a5023e8dcdcf6aee74542ca38e1e55769bad888e7b2fb99c232b6a63b21a
+          # Run the server directly; the image's entrypoint script expects root.
+          command: ["valkey-server", "/etc/valkey/valkey.conf"]
+          ports:
+            - name: valkey
+              containerPort: 6379
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # Memory limit above maxmemory; no CPU limit (throttling, see the chart README).
+          resources:
+            requests:
+              cpu: 50m
+              memory: 64Mi
+            limits:
+              memory: 256Mi
+          # Healthy once it answers PING.
+          readinessProbe:
+            exec:
+              command: ["valkey-cli", "ping"]
+            periodSeconds: 5
+          livenessProbe:
+            tcpSocket:
+              port: valkey
+            initialDelaySeconds: 10
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/valkey
+              readOnly: true
+            - name: data
+              mountPath: /data
+      volumes:
+        - name: config
+          configMap:
+            name: valkey
+        # Scratch space only (persistence is off).
+        - name: data
+          emptyDir:
+            sizeLimit: 64Mi
+---
+# Stable in-namespace address: redis://valkey:6379/0 (REDIS_URL in the values).
+apiVersion: v1
+kind: Service
+metadata:
+  name: valkey
+  labels:
+    app.kubernetes.io/name: valkey
+    app.kubernetes.io/part-of: edurima
+spec:
+  selector:
+    app.kubernetes.io/name: valkey
+  ports:
+    - name: valkey
+      port: 6379
+      targetPort: valkey
+---
+# Only the API and worker pods of the same namespace may connect. Selecting the
+# Valkey pods denies every other ingress, including other namespaces.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: valkey
+  labels:
+    app.kubernetes.io/name: valkey
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: valkey
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: ["api", "worker"]
+      ports:
+        - port: valkey
+          protocol: TCP

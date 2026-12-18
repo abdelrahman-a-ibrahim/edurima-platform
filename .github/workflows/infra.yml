@@ -1,7 +1,8 @@
 # -----------------------------------------------------------------------------
 # Infrastructure checks (#58): lint the Helm chart, render every component for
 # every environment, and validate the manifests against the Kubernetes schema.
-# Kyverno admission policies (#145) are unit tested and applied to the chart.
+# Kyverno admission policies (#145) are unit tested and applied to the chart
+# and to the platform manifests (Valkey, #134).
 # -----------------------------------------------------------------------------
 name: infra
 
@@ -50,6 +51,8 @@ jobs:
                 template "$component" charts/app -f "values/$env/$component.yaml" --namespace "$env"
             done
           done > rendered.yaml
+          # Platform manifests applied as plain YAML (Valkey, #134).
+          { echo '---'; cat infra/k8s/platform/valkey/valkey.yaml; } >> rendered.yaml
           docker run --rm -i "$KUBECONFORM_IMAGE" \
             -strict -summary -kubernetes-version 1.33.0 - < rendered.yaml
 
@@ -81,4 +84,18 @@ jobs:
                 /k/policies/require-requests-and-memory-limits.yaml \
                 --resource "/r/$env-$component.yaml" --values-file /k/tests/values.yaml
             done
+          done
+
+      # Valkey (#134) is applied into each environment namespace and must
+      # pass the same policies.
+      - name: Valkey complies with the policies
+        run: |
+          mkdir -p .rendered
+          for env in staging prod; do
+            sed "s/^metadata:$/metadata:\n  namespace: $env/" infra/k8s/platform/valkey/valkey.yaml \
+              > ".rendered/$env-valkey.yaml"
+            docker run --rm -v "$PWD/infra/k8s/platform/kyverno:/k" -v "$PWD/.rendered:/r" "$KYVERNO_IMAGE" \
+              apply /k/policies/disallow-privileged-containers.yaml \
+              /k/policies/require-requests-and-memory-limits.yaml \
+              --resource "/r/$env-valkey.yaml" --values-file /k/tests/values.yaml
           done
