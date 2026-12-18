@@ -9,7 +9,8 @@ infra/
 └── k8s/
     ├── charts/app/        Shared Helm chart for api, worker and web (#58)
     ├── platform/
-    │   └── kyverno/       Admission policies and Kyverno values (#145)
+    │   ├── kyverno/       Admission policies and Kyverno values (#145)
+    │   └── valkey/        Cache and rate-limit store per environment (#134)
     └── values/
         ├── staging/       One values file per component
         └── prod/
