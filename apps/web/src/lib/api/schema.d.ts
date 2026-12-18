@@ -356,6 +356,53 @@ export interface paths {
         patch: operations["admin_update_session_admin_sessions__session_id__patch"];
         trace?: never;
     };
+    "/admin/sessions/{session_id}/recording": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Attach Recording
+         * @description Attach an uploaded recording to its lecture (replacing any old one). Audited.
+         */
+        put: operations["admin_attach_recording_admin_sessions__session_id__recording_put"];
+        post?: never;
+        /**
+         * Admin Remove Recording
+         * @description Remove a lecture's recording and delete the file. Audited.
+         */
+        delete: operations["admin_remove_recording_admin_sessions__session_id__recording_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sessions/{session_id}/recording/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Start Recording Upload
+         * @description Presign the upload of a lecture recording straight to private storage.
+         *
+         *     Nothing changes until the upload is confirmed, so an abandoned upload
+         *     never replaces the current recording.
+         */
+        post: operations["admin_start_recording_upload_admin_sessions__session_id__recording_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/login": {
         parameters: {
             query?: never;
@@ -972,6 +1019,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sessions/{session_id}/recording": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Recording Url
+         * @description A fresh streaming URL for a lecture recording (enrolled students and staff).
+         *
+         *     Watching is unlimited while the enrollment lasts. Not enrolled, unknown
+         *     lecture, or no recording yet all answer 404.
+         */
+        get: operations["recording_url_sessions__session_id__recording_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
 }
 export type webhooks = Record<string, never>;
 export interface components {
@@ -1496,6 +1566,36 @@ export interface components {
             user_id: string;
         };
         /**
+         * AdminRecordingIn
+         * @description Attach an uploaded recording to its lecture.
+         */
+        AdminRecordingIn: {
+            /** Key */
+            key: string;
+        };
+        /**
+         * AdminRecordingUploadOut
+         * @description A presigned upload for one lecture recording (#163).
+         *
+         *     The browser sends ``PUT url`` with ``headers`` and the MP4 file as the body,
+         *     then confirms with ``PUT /admin/sessions/{id}/recording`` and ``key``.
+         */
+        AdminRecordingUploadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
+        };
+        /**
          * AdminSessionIn
          * @description A new lecture. ``starts_at`` must include its UTC offset.
          */
@@ -1522,6 +1622,11 @@ export interface components {
         AdminSessionOut: {
             /** Duration Minutes */
             duration_minutes: number;
+            /**
+             * Has Recording
+             * @default false
+             */
+            has_recording: boolean;
             /**
              * Id
              * Format: uuid
@@ -1990,6 +2095,27 @@ export interface components {
             locale: "en" | "ar";
         };
         /**
+         * RecordingOut
+         * @description A short-lived URL to stream a lecture recording (#163).
+         *
+         *     Fetch a new one after ``renew_after`` (and whenever playback fails). The
+         *     lifetime is minutes, never the video length.
+         */
+        RecordingOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Renew After
+             * Format: date-time
+             */
+            renew_after: string;
+            /** Url */
+            url: string;
+        };
+        /**
          * ResetConfirmIn
          * @description Set a new password using a reset token.
          */
@@ -2025,6 +2151,8 @@ export interface components {
         SessionStatusOut: {
             /** Duration Minutes */
             duration_minutes: number;
+            /** Has Recording */
+            has_recording: boolean;
             /**
              * Id
              * Format: uuid
@@ -2804,6 +2932,103 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_attach_recording_admin_sessions__session_id__recording_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminRecordingIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_remove_recording_admin_sessions__session_id__recording_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_start_recording_upload_admin_sessions__session_id__recording_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminRecordingUploadOut"];
                 };
             };
             /** @description Validation Error */
@@ -3730,6 +3955,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["JoinOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    recording_url_sessions__session_id__recording_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordingOut"];
                 };
             };
             /** @description Validation Error */

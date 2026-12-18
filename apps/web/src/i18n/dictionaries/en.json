@@ -356,10 +356,20 @@
     "liveNow": "Live now",
     "startsIn": "Starts {when}",
     "recordingSoon": "Recording coming soon",
+    "watchRecording": "Watch recording",
     "lecture": "Lecture {n}",
     "timesIn": "Times in {tz} time.",
     "unavailableTitle": "We can't load your courses right now",
     "unavailableBody": "Please refresh in a moment."
+  },
+  "recording": {
+    "title": "Lecture recording",
+    "loading": "Loading the recording…",
+    "noAccess": "This recording isn't available to your account.",
+    "unavailable": "We couldn't load the recording. Check your connection and try again.",
+    "retry": "Try again",
+    "back": "Back to My learning",
+    "unlimited": "Watch as often as you like while you're enrolled. You can pause and come back any time."
   },
   "live": {
     "title": "Live lecture",
@@ -508,6 +518,16 @@
     "removeInstructor": "Remove",
     "errUnknownUser": "No account uses this email.",
     "errNotInstructor": "This account is not an instructor. Give it the instructor role first.",
+    "recording": "Recording",
+    "recordingAttached": "Recording uploaded",
+    "uploadRecording": "Upload recording",
+    "replaceRecording": "Replace",
+    "removeRecording": "Remove",
+    "removeRecordingConfirm": "Remove this recording? Students can no longer watch it.",
+    "uploading": "Uploading… {n}%",
+    "recordingHint": "MP4 video, up to 10 GB. Only enrolled students can watch it.",
+    "errRecordingType": "Choose an MP4 video up to 10 GB.",
+    "errUploadFailed": "The upload failed. Check your connection and try again.",
     "errAlreadyAssigned": "This instructor already teaches this cohort."
   },
   "adminEnrollments": {

@@ -15,6 +15,8 @@ export type CspOptions = {
   apiOrigin: string;
   /** Jitsi meeting host, e.g. meet.edurima.com (live sessions run in its iframe). */
   jitsiDomain: string;
+  /** Private storage origin: recordings stream from it, admin uploads go to it (#163). */
+  storageOrigin: string;
   /** Development mode: React needs eval for debugging, HMR needs websockets. */
   isDev: boolean;
 };
@@ -29,9 +31,16 @@ function originOf(url: string): string {
 }
 
 /** Build the Content-Security-Policy header value. */
-export function buildCsp({ nonce, apiOrigin, jitsiDomain, isDev }: CspOptions): string {
+export function buildCsp({
+  nonce,
+  apiOrigin,
+  jitsiDomain,
+  storageOrigin,
+  isDev,
+}: CspOptions): string {
   const api = originOf(apiOrigin);
   const jitsi = `https://${jitsiDomain}`;
+  const storage = originOf(storageOrigin);
 
   // One directive per entry; joined with "; " at the end.
   const directives: string[] = [
@@ -42,11 +51,13 @@ export function buildCsp({ nonce, apiOrigin, jitsiDomain, isDev }: CspOptions): 
     "style-src 'self' 'unsafe-inline'",
     "img-src 'self' data: blob:",
     "font-src 'self'",
-    // Browser calls go to the API; Jitsi talks to its own host; dev adds HMR sockets.
-    `connect-src 'self' ${api} ${jitsi} wss://${jitsiDomain}${isDev ? " ws: http://localhost:*" : ""}`,
+    // Browser calls go to the API; Jitsi talks to its own host; admins upload
+    // recordings to storage; dev adds HMR sockets.
+    `connect-src 'self' ${api} ${jitsi} wss://${jitsiDomain} ${storage}${isDev ? " ws: http://localhost:*" : ""}`,
     // The live room is a Jitsi iframe; nothing else may be framed.
     `frame-src ${jitsi}`,
-    "media-src 'self' blob:",
+    // Recordings stream straight from private storage with signed URLs.
+    `media-src 'self' blob: ${storage}`,
     "worker-src 'self' blob:",
     "object-src 'none'",
     "base-uri 'self'",

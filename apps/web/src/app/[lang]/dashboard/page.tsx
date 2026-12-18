@@ -4,7 +4,7 @@
  * - "Next lecture": the soonest lecture across all groups, big, with a
  *   countdown and the Join button (enabled by the API when joining opens).
  * - One card per group: upcoming lectures (date, time, Join), past lectures
- *   (recording "coming soon" until the recordings feature ships), and an
+ *   (with a "Watch recording" link once the recording is uploaded, #163), and an
  *   "Add to calendar" (.ics) link.
  * - Empty state with a way to the catalog.
  *
@@ -21,7 +21,6 @@ import { StatusBadge } from "@/components/catalog/status-badge";
 import { Countdown } from "@/components/learning/countdown";
 import { JoinButton } from "@/components/learning/join-button";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
-import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
@@ -120,7 +119,7 @@ function CohortCard({
         </section>
       )}
 
-      {/* Past lectures: replays arrive with the recordings feature. */}
+      {/* Past lectures: watch the recording once it is uploaded (#163). */}
       {past.length > 0 && (
         <section className="mt-5">
           <h3 className="text-ink-muted text-sm font-semibold">{t.learning.past}</h3>
@@ -136,10 +135,12 @@ function CohortCard({
                 </span>
                 {s.status === "cancelled" ? (
                   <span className="text-ink-muted text-xs">{t.learning.cancelled}</span>
+                ) : s.has_recording ? (
+                  <ButtonLink href={`/${locale}/recordings/${s.id}`} variant="pill">
+                    {t.learning.watchRecording}
+                  </ButtonLink>
                 ) : (
-                  !isAvailable("recordings") && (
-                    <StatusBadge status="soon" label={t.learning.recordingSoon} />
-                  )
+                  <StatusBadge status="soon" label={t.learning.recordingSoon} />
                 )}
               </li>
             ))}

@@ -1,6 +1,7 @@
 # -----------------------------------------------------------------------------
 # API in prod (#58). Secrets (DATABASE_URL, JWT_SECRET, MFA_ENCRYPTION_KEY,
-# JITSI_APP_SECRET, SMTP_USERNAME, SMTP_PASSWORD) are in the sealed Secret
+# JITSI_APP_SECRET, SMTP_USERNAME, SMTP_PASSWORD, S3_ENDPOINT_URL,
+# S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY) are in the sealed Secret
 # "edurima-api" (#54). The image tag is set by CD (#62).
 # -----------------------------------------------------------------------------
 component: api
@@ -40,6 +41,11 @@ env:
   SMTP_PORT: "587"
   SMTP_STARTTLS: "true"
   JITSI_DOMAIN: meet.edurima.com
+  # Private recordings bucket on Cloudflare R2 (#163). The endpoint and keys are secrets.
+  STORAGE_BACKEND: s3
+  S3_REGION: auto
+  S3_BUCKET: edurima-private
+  MEDIA_URL_TTL_SECONDS: "300"
 
 envFromSecrets:
   - edurima-api

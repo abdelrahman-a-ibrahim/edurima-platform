@@ -1,7 +1,7 @@
 """Endpoints for enrolled students and instructors.
 
-Covers: my cohorts, schedule, join, calendar export, the waitlist of a full
-cohort (#127), and instructor start/end.
+Covers: my cohorts, schedule, join, lecture recordings (#163), calendar export,
+the waitlist of a full cohort (#127), and instructor start/end.
 
 Access to a cohort's sessions requires an active enrollment, being assigned to
 teach it (instructors, #255), or the admin role. Unknown and forbidden cohorts
@@ -16,11 +16,13 @@ from pydantic import BaseModel
 
 from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.errors import NotFoundError, UnauthorizedError
+from edurima.core.storage import Storage
 from edurima.modules.auth.deps import AppSettings, CurrentUser, Principal
 from edurima.modules.auth.service import get_user_contact
 from edurima.modules.cohorts import live, service
 from edurima.modules.cohorts.ics import build_calendar
 from edurima.modules.learning.service import has_cohort_access, list_user_cohorts
+from edurima.modules.media import service as media
 
 router = APIRouter(tags=["live sessions"])
 
@@ -38,6 +40,8 @@ class SessionStatusOut(BaseModel):
     join_available: bool
     # "open", "not_open_yet", "ended" or "cancelled".
     join_reason: str
+    # A recording can be watched (#163).
+    has_recording: bool
 
 
 class MyCohortOut(BaseModel):
@@ -61,6 +65,18 @@ class WaitlistOut(BaseModel):
     position: int | None
     # Start checkout before this moment to keep the held seat; null unless offered.
     offer_expires_at: datetime | None
+
+
+class RecordingOut(BaseModel):
+    """A short-lived URL to stream a lecture recording (#163).
+
+    Fetch a new one after ``renew_after`` (and whenever playback fails). The
+    lifetime is minutes, never the video length.
+    """
+
+    url: str
+    expires_at: datetime
+    renew_after: datetime
 
 
 class JoinOut(BaseModel):
@@ -116,6 +132,7 @@ async def _sessions_out(
                 status=info.status,
                 join_available=window.open,
                 join_reason=window.reason,
+                has_recording=record.recording_key is not None,
             )
         )
     return out
@@ -171,6 +188,29 @@ async def join_session(
     )
     return JoinOut(
         domain=ticket.domain, room=ticket.room, jwt=ticket.token, expires_at=ticket.expires_at
+    )
+
+
+@router.get("/sessions/{session_id}/recording")
+async def recording_url(
+    session_id: UUID,
+    user: CurrentUser,
+    session: ReadSession,
+    settings: AppSettings,
+    storage: Storage,
+) -> RecordingOut:
+    """A fresh streaming URL for a lecture recording (enrolled students and staff).
+
+    Watching is unlimited while the enrollment lasts. Not enrolled, unknown
+    lecture, or no recording yet all answer 404.
+    """
+    record = await live.get_session(session, session_id)
+    await _ensure_access(session, user, record.cohort_id)
+    if record.recording_key is None:
+        raise NotFoundError("Recording not found.")
+    ticket = media.playback_ticket(storage, settings, record.recording_key)
+    return RecordingOut(
+        url=ticket.url, expires_at=ticket.expires_at, renew_after=ticket.renew_after
     )
 
 

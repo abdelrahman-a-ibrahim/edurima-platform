@@ -27,3 +27,12 @@ export function siteUrl(): string {
 export function jitsiDomain(): string {
   return process.env.JITSI_DOMAIN ?? "meet.edurima.com";
 }
+
+/**
+ * Private object storage origin (#163): recordings stream from it and admins
+ * upload to it with presigned URLs, so the CSP allows it. R2 in production
+ * (https://<account>.r2.cloudflarestorage.com), MinIO locally.
+ */
+export function storageOrigin(): string {
+  return process.env.STORAGE_ORIGIN ?? "http://localhost:9000";
+}

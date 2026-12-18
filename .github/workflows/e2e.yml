@@ -131,3 +131,9 @@ jobs:
             /tmp/worker.log
             /tmp/web.log
           retention-days: 7
+
+      # Stop the background servers: a running "uv run" holds the uv cache
+      # lock, and setup-uv's post step prunes the cache when uv.lock changed.
+      - name: Stop the background servers
+        if: always()
+        run: pkill -f "uvicorn edurima.main:app|python -m edurima.worker" || true

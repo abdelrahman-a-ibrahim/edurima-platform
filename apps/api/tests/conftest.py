@@ -49,7 +49,12 @@ requires_db = pytest.mark.skipif(not DB_AVAILABLE, reason="no PostgreSQL at DATA
 @pytest.fixture
 def settings() -> Settings:
     """Settings for tests: test environment, test database, JSON logs off."""
-    return Settings(edurima_env="test", database_url=TEST_DATABASE_URL, log_pretty=True)
+    return Settings(
+        edurima_env="test",
+        database_url=TEST_DATABASE_URL,
+        log_pretty=True,
+        storage_backend="memory",
+    )
 
 
 async def make_tenant(session: AsyncSession) -> UUID:

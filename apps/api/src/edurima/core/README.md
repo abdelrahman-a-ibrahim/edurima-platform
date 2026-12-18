@@ -26,6 +26,7 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `queue/` | Transactional outbox, PostgreSQL job queue, handler registry, retention purge (see `queue/README.md`) |
 | `privacy.py` | Registry of personal-data exporters and erasers that modules plug into (`GET /me/export`, `POST /me/delete`, #159) |
 | `cache/` | Key-value store port (Valkey or memory) and distributed rate limiter (see `cache/README.md`) |
+| `storage.py` | `ObjectStorage` port (presigned PUT/GET, `head`, `delete`) for private files; `MemoryStorage` for tests; `create_storage()` picks the S3 adapter (`edurima.adapters.s3`) or memory; FastAPI dependency `Storage` (#163) |
 | `health.py` | `/healthz` (liveness) and `/readyz` (database reachable) |
 
 Production (`EDURIMA_ENV=prod`) turns off `/docs`, `/redoc` and `/openapi.json`; the web client is generated from the committed `openapi.json` instead.
@@ -41,7 +42,7 @@ from edurima.core.errors import NotFoundError
 
 ## Connections
 - **Used by:** `edurima.main` (app assembly) and every module under `edurima.modules`.
-- **Depends on:** PostgreSQL (via `DATABASE_URL`), optionally an OTLP collector.
+- **Depends on:** PostgreSQL (via `DATABASE_URL`), an S3-compatible bucket (via `S3_*`), optionally an OTLP collector.
 
 ## Data
 Owns the `tenants` table. Every other table references it through `TenantMixin` (`tenant_id`, `ON DELETE RESTRICT`).
@@ -58,6 +59,11 @@ Owns the `tenants` table. Every other table references it through `TenantMixin` 
 | `REDIS_URL` | unset | Valkey/Redis; required in production |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Browser origins allowed to call the API with cookies; any other `Origin` gets 403. Production requires exact `https://` origins (no `*`) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Enables tracing when set |
+| `STORAGE_BACKEND` | `s3` | `s3` (MinIO locally, Cloudflare R2 or AWS S3) or `memory` (tests only; production refuses it) |
+| `S3_ENDPOINT_URL` | `http://localhost:9000` | S3 API endpoint the API calls |
+| `S3_PUBLIC_ENDPOINT_URL` | unset | Endpoint browsers use in signed URLs, when it differs from the internal one |
+| `S3_REGION` / `S3_BUCKET` | `us-east-1` / `edurima-private` | Region (`auto` for R2) and the private bucket |
+| `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | dev values | Bucket credentials (production refuses the dev secret) |
 
 ## How to test
 `uv run pytest tests/core`. Database tests need `DATABASE_URL` pointing at a disposable PostgreSQL; they are skipped when none is reachable.

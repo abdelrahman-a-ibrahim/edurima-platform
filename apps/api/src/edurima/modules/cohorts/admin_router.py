@@ -1,4 +1,6 @@
-"""Admin endpoints for courses, cohorts, lectures (#113) and instructors (#255). Admin role only.
+"""Admin endpoints for courses, cohorts, lectures, instructors and recordings. Admin role only.
+
+Lectures #113, instructors #255, lecture recordings #163.
 
 Writes clear the public catalog cache for the cohort, so its page shows the
 change at once (other catalog pages refresh within ``CACHE_TTL_SECONDS``).
@@ -13,10 +15,11 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.errors import BadRequestError, ConflictError
 from edurima.core.logging import get_logger
+from edurima.core.storage import Storage
 from edurima.core.tenancy import current_tenant
 from edurima.modules.admin.service import record as audit
 from edurima.modules.admin.service import snapshot
-from edurima.modules.auth.deps import Principal, require_role
+from edurima.modules.auth.deps import AppSettings, Principal, require_role
 from edurima.modules.auth.service import find_user_by_email, get_user_contacts
 from edurima.modules.catalog import admin as course_admin
 from edurima.modules.catalog.models import Course
@@ -33,11 +36,14 @@ from edurima.modules.cohorts.admin_schemas import (
     AdminCoursePatch,
     AdminInstructorIn,
     AdminInstructorOut,
+    AdminRecordingIn,
+    AdminRecordingUploadOut,
     AdminSessionIn,
     AdminSessionOut,
     AdminSessionPatch,
 )
 from edurima.modules.cohorts.models import Cohort, CohortSession
+from edurima.modules.media import service as media
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 log = get_logger(__name__)
@@ -75,6 +81,7 @@ def _session_out(s: CohortSession) -> AdminSessionOut:
         starts_at=s.starts_at,
         duration_minutes=s.duration_minutes,
         status=s.status,
+        has_recording=s.recording_key is not None,
     )
 
 
@@ -349,7 +356,11 @@ async def admin_update_session(
 
 @router.delete("/sessions/{session_id}")
 async def admin_delete_session(
-    session_id: UUID, request: Request, admin_user: AdminUser, session: WriteSession
+    session_id: UUID,
+    request: Request,
+    admin_user: AdminUser,
+    session: WriteSession,
+    storage: Storage,
 ) -> AdminCohortDetailOut:
     """Delete a lecture of a cohort nobody booked yet. Audited with what was removed (#153)."""
     lecture_cohort = (await admin.get_cohort_row_for_session(session, session_id)).id
@@ -357,7 +368,11 @@ async def admin_delete_session(
         await admin.get_session_row(session, session_id),
         ("title_en", "title_ar", "starts_at", "duration_minutes"),
     )
+    recording_key = (await admin.get_session_row(session, session_id)).recording_key
     await admin.delete_session(session, session_id)
+    # The lecture is gone, so its recording file goes too.
+    if recording_key:
+        await media.delete_recording(storage, recording_key)
     await audit(
         session,
         request,
@@ -370,6 +385,88 @@ async def admin_delete_session(
     cohort = await admin.get_cohort_row(session, lecture_cohort)
     await _forget_cached(request, cohort.slug)
     return await _detail(session, cohort)
+
+
+# ------------------------------------------------------------------ Recordings (#163)
+@router.post("/sessions/{session_id}/recording/upload")
+async def admin_start_recording_upload(
+    session_id: UUID,
+    admin_user: AdminUser,
+    session: ReadSession,
+    settings: AppSettings,
+    storage: Storage,
+) -> AdminRecordingUploadOut:
+    """Presign the upload of a lecture recording straight to private storage.
+
+    Nothing changes until the upload is confirmed, so an abandoned upload
+    never replaces the current recording.
+    """
+    lecture = await admin.get_session_row(session, session_id)
+    ticket = media.create_recording_upload(
+        storage, settings, tenant_id=current_tenant(), session_id=lecture.id
+    )
+    return AdminRecordingUploadOut(
+        key=ticket.key, url=ticket.url, headers=ticket.headers, expires_at=ticket.expires_at
+    )
+
+
+@router.put("/sessions/{session_id}/recording")
+async def admin_attach_recording(
+    session_id: UUID,
+    body: AdminRecordingIn,
+    request: Request,
+    admin_user: AdminUser,
+    session: WriteSession,
+    settings: AppSettings,
+    storage: Storage,
+) -> AdminCohortDetailOut:
+    """Attach an uploaded recording to its lecture (replacing any old one). Audited."""
+    lecture = await admin.get_session_row(session, session_id)
+    await media.verify_recording_upload(
+        storage, settings, tenant_id=current_tenant(), session_id=lecture.id, key=body.key
+    )
+    old_key, lecture.recording_key = lecture.recording_key, body.key
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="session.recording.attach",
+        target_type="session",
+        target_id=session_id,
+        before={"has_recording": old_key is not None},
+        after={"has_recording": True},
+    )
+    # The old file is deleted only after the new one is in place.
+    if old_key and old_key != body.key:
+        await media.delete_recording(storage, old_key)
+    log.info("recording_attached", session_id=str(session_id))
+    return await _detail(session, await admin.get_cohort_row(session, lecture.cohort_id))
+
+
+@router.delete("/sessions/{session_id}/recording")
+async def admin_remove_recording(
+    session_id: UUID,
+    request: Request,
+    admin_user: AdminUser,
+    session: WriteSession,
+    storage: Storage,
+) -> AdminCohortDetailOut:
+    """Remove a lecture's recording and delete the file. Audited."""
+    lecture = await admin.get_session_row(session, session_id)
+    if lecture.recording_key:
+        await media.delete_recording(storage, lecture.recording_key)
+        lecture.recording_key = None
+        await audit(
+            session,
+            request,
+            admin_user,
+            action="session.recording.remove",
+            target_type="session",
+            target_id=session_id,
+            before={"has_recording": True},
+            after={"has_recording": False},
+        )
+    return await _detail(session, await admin.get_cohort_row(session, lecture.cohort_id))
 
 
 # ------------------------------------------------------------------ Instructors (#255)

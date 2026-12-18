@@ -21,6 +21,7 @@ from edurima.core.logging import configure_logging
 from edurima.core.middleware import RequestContextMiddleware
 from edurima.core.observability import MetricsMiddleware, configure_tracing, metrics_response
 from edurima.core.security import OriginGuardMiddleware, SecurityHeadersMiddleware
+from edurima.core.storage import create_storage
 from edurima.handlers import register_privacy_modules
 from edurima.models import import_all_models
 from edurima.modules.admin.router import router as admin_router
@@ -71,6 +72,9 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         openapi_url=None if settings.is_production else "/openapi.json",
     )
     app.state.settings = settings
+    # Object storage (S3 API, or memory in tests). Presigning needs no network,
+    # so the client is built once here, not per request.
+    app.state.storage = create_storage(settings)
 
     # CORS: only the web app's own origins may call the API with cookies (#121).
     app.add_middleware(

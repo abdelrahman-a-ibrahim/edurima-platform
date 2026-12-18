@@ -145,6 +145,27 @@ class AdminSessionOut(BaseModel):
     starts_at: datetime
     duration_minutes: int
     status: str
+    # A private recording is attached (#163).
+    has_recording: bool = False
+
+
+class AdminRecordingUploadOut(BaseModel):
+    """A presigned upload for one lecture recording (#163).
+
+    The browser sends ``PUT url`` with ``headers`` and the MP4 file as the body,
+    then confirms with ``PUT /admin/sessions/{id}/recording`` and ``key``.
+    """
+
+    key: str
+    url: str
+    headers: dict[str, str]
+    expires_at: datetime
+
+
+class AdminRecordingIn(BaseModel):
+    """Attach an uploaded recording to its lecture."""
+
+    key: Annotated[str, Field(min_length=1, max_length=300)]
 
 
 class AdminCohortOut(BaseModel):

@@ -24,6 +24,9 @@ env:
   PUBLIC_API_URL: https://api.edurima.com
   # Server-side calls stay inside the cluster.
   API_INTERNAL_URL: http://api
+  # Origin of signed recording URLs, allowed by the CSP (connect-src, media-src).
+  # Set to the R2 S3 endpoint, https://<account-id>.r2.cloudflarestorage.com, once the bucket exists.
+  # STORAGE_ORIGIN: https://<account-id>.r2.cloudflarestorage.com
   SITE_URL: https://www.edurima.com
   JITSI_DOMAIN: meet.edurima.com
 

@@ -15,12 +15,13 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - Waitlist (#127, mechanics in `waitlist.py`): only a full cohort that still takes bookings has one. Students join and see their position (1 = next); joining twice keeps the same place; enrolled students can't join. When a seat frees up (expired checkout, refund, a student leaving with an offer), `release_seat` locks the cohort row and, if anyone waits, keeps the seat taken and holds it for the first in line (`offered`, until `offer_expires_at` = now + `WAITLIST_OFFER_HOURS`, never past booking close) and emails them. Their checkout claims the held seat (`reserve_seat(user_id=...)`); nobody else can buy it because the cohort still looks full. An offer that runs out, or a student who leaves, releases the seat again, so it moves to the next person or back on sale when the queue is empty. A paid student is removed from the queue. If an admin raises the seat limit, the periodic task offers the new seats to the queue first.
 - Periodic task `cohorts.waitlist_offers` (every minute, one worker): expires offers past their deadline and offers free seats of open cohorts to waiting students.
 - Instructors (#255): admins assign instructor accounts to cohorts by email (`cohort_instructors`). Assignments decide who may run a cohort's live lectures.
+- Recordings (#163): `GET /sessions/{id}/recording` returns a short-lived signed playback URL (`url`, `expires_at`, `renew_after`) for enrolled students and staff; others get 404, a lecture without a recording gets 404. `/me/cohorts` lectures carry `has_recording`. URLs and keys live in `media.service`.
 - `models.py`: `Cohort` (seat limit, seats taken, schedule time zone, optional price overrides) and `CohortSession` (position, start time, planned duration, status, private Jitsi room name, private recording key).
 
 ## Public interface
 - `service.py` (other modules may import only this): `get_cohort`, `list_listed_cohorts`, `get_listed_cohort_by_slug`, `get_schedule`, `reserve_seat`, `release_seat`, `join_waitlist`, `leave_waitlist`, `get_waitlist_status`, `expire_waitlist_offers`, `offer_free_seats`, `is_cohort_instructor`, `taught_cohort_ids`, `SoldOutError`, `BookingClosedError`, `WaitlistUnavailableError`, `AlreadyInCohortError`; returns dataclasses, never ORM objects.
 - `router.py`: the public `/catalog` endpoints.
-- `student_router.py`: `GET/POST/DELETE /cohorts/{id}/waitlist` (logged-in students): place, join, leave.
+- `student_router.py`: `GET/POST/DELETE /cohorts/{id}/waitlist` (logged-in students): place, join, leave; `GET /sessions/{id}/recording` (signed playback URL, #163).
 - `events.py`: domain events published through the outbox (to be added).
 
 ## Connections
@@ -29,6 +30,7 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - Uses: `learning.service` (enrollment checks, members), `auth.service` (names and emails), `auth.deps`.
 - Uses: `admin.service.record` (every course, cohort, lecture and instructor change from the admin router is audited, #153, #255).
 - Uses: `auth.service.find_user_by_email` (admin router only, to find the instructor to assign).
+- Uses: `media.service` (recording upload, verification, playback URLs and deletion, #163) and the `Storage` dependency from `edurima.core.storage`.
 - Used by: `billing` (reserve and release seats at checkout, #98; a paid student leaves the waitlist).
 - Enqueues: `notifications.send_session_reminder` and `notifications.send_waitlist_offer` jobs.
 
@@ -47,7 +49,9 @@ Personal data (#159): `privacy.py` exports the user's waitlist entries for `GET 
 | `JOIN_HARD_CLOSE_HOURS_AFTER_END` | `12` | Safety cap if a session is never ended |
 
 ## How to test
-`uv run pytest tests/modules/test_catalog_and_seats.py tests/modules/test_waitlist.py tests/modules/test_live_sessions.py tests/modules/test_admin_cohorts.py` (the waitlist tests include concurrent releases and buyers).
+`uv run pytest tests/modules/test_catalog_and_seats.py tests/modules/test_waitlist.py tests/modules/test_live_sessions.py tests/modules/test_admin_cohorts.py tests/modules/test_recordings.py` (the waitlist tests include concurrent releases and buyers).
 
 ## Admin management (#113)
 `admin_router.py` (admin role only): `GET /admin/courses`, `GET/POST /admin/cohorts`, `GET/PATCH /admin/cohorts/{id}`, `POST /admin/cohorts/{id}/sessions`, `PATCH/DELETE /admin/sessions/{id}`, `POST /admin/cohorts/{id}/instructors` (by email; `unknown_user` 400, `not_instructor` and `already_assigned` 409) and `DELETE /admin/cohorts/{id}/instructors/{user_id}` (#255; the cohort detail lists `instructors`). Rules live in `admin.py`: cohorts start as drafts; publishing needs a scheduled lecture and a price (own or the course's); booked cohorts can't return to draft or drop below their booked seats; opening with no seats left gives `full`; lectures are renumbered by start time; a workshop cohort takes a single lecture (`workshop_single_session`, cancelled ones don't count); started lectures can't change; booked cohorts cancel lectures instead of deleting them. Writes clear the cohort's cached catalog page and the first list page (others refresh within 30 s). Admin writes are logged with the admin's id.
+
+Recordings (#163, admin role): `POST /admin/sessions/{id}/recording/upload` returns a presigned PUT (`key`, `url`, required `headers`, `expires_at`); the browser uploads the MP4 straight to storage. `PUT /admin/sessions/{id}/recording` with that `key` verifies the file (right prefix, exists, `video/mp4`, at most `RECORDING_MAX_BYTES`; a bad file is deleted and refused with 400), attaches it, deletes any older file and audits `session.recording.attach`. `DELETE /admin/sessions/{id}/recording` deletes the file and audits `session.recording.remove`. Deleting a lecture also deletes its recording. `AdminSessionOut` has `has_recording`.
