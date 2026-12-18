@@ -20,6 +20,7 @@ HIBP_RANGE_URL = "https://api.pwnedpasswords.com/range/{prefix}"
 async def is_breached(password: str, *, timeout: float = 2.0) -> bool:
     """Return True if ``password`` appears in known data breaches."""
     # SHA-1 is what the HIBP API uses; it is NOT used for storing passwords.
+    # nosemgrep: python.lang.security.insecure-hash-algorithms.insecure-hash-algorithm-sha1
     digest = hashlib.sha1(password.encode(), usedforsecurity=False).hexdigest().upper()
     prefix, suffix = digest[:5], digest[5:]
     try:

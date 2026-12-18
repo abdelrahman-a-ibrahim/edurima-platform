@@ -1,0 +1,69 @@
+# -----------------------------------------------------------------------------
+# Code security scans (ticket #147, part of #5): static analysis (SAST) and
+# secret detection on every pull request and every push to main.
+#
+# Both tools run from container images pinned by version AND digest, so a
+# compromised or re-pushed tag can't change what runs here. Nothing is uploaded
+# to a vendor: Semgrep runs with metrics off, gitleaks fully offline.
+# Findings fail the job; branch protection makes the job required for merge.
+# -----------------------------------------------------------------------------
+name: security
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: security-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  # SAST: Semgrep community rules for our languages and file types. Rule packs
+  # are fetched from the Semgrep registry at run time; the engine is pinned.
+  # A false positive is silenced in place with `# nosemgrep: <rule>` plus the
+  # reason, so every exception is reviewed in a PR.
+  semgrep:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    container:
+      image: semgrep/semgrep:1.190.0@sha256:7addb2e70ff1a67e571b3b5ace219c6148b3cb0ba533008a6e1cf5d6ef164402
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          persist-credentials: false
+
+      # --error: exit non-zero on any finding. Paths to skip are in .semgrepignore.
+      - name: Semgrep scan
+        run: >-
+          semgrep scan --metrics=off --error
+          --config p/python
+          --config p/typescript
+          --config p/react
+          --config p/github-actions
+          --config p/dockerfile
+
+  # Secrets: gitleaks over the full git history, so a secret added in one commit
+  # and removed in the next still fails. Known fake values (test vectors, the
+  # dev-only keys) are allow-listed by exact value in .gitleaks.toml.
+  gitleaks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      # The repo is owned by the runner user, not the container's, so git needs
+      # safe.directory to read it. --redact keeps secret values out of the log.
+      - name: Gitleaks scan
+        run: >-
+          docker run --rm -v "$GITHUB_WORKSPACE:/repo"
+          -e GIT_CONFIG_COUNT=1 -e GIT_CONFIG_KEY_0=safe.directory -e GIT_CONFIG_VALUE_0=/repo
+          ghcr.io/gitleaks/gitleaks:v8.30.1@sha256:c00b6bd0aeb3071cbcb79009cb16a60dd9e0a7c60e2be9ab65d25e6bc8abbb7f
+          git /repo --config /repo/.gitleaks.toml --redact --no-banner --exit-code 1

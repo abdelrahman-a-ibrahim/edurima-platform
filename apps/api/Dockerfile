@@ -31,6 +31,8 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM builder AS dev
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen
 ENV PATH="/app/.venv/bin:$PATH"
+# Dev stage only (local docker-compose); the prod stage below runs as USER 10001.
+# nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["uvicorn", "edurima.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
 # --- Prod: only the virtualenv and source, running as a non-root user --------

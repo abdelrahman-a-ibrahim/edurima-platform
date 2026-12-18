@@ -23,6 +23,8 @@ RUN --mount=type=cache,target=/pnpm/store pnpm install --frozen-lockfile --filte
 # --- Dev: next dev; source is bind-mounted ------------------------------------
 FROM deps AS dev
 WORKDIR /repo/apps/web
+# Dev stage only (local docker-compose); the prod stage below runs as a non-root user.
+# nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["pnpm", "dev", "--hostname", "0.0.0.0"]
 
 # --- Builder: produce the standalone production bundle ------------------------
