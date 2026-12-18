@@ -9,6 +9,13 @@
 # - Weekly: rebuild from fresh base images and rescan, because new CVEs appear
 #   in images we did not change.
 #
+# - Signing (#148): when the repository variable IMAGE_SIGNING is "true", each
+#   pushed image is signed with cosign keyless (GitHub OIDC, no key to leak or
+#   rotate) and gets an SPDX SBOM from syft attached as a signed attestation.
+#   Kyverno (#145) admits only images signed by this workflow on main. Keyless
+#   signing writes a permanent entry to the public Rekor transparency log that
+#   names this repository and workflow; that is why it is opt-in.
+#
 # The scan fails on HIGH or CRITICAL findings that have a fix. Unfixed ones
 # can't be acted on and would block every build, so they are ignored; the
 # Trivy Operator (#146) keeps reporting them from the cluster.
@@ -42,6 +49,11 @@ concurrency:
 env:
   # Trivy runs from its image, pinned by digest (version 0.69.0).
   TRIVY_IMAGE: aquasec/trivy@sha256:33f816d414b9d582d25bb737ffa4a632ae34e222f7ec1b50252cef0ce2266006
+  # Syft makes the SBOM, from its image pinned by digest (version 1.58.0).
+  SYFT_IMAGE: anchore/syft:v1.58.0@sha256:1be4f32a53fdf0e20751603b88a26853044648089a017cc5cad7f5778a9fda03
+  # Who may sign: this workflow, on main. Signing and verifying both use it.
+  SIGNER_IDENTITY: https://github.com/${{ github.repository }}/.github/workflows/images.yml@refs/heads/main
+  SIGNER_ISSUER: https://token.actions.githubusercontent.com
 
 jobs:
   image:
@@ -52,6 +64,8 @@ jobs:
       contents: read
       # Push to GHCR (used on main only; pull requests never log in).
       packages: write
+      # OIDC token for cosign keyless signing (#148).
+      id-token: write
     strategy:
       fail-fast: false
       matrix:
@@ -125,6 +139,7 @@ jobs:
       # Build both platforms (amd64 comes from the cache) and push. The SHA tag
       # never moves; `main` always points at the newest scanned build.
       - name: Build and push
+        id: push
         if: github.event_name != 'pull_request'
         uses: docker/build-push-action@10e90e3645eae34f1e60eeb005ba3a3d33f178e8 # v6.19.2
         with:
@@ -134,8 +149,8 @@ jobs:
           platforms: linux/amd64,linux/arm64
           pull: true
           push: true
-          # Signatures and SBOMs come with cosign in #148; skip BuildKit's own
-          # attestation manifests until then.
+          # Signatures and the SBOM come from cosign below; BuildKit's own
+          # attestation manifests would only duplicate them.
           provenance: false
           tags: |
             ${{ steps.name.outputs.image }}:${{ github.sha }}
@@ -144,3 +159,48 @@ jobs:
             org.opencontainers.image.source=${{ github.server_url }}/${{ github.repository }}
             org.opencontainers.image.revision=${{ github.sha }}
           cache-from: type=gha,scope=${{ matrix.app }}
+
+      # --- Signing and SBOM (#148), main only and opt-in ---------------------
+      # Everything below works on the image digest, never a tag: tags can move,
+      # a digest names exactly the bytes that were scanned and pushed.
+      - name: Install cosign
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.IMAGE_SIGNING == 'true'
+        uses: sigstore/cosign-installer@881c63bd87e38389154debd8331404ce7ca8a3ab # v4.1.4
+        with:
+          # v2 writes classic `.sig` signatures, which every Kyverno release
+          # verifies; v3's bundle format is not yet confirmed there.
+          cosign-release: v2.6.6
+
+      # Keyless: GitHub's OIDC token proves the identity, Fulcio issues a
+      # 10-minute certificate, Rekor records the signature.
+      - name: Sign the image
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.IMAGE_SIGNING == 'true'
+        run: cosign sign --yes "${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}"
+
+      # SBOM of the arm64 variant (what the cluster runs) as SPDX JSON. Syft
+      # reads the private image with the GHCR login above.
+      - name: Generate SBOM
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.IMAGE_SIGNING == 'true'
+        run: |
+          docker run --rm \
+            -v "$HOME/.docker/config.json:/config/config.json:ro" -e DOCKER_CONFIG=/config \
+            -v "$PWD:/out" \
+            "$SYFT_IMAGE" \
+            "registry:${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}" \
+            --platform linux/arm64 -o spdx-json=/out/sbom.spdx.json
+
+      # Attach the SBOM as a signed attestation, so it can't be swapped later.
+      - name: Attest the SBOM
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.IMAGE_SIGNING == 'true'
+        run: >-
+          cosign attest --yes --type spdxjson --predicate sbom.spdx.json
+          "${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}"
+
+      # Check both the way the cluster will: signed by this workflow on main.
+      - name: Verify signature and SBOM
+        if: github.event_name != 'pull_request' && github.ref == 'refs/heads/main' && vars.IMAGE_SIGNING == 'true'
+        run: |
+          ref="${{ steps.name.outputs.image }}@${{ steps.push.outputs.digest }}"
+          cosign verify --certificate-identity "$SIGNER_IDENTITY" --certificate-oidc-issuer "$SIGNER_ISSUER" "$ref" > /dev/null
+          cosign verify-attestation --type spdxjson --certificate-identity "$SIGNER_IDENTITY" --certificate-oidc-issuer "$SIGNER_ISSUER" "$ref" > /dev/null
+          echo "Signed and attested: $ref"
