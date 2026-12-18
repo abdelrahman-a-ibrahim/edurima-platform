@@ -100,5 +100,5 @@ A web page **cannot detect** screen-recording software: browsers expose no such 
 ## 8. Detection and response
 
 - Security dashboards and alerts: failed-login spikes, admin actions, webhook signature failures, WAF events.
-- Incident response runbook: contain → rotate secrets → restore → notify affected users.
+- Incident response runbook: contain → rotate secrets → restore → notify affected users ([`docs/runbooks/incident-response.md`](../runbooks/incident-response.md)).
 - **Before launch:** ASVS review and an internal pentest of auth, payments and content access. **Before selling the LMS:** an external penetration test.

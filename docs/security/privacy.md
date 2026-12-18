@@ -67,7 +67,7 @@ confirmed by the lawyer; until then nothing purges orders.
 | Answer requests within 30 days | Process | `support@edurima.com`, owner answers |
 | Retention limits | Done | Table above; purge jobs |
 | Security of processing | Done | `docs/architecture/security.md` (ASVS L2, encryption, least privilege) |
-| Breach notice to the Data Protection Center within 72 hours, and to people affected | Process | Incident runbook (#154 alerts); owner notifies |
+| Breach notice to the Data Protection Center within 72 hours, and to people affected | Process | [Incident runbook](../runbooks/incident-response.md) (#154 alerts); owner notifies |
 | Processors bound by contract (hosting, email, payments) | To check | Cloudflare, Oracle, Brevo, Paymob terms; lawyer review |
 | Transfers outside Egypt with adequate safeguards | To check | Lawyer review of provider locations |
 | Data Protection Officer and Center licence, if required by size | To check | Lawyer review |

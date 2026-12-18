@@ -172,6 +172,7 @@ Everything about servers, DNS, storage and deployments is code. The whole enviro
 - [`docs/architecture/security.md`](docs/architecture/security.md): **binding** security rules: edge, Kubernetes, supply chain, app, payments, privacy, and content protection for live sessions and recordings.
 - [`docs/standards/documentation.md`](docs/standards/documentation.md): **binding** documentation rules: a README per module and a comment above every code block.
 - [`docs/adr/`](docs/adr/): Architecture Decision Records (why we chose X over Y).
+- [`docs/runbooks/`](docs/runbooks/): operating runbooks, starting with [incident response](docs/runbooks/incident-response.md) (severity, contain, rotate secrets, restore, notify, post-mortem).
 - Runbooks (restore the database, rotate a secret, handle an incident) are added with the infrastructure tickets.
 
 `CLAUDE.md` summarises these rules for AI assistants working in the repo, and `.github/pull_request_template.md` enforces them in every PR.
