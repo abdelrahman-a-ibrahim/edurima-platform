@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
-# API in prod (#58). Secrets (DATABASE_URL, JWT_SECRET, MFA_ENCRYPTION_KEY,
-# JITSI_APP_SECRET, JITSI_WEBHOOK_SECRET, SMTP_USERNAME, SMTP_PASSWORD, S3_ENDPOINT_URL,
+# API in prod (#58). Secrets (DATABASE_URL, MIGRATION_DATABASE_URL, JWT_SECRET,
+# MFA_ENCRYPTION_KEY, JITSI_APP_SECRET, JITSI_WEBHOOK_SECRET, SMTP_USERNAME, SMTP_PASSWORD, S3_ENDPOINT_URL,
 # S3_ACCESS_KEY_ID, S3_SECRET_ACCESS_KEY) are in the sealed Secret
 # "edurima-api" (#54). The image tag is set by CD (#62).
 # -----------------------------------------------------------------------------

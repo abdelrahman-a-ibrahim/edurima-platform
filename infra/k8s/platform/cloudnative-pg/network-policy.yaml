@@ -10,6 +10,7 @@
 # Who may reach a Postgres instance:
 #   - the API, the worker and the API's migration job, in this namespace only,
 #     on 5432 (pods named by the app chart's app.kubernetes.io/name label);
+#   - PgBouncer (#136) in this namespace, on 5432;
 #   - the other instances of the cluster (streaming replication on 5432,
 #     instance status on 8000);
 #   - the operator in cnpg-system (instance status on 8000, SQL on 5432).
@@ -33,6 +34,9 @@ spec:
               - key: app.kubernetes.io/name
                 operator: In
                 values: [api, worker, api-migrate]
+        - podSelector:
+            matchLabels:
+              cnpg.io/podRole: pooler
       ports:
         - { port: 5432, protocol: TCP }
     - from:
@@ -53,10 +57,35 @@ spec:
         - { port: 5432, protocol: TCP }
         - { port: 8000, protocol: TCP }
 ---
+# Who may reach PgBouncer (#136): the API and the worker in this namespace,
+# on 5432. The web pods and every other namespace are refused, as for
+# Postgres itself.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-pooler-clients
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/podRole: pooler
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [api, worker]
+      ports:
+        - { port: 5432, protocol: TCP }
+---
 # The instance manager inside each Postgres pod (and the operator's init and
 # join jobs) watch the Kubernetes API: the Cluster resource, its Secrets and
 # leader election. The API server listens on 6443 on k3s and 443 on managed
 # clusters; its address depends on the node, so only the port is fixed here.
+# PgBouncer pods (#136) watch their Pooler and Secrets the same way.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -68,6 +97,22 @@ spec:
     matchExpressions:
       - key: cnpg.io/cluster
         operator: Exists
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - { port: 6443, protocol: TCP }
+        - { port: 443, protocol: TCP }
+---
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-pooler-to-kube-api
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/podRole: pooler
   policyTypes: [Egress]
   egress:
     - ports:

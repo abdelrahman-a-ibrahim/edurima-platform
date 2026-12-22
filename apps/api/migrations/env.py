@@ -1,7 +1,9 @@
 """Alembic migration environment (async).
 
-Reads the database URL from application settings (environment variables), and
-targets ``Base.metadata`` so ``alembic revision --autogenerate`` sees every model.
+Reads the database URL from application settings (environment variables):
+``MIGRATION_DATABASE_URL`` (direct to Postgres, #136) when set, otherwise
+``DATABASE_URL``. Targets
+``Base.metadata`` so ``alembic revision --autogenerate`` sees every model.
 Migration rule: expand -> migrate data -> contract; never drop or rename a column
 in the same release that stops using it (see docs/architecture/scalability.md).
 """
@@ -21,10 +23,16 @@ import_all_models()
 target_metadata = Base.metadata
 
 
+def _url() -> str:
+    """Database URL for migrations: the direct one when set (not PgBouncer)."""
+    settings = get_settings()
+    return str(settings.migration_database_url or settings.database_url)
+
+
 def run_migrations_offline() -> None:
     """Emit SQL to stdout without a database connection (`alembic upgrade --sql`)."""
     context.configure(
-        url=str(get_settings().database_url),
+        url=_url(),
         target_metadata=target_metadata,
         literal_binds=True,
         compare_type=True,
@@ -42,7 +50,7 @@ def _run_sync(connection: Connection) -> None:
 
 async def run_migrations_online() -> None:
     """Connect with the async driver and run migrations."""
-    engine = create_async_engine(str(get_settings().database_url))
+    engine = create_async_engine(_url())
     async with engine.connect() as connection:
         await connection.run_sync(_run_sync)
     await engine.dispose()

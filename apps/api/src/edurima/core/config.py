@@ -42,6 +42,11 @@ class Settings(BaseSettings):
     )
     # Optional read replica; when unset, reads use the primary.
     database_read_url: PostgresDsn | None = None
+    # Direct connection to the primary for Alembic (#136). In Kubernetes the app
+    # goes through PgBouncer in transaction mode; migrations connect straight to
+    # Postgres so long DDL and session settings never depend on the pooler.
+    # When unset, migrations use DATABASE_URL (local development).
+    migration_database_url: PostgresDsn | None = None
     # Small pools per pod: many pods share connections through PgBouncer.
     db_pool_size: int = 5
     db_max_overflow: int = 5

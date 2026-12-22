@@ -7,7 +7,12 @@
 #   4. A connection without TLS is refused.
 #   5. A "web" pod in staging cannot reach Postgres (network refusal).
 #   6. An "api" pod in prod cannot reach the staging Postgres.
-# It also dry-runs cluster-prod.yaml against the operator's webhook.
+#   7. PgBouncer (#136) starts; the api pod connects through it over TLS.
+#   8. 20 clients with named prepared statements (as asyncpg uses them) run
+#      through PgBouncer in transaction mode on its 10 Postgres connections.
+#   9. A "web" pod cannot reach PgBouncer.
+# It also dry-runs cluster-prod.yaml and pooler-prod.yaml against the
+# operator's webhook.
 # Usage (needs Docker):  infra/k8s/platform/cloudnative-pg/tests/cluster-test.sh
 set -euo pipefail
 
@@ -75,13 +80,10 @@ done
 k apply --dry-run=server -f - < "$DIR/cluster-prod.yaml" >/dev/null || fail "cluster-prod.yaml rejected"
 pass "cluster-prod.yaml accepted by the operator webhook"
 
-# A client pod that meets Pod Security "restricted" and the quota. It prints
-# the TLS version of its own connection, or psql's last error. The k3s policy
-# controller adds a new pod's IP to its rules a few seconds after start and
-# REJECTs until then ("Connection refused"), so psql retries a network error
-# for about 30 seconds before giving up.
-#   $1 name  $2 namespace  $3 app label  $4 password Secret  $5 sslmode
-client() {
+# A pod that meets Pod Security "restricted" and the quota, runs one shell
+# command with the database password in PGPASSWORD, and prints its output.
+#   $1 name  $2 namespace  $3 app label  $4 password Secret  $5 command
+run_pod() {
 k apply -f - >/dev/null <<YAML
 apiVersion: v1
 kind: Pod
@@ -93,18 +95,32 @@ spec:
   containers:
     - name: psql
       image: $PG_IMAGE
-      command: ["sh", "-c", "for i in 1 2 3 4 5 6 7 8 9 10; do out=\$(psql 'host=edurima-staging-rw.staging.svc dbname=edurima user=edurima sslmode=$5 connect_timeout=5' -tAc 'select version from pg_stat_ssl where pid = pg_backend_pid()' 2>&1); case \$out in *refused*|*timeout*) sleep 2;; *) break;; esac; done; echo \$out"]
+      command: ["sh", "-c", $(printf '%s' "$5" | python3 -c 'import json,sys; print(json.dumps(sys.stdin.read()))')]
       env:
         - name: PGPASSWORD
           valueFrom: {secretKeyRef: {name: $4, key: password}}
+        - {name: HOME, value: /tmp}
       securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
       resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 64Mi}}
+      volumeMounts: [{name: tmp, mountPath: /tmp}]
+  volumes: [{name: tmp, emptyDir: {sizeLimit: 16Mi}}]
 YAML
-  for _ in $(seq 1 90); do
+  for _ in $(seq 1 120); do
     PHASE=$(k -n "$2" get pod "$1" -o jsonpath='{.status.phase}')
     [[ $PHASE == Succeeded || $PHASE == Failed ]] && break; sleep 2
   done
   k -n "$2" logs "$1" 2>&1 || true
+}
+
+# A client pod that prints the TLS version of its own connection, or psql's
+# last error. The k3s policy controller adds a new pod's IP to its rules a few
+# seconds after start and REJECTs until then ("Connection refused"), so psql
+# retries a network error for about 30 seconds before giving up.
+#   $1 name  $2 namespace  $3 app label  $4 password Secret  $5 sslmode
+#   $6 host (default: the primary's Service)
+client() {
+  local host=${6:-edurima-staging-rw.staging.svc}
+  run_pod "$1" "$2" "$3" "$4" "for i in 1 2 3 4 5 6 7 8 9 10; do out=\$(psql 'host=$host dbname=edurima user=edurima sslmode=$5 connect_timeout=5' -tAc 'select version from pg_stat_ssl where pid = pg_backend_pid()' 2>&1); case \$out in *refused*|*timeout*) sleep 2;; *) break;; esac; done; echo \$out"
 }
 
 # ---------------------------------------------------------------------------
@@ -139,4 +155,51 @@ PW=$(k -n staging get secret edurima-staging-app -o jsonpath='{.data.password}' 
 k -n prod create secret generic staging-pw --from-literal=password="$PW" >/dev/null
 OUT=$(client api prod api staging-pw require)
 blocked "$OUT" && pass "prod pod cannot reach staging Postgres" || fail "prod pod: $OUT"
+
+# ---------------------------------------------------------------------------
+# 7. PgBouncer (#136). The pooler's Deployment is named after the Pooler.
+# ---------------------------------------------------------------------------
+k apply -f - < "$DIR/pooler-staging.yaml" >/dev/null || fail "pooler-staging.yaml rejected"
+for _ in $(seq 1 60); do k -n staging get deploy edurima-staging-pooler-rw -o name >/dev/null 2>&1 && break; sleep 2; done
+if ! k -n staging rollout status deploy/edurima-staging-pooler-rw --timeout=240s >/dev/null; then
+  k -n staging get pooler,pods,events 2>&1 | tail -30
+  fail "pooler not ready"
+fi
+k apply --dry-run=server -f - < "$DIR/pooler-prod.yaml" >/dev/null || fail "pooler-prod.yaml rejected"
+pass "PgBouncer running; pooler-prod.yaml accepted"
+for _ in $(seq 1 60); do
+  [[ -n $(k -n staging get endpoints edurima-staging-pooler-rw -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null) ]] && break; sleep 2
+done
+
+POOLER=edurima-staging-pooler-rw.staging.svc
+OUT=$(client api-pool staging api edurima-staging-app require "$POOLER")
+if [[ "$OUT" != *TLSv1.3* ]]; then
+  k -n staging get pods --show-labels 2>&1 | tail -20
+  k -n staging logs deploy/edurima-staging-pooler-rw --tail=30 2>&1 || true
+  fail "api pod through PgBouncer: $OUT"
+fi
+pass "api pod connects through PgBouncer (Postgres side over TLSv1.3)"
+
+# ---------------------------------------------------------------------------
+# 8. Load through the pooler: pgbench with 20 clients and -M prepared (named
+# prepared statements, like asyncpg). Transaction mode must re-prepare them
+# on whichever server connection runs each transaction, with no errors.
+# ---------------------------------------------------------------------------
+CONN="host=$POOLER dbname=edurima user=edurima sslmode=require"
+OUT=$(run_pod bench staging api edurima-staging-app "sleep 5; pgbench -i -s 1 -q '$CONN' >/dev/null 2>&1 || pgbench -i -s 1 -q '$CONN' 2>&1 | tail -3; pgbench -n -M prepared -c 20 -j 2 -t 50 '$CONN' 2>&1 | tail -12")
+if [[ "$OUT" != *"processed: 1000/1000"* ]] || [[ "$OUT" == *"failed transactions: "[1-9]* ]]; then
+  echo "$OUT"
+  fail "pgbench through PgBouncer failed"
+fi
+pass "20 clients with prepared statements through PgBouncer (transaction mode)"
+
+# Postgres saw at most default_pool_size (10) app connections, not 20.
+OUT=$(run_pod conns staging api edurima-staging-app "psql 'host=edurima-staging-rw.staging.svc dbname=edurima user=edurima sslmode=require' -tAc \"select count(*) from pg_stat_activity where usename = 'edurima' and application_name <> 'psql'\" 2>&1")
+[[ "$OUT" =~ ^[0-9]+$ && "$OUT" -le 10 ]] && pass "Postgres holds $OUT app connections (pool size 10)" || fail "connection count: $OUT"
+
+# ---------------------------------------------------------------------------
+# 9. The web pod is refused by PgBouncer's network rule too.
+# ---------------------------------------------------------------------------
+OUT=$(client web-pool staging web edurima-staging-app require "$POOLER")
+blocked "$OUT" && pass "web pod cannot reach PgBouncer" || fail "web pod via PgBouncer: $OUT"
 echo "All CloudNativePG checks passed."

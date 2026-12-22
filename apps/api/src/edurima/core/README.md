@@ -54,6 +54,7 @@ Owns the `tenants` table. Every other table references it through `TenantMixin` 
 | `LOG_LEVEL` / `LOG_PRETTY` | `INFO` / `false` | Log level; human-readable logs locally |
 | `DATABASE_URL` | local dev URL | Primary database (PgBouncer in Kubernetes) |
 | `DATABASE_READ_URL` | unset | Optional read replica |
+| `MIGRATION_DATABASE_URL` | unset | Direct Postgres URL for Alembic when `DATABASE_URL` goes through PgBouncer (#136); falls back to `DATABASE_URL` |
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `5` / `5` | Per-pod pool (kept small on purpose) |
 | `DEFAULT_TENANT_ID` | Edurima's tenant | Tenant for every request until #37 |
 | `REDIS_URL` | unset | Valkey/Redis; required in production |
