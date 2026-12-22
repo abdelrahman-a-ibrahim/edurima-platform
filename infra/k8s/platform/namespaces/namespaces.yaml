@@ -1,0 +1,40 @@
+# -----------------------------------------------------------------------------
+# Environment namespaces (#55) with Pod Security Standards "restricted" (#144).
+# The built-in Pod Security admission controller rejects any pod that could
+# escalate privileges: privileged, root, host namespaces or paths, added
+# capabilities, or no seccomp profile. Our chart and Valkey already comply.
+#   kubectl apply -f namespaces.yaml
+# -----------------------------------------------------------------------------
+
+# Staging: same rules as prod, so a pod that runs in staging runs in prod.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: staging
+  labels:
+    app.kubernetes.io/part-of: edurima
+    edurima.com/environment: staging
+    # enforce rejects the pod; audit and warn report it too, so kubectl and the
+    # audit log say which rule failed. Pinned version: a k3s upgrade cannot
+    # tighten the rules under us without a reviewed change here.
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.33
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.33
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.33
+---
+# Prod: students' data lives here.
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: prod
+  labels:
+    app.kubernetes.io/part-of: edurima
+    edurima.com/environment: prod
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.33
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.33
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.33

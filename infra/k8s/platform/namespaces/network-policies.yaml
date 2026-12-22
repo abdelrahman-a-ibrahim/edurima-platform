@@ -1,0 +1,143 @@
+# -----------------------------------------------------------------------------
+# Default-deny network policies for one environment namespace (#55).
+# Apply into each environment:
+#   kubectl apply -n staging -f network-policies.yaml
+#   kubectl apply -n prod -f network-policies.yaml
+# Everything is denied, then each allowed path is listed below. Policies add
+# up: a pod can receive or send traffic if any policy allows it. k3s enforces
+# them with its built-in controller (kube-router).
+# Result: a pod in staging cannot open a connection to anything in prod, and
+# the other way round, because no rule allows traffic from another namespace
+# except the ingress controller and DNS.
+# -----------------------------------------------------------------------------
+
+# Deny all traffic in and out of every pod in the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+---
+# DNS: every pod may ask CoreDNS (kube-system) to resolve names.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-dns
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+---
+# Outgoing connections inside the namespace (web to api, api to Valkey and
+# Postgres). The receiving pod still needs its own ingress rule: Valkey's is in
+# its manifest, Postgres's comes with #63.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-same-namespace
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - podSelector: {}
+---
+# Internet egress for the pods that call outside services: HTTPS (Paymob, R2,
+# Google sign-in) and SMTP submission on 587 (Brevo relay). Private ranges are excluded, which blocks other namespaces,
+# the node, the VCN and the cloud metadata service (169.254.169.254).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-egress-internet
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["api", "worker", "web"]
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - port: 443
+          protocol: TCP
+        - port: 587
+          protocol: TCP
+---
+# The ingress controller (Traefik in kube-system, built into k3s) may reach
+# the web and api pods on their http port. Public traffic enters only here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-controller
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: ["api", "web"]
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: http
+          protocol: TCP
+---
+# The web server renders pages by calling the api inside the cluster
+# (API_INTERNAL_URL=http://api). Same namespace only.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-web-to-api
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector:
+            matchLabels:
+              app.kubernetes.io/name: web
+      ports:
+        - port: http
+          protocol: TCP
