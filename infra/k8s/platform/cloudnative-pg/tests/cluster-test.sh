@@ -5,7 +5,7 @@
 #      namespace default-deny (#55), with the operator-made app Secret.
 #   3. An "api" pod in staging connects over TLS 1.3 with that Secret.
 #   4. A connection without TLS is refused.
-#   5. A "web" pod in staging cannot reach Postgres.
+#   5. A "web" pod in staging cannot reach Postgres (network refusal).
 #   6. An "api" pod in prod cannot reach the staging Postgres.
 # It also dry-runs cluster-prod.yaml against the operator's webhook.
 # Usage (needs Docker):  infra/k8s/platform/cloudnative-pg/tests/cluster-test.sh
@@ -75,8 +75,11 @@ done
 k apply --dry-run=server -f - < "$DIR/cluster-prod.yaml" >/dev/null || fail "cluster-prod.yaml rejected"
 pass "cluster-prod.yaml accepted by the operator webhook"
 
-# A client pod that meets Pod Security "restricted" and the quota. Runs psql
-# once and prints the TLS version of its own connection.
+# A client pod that meets Pod Security "restricted" and the quota. It prints
+# the TLS version of its own connection, or psql's last error. The k3s policy
+# controller adds a new pod's IP to its rules a few seconds after start and
+# REJECTs until then ("Connection refused"), so psql retries a network error
+# for about 30 seconds before giving up.
 #   $1 name  $2 namespace  $3 app label  $4 password Secret  $5 sslmode
 client() {
 k apply -f - >/dev/null <<YAML
@@ -90,15 +93,14 @@ spec:
   containers:
     - name: psql
       image: $PG_IMAGE
-      command: ["psql", "host=edurima-staging-rw.staging.svc dbname=edurima user=edurima sslmode=$5 connect_timeout=5",
-                "-tAc", "select version from pg_stat_ssl where pid = pg_backend_pid()"]
+      command: ["sh", "-c", "for i in 1 2 3 4 5 6 7 8 9 10; do out=\$(psql 'host=edurima-staging-rw.staging.svc dbname=edurima user=edurima sslmode=$5 connect_timeout=5' -tAc 'select version from pg_stat_ssl where pid = pg_backend_pid()' 2>&1); case \$out in *refused*|*timeout*) sleep 2;; *) break;; esac; done; echo \$out"]
       env:
         - name: PGPASSWORD
           valueFrom: {secretKeyRef: {name: $4, key: password}}
       securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
       resources: {requests: {cpu: 10m, memory: 32Mi}, limits: {memory: 64Mi}}
 YAML
-  for _ in $(seq 1 60); do
+  for _ in $(seq 1 90); do
     PHASE=$(k -n "$2" get pod "$1" -o jsonpath='{.status.phase}')
     [[ $PHASE == Succeeded || $PHASE == Failed ]] && break; sleep 2
   done
@@ -122,11 +124,13 @@ OUT=$(client api-nossl staging api edurima-staging-app disable)
 [[ "$OUT" == *"no encryption"* || "$OUT" == *"rejects connection"* ]] && pass "unencrypted connection refused" || fail "no-TLS: $OUT"
 
 # ---------------------------------------------------------------------------
-# 5. Web pod in the same namespace: blocked by the network, so it times out
-# (a password error would mean the network let it through).
+# 5. Web pod in the same namespace: blocked by the network. The policy
+# controller rejects or drops the packets; any answer from Postgres itself
+# (a result or a password error) would mean the network let it through.
 # ---------------------------------------------------------------------------
 OUT=$(client web staging web edurima-staging-app require)
-[[ "$OUT" == *"timeout expired"* ]] && pass "web pod cannot reach Postgres" || fail "web pod: $OUT"
+blocked() { [[ "$1" == *refused* || "$1" == *"timeout expired"* ]]; }
+blocked "$OUT" && pass "web pod cannot reach Postgres" || fail "web pod: $OUT"
 
 # ---------------------------------------------------------------------------
 # 6. An api pod in prod, holding the right password: still blocked.
@@ -134,5 +138,5 @@ OUT=$(client web staging web edurima-staging-app require)
 PW=$(k -n staging get secret edurima-staging-app -o jsonpath='{.data.password}' | base64 -d)
 k -n prod create secret generic staging-pw --from-literal=password="$PW" >/dev/null
 OUT=$(client api prod api staging-pw require)
-[[ "$OUT" == *"timeout expired"* ]] && pass "prod pod cannot reach staging Postgres" || fail "prod pod: $OUT"
+blocked "$OUT" && pass "prod pod cannot reach staging Postgres" || fail "prod pod: $OUT"
 echo "All CloudNativePG checks passed."

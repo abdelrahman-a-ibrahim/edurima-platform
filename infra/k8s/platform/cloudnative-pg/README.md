@@ -85,5 +85,5 @@ Read-only queries can use `DATABASE_READ_URL` with the `edurima-prod-ro` host. P
 1. The operator installs from these values.
 2. `edurima-staging` becomes ready under the quota and default-deny.
 3. An `api` pod connects over TLS 1.3, and an unencrypted connection is refused.
-4. A `web` pod and an `api` pod in prod time out.
+4. A `web` pod and an `api` pod in prod are blocked by the network (refused or timed out, never a Postgres answer).
 5. `cluster-prod.yaml` passes the operator's webhook (dry run).
