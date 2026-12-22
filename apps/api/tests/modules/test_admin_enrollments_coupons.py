@@ -7,9 +7,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import update
 
 from edurima.core.config import Settings
+from edurima.core.spreadsheet import safe_cell
 from edurima.main import create_app
 from edurima.modules.auth.models import User
-from edurima.modules.learning.admin_router import _safe_cell
 from tests.conftest import requires_db
 from tests.modules.test_billing import _admin_headers, _buy, _db, app_settings, student  # noqa: F401
 from tests.modules.test_catalog_and_seats import _make_cohort
@@ -19,9 +19,9 @@ pytestmark = requires_db
 
 def test_safe_cell_neutralises_formulas() -> None:
     # Cells that a spreadsheet would run as a formula get a leading quote.
-    assert _safe_cell('=HYPERLINK("x")') == '\'=HYPERLINK("x")'
-    assert _safe_cell("@SUM(A1)") == "'@SUM(A1)"
-    assert _safe_cell("منى أحمد") == "منى أحمد"
+    assert safe_cell('=HYPERLINK("x")') == '\'=HYPERLINK("x")'
+    assert safe_cell("@SUM(A1)") == "'@SUM(A1)"
+    assert safe_cell("منى أحمد") == "منى أحمد"
 
 
 def test_students_cannot_see_admin_lists(student: TestClient) -> None:  # noqa: F811

@@ -17,6 +17,85 @@
         "title": "AccountDeleteIn",
         "type": "object"
       },
+      "AdminAttendanceOut": {
+        "description": "One person in a lecture's attendance report (#176).\n\nEnrolled students are listed even when absent (``attended`` false, no\ntimes). Others who joined (staff, former students) have ``enrolled`` false.",
+        "properties": {
+          "attended": {
+            "title": "Attended",
+            "type": "boolean"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "enrolled": {
+            "title": "Enrolled",
+            "type": "boolean"
+          },
+          "first_joined_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "First Joined At"
+          },
+          "in_room": {
+            "default": false,
+            "title": "In Room",
+            "type": "boolean"
+          },
+          "joins": {
+            "default": 0,
+            "title": "Joins",
+            "type": "integer"
+          },
+          "last_left_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Left At"
+          },
+          "minutes": {
+            "default": 0,
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "overlapping": {
+            "default": false,
+            "title": "Overlapping",
+            "type": "boolean"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "email",
+          "enrolled",
+          "attended"
+        ],
+        "title": "AdminAttendanceOut",
+        "type": "object"
+      },
       "AdminCohortDetailOut": {
         "description": "A cohort with its lectures and instructors (the edit page).",
         "properties": {
@@ -3924,6 +4003,91 @@
           }
         },
         "summary": "Admin Update Session",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/sessions/{session_id}/attendance": {
+      "get": {
+        "description": "Who attended a lecture, from the Jitsi join and leave events.",
+        "operationId": "admin_session_attendance_admin_sessions__session_id__attendance_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminAttendanceOut"
+                  },
+                  "title": "Response Admin Session Attendance Admin Sessions  Session Id  Attendance Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Session Attendance",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/sessions/{session_id}/attendance.csv": {
+      "get": {
+        "description": "The same report as a CSV file for Excel (UTF-8 with BOM, cohort's time zone).",
+        "operationId": "admin_export_attendance_admin_sessions__session_id__attendance_csv_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Export Attendance",
         "tags": [
           "admin"
         ]

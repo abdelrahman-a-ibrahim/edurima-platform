@@ -83,6 +83,7 @@ def _prod(**overrides: object) -> Settings:
         "redis_url": "redis://valkey:6379/0",
         "jwt_secret": "x" * 48,
         "jitsi_app_secret": "y" * 48,
+        "jitsi_webhook_secret": "w" * 48,
         "s3_secret_access_key": "z" * 40,
         "mfa_encryption_key": "a" * 43,
         "cors_origins": ["https://www.edurima.com"],
@@ -107,3 +108,9 @@ def test_production_refuses_the_development_mfa_key() -> None:
     # TOTP secrets encrypted with a key in the repository would not be secret (#149).
     with pytest.raises(ValueError, match="MFA_ENCRYPTION_KEY"):
         _prod(mfa_encryption_key=Settings().mfa_encryption_key.get_secret_value())
+
+
+def test_production_refuses_dev_jitsi_webhook_secret() -> None:
+    # A known token would let anyone write attendance (#176).
+    with pytest.raises(ValueError, match="JITSI_WEBHOOK_SECRET"):
+        _prod(jitsi_webhook_secret=Settings().jitsi_webhook_secret.get_secret_value())

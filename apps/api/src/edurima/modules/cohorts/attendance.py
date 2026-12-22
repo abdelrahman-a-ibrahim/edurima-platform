@@ -1,0 +1,227 @@
+"""Attendance of live lectures from Jitsi join and leave events (#176).
+
+The Jitsi server's ``event_sync`` prosody module posts an event when someone
+joins or leaves a room (``webhook_router.py``). Each event names the room and
+the person's user id, which comes from the signed join ticket (``live.py``), so
+nobody can appear under another account by changing their display name.
+
+Storage: one ``SessionAttendance`` row per stay. Reconnects add stays; the
+report merges them into minutes attended. Events can repeat (the module
+retries on errors) or get lost (it gives up after its retries), so:
+- writes are idempotent: a stay is identified by (lecture, person, join time);
+- a leave event carries the join time too, so it can create the stay if the
+  join event was lost;
+- when the room closes, stays still open are closed at that moment.
+
+The report also flags overlapping stays of one account: two devices in the
+room at once is the usual sign of a shared account.
+"""
+
+from collections.abc import Iterable
+from dataclasses import dataclass
+from datetime import UTC, datetime, timedelta
+from uuid import UUID
+
+from sqlalchemy import func, select, update
+from sqlalchemy.dialects.postgresql import insert
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from edurima.core.tenancy import current_tenant
+from edurima.modules.auth.service import get_user_contacts
+from edurima.modules.cohorts.models import CohortSession, SessionAttendance
+from edurima.modules.learning.service import list_cohort_members
+
+# A reconnect can show the new stay a little before Jitsi drops the old one.
+# Overlaps shorter than this are reconnects, not a second device.
+OVERLAP_GRACE = timedelta(minutes=2)
+
+
+# ---------------------------------------------------------------------------
+# Writing events
+# ---------------------------------------------------------------------------
+
+
+async def _session_for_room(session: AsyncSession, room_name: str) -> CohortSession | None:
+    """The lecture that owns a Jitsi room in the current tenant, if any."""
+    return await session.scalar(
+        select(CohortSession).where(
+            CohortSession.tenant_id == current_tenant(), CohortSession.room_name == room_name
+        )
+    )
+
+
+async def record_stay(
+    session: AsyncSession,
+    *,
+    room_name: str,
+    user_id: UUID,
+    joined_at: datetime,
+    left_at: datetime | None,
+) -> bool:
+    """Store a join (``left_at`` None) or a leave event. Idempotent.
+
+    Returns False when no lecture uses the room (a test room, or a lecture
+    that was deleted) or the account no longer exists; the event is then ignored.
+    """
+    lecture = await _session_for_room(session, room_name)
+    if lecture is None:
+        return False
+    # The id comes from our own signed ticket, but a ticket can outlive its
+    # account (deleted user): skip it rather than fail on the foreign key.
+    if user_id not in await get_user_contacts(session, {user_id}):
+        return False
+    # A clock glitch must not break the "left after join" rule; keep the stay open.
+    if left_at is not None and left_at < joined_at:
+        left_at = None
+    stmt = insert(SessionAttendance).values(
+        tenant_id=current_tenant(),
+        session_id=lecture.id,
+        user_id=user_id,
+        joined_at=joined_at,
+        left_at=left_at,
+    )
+    # A repeated join changes nothing; a leave fills in left_at and is never
+    # undone by a late, repeated join.
+    stmt = stmt.on_conflict_do_update(
+        index_elements=["session_id", "user_id", "joined_at"],
+        set_={
+            "left_at": func.coalesce(stmt.excluded.left_at, SessionAttendance.left_at),
+            "updated_at": func.now(),
+        },
+    )
+    await session.execute(stmt)
+    return True
+
+
+async def close_room(session: AsyncSession, *, room_name: str, closed_at: datetime) -> int:
+    """Close every stay still open in a room that Jitsi destroyed.
+
+    Covers leave events that were lost. Returns how many stays were closed.
+    """
+    lecture = await _session_for_room(session, room_name)
+    if lecture is None:
+        return 0
+    result = await session.execute(
+        update(SessionAttendance)
+        .where(
+            SessionAttendance.tenant_id == current_tenant(),
+            SessionAttendance.session_id == lecture.id,
+            SessionAttendance.left_at.is_(None),
+            SessionAttendance.joined_at <= closed_at,
+        )
+        .values(left_at=closed_at, updated_at=func.now())
+    )
+    return result.rowcount or 0  # type: ignore[attr-defined]
+
+
+# ---------------------------------------------------------------------------
+# Report
+# ---------------------------------------------------------------------------
+
+
+@dataclass(frozen=True)
+class StayTotals:
+    """One person's stays in one lecture, merged."""
+
+    first_joined_at: datetime
+    last_left_at: datetime | None
+    minutes: int
+    joins: int
+    # Two stays at the same time for longer than OVERLAP_GRACE.
+    overlapping: bool
+    in_room: bool
+
+
+def merge_stays(
+    stays: Iterable[tuple[datetime, datetime | None]], open_until: datetime
+) -> StayTotals:
+    """Merge one person's (joined_at, left_at) stays into totals.
+
+    An open stay (left_at None) counts until ``open_until``: the lecture's end,
+    or now while it runs. Overlapping stays count once.
+    """
+    ordered = sorted(stays, key=lambda s: s[0])
+    if not ordered:
+        raise ValueError("no stays")
+    total = timedelta()
+    overlapping = False
+    # Running merged interval.
+    cur_start, cur_end = None, None
+    for joined, left in ordered:
+        end = left if left is not None else max(open_until, joined)
+        if cur_end is not None and joined < cur_end:
+            # Same time in the room twice: a reconnect if short, else a second device.
+            if min(end, cur_end) - joined > OVERLAP_GRACE:
+                overlapping = True
+            cur_end = max(cur_end, end)
+            continue
+        if cur_start is not None and cur_end is not None:
+            total += cur_end - cur_start
+        cur_start, cur_end = joined, end
+    if cur_start is not None and cur_end is not None:
+        total += cur_end - cur_start
+    lefts = [left for _, left in ordered]
+    in_room = any(left is None for left in lefts)
+    return StayTotals(
+        first_joined_at=ordered[0][0],
+        last_left_at=None if in_room else max(left for left in lefts if left is not None),
+        minutes=int(total.total_seconds() // 60),
+        joins=len(ordered),
+        overlapping=overlapping,
+        in_room=in_room,
+    )
+
+
+@dataclass(frozen=True)
+class AttendanceRow:
+    """One line of a lecture's attendance report."""
+
+    user_id: UUID
+    name: str
+    email: str
+    # False for staff and for students who joined but are no longer enrolled.
+    enrolled: bool
+    attended: bool
+    totals: StayTotals | None
+
+
+async def attendance_report(
+    session: AsyncSession, lecture: CohortSession, now: datetime | None = None
+) -> list[AttendanceRow]:
+    """Every enrolled student (present or absent) plus anyone else who joined.
+
+    Order: enrolled students first, then others; each group by name.
+    """
+    now = now or datetime.now(UTC)
+    rows = await session.execute(
+        select(
+            SessionAttendance.user_id, SessionAttendance.joined_at, SessionAttendance.left_at
+        ).where(
+            SessionAttendance.tenant_id == current_tenant(),
+            SessionAttendance.session_id == lecture.id,
+        )
+    )
+    stays: dict[UUID, list[tuple[datetime, datetime | None]]] = {}
+    for user_id, joined, left in rows:
+        stays.setdefault(user_id, []).append((joined, left))
+
+    # Open stays end when the lecture ended (lost leave events), else now.
+    open_until = lecture.ended_at or now
+    members = set(await list_cohort_members(session, lecture.cohort_id))
+    contacts = await get_user_contacts(session, members | set(stays))
+    report = []
+    for user_id in members | set(stays):
+        contact = contacts.get(user_id)
+        mine = stays.get(user_id)
+        report.append(
+            AttendanceRow(
+                user_id=user_id,
+                name=contact.full_name if contact else "",
+                email=contact.email if contact else "",
+                enrolled=user_id in members,
+                attended=mine is not None,
+                totals=merge_stays(mine, open_until) if mine else None,
+            )
+        )
+    report.sort(key=lambda r: (not r.enrolled, r.name.casefold(), r.email))
+    return report

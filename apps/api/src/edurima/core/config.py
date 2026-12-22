@@ -117,6 +117,9 @@ class Settings(BaseSettings):
     jitsi_app_id: str = "edurima"
     # Shared with the Jitsi server (prosody token auth); a sealed secret in production.
     jitsi_app_secret: SecretStr = SecretStr("dev-only-jitsi-secret-change-me-0123456789")
+    # Bearer token the Jitsi server's event_sync module sends with join/leave
+    # events (#176); a sealed secret in production, different from the JWT secret.
+    jitsi_webhook_secret: SecretStr = SecretStr("dev-only-jitsi-webhook-secret-0123456789")
     # Students may join this long before the start.
     join_opens_minutes_before: int = 15
     # Safety cap if an instructor forgets to end a session.
@@ -168,6 +171,8 @@ class Settings(BaseSettings):
                 raise ValueError("MFA_ENCRYPTION_KEY must be set in production")
             if self.jitsi_app_secret.get_secret_value().startswith("dev-only"):
                 raise ValueError("JITSI_APP_SECRET must be set in production")
+            if self.jitsi_webhook_secret.get_secret_value().startswith("dev-only"):
+                raise ValueError("JITSI_WEBHOOK_SECRET must be set in production")
             if self.storage_backend != "s3":
                 raise ValueError("STORAGE_BACKEND must be s3 in production")
             if self.s3_secret_access_key.get_secret_value().startswith("dev-only"):

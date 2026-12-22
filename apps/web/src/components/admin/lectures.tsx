@@ -1,13 +1,14 @@
 "use client";
 /**
  * A cohort's lectures (#113): list, add, edit, cancel and delete, plus each
- * past lecture's recording (#163).
+ * past lecture's recording (#163) and attendance link (#176).
  *
  * Times are entered and shown in the cohort's own time zone and sent to the
  * API in UTC (`zonedToUtcIso`). The API renumbers lectures by start time and
  * refuses changes to lectures that already started. Deleting is offered only
  * while nobody has booked (afterwards: cancel).
  */
+import Link from "next/link";
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
@@ -273,6 +274,15 @@ export function Lectures({
                 locale={locale}
                 t={t}
               />
+            )}
+            {/* Attendance exists once a lecture started (room events, #176). */}
+            {editing !== l.id && l.status !== "cancelled" && Date.parse(l.starts_at) <= now && (
+              <Link
+                href={`/${locale}/admin/cohorts/${cohortId}/lectures/${l.id}/attendance`}
+                className="text-accent mt-3 inline-block text-sm font-semibold"
+              >
+                {a.attendance}
+              </Link>
             )}
           </li>
         ))}

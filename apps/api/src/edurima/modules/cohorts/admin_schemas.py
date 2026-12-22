@@ -149,6 +149,27 @@ class AdminSessionOut(BaseModel):
     has_recording: bool = False
 
 
+class AdminAttendanceOut(BaseModel):
+    """One person in a lecture's attendance report (#176).
+
+    Enrolled students are listed even when absent (``attended`` false, no
+    times). Others who joined (staff, former students) have ``enrolled`` false.
+    """
+
+    user_id: UUID
+    name: str
+    email: str
+    enrolled: bool
+    attended: bool
+    first_joined_at: datetime | None = None
+    last_left_at: datetime | None = None
+    minutes: int = 0
+    joins: int = 0
+    # Two devices in the room at once: possible account sharing.
+    overlapping: bool = False
+    in_room: bool = False
+
+
 class AdminRecordingUploadOut(BaseModel):
     """A presigned upload for one lecture recording (#163).
 

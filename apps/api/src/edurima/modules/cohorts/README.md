@@ -16,12 +16,14 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - Periodic task `cohorts.waitlist_offers` (every minute, one worker): expires offers past their deadline and offers free seats of open cohorts to waiting students.
 - Instructors (#255): admins assign instructor accounts to cohorts by email (`cohort_instructors`). Assignments decide who may run a cohort's live lectures.
 - Recordings (#163): `GET /sessions/{id}/recording` returns a short-lived signed playback URL (`url`, `expires_at`, `renew_after`) for enrolled students and staff; others get 404, a lecture without a recording gets 404. `/me/cohorts` lectures carry `has_recording`. URLs and keys live in `media.service`.
+- Attendance (#176): Jitsi room events (`webhook_router.py`, `attendance.py`) record each stay per person and lecture. Admins see a report per lecture: attended or absent for every enrolled member, minutes in the room (overlapping stays merged, so reconnects count once), number of joins, first join and last leave, and a "two devices at once" flag. Also as CSV.
 - `models.py`: `Cohort` (seat limit, seats taken, schedule time zone, optional price overrides) and `CohortSession` (position, start time, planned duration, status, private Jitsi room name, private recording key).
 
 ## Public interface
 - `service.py` (other modules may import only this): `get_cohort`, `list_listed_cohorts`, `get_listed_cohort_by_slug`, `get_schedule`, `reserve_seat`, `release_seat`, `join_waitlist`, `leave_waitlist`, `get_waitlist_status`, `expire_waitlist_offers`, `offer_free_seats`, `is_cohort_instructor`, `taught_cohort_ids`, `SoldOutError`, `BookingClosedError`, `WaitlistUnavailableError`, `AlreadyInCohortError`; returns dataclasses, never ORM objects.
 - `router.py`: the public `/catalog` endpoints.
 - `student_router.py`: `GET/POST/DELETE /cohorts/{id}/waitlist` (logged-in students): place, join, leave; `GET /sessions/{id}/recording` (signed playback URL, #163).
+- `webhook_router.py`: `POST /integrations/jitsi/events/occupant/joined`, `/occupant/left`, `/room/created`, `/room/destroyed` (#176). Called by Prosody, not browsers: bearer `JITSI_WEBHOOK_SECRET`, compared in constant time; 401 otherwise. Hidden from OpenAPI. Every accepted call returns 204, also for ignored events (unknown room, guest, unknown user), so Prosody never retries them.
 - `events.py`: domain events published through the outbox (to be added).
 
 ## Connections
@@ -35,23 +37,40 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - Enqueues: `notifications.send_session_reminder` and `notifications.send_waitlist_offer` jobs.
 
 ## Data
-Personal data (#159): `privacy.py` exports the user's waitlist entries for `GET /me/export`. On account deletion its eraser leaves every active waitlist (freeing a held seat for the next person) and deletes the entries.
+Personal data (#159): `privacy.py` exports the user's waitlist entries and attendance (`session_id`, `joined_at`, `left_at`) for `GET /me/export`. On account deletion its erasers delete the user's attendance rows and leave every active waitlist (freeing a held seat for the next person) and deletes the entries.
 
-`cohorts`: the database refuses overbooking (`seats_taken <= seat_limit`). `cohort_sessions`: unique `(cohort_id, position)` and unique `room_name`. `cohort_waitlist`: one active (`waiting`/`offered`) entry per student and cohort (partial unique index); queue order is `created_at`, then `id`. `cohort_instructors` (#255): unique `(cohort_id, user_id)`, both foreign keys cascade on delete, indexed by `user_id`. All tables carry `tenant_id`.
+`cohorts`: the database refuses overbooking (`seats_taken <= seat_limit`). `cohort_sessions`: unique `(cohort_id, position)` and unique `room_name`. `cohort_waitlist`: one active (`waiting`/`offered`) entry per student and cohort (partial unique index); queue order is `created_at`, then `id`. `cohort_instructors` (#255): unique `(cohort_id, user_id)`, both foreign keys cascade on delete, indexed by `user_id`. `session_attendance` (#176): one row per stay, unique `(session_id, user_id, joined_at)` so repeated events are idempotent; `left_at` is empty while the person is in the room and never earlier than `joined_at`; both foreign keys cascade. All tables carry `tenant_id`.
 
 ## Configuration
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `JITSI_DOMAIN` | `meet.edurima.com` | Self-hosted Jitsi |
 | `JITSI_APP_ID` / `JITSI_APP_SECRET` | dev values | JWT issuer and shared secret (production refuses the dev secret) |
+| `JITSI_WEBHOOK_SECRET` | dev value | Bearer token Prosody sends with room events (#176); at least 32 random characters, production refuses the dev value |
 | `WAITLIST_OFFER_HOURS` | `24` | How long a freed seat is held for the next student on the waitlist |
 | `JOIN_OPENS_MINUTES_BEFORE` | `15` | When the Join button appears |
 | `JOIN_HARD_CLOSE_HOURS_AFTER_END` | `12` | Safety cap if a session is never ended |
 
 ## How to test
-`uv run pytest tests/modules/test_catalog_and_seats.py tests/modules/test_waitlist.py tests/modules/test_live_sessions.py tests/modules/test_admin_cohorts.py tests/modules/test_recordings.py` (the waitlist tests include concurrent releases and buyers).
+`uv run pytest tests/modules/test_catalog_and_seats.py tests/modules/test_waitlist.py tests/modules/test_live_sessions.py tests/modules/test_admin_cohorts.py tests/modules/test_recordings.py tests/modules/test_attendance.py` (the waitlist tests include concurrent releases and buyers).
 
 ## Admin management (#113)
 `admin_router.py` (admin role only): `GET /admin/courses`, `GET/POST /admin/cohorts`, `GET/PATCH /admin/cohorts/{id}`, `POST /admin/cohorts/{id}/sessions`, `PATCH/DELETE /admin/sessions/{id}`, `POST /admin/cohorts/{id}/instructors` (by email; `unknown_user` 400, `not_instructor` and `already_assigned` 409) and `DELETE /admin/cohorts/{id}/instructors/{user_id}` (#255; the cohort detail lists `instructors`). Rules live in `admin.py`: cohorts start as drafts; publishing needs a scheduled lecture and a price (own or the course's); booked cohorts can't return to draft or drop below their booked seats; opening with no seats left gives `full`; lectures are renumbered by start time; a workshop cohort takes a single lecture (`workshop_single_session`, cancelled ones don't count); started lectures can't change; booked cohorts cancel lectures instead of deleting them. Writes clear the cohort's cached catalog page and the first list page (others refresh within 30 s). Admin writes are logged with the admin's id.
 
 Recordings (#163, admin role): `POST /admin/sessions/{id}/recording/upload` returns a presigned PUT (`key`, `url`, required `headers`, `expires_at`); the browser uploads the MP4 straight to storage. `PUT /admin/sessions/{id}/recording` with that `key` verifies the file (right prefix, exists, `video/mp4`, at most `RECORDING_MAX_BYTES`; a bad file is deleted and refused with 400), attaches it, deletes any older file and audits `session.recording.attach`. `DELETE /admin/sessions/{id}/recording` deletes the file and audits `session.recording.remove`. Deleting a lecture also deletes its recording. `AdminSessionOut` has `has_recording`.
+
+## Attendance (#176)
+How it works: the Jitsi JWT (`live.py`) puts the user's id in `context.user.id`. Prosody's `event_sync_component` (from [jitsi-contrib/prosody-plugins](https://github.com/jitsi-contrib/prosody-plugins/tree/main/event_sync)) posts room and occupant events to the API. `attendance.record_stay` upserts one row per stay; a "left" event without its "joined" still records the stay. `close_room` ends stays left open when the room is destroyed. The report (`attendance_report`) merges overlapping stays, ends open stays at the lecture's end (or now), and lists enrolled members first.
+
+Admin (admin role): `GET /admin/sessions/{id}/attendance` (JSON) and `GET /admin/sessions/{id}/attendance.csv` (UTF-8 with BOM, cohort time zone, formula-like cells neutralised by `core.spreadsheet.safe_cell`). The web page is `/[lang]/admin/cohorts/{id}/lectures/{sessionId}/attendance`, linked from each started lecture.
+
+Prosody setup (on the Jitsi host, `/etc/prosody/conf.d/<domain>.cfg.lua`; keep the secret in the host's secret store, never in git):
+
+```lua
+Component "event_sync.meet.edurima.com" "event_sync_component"
+    muc_component = "conference.meet.edurima.com"
+    api_prefix = "https://api.edurima.com/integrations/jitsi"  -- the module appends /events/...
+    api_headers = { ["Authorization"] = "Bearer " .. os.getenv("JITSI_WEBHOOK_SECRET") }
+```
+
+The module retries only on 5xx or network errors, which is why the API answers 204 for events it ignores.
