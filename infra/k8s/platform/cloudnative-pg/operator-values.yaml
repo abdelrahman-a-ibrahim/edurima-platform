@@ -1,0 +1,44 @@
+# -----------------------------------------------------------------------------
+# Helm values for the cloudnative-pg chart 0.30.0 (operator 1.31.0), #63.
+# The operator runs Postgres clusters declared as "Cluster" resources in git.
+#   helm repo add cnpg https://cloudnative-pg.github.io/charts
+#   kubectl apply -f namespace.yaml
+#   helm install cnpg cnpg/cloudnative-pg --version 0.30.0 \
+#     -n cnpg-system -f operator-values.yaml
+# -----------------------------------------------------------------------------
+
+# Operator image pinned by digest (multi-arch index, ARM included).
+image:
+  tag: 1.31.0@sha256:6ed63fb1eabc68487e1abdc5ca70973ccb8caced885f887a8953f0260ca9293e
+
+# One operator for the whole cluster: it watches the staging and prod
+# namespaces from cnpg-system, so neither app namespace runs an operator.
+config:
+  clusterWide: true
+
+# The operator only reconciles; it holds no data. The Kyverno policy (#145)
+# needs requests and a memory limit on every container.
+resources:
+  requests:
+    cpu: 20m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# The chart already runs it as non-root (10001) with a read-only root
+# filesystem, no privilege escalation, all capabilities dropped and the
+# RuntimeDefault seccomp profile. Stated here so a chart upgrade cannot
+# quietly loosen it under Pod Security "restricted".
+podSecurityContext:
+  runAsNonRoot: true
+  seccompProfile:
+    type: RuntimeDefault
+containerSecurityContext:
+  allowPrivilegeEscalation: false
+  readOnlyRootFilesystem: true
+  runAsUser: 10001
+  runAsGroup: 10001
+  seccompProfile:
+    type: RuntimeDefault
+  capabilities:
+    drop: ["ALL"]

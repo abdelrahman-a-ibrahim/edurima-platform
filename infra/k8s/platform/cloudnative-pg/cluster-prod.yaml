@@ -1,0 +1,66 @@
+# -----------------------------------------------------------------------------
+# Postgres cluster for prod (#63), run by the CloudNativePG operator.
+#   kubectl apply -f cluster-prod.yaml
+#   kubectl apply -n prod -f network-policy.yaml
+# Two instances: a primary and a streaming replica, for failover.
+# The operator creates the Secret "edurima-prod-app" (user, password, uri) for
+# the app, and the Services edurima-prod-rw (primary) and edurima-prod-ro (replicas).
+# -----------------------------------------------------------------------------
+apiVersion: postgresql.cnpg.io/v1
+kind: Cluster
+metadata:
+  name: edurima-prod
+  namespace: prod
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  instances: 2
+
+  # Postgres 16 like docker-compose, minimal image (no extra extensions),
+  # multi-arch, pinned by digest. A minor upgrade is a new digest here.
+  imageName: ghcr.io/cloudnative-pg/postgresql:16.16-minimal-trixie@sha256:f3a635de522d50756e4bf45e8c6d253f1d4595972c059e9881dbd80088ccc6d9
+
+  # Restarts for config or image changes happen without a human; with more
+  # than one instance the operator switches the primary over first.
+  primaryUpdateStrategy: unsupervised
+
+  # A fresh, empty database owned by the app user. The operator makes a
+  # random password and stores it only in the edurima-prod-app Secret, so no
+  # database password is ever written to git or typed by a person.
+  bootstrap:
+    initdb:
+      database: edurima
+      owner: edurima
+
+  # No superuser login over the network; the operator still manages Postgres
+  # through the local socket.
+  enableSuperuserAccess: false
+
+  # Data volume on the cluster's default StorageClass (local-path on k3s,
+  # gp3 on EKS). Must stay under the namespace storage quota (#55).
+  storage:
+    size: 10Gi
+
+  # Same sizing rule as the app chart: requests plus a memory limit, no CPU
+  # limit. The operator uses these for its init and join jobs too, so the
+  # namespace quota (#55) admits them.
+  resources:
+    requests:
+      cpu: 250m
+      memory: 512Mi
+    limits:
+      memory: 1Gi
+
+  postgresql:
+    # About a quarter of the memory request; the rest is for connections
+    # and the OS page cache.
+    parameters:
+      shared_buffers: "128MB"
+      max_connections: "100"
+      log_min_duration_statement: "500ms"
+    # TLS is on by default: the operator makes its own CA and server
+    # certificate and renews them (TLS 1.3 minimum). This rule refuses any
+    # connection that is not encrypted, before the operator's default
+    # password rule is reached.
+    pg_hba:
+      - hostnossl all all all reject
