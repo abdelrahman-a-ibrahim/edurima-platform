@@ -10,6 +10,7 @@ infra/
 └── k8s/
     ├── charts/app/        Shared Helm chart for api, worker and web (#58)
     ├── platform/
+    │   ├── cloudnative-pg/ Postgres operator and clusters per environment (#63)
     │   ├── kyverno/       Admission policies and Kyverno values (#145)
     │   ├── namespaces/    staging and prod: Pod Security, quotas, network policies (#55, #144)
     │   ├── sealed-secrets/ Encrypted secrets in git, seal and key backup scripts (#54)

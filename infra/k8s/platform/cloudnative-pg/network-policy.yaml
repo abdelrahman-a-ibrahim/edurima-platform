@@ -1,0 +1,75 @@
+# -----------------------------------------------------------------------------
+# Network rules for the Postgres cluster in one environment namespace (#63).
+#   kubectl apply -n staging -f network-policy.yaml
+#   kubectl apply -n prod -f network-policy.yaml
+# They add to the namespace baseline (#55): default-deny, DNS, egress inside
+# the namespace. Pods are matched by labels the operator sets, so the same
+# file fits edurima-staging and edurima-prod.
+# -----------------------------------------------------------------------------
+
+# Who may reach a Postgres instance:
+#   - the API, the worker and the API's migration job, in this namespace only,
+#     on 5432 (pods named by the app chart's app.kubernetes.io/name label);
+#   - the other instances of the cluster (streaming replication on 5432,
+#     instance status on 8000);
+#   - the operator in cnpg-system (instance status on 8000, SQL on 5432).
+# Everything else is refused, including the web pods and every pod in
+# another namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-clients
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      cnpg.io/podRole: instance
+  policyTypes: [Ingress]
+  ingress:
+    - from:
+        - podSelector:
+            matchExpressions:
+              - key: app.kubernetes.io/name
+                operator: In
+                values: [api, worker, api-migrate]
+      ports:
+        - { port: 5432, protocol: TCP }
+    - from:
+        - podSelector:
+            matchLabels:
+              cnpg.io/podRole: instance
+      ports:
+        - { port: 5432, protocol: TCP }
+        - { port: 8000, protocol: TCP }
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: cnpg-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: cloudnative-pg
+      ports:
+        - { port: 5432, protocol: TCP }
+        - { port: 8000, protocol: TCP }
+---
+# The instance manager inside each Postgres pod (and the operator's init and
+# join jobs) watch the Kubernetes API: the Cluster resource, its Secrets and
+# leader election. The API server listens on 6443 on k3s and 443 on managed
+# clusters; its address depends on the node, so only the port is fixed here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-postgres-to-kube-api
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchExpressions:
+      - key: cnpg.io/cluster
+        operator: Exists
+  policyTypes: [Egress]
+  egress:
+    - ports:
+        - { port: 6443, protocol: TCP }
+        - { port: 443, protocol: TCP }

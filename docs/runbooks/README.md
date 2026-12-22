@@ -10,4 +10,6 @@ Step-by-step plans for operating Edurima when something needs a human. Follow th
 
 Sealed Secrets (sealing, key backup, rotation): [`infra/k8s/platform/sealed-secrets/README.md`](../../infra/k8s/platform/sealed-secrets/README.md).
 
+Postgres clusters (connection string, sizing, upgrades): [`infra/k8s/platform/cloudnative-pg/README.md`](../../infra/k8s/platform/cloudnative-pg/README.md).
+
 Planned: database restore (#6).
