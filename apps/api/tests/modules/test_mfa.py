@@ -95,14 +95,18 @@ def _new_admin(http: TestClient) -> str:
     return email
 
 
-def _enrol(http: TestClient, email: str) -> tuple[str, list[str]]:
-    """Log in as a new admin and set up the authenticator; returns secret and codes."""
+def _enrol(http: TestClient, email: str, at: float | None = None) -> tuple[str, list[str]]:
+    """Log in as a new admin and set up the authenticator; returns secret and codes.
+
+    ``at`` fixes the moment the enable code is made for, so a test can replay
+    exactly that code even if a 30-second step ends in between.
+    """
     challenge = _login(http, email).json()
     assert challenge["mfa"] == "setup"
     setup = http.post("/auth/mfa/setup", json={"mfa_token": challenge["mfa_token"]}).json()
     enabled = http.post(
         "/auth/mfa/enable",
-        json={"mfa_token": challenge["mfa_token"], "code": mfa.code_for(setup["secret"])},
+        json={"mfa_token": challenge["mfa_token"], "code": mfa.code_for(setup["secret"], at)},
     )
     assert enabled.status_code == 200
     return setup["secret"], enabled.json()["recovery_codes"]
@@ -148,18 +152,19 @@ def test_admin_must_set_up_mfa_before_any_session(client: TestClient) -> None:  
 @requires_db
 def test_login_with_a_code_and_codes_never_work_twice(client: TestClient) -> None:  # noqa: F811
     email = _new_admin(client)
-    secret, _ = _enrol(client, email)
+    at = time.time()
+    secret, _ = _enrol(client, email, at)
     client.cookies.clear()
 
     token = _login(client, email).json()
     assert token["mfa"] == "verify"
     # The code used to turn MFA on was just used: replaying it fails.
     replay = client.post(
-        "/auth/mfa/verify", json={"mfa_token": token["mfa_token"], "code": mfa.code_for(secret)}
+        "/auth/mfa/verify", json={"mfa_token": token["mfa_token"], "code": mfa.code_for(secret, at)}
     )
     assert replay.status_code == 401
     # The next code (as if 30 seconds later) works.
-    fresh = mfa.code_for(secret, time.time() + 30)
+    fresh = mfa.code_for(secret, at + 30)
     ok = client.post("/auth/mfa/verify", json={"mfa_token": token["mfa_token"], "code": fresh})
     assert ok.status_code == 200
     assert client.get("/test/admin-only").status_code == 200

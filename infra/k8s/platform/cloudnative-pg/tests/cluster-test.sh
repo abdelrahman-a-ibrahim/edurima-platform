@@ -185,10 +185,15 @@ pass "api pod connects through PgBouncer (Postgres side over TLSv1.3)"
 # prepared statements, like asyncpg). Transaction mode must re-prepare them
 # on whichever server connection runs each transaction, with no errors.
 # ---------------------------------------------------------------------------
-CONN="host=$POOLER dbname=edurima user=edurima sslmode=require"
-OUT=$(run_pod bench staging api edurima-staging-app "sleep 5; pgbench -i -s 1 -q '$CONN' >/dev/null 2>&1 || pgbench -i -s 1 -q '$CONN' 2>&1 | tail -3; pgbench -n -M prepared -c 20 -j 2 -t 50 '$CONN' 2>&1 | tail -12")
+# connect_timeout: until the policy controller knows the new pod, packets
+# may be dropped instead of refused, and a connect would hang for minutes.
+# So the pod first waits until psql gets through, then runs pgbench.
+CONN="host=$POOLER dbname=edurima user=edurima sslmode=require connect_timeout=5"
+OUT=$(run_pod bench staging api edurima-staging-app "for i in \$(seq 1 20); do psql '$CONN' -tAc 'select 1' >/dev/null 2>&1 && break; sleep 2; done; pgbench -i -s 1 -q '$CONN' 2>&1 | tail -2; timeout 120 pgbench -n -M prepared -c 20 -j 2 -t 50 '$CONN' 2>&1 | tail -12")
 if [[ "$OUT" != *"processed: 1000/1000"* ]] || [[ "$OUT" == *"failed transactions: "[1-9]* ]]; then
   echo "$OUT"
+  k -n staging get pod bench -o wide 2>&1 || true
+  k -n staging logs deploy/edurima-staging-pooler-rw --tail=30 2>&1 || true
   fail "pgbench through PgBouncer failed"
 fi
 pass "20 clients with prepared statements through PgBouncer (transaction mode)"
