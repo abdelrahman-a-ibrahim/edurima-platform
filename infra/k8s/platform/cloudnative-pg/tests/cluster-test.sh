@@ -64,6 +64,12 @@ fi
 k -n staging get secret edurima-staging-app >/dev/null || fail "app Secret missing"
 pass "edurima-staging ready, app Secret created"
 
+# "Ready" can come before the primary is behind the -rw Service, so wait for
+# the Service endpoint too.
+for _ in $(seq 1 60); do
+  [[ -n $(k -n staging get endpoints edurima-staging-rw -o jsonpath='{.subsets[0].addresses[0].ip}' 2>/dev/null) ]] && break; sleep 2
+done
+
 # The prod definition is not started here (two instances), but the API
 # server and the operator's webhook must accept it as written.
 k apply --dry-run=server -f - < "$DIR/cluster-prod.yaml" >/dev/null || fail "cluster-prod.yaml rejected"
@@ -103,7 +109,11 @@ YAML
 # 3. The API's pod connects, encrypted.
 # ---------------------------------------------------------------------------
 OUT=$(client api staging api edurima-staging-app require)
-[[ "$OUT" == *TLSv1.3* ]] && pass "api pod connects over TLSv1.3" || fail "api pod: $OUT"
+if [[ "$OUT" != *TLSv1.3* ]]; then
+  k -n staging get endpoints,pods --show-labels 2>&1 | tail -20
+  fail "api pod: $OUT"
+fi
+pass "api pod connects over TLSv1.3"
 
 # ---------------------------------------------------------------------------
 # 4. Same pod, TLS off: pg_hba must refuse it.
