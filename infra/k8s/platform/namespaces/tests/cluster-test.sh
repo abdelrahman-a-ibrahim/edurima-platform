@@ -31,8 +31,11 @@ trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
 # ---------------------------------------------------------------------------
 docker run -d --name "$NAME" --privileged --tmpfs /run --tmpfs /var/run \
   "$K3S_IMAGE" server --disable=traefik --disable=metrics-server >/dev/null
-for _ in $(seq 1 60); do
-  k get --raw /readyz >/dev/null 2>&1 && break; sleep 2
+# The API answers before the node registers and before CoreDNS is deployed,
+# so wait for each object to exist before waiting on its condition.
+for _ in $(seq 1 90); do
+  k get node -o name 2>/dev/null | grep -q node && k -n kube-system get deploy coredns >/dev/null 2>&1 && break
+  sleep 2
 done
 k wait --for=condition=Ready node --all --timeout=120s >/dev/null
 k -n kube-system wait --for=condition=Available deploy/coredns --timeout=120s >/dev/null
