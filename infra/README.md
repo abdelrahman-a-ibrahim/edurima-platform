@@ -12,7 +12,9 @@ infra/
     ├── platform/
     │   ├── kyverno/       Admission policies and Kyverno values (#145)
     │   ├── namespaces/    staging and prod: Pod Security, quotas, network policies (#55, #144)
+    │   ├── sealed-secrets/ Encrypted secrets in git, seal and key backup scripts (#54)
     │   └── valkey/        Cache and rate-limit store per environment (#134)
+    ├── tests/lib-k3s.sh   Throwaway k3s for cluster tests
     └── values/
         ├── staging/       One values file per component
         └── prod/

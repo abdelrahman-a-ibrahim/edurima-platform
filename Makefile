@@ -3,7 +3,7 @@
 # Each target delegates to the app's own tooling (uv for the API, pnpm for web).
 # -----------------------------------------------------------------------------
 .DEFAULT_GOAL := help
-.PHONY: help setup dev down logs test test-api test-web lint lint-api lint-web fmt typecheck build-images
+.PHONY: help setup dev down logs test test-api test-web lint lint-api lint-web fmt typecheck build-images seal
 
 help: ## List all targets with a short description
 	@grep -E '^[a-zA-Z_-]+:.*?## ' $(MAKEFILE_LIST) | awk 'BEGIN {FS = ":.*?## "}; {printf "  \033[36m%-14s\033[0m %s\n", $$1, $$2}'
@@ -47,3 +47,6 @@ fmt: ## Auto-format all code
 build-images: ## Build production images locally
 	docker build --target prod -t edurima-api:local apps/api
 	docker build --target prod -t edurima-web:local -f apps/web/Dockerfile .
+
+seal: ## Seal an env file: make seal NS=prod NAME=edurima-api ENV=.secrets/x.env OUT=path.yaml
+	infra/k8s/platform/sealed-secrets/seal.sh "$(NS)" "$(NAME)" "$(ENV)" "$(OUT)"

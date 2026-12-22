@@ -11,34 +11,12 @@
 # Usage (needs Docker):  infra/k8s/platform/namespaces/tests/cluster-test.sh
 set -euo pipefail
 
-# Pinned images: k3s v1.33.13+k3s2 and busybox 1.37.0 (multi-arch).
-K3S_IMAGE="${K3S_IMAGE:-rancher/k3s:v1.33.13-k3s2@sha256:ada5ff2e138120efe877f76d514dedda65b304122112b982eab532732c028c89}"
+# busybox 1.37.0 (multi-arch), pinned. k3s comes from the shared helper.
 BUSYBOX="busybox:1.37.0@sha256:5b0da975d434fb4475a57a353c505122dffbe8b066b7414a3a4391e20bc41028"
 DIR="$(cd "$(dirname "$0")/.." && pwd)"
-NAME="edurima-ns-test-$$"
-
-# Run kubectl inside the k3s container.
-k() { docker exec -i "$NAME" kubectl "$@"; }
-pass() { echo "PASS  $*"; }
-fail() { echo "FAIL  $*"; exit 1; }
-
-# Always remove the container, even when a check fails.
-trap 'docker rm -f "$NAME" >/dev/null 2>&1 || true' EXIT
-
-# ---------------------------------------------------------------------------
-# Start k3s and wait until the node and CoreDNS are ready. Traefik and
-# metrics-server are not needed for these checks.
-# ---------------------------------------------------------------------------
-docker run -d --name "$NAME" --privileged --tmpfs /run --tmpfs /var/run \
-  "$K3S_IMAGE" server --disable=traefik --disable=metrics-server >/dev/null
-# The API answers before the node registers and before CoreDNS is deployed,
-# so wait for each object to exist before waiting on its condition.
-for _ in $(seq 1 90); do
-  k get node -o name 2>/dev/null | grep -q node && k -n kube-system get deploy coredns >/dev/null 2>&1 && break
-  sleep 2
-done
-k wait --for=condition=Ready node --all --timeout=120s >/dev/null
-k -n kube-system wait --for=condition=Available deploy/coredns --timeout=120s >/dev/null
+# shellcheck source=../../../tests/lib-k3s.sh
+source "$DIR/../../tests/lib-k3s.sh"
+start_k3s
 
 # ---------------------------------------------------------------------------
 # Apply the manifests exactly as production will.
