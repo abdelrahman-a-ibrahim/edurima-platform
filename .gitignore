@@ -5,6 +5,8 @@
 
 # Secrets
 .env
+# Plaintext secrets waiting to be sealed (infra/k8s/platform/sealed-secrets).
+.secrets/
 .env.*
 !.env.example
 *.pem

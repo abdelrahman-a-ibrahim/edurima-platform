@@ -8,4 +8,6 @@ Step-by-step plans for operating Edurima when something needs a human. Follow th
 | [`oracle-cloud-setup.md`](oracle-cloud-setup.md) | Opening the Oracle Cloud account once: free limits, home region, MFA, Pay As You Go, $1 budget alert, A1 capacity test, Terraform access, Hetzner plan B (#2, #50) |
 | [`live-session.md`](live-session.md) | Every live lecture: preparing, joining as moderator, starting, recording, ending, uploading the recording, and what to do when Jitsi fails (#133) |
 
-Planned: database restore (#6), Sealed Secrets and `kubeseal` (#54).
+Sealed Secrets (sealing, key backup, rotation): [`infra/k8s/platform/sealed-secrets/README.md`](../../infra/k8s/platform/sealed-secrets/README.md).
+
+Planned: database restore (#6).

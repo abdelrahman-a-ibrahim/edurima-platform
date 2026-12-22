@@ -3,7 +3,7 @@
 # every environment, and validate the manifests against the Kubernetes schema.
 # Kyverno admission policies (#145) are unit tested and applied to the chart
 # and to the platform manifests (Valkey, #134). The namespace rules (#55,
-# #144) are proven on a throwaway k3s.
+# #144) and the Sealed Secrets flow (#54) are proven on a throwaway k3s.
 # -----------------------------------------------------------------------------
 name: infra
 
@@ -113,3 +113,21 @@ jobs:
       # quota rejects a pod without limits, staging cannot reach prod.
       - name: Namespace rules on k3s
         run: infra/k8s/platform/namespaces/tests/cluster-test.sh
+
+  sealed-secrets:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # kubeseal 0.41.2, checked against the release checksum.
+      - name: Install kubeseal
+        run: |
+          curl -sSLo /tmp/kubeseal.tgz https://github.com/bitnami-labs/sealed-secrets/releases/download/v0.41.2/kubeseal-0.41.2-linux-amd64.tar.gz
+          echo "666b5db6788ad1dedb56e2d97064e1cc3779aa77bbd6f4b56b62beeb1941ed79  /tmp/kubeseal.tgz" | sha256sum -c -
+          tar -xzf /tmp/kubeseal.tgz -C /tmp kubeseal && sudo install /tmp/kubeseal /usr/local/bin/kubeseal
+
+      # Controller installs, seal.sh seals offline, the Secret decrypts in its
+      # namespace only.
+      - name: Sealed Secrets flow on k3s
+        run: infra/k8s/platform/sealed-secrets/tests/cluster-test.sh

@@ -1,0 +1,44 @@
+# -----------------------------------------------------------------------------
+# Helm values for the sealed-secrets chart 2.22.0 (controller 0.41.2), #54.
+# The controller decrypts SealedSecrets committed to git into normal Secrets.
+#   helm repo add sealed-secrets https://bitnami.github.io/sealed-secrets
+#   helm install sealed-secrets sealed-secrets/sealed-secrets --version 2.22.0 \
+#     -n kube-system -f values.yaml
+# -----------------------------------------------------------------------------
+
+# kubeseal looks for "sealed-secrets-controller" in kube-system by default, so
+# nobody needs extra flags to seal a secret.
+fullnameOverride: sealed-secrets-controller
+
+# Controller image pinned by digest (multi-arch index, ARM included).
+image:
+  tag: 0.41.2@sha256:e63ec6ec2b12a471bf781081bd370a93ca7b7b3999e5b9243341379aeb801d0b
+
+# A new sealing key every 30 days. Old keys stay in the cluster so older sealed
+# files still decrypt; new seals use the newest key. See README "Rotation".
+keyrenewperiod: "720h"
+
+# Small and steady: it only reacts when a SealedSecret changes.
+resources:
+  requests:
+    cpu: 10m
+    memory: 32Mi
+  limits:
+    memory: 128Mi
+
+# The chart already runs it as non-root with a read-only root filesystem, no
+# privilege escalation and the RuntimeDefault seccomp profile. Stated here so
+# a chart upgrade cannot quietly loosen it.
+podSecurityContext:
+  enabled: true
+  fsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+containerSecurityContext:
+  enabled: true
+  readOnlyRootFilesystem: true
+  runAsNonRoot: true
+  runAsUser: 1001
+  allowPrivilegeEscalation: false
+  capabilities:
+    drop: ["ALL"]
