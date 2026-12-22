@@ -28,12 +28,13 @@ start_k3s
 trap cleanup EXIT
 
 # ---------------------------------------------------------------------------
-# 1. Install the controller from the pinned chart and our values.
+# 1. Install the controller from the pinned chart and our values. helm
+# template leaves CRDs out unless asked (helm install adds them itself).
 # ---------------------------------------------------------------------------
 curl -sSLo "$WORK/chart.tgz" "$CHART_URL"
 echo "$CHART_SHA256  $WORK/chart.tgz" | sha256sum -c - >/dev/null || fail "chart checksum mismatch"
 docker run --rm -v "$WORK:/w" -v "$DIR:/v" "$HELM_IMAGE" \
-  template sealed-secrets /w/chart.tgz -n kube-system -f /v/values.yaml > "$WORK/controller.yaml"
+  template sealed-secrets /w/chart.tgz -n kube-system -f /v/values.yaml --include-crds > "$WORK/controller.yaml"
 k apply -n kube-system -f - < "$WORK/controller.yaml" >/dev/null
 k -n kube-system rollout status deploy/sealed-secrets-controller --timeout=180s >/dev/null
 pass "controller running"
