@@ -45,12 +45,21 @@ spec:
       server_idle_timeout: "600"
 
   # Pod template: Pod Security "restricted" and the namespace quota (#55)
-  # need requests and a memory limit on every container.
+  # need requests and a memory limit on every container, including the
+  # operator's init container that copies its controller into the pod.
   template:
     metadata:
       labels:
         app.kubernetes.io/part-of: edurima
     spec:
+      initContainers:
+        - name: bootstrap-controller
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
       containers:
         - name: pgbouncer
           resources:
