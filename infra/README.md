@@ -11,6 +11,7 @@ infra/
     ├── charts/app/        Shared Helm chart for api, worker and web (#58)
     ├── platform/
     │   ├── kyverno/       Admission policies and Kyverno values (#145)
+    │   ├── namespaces/    staging and prod: Pod Security, quotas, network policies (#55, #144)
     │   └── valkey/        Cache and rate-limit store per environment (#134)
     └── values/
         ├── staging/       One values file per component

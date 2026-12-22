@@ -2,7 +2,8 @@
 # Infrastructure checks (#58): lint the Helm chart, render every component for
 # every environment, and validate the manifests against the Kubernetes schema.
 # Kyverno admission policies (#145) are unit tested and applied to the chart
-# and to the platform manifests (Valkey, #134).
+# and to the platform manifests (Valkey, #134). The namespace rules (#55,
+# #144) are proven on a throwaway k3s.
 # -----------------------------------------------------------------------------
 name: infra
 
@@ -51,8 +52,10 @@ jobs:
                 template "$component" charts/app -f "values/$env/$component.yaml" --namespace "$env"
             done
           done > rendered.yaml
-          # Platform manifests applied as plain YAML (Valkey, #134).
-          { echo '---'; cat infra/k8s/platform/valkey/valkey.yaml; } >> rendered.yaml
+          # Platform manifests applied as plain YAML (Valkey #134, namespaces #55).
+          for f in infra/k8s/platform/valkey/valkey.yaml infra/k8s/platform/namespaces/*.yaml; do
+            { echo '---'; cat "$f"; } >> rendered.yaml
+          done
           docker run --rm -i "$KUBECONFORM_IMAGE" \
             -strict -summary -kubernetes-version 1.33.0 - < rendered.yaml
 
@@ -99,3 +102,14 @@ jobs:
               /k/policies/require-requests-and-memory-limits.yaml \
               --resource "/r/$env-valkey.yaml" --values-file /k/tests/values.yaml
           done
+
+  namespaces:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Real k3s in a container: Pod Security rejects a privileged pod, the
+      # quota rejects a pod without limits, staging cannot reach prod.
+      - name: Namespace rules on k3s
+        run: infra/k8s/platform/namespaces/tests/cluster-test.sh

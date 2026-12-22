@@ -1,0 +1,55 @@
+# -----------------------------------------------------------------------------
+# Resource limits for the staging namespace (#55).
+#   kubectl apply -f quota-staging.yaml
+# Because the quota names requests.cpu, requests.memory and limits.memory, the
+# API server rejects any pod that leaves one of them out ("must specify ...").
+# That is how pods without limits are refused. See README.md for why there is
+# no container LimitRange.
+# -----------------------------------------------------------------------------
+
+# Staging: one replica of each component, Valkey and a small Postgres (#63).
+# Kept small so it never takes memory from prod on the shared node.
+# CPU has requests only: the chart sets no CPU limits, to avoid throttling.
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: compute
+  namespace: staging
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  hard:
+    requests.cpu: "1"
+    requests.memory: 2Gi
+    limits.memory: 4Gi
+    pods: "15"
+---
+# Storage and exposure. No LoadBalancer or NodePort services: traffic enters
+# only through the ingress controller (later Cloudflare Tunnel, #142).
+apiVersion: v1
+kind: ResourceQuota
+metadata:
+  name: objects
+  namespace: staging
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  hard:
+    persistentvolumeclaims: "4"
+    requests.storage: 10Gi
+    services.loadbalancers: "0"
+    services.nodeports: "0"
+---
+# Cap one volume, so a typo in a size cannot eat the node's disk.
+apiVersion: v1
+kind: LimitRange
+metadata:
+  name: storage
+  namespace: staging
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  limits:
+    - type: PersistentVolumeClaim
+      max:
+        storage: 8Gi
