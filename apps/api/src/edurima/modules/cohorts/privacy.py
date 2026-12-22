@@ -1,7 +1,8 @@
-"""Personal data held by ``cohorts`` (#159): the student's waitlist places.
+"""Personal data held by ``cohorts`` (#159): waitlist places and attendance.
 
-Export: every waitlist entry. Erase: leave any active waitlist first (a seat
-held for the student moves on to the next person), then delete the history.
+Export: every waitlist entry and every lecture stay (#176). Erase: leave any
+active waitlist first (a seat held for the student moves on to the next
+person), then delete the history; attendance rows are deleted too.
 Instructor assignments are staff data; staff accounts are not self-deleted.
 """
 
@@ -13,10 +14,15 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.privacy import personal_data_eraser, personal_data_exporter, rows_to_json
 from edurima.core.tenancy import current_tenant
-from edurima.modules.cohorts.models import ACTIVE_WAITLIST_STATUSES, WaitlistEntry
+from edurima.modules.cohorts.models import (
+    ACTIVE_WAITLIST_STATUSES,
+    SessionAttendance,
+    WaitlistEntry,
+)
 from edurima.modules.cohorts.service import leave_waitlist
 
 WAITLIST_FIELDS = ("cohort_id", "status", "created_at", "offered_at", "offer_expires_at")
+ATTENDANCE_FIELDS = ("session_id", "joined_at", "left_at")
 
 
 async def _entries(session: AsyncSession, user_id: UUID) -> list[WaitlistEntry]:
@@ -44,5 +50,28 @@ async def erase_waitlist(session: AsyncSession, user_id: UUID) -> None:
     await session.execute(
         delete(WaitlistEntry).where(
             WaitlistEntry.tenant_id == current_tenant(), WaitlistEntry.user_id == user_id
+        )
+    )
+
+
+@personal_data_exporter("attendance")
+async def export_attendance(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """Every stay of the user in a live lecture room, oldest first (#176)."""
+    rows = await session.scalars(
+        select(SessionAttendance)
+        .where(
+            SessionAttendance.tenant_id == current_tenant(), SessionAttendance.user_id == user_id
+        )
+        .order_by(SessionAttendance.joined_at)
+    )
+    return rows_to_json(list(rows), ATTENDANCE_FIELDS)
+
+
+@personal_data_eraser("cohorts.attendance")
+async def erase_attendance(session: AsyncSession, user_id: UUID) -> None:
+    """Delete every attendance row of the user."""
+    await session.execute(
+        delete(SessionAttendance).where(
+            SessionAttendance.tenant_id == current_tenant(), SessionAttendance.user_id == user_id
         )
     )

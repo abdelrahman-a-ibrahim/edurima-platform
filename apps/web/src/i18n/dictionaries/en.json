@@ -534,7 +534,8 @@
     "recordingHint": "MP4 video, up to 10 GB. Only enrolled students can watch it.",
     "errRecordingType": "Choose an MP4 video up to 10 GB.",
     "errUploadFailed": "The upload failed. Check your connection and try again.",
-    "errAlreadyAssigned": "This instructor already teaches this cohort."
+    "errAlreadyAssigned": "This instructor already teaches this cohort.",
+    "attendance": "Attendance"
   },
   "adminEnrollments": {
     "title": "Enrollments",
@@ -558,6 +559,27 @@
     "sourcePaid": "Paid",
     "sourceManual": "Added by admin",
     "sourceComp": "Free"
+  },
+  "adminAttendance": {
+    "title": "Attendance",
+    "body": "Who joined this lecture and for how long. Reconnects count once; overlapping stays mean two devices at once.",
+    "back": "Back to the group",
+    "download": "Download CSV",
+    "name": "Name",
+    "email": "Email",
+    "attended": "Attended",
+    "minutes": "Minutes",
+    "joins": "Joins",
+    "firstJoined": "First joined",
+    "lastLeft": "Last left",
+    "yes": "Yes",
+    "no": "No",
+    "notEnrolled": "Not enrolled",
+    "inRoom": "In the room now",
+    "twoDevices": "Two devices at once",
+    "summary": "Attended: {present} of {enrolled}",
+    "empty": "Nobody is enrolled and nobody joined yet.",
+    "unavailable": "Can't load attendance right now. Refresh in a moment."
   },
   "adminCoupons": {
     "title": "Coupons",

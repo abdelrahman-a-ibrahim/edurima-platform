@@ -133,6 +133,10 @@ ignore_imports = [
     "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.models",
     "edurima.modules.cohorts.admin_router -> edurima.modules.media.service",
     "edurima.modules.cohorts.student_router -> edurima.modules.media.service",
+    # Attendance (#176): names, emails and members for the report; the webhook's DB session.
+    "edurima.modules.cohorts.attendance -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.attendance -> edurima.modules.learning.service",
+    "edurima.modules.cohorts.webhook_router -> edurima.modules.auth.deps",
     "edurima.modules.learning.admin_router -> edurima.modules.auth.deps",
     "edurima.modules.learning.admin_router -> edurima.modules.auth.service",
     "edurima.modules.learning.admin_router -> edurima.modules.cohorts.service",

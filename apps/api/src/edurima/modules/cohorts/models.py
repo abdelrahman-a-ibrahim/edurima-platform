@@ -160,3 +160,32 @@ class CohortInstructor(IdMixin, TimestampMixin, TenantMixin, Base):
     user_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
     )
+
+
+class SessionAttendance(IdMixin, TimestampMixin, TenantMixin, Base):
+    """One stay of one person in a live lecture's Jitsi room (#176).
+
+    Built from the Jitsi server's join and leave events. A student who drops
+    and reconnects has several rows; the admin report merges them. The person
+    is the user id from the signed join ticket (never a typed name), so a row
+    always points at a real account.
+    """
+
+    __tablename__ = "session_attendance"
+    __table_args__ = (
+        # One row per stay: Jitsi resends an event on errors, and a leave event
+        # repeats the join time, so (session, user, joined_at) identifies it.
+        UniqueConstraint("session_id", "user_id", "joined_at"),
+        CheckConstraint("left_at IS NULL OR left_at >= joined_at", name="left_after_join"),
+    )
+
+    session_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("cohort_sessions.id", ondelete="CASCADE")
+    )
+    # Index: a user's attendance (personal-data export and erasure).
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    # Empty while the person is still in the room (or the leave event was lost).
+    left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

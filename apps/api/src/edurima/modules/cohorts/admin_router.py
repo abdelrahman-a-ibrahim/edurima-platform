@@ -6,15 +6,20 @@ Writes clear the public catalog cache for the cohort, so its page shows the
 change at once (other catalog pages refresh within ``CACHE_TTL_SECONDS``).
 """
 
+import csv
+import io
+from datetime import datetime
 from typing import Annotated
 from uuid import UUID
+from zoneinfo import ZoneInfo
 
-from fastapi import APIRouter, Depends, Request
+from fastapi import APIRouter, Depends, Request, Response
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.errors import BadRequestError, ConflictError
 from edurima.core.logging import get_logger
+from edurima.core.spreadsheet import UTF8_BOM, safe_cell
 from edurima.core.storage import Storage
 from edurima.core.tenancy import current_tenant
 from edurima.modules.admin.service import record as audit
@@ -24,8 +29,9 @@ from edurima.modules.auth.service import find_user_by_email, get_user_contacts
 from edurima.modules.catalog import admin as course_admin
 from edurima.modules.catalog.models import Course
 from edurima.modules.catalog.service import CourseInfo, get_courses
-from edurima.modules.cohorts import admin
+from edurima.modules.cohorts import admin, attendance
 from edurima.modules.cohorts.admin_schemas import (
+    AdminAttendanceOut,
     AdminCohortDetailOut,
     AdminCohortIn,
     AdminCohortOut,
@@ -518,3 +524,83 @@ async def admin_remove_instructor(
         before={"user_id": str(user_id), "email": removed.email if removed else None},
     )
     return await _detail(session, await admin.get_cohort_row(session, cohort_id))
+
+
+# ------------------------------------------------------------------ Attendance (#176)
+def _attendance_out(r: attendance.AttendanceRow) -> AdminAttendanceOut:
+    """One report line for the API."""
+    t = r.totals
+    return AdminAttendanceOut(
+        user_id=r.user_id,
+        name=r.name,
+        email=r.email,
+        enrolled=r.enrolled,
+        attended=r.attended,
+        first_joined_at=t.first_joined_at if t else None,
+        last_left_at=t.last_left_at if t else None,
+        minutes=t.minutes if t else 0,
+        joins=t.joins if t else 0,
+        overlapping=t.overlapping if t else False,
+        in_room=t.in_room if t else False,
+    )
+
+
+@router.get("/sessions/{session_id}/attendance")
+async def admin_session_attendance(
+    session_id: UUID, admin_user: AdminUser, session: ReadSession
+) -> list[AdminAttendanceOut]:
+    """Who attended a lecture, from the Jitsi join and leave events."""
+    lecture = await admin.get_session_row(session, session_id)
+    return [_attendance_out(r) for r in await attendance.attendance_report(session, lecture)]
+
+
+@router.get("/sessions/{session_id}/attendance.csv", response_class=Response)
+async def admin_export_attendance(
+    session_id: UUID, admin_user: AdminUser, session: ReadSession
+) -> Response:
+    """The same report as a CSV file for Excel (UTF-8 with BOM, cohort's time zone)."""
+    lecture = await admin.get_session_row(session, session_id)
+    cohort = await admin.get_cohort_row(session, lecture.cohort_id)
+    tz = ZoneInfo(cohort.timezone)
+    rows = await attendance.attendance_report(session, lecture)
+
+    def when(value: datetime | None) -> str:
+        """A time in the cohort's zone, or empty."""
+        return value.astimezone(tz).strftime("%Y-%m-%d %H:%M") if value else ""
+
+    buffer = io.StringIO()
+    writer = csv.writer(buffer)
+    writer.writerow(
+        [
+            "Name",
+            "Email",
+            "Enrolled",
+            "Attended",
+            f"First joined ({cohort.timezone})",
+            f"Last left ({cohort.timezone})",
+            "Minutes",
+            "Joins",
+            "Two devices at once",
+        ]
+    )
+    for r in rows:
+        t = r.totals
+        writer.writerow(
+            [
+                safe_cell(r.name),
+                safe_cell(r.email),
+                "yes" if r.enrolled else "no",
+                "yes" if r.attended else "no",
+                when(t.first_joined_at) if t else "",
+                when(t.last_left_at) if t else "",
+                t.minutes if t else 0,
+                t.joins if t else 0,
+                "yes" if t and t.overlapping else "no",
+            ]
+        )
+    filename = f"{cohort.slug}-lecture-{lecture.position}-attendance.csv"
+    return Response(
+        content=(UTF8_BOM + buffer.getvalue()).encode("utf-8"),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": f'attachment; filename="{filename}"'},
+    )

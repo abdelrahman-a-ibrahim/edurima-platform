@@ -356,6 +356,46 @@ export interface paths {
         patch: operations["admin_update_session_admin_sessions__session_id__patch"];
         trace?: never;
     };
+    "/admin/sessions/{session_id}/attendance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Session Attendance
+         * @description Who attended a lecture, from the Jitsi join and leave events.
+         */
+        get: operations["admin_session_attendance_admin_sessions__session_id__attendance_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sessions/{session_id}/attendance.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Export Attendance
+         * @description The same report as a CSV file for Excel (UTF-8 with BOM, cohort's time zone).
+         */
+        get: operations["admin_export_attendance_admin_sessions__session_id__attendance_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sessions/{session_id}/recording": {
         parameters: {
             query?: never;
@@ -1053,6 +1093,52 @@ export interface components {
         AccountDeleteIn: {
             /** Password */
             password: string;
+        };
+        /**
+         * AdminAttendanceOut
+         * @description One person in a lecture's attendance report (#176).
+         *
+         *     Enrolled students are listed even when absent (``attended`` false, no
+         *     times). Others who joined (staff, former students) have ``enrolled`` false.
+         */
+        AdminAttendanceOut: {
+            /** Attended */
+            attended: boolean;
+            /** Email */
+            email: string;
+            /** Enrolled */
+            enrolled: boolean;
+            /** First Joined At */
+            first_joined_at?: string | null;
+            /**
+             * In Room
+             * @default false
+             */
+            in_room: boolean;
+            /**
+             * Joins
+             * @default 0
+             */
+            joins: number;
+            /** Last Left At */
+            last_left_at?: string | null;
+            /**
+             * Minutes
+             * @default 0
+             */
+            minutes: number;
+            /** Name */
+            name: string;
+            /**
+             * Overlapping
+             * @default false
+             */
+            overlapping: boolean;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /**
          * AdminCohortDetailOut
@@ -2933,6 +3019,66 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminCohortDetailOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_session_attendance_admin_sessions__session_id__attendance_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminAttendanceOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_export_attendance_admin_sessions__session_id__attendance_csv_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

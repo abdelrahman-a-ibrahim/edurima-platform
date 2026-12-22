@@ -18,6 +18,7 @@ from pydantic import BaseModel
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.db.deps import ReadSession
+from edurima.core.spreadsheet import UTF8_BOM, safe_cell
 from edurima.modules.auth.deps import Principal, require_role
 from edurima.modules.auth.service import get_user_contacts
 from edurima.modules.cohorts.service import CohortInfo, get_cohort
@@ -64,11 +65,6 @@ async def _rows(
     return cohort, out
 
 
-def _safe_cell(value: str) -> str:
-    """Stop spreadsheet apps from running a cell as a formula (=, +, -, @, tab, CR)."""
-    return f"'{value}" if value[:1] in ("=", "+", "-", "@", "\t", "\r") else value
-
-
 @router.get("/cohorts/{cohort_id}/enrollments")
 async def admin_list_enrollments(
     cohort_id: UUID, admin_user: AdminUser, session: ReadSession
@@ -93,8 +89,8 @@ async def admin_export_enrollments(
     for r in rows:
         writer.writerow(
             [
-                _safe_cell(r.name),
-                _safe_cell(r.email),
+                safe_cell(r.name),
+                safe_cell(r.email),
                 r.status,
                 r.source,
                 r.order_number or "",
@@ -102,7 +98,7 @@ async def admin_export_enrollments(
             ]
         )
     # The BOM tells Excel the file is UTF-8 (otherwise Arabic shows as mojibake).
-    body = "﻿" + buffer.getvalue()
+    body = UTF8_BOM + buffer.getvalue()
     return Response(
         content=body.encode("utf-8"),
         media_type="text/csv; charset=utf-8",

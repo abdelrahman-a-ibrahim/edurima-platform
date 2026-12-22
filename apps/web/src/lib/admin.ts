@@ -94,6 +94,22 @@ export async function listEnrollments(cohortId: string): Promise<Loaded<AdminEnr
   }
 }
 
+export type AdminAttendance = components["schemas"]["AdminAttendanceOut"];
+
+/** One lecture's attendance (#176): enrolled members first, absent ones included. */
+export async function getSessionAttendance(sessionId: string): Promise<Loaded<AdminAttendance[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/sessions/{session_id}/attendance", {
+      params: { path: { session_id: sessionId } },
+    });
+    if (response.status === 404 || response.status === 422) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 /** All coupons, newest first. */
 export async function listCoupons(): Promise<Loaded<AdminCoupon[]>> {
   try {
