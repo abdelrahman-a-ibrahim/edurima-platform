@@ -32,6 +32,32 @@ spec:
     - from:
         - podSelector: {}
 ---
+# The same path again, by address instead of by pod label. k3s (kube-router)
+# needs a moment to add a new pod to the label-based rules, and drops its
+# connections until then. Scan pods call the server the moment they start, and
+# the operator does not soon repeat a failed scan. An address range matches
+# from the first packet. The cost: any pod in the cluster can reach this one
+# port, which serves the public vulnerability database, not scan results.
+# 10.42.0.0/16 is the k3s default pod range.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-pods-to-trivy-server
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: trivy-server
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - ipBlock:
+            cidr: 10.42.0.0/16
+      ports:
+        - port: 4954
+          protocol: TCP
+---
 # Prometheus (monitoring namespace) scrapes the operator's metrics, which the
 # CriticalVulnerabilityInRunningImage alert reads.
 apiVersion: networking.k8s.io/v1
