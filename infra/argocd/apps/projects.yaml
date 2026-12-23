@@ -1,0 +1,62 @@
+# -----------------------------------------------------------------------------
+# Argo CD projects (#57): what each group of Applications may deploy, where.
+# Wave -1: every Application below names one of these projects.
+#   platform: cluster services. May create cluster-wide resources (CRDs,
+#             webhooks, ClusterIssuers) in any namespace, from this repo and
+#             the pinned upstream chart repositories only.
+#   edurima:  the Edurima app. Namespaced resources in staging and prod only,
+#             from this repo only, and never quotas, network policies or RBAC:
+#             those belong to the platform (security.md, least privilege).
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: platform
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Cluster services (GitOps, certificates, secrets, databases, policies)
+  sourceRepos:
+    - git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+    - https://argoproj.github.io/argo-helm
+    - https://bitnami.github.io/sealed-secrets
+    - https://charts.jetstack.io
+    - https://cloudnative-pg.github.io/charts
+    - https://kyverno.github.io/kyverno/
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: "*"
+  clusterResourceWhitelist:
+    - group: "*"
+      kind: "*"
+---
+apiVersion: argoproj.io/v1alpha1
+kind: AppProject
+metadata:
+  name: edurima
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "-1"
+spec:
+  description: Edurima api, worker and web in staging and prod
+  sourceRepos:
+    - git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+  destinations:
+    - server: https://kubernetes.default.svc
+      namespace: staging
+    - server: https://kubernetes.default.svc
+      namespace: prod
+  # No cluster-wide resources at all.
+  clusterResourceWhitelist: []
+  namespaceResourceBlacklist:
+    - group: ""
+      kind: ResourceQuota
+    - group: ""
+      kind: LimitRange
+    - group: networking.k8s.io
+      kind: NetworkPolicy
+    - group: rbac.authorization.k8s.io
+      kind: Role
+    - group: rbac.authorization.k8s.io
+      kind: RoleBinding

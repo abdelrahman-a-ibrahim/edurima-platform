@@ -6,7 +6,7 @@ Everything that runs Edurima on Kubernetes, kept in git so every change is a rev
 ## Layout
 ```
 infra/
-├── argocd/apps/           Argo CD Applications (GitOps) (#56)
+├── argocd/               root app-of-apps and its Applications (GitOps) (#56, #57)
 ├── oci/                   Oracle Cloud helpers: A1 launch retry script (#2)
 └── k8s/
     ├── charts/app/        Shared Helm chart for api, worker and web (#58)

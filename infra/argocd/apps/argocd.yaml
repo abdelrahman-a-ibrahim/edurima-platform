@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
 # Argo CD manages itself from git (#56).
-#   kubectl apply -f infra/argocd/apps/argocd.yaml   (once, after helm install)
+#   Deployed by the root Application (infra/argocd/root.yaml, #57).
 # Three sources:
 #   1. The pinned argo-cd chart, released as "argocd" like the bootstrap
 #      install, so Argo CD adopts that release instead of making a new one.
@@ -15,8 +15,11 @@ kind: Application
 metadata:
   name: argocd
   namespace: argocd
+  # Wave 0 of the app-of-apps (#57): right after the projects.
+  annotations:
+    argocd.argoproj.io/sync-wave: "0"
 spec:
-  project: default
+  project: platform
   sources:
     - repoURL: https://argoproj.github.io/argo-helm
       chart: argo-cd

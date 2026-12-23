@@ -168,3 +168,14 @@ jobs:
       # argocd-secret, admin login works, and it can manage itself (#56).
       - name: Argo CD on k3s
         run: infra/k8s/platform/argocd/tests/argocd-test.sh
+
+  argocd-root:
+    runs-on: ubuntu-latest
+    timeout-minutes: 45
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # A fresh cluster converges to the full platform from root.yaml alone,
+      # wave by wave, and the edurima project stays inside staging/prod (#57).
+      - name: App-of-apps on k3s
+        run: infra/argocd/tests/root-test.sh

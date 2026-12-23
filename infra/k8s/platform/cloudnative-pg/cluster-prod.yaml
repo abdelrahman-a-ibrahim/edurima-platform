@@ -13,6 +13,10 @@ metadata:
   namespace: prod
   labels:
     app.kubernetes.io/part-of: edurima
+  # Argo CD (#57) never prunes or deletes the database, even if this file
+  # is removed from git or the Application is deleted.
+  annotations:
+    argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
   instances: 2
 

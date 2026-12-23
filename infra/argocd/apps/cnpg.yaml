@@ -1,0 +1,44 @@
+# -----------------------------------------------------------------------------
+# CloudNativePG operator (#63) and its namespace.
+# Wave 1: its CRDs must exist before the Postgres clusters.
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cnpg
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  # No finalizer: removing this Application leaves its resources (and
+  # data) in place. Platform pieces are only ever deleted on purpose.
+spec:
+  project: platform
+  sources:
+    - repoURL: https://cloudnative-pg.github.io/charts
+      chart: cloudnative-pg
+      targetRevision: 0.30.0
+      helm:
+        releaseName: cnpg
+        valueFiles:
+          - $values/infra/k8s/platform/cloudnative-pg/operator-values.yaml
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      ref: values
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      path: infra/k8s/platform/cloudnative-pg
+      directory:
+        include: "namespace.yaml"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cnpg-system
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # Webhooks and CRDs from earlier waves may need a moment: retry.
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+    syncOptions:
+      - ServerSideApply=true

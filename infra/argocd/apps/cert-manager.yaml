@@ -1,0 +1,44 @@
+# -----------------------------------------------------------------------------
+# cert-manager (#53): chart, its namespace and the sealed Cloudflare token.
+# Wave 1: its CRDs must exist before the issuers.
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: cert-manager
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  # No finalizer: removing this Application leaves its resources (and
+  # data) in place. Platform pieces are only ever deleted on purpose.
+spec:
+  project: platform
+  sources:
+    - repoURL: https://charts.jetstack.io
+      chart: cert-manager
+      targetRevision: v1.22.0
+      helm:
+        releaseName: cert-manager
+        valueFiles:
+          - $values/infra/k8s/platform/cert-manager/values.yaml
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      ref: values
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      path: infra/k8s/platform/cert-manager
+      directory:
+        include: "{namespace.yaml,*.sealed.yaml}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: cert-manager
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # Webhooks and CRDs from earlier waves may need a moment: retry.
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+    syncOptions:
+      - ServerSideApply=true

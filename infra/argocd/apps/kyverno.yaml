@@ -1,0 +1,40 @@
+# -----------------------------------------------------------------------------
+# Kyverno admission controller (#145).
+# Wave 1: its CRDs must exist before the policies.
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: kyverno
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  # No finalizer: removing this Application leaves its resources (and
+  # data) in place. Platform pieces are only ever deleted on purpose.
+spec:
+  project: platform
+  sources:
+    - repoURL: https://kyverno.github.io/kyverno/
+      chart: kyverno
+      targetRevision: 3.10.0
+      helm:
+        releaseName: kyverno
+        valueFiles:
+          - $values/infra/k8s/platform/kyverno/values.yaml
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: kyverno
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # Webhooks and CRDs from earlier waves may need a moment: retry.
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+    syncOptions:
+      - ServerSideApply=true
+      - CreateNamespace=true
