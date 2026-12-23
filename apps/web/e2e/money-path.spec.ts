@@ -1,7 +1,7 @@
 /**
  * The money path, end to end in a real browser (#123):
- * sign up, confirm the email, book a seat paying by InstaPay, have an admin
- * confirm the transfer, then see the lecture with an enabled Join button.
+ * sign up, confirm the email, book a seat paying by InstaPay with a screenshot
+ * (#152), have an admin open it and confirm the transfer, then see the lecture with an enabled Join button.
  *
  * The admin side also covers the forced two-step sign-in setup (#149).
  * Paymob is not tested yet: its sandbox account is still being set up (#18).
@@ -15,6 +15,16 @@ const student = {
   name: "E2E Student",
   email: `e2e-student-${Date.now()}@example.com`,
   password: strongPassword(),
+};
+
+// A real 1x1 PNG: the API checks the file's first bytes, not only its name.
+const screenshot = {
+  name: "transfer.png",
+  mimeType: "image/png",
+  buffer: Buffer.from(
+    "iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mNk+M9QDwADhgGAWjR9awAAAABJRU5ErkJggg==",
+    "base64",
+  ),
 };
 
 /** Fill and send the login form (English). */
@@ -45,6 +55,15 @@ async function confirmAsAdmin(browser: Browser, orderNumber: string) {
   // Find the order in the InstaPay queue and mark it paid.
   await page.goto(`/en/admin/orders?order_number=${orderNumber}`);
   await expect(page.getByText(`#${orderNumber}`)).toBeVisible();
+
+  // The scanned screenshot opens in a new tab, straight from private storage.
+  const popup = page.waitForEvent("popup");
+  await page.getByRole("button", { name: "Open screenshot" }).click();
+  const image = await popup;
+  await image.waitForURL(/payment-proofs/);
+  await expect(image.locator("img")).toBeVisible();
+  await image.close();
+
   await page.getByRole("button", { name: "Confirm payment" }).click();
   await page.getByRole("button", { name: "Yes, mark as paid" }).click();
   await expect(page.getByText(/Confirmed\. The student is enrolled/)).toBeVisible();
@@ -103,6 +122,17 @@ test("a new student books a seat with InstaPay and can join the lecture", async 
     await page.getByLabel("Transaction reference").fill(`E2E-${Date.now()}`);
     await page.getByRole("button", { name: "Send reference" }).click();
     await expect(page.getByText("Got it, we're checking your transfer")).toBeVisible();
+  });
+
+  await test.step("send a screenshot of the transfer; it passes the scan", async () => {
+    await page.getByLabel("Choose a screenshot").setInputFiles(screenshot);
+    // Wait for the upload itself: a reload now would cancel it.
+    await expect(page.getByText(/We're checking the file|Screenshot received/)).toBeVisible();
+    // The worker scans in the background: reload until the result shows.
+    await expect(async () => {
+      await page.reload();
+      await expect(page.getByText("Screenshot received")).toBeVisible({ timeout: 2_000 });
+    }).toPass({ timeout: 45_000 });
   });
 
   await test.step("an admin confirms the transfer", async () => {

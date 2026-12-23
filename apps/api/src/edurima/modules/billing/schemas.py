@@ -22,6 +22,35 @@ class PaymentReferenceIn(BaseModel):
     reference: str = Field(min_length=3, max_length=120)
 
 
+class ProofUploadIn(BaseModel):
+    """The screenshot the student is about to upload (#152)."""
+
+    content_type: Literal["image/jpeg", "image/png", "image/webp"]
+    size: int = Field(gt=0)
+
+
+class ProofUploadOut(BaseModel):
+    """Where to ``PUT`` the file, with exactly these headers."""
+
+    key: str
+    url: str
+    headers: dict[str, str]
+    expires_at: datetime
+
+
+class ProofConfirmIn(BaseModel):
+    """The ``key`` of a finished upload."""
+
+    key: str = Field(min_length=10, max_length=300)
+
+
+class ProofViewOut(BaseModel):
+    """A short-lived link to a scanned screenshot (admins)."""
+
+    url: str
+    expires_at: datetime
+
+
 class PaymentOut(BaseModel):
     """How to complete payment: a redirect URL or transfer instructions."""
 
@@ -53,6 +82,8 @@ class OrderOut(BaseModel):
     amount_minor: int
     provider: str
     customer_reference: str | None
+    # Screenshot of the transfer: null, scanning, clean, infected or invalid.
+    proof_status: str | None = None
     expires_at: datetime | None
     paid_at: datetime | None
     payment: PaymentOut | None
@@ -72,6 +103,7 @@ class AdminOrderOut(BaseModel):
     provider: str
     provider_ref: str | None
     customer_reference: str | None
+    proof_status: str | None = None
     created_at: datetime
     expires_at: datetime | None
     # For the admin table (#114): who paid, for what, and the short order number.

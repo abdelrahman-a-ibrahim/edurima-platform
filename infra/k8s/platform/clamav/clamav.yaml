@@ -1,0 +1,241 @@
+# -----------------------------------------------------------------------------
+# ClamAV (#152): scans files that students upload, today the InstaPay payment
+# screenshots. The staging and prod workers send each file over TCP 3310 and
+# get one line back. ClamAV never sees who sent it, and stores nothing.
+# One shared instance for both environments: it needs about 1 GiB of memory.
+# If it is down, scan jobs are retried and the file stays closed to admins.
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: clamav
+  labels:
+    app.kubernetes.io/part-of: edurima
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: clamav
+  namespace: clamav
+  labels:
+    app.kubernetes.io/name: clamav
+    app.kubernetes.io/part-of: edurima
+data:
+  clamd.conf: |
+    # Stay in the foreground and log to stdout, where Alloy picks it up.
+    Foreground yes
+    LogTime yes
+    DatabaseDirectory /var/lib/clamav
+    TCPSocket 3310
+    TCPAddr 0.0.0.0
+    # Above the API's 8 MB upload limit (PAYMENT_PROOF_MAX_BYTES).
+    StreamMaxLength 10M
+    MaxFileSize 10M
+    MaxScanSize 40M
+    # One small node: few scans at once.
+    MaxThreads 2
+    # Notice new signatures within 10 minutes. Loading them next to the old
+    # ones would need twice the memory, so scans wait a few seconds instead.
+    SelfCheck 600
+    ConcurrentDatabaseReload no
+  freshclam.conf: |
+    Foreground yes
+    DatabaseDirectory /var/lib/clamav
+    DatabaseMirror database.clamav.net
+    # Twice a day; new daily signatures are published about once a day.
+    Checks 2
+    # The test loads every signature in a second process (1 GiB more). The files
+    # are digitally signed and checked anyway. Should clamd ever refuse new
+    # ones, delete the pod: it starts again from the image's signatures.
+    TestDatabases no
+---
+# Recreate: two pods at once would need 2 GiB on the shared node.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: clamav
+  namespace: clamav
+  labels:
+    app.kubernetes.io/name: clamav
+    app.kubernetes.io/part-of: edurima
+spec:
+  replicas: 1
+  strategy:
+    type: Recreate
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: clamav
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: clamav
+        app.kubernetes.io/part-of: edurima
+      annotations:
+        # Restart the pod when the config changes (bump by hand with the config).
+        edurima.com/config-version: "1"
+    spec:
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Pod Security "restricted": the image's clamav user, no privileges.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 1000
+        runAsGroup: 1000
+        fsGroup: 1000
+        seccompProfile:
+          type: RuntimeDefault
+      # Start from the signatures inside the image, so a restart works even
+      # when the ClamAV mirror is unreachable.
+      initContainers:
+        - name: signatures
+          # ClamAV 1.4 LTS (multi-arch, ARM included), pinned by digest.
+          image: &image clamav/clamav-debian:1.4@sha256:81a6fd83eccc2ef9b6363a5c078f201694b8795c91b28bc1c1be7679e17c3b97
+          command: ["sh", "-c", "cp /var/lib/clamav/*.cvd /db/"]
+          securityContext: &locked
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts:
+            - name: db
+              mountPath: /db
+      containers:
+        # The scanner. Run directly, so a crash restarts the container; the
+        # image's own entrypoint would keep running without it.
+        - name: clamd
+          image: *image
+          command: ["clamd", "--config-file=/etc/edurima/clamd.conf"]
+          ports:
+            - name: clamd
+              containerPort: 3310
+          securityContext: *locked
+          # No CPU limit (throttling, see the chart README).
+          resources:
+            requests:
+              cpu: 15m
+              memory: 1100Mi
+            limits:
+              memory: 1536Mi
+          # Loading the signatures takes up to a minute or more on a busy node.
+          startupProbe:
+            tcpSocket:
+              port: clamd
+            periodSeconds: 5
+            failureThreshold: 60
+          readinessProbe:
+            tcpSocket:
+              port: clamd
+            periodSeconds: 10
+          livenessProbe:
+            tcpSocket:
+              port: clamd
+            periodSeconds: 30
+            failureThreshold: 5
+          volumeMounts: &mounts
+            - name: config
+              mountPath: /etc/edurima
+              readOnly: true
+            - name: db
+              mountPath: /var/lib/clamav
+            - name: tmp
+              mountPath: /tmp
+        # Keeps the signatures fresh; clamd notices the new files by itself.
+        - name: freshclam
+          image: *image
+          command: ["freshclam", "--daemon", "--stdout", "--config-file=/etc/edurima/freshclam.conf"]
+          securityContext: *locked
+          resources:
+            requests:
+              cpu: 5m
+              memory: 32Mi
+            limits:
+              memory: 256Mi
+          volumeMounts: *mounts
+      volumes:
+        - name: config
+          configMap:
+            name: clamav
+        - name: db
+          emptyDir:
+            sizeLimit: 1Gi
+        # Files unpacked during a scan.
+        - name: tmp
+          emptyDir:
+            sizeLimit: 512Mi
+---
+# CLAMD_HOST in the worker values: clamav.clamav.svc.cluster.local
+apiVersion: v1
+kind: Service
+metadata:
+  name: clamav
+  namespace: clamav
+  labels:
+    app.kubernetes.io/name: clamav
+    app.kubernetes.io/part-of: edurima
+spec:
+  selector:
+    app.kubernetes.io/name: clamav
+  ports:
+    - name: clamd
+      port: 3310
+      targetPort: clamd
+---
+# clamd has no login, and its protocol can also shut it down: only the worker
+# pods of staging and prod may connect. Outgoing: DNS and the signature mirror
+# over HTTPS, never the cluster or the cloud metadata service.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: clamav
+  namespace: clamav
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: ["staging", "prod"]
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: worker
+      ports:
+        - port: clamd
+          protocol: TCP
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - port: 443
+          protocol: TCP

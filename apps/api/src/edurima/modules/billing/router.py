@@ -16,6 +16,7 @@ from edurima.core.config import Settings
 from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.errors import UnauthorizedError
 from edurima.core.logging import get_logger
+from edurima.core.storage import Storage
 from edurima.core.tenancy import current_tenant
 from edurima.modules.admin.service import changed, snapshot
 from edurima.modules.admin.service import record as audit
@@ -27,7 +28,7 @@ from edurima.modules.auth.deps import (
     require_role,
 )
 from edurima.modules.auth.service import UserContact, get_user_contact, get_user_contacts
-from edurima.modules.billing import coupons_admin, service
+from edurima.modules.billing import coupons_admin, proofs, service
 from edurima.modules.billing.models import ORDER_STATUSES, Coupon, Order
 from edurima.modules.billing.schemas import (
     AdminCouponIn,
@@ -40,6 +41,10 @@ from edurima.modules.billing.schemas import (
     OrderOut,
     PaymentOut,
     PaymentReferenceIn,
+    ProofConfirmIn,
+    ProofUploadIn,
+    ProofUploadOut,
+    ProofViewOut,
 )
 
 router = APIRouter(tags=["billing"])
@@ -84,6 +89,7 @@ async def _order_out(session: AsyncSession, order: Order, settings: Settings) ->
         amount_minor=order.amount_minor,
         provider=order.provider,
         customer_reference=order.customer_reference,
+        proof_status=order.proof_status,
         expires_at=order.expires_at,
         paid_at=order.paid_at,
         payment=_payment(order, settings),
@@ -148,6 +154,60 @@ async def submit_payment_reference(
     return await _order_out(session, order, settings)
 
 
+# --- Payment proof (#152) --------------------------------------------------------------
+@router.post("/orders/{order_id}/payment-proof/upload")
+async def start_payment_proof_upload(
+    order_id: UUID,
+    body: ProofUploadIn,
+    request: Request,
+    user: CurrentUser,
+    session: ReadSession,
+    settings: AppSettings,
+    storage: Storage,
+) -> ProofUploadOut:
+    """Signed URL to upload a screenshot of the transfer straight to private storage."""
+    await enforce_rate_limit(request, f"proof:user:{user.user_id}", limit=20, window_seconds=3600)
+    ticket = await proofs.start_upload(
+        session,
+        storage,
+        settings,
+        order_id,
+        user_id=user.user_id,
+        content_type=body.content_type,
+        size=body.size,
+    )
+    return ProofUploadOut(**asdict(ticket))
+
+
+@router.put("/orders/{order_id}/payment-proof")
+async def confirm_payment_proof(
+    order_id: UUID,
+    body: ProofConfirmIn,
+    user: CurrentUser,
+    session: WriteSession,
+    settings: AppSettings,
+    storage: Storage,
+) -> OrderOut:
+    """Attach a finished upload; it is scanned before an admin can open it."""
+    order = await proofs.confirm_upload(
+        session, storage, settings, order_id, user_id=user.user_id, key=body.key
+    )
+    return await _order_out(session, order, settings)
+
+
+@router.get("/admin/orders/{order_id}/payment-proof")
+async def admin_payment_proof(
+    order_id: UUID,
+    _: AdminUser,
+    session: ReadSession,
+    settings: AppSettings,
+    storage: Storage,
+) -> ProofViewOut:
+    """Short-lived link to a screenshot that passed the antivirus scan."""
+    ticket = await proofs.view_url(session, storage, settings, order_id)
+    return ProofViewOut(url=ticket.url, expires_at=ticket.expires_at)
+
+
 # --- Admin payments queue (#107, part of #111) ------------------------------------------
 def _admin_order_out(
     o: Order, contacts: dict[UUID, UserContact], items: dict[UUID, service.ItemInfo]
@@ -165,6 +225,7 @@ def _admin_order_out(
         provider=o.provider,
         provider_ref=o.provider_ref,
         customer_reference=o.customer_reference,
+        proof_status=o.proof_status,
         created_at=o.created_at,
         expires_at=o.expires_at,
         paid_at=o.paid_at,

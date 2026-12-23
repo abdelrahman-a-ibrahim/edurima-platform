@@ -48,6 +48,14 @@ env:
   JITSI_DOMAIN: meet-staging.edurima.com
   JITSI_APP_ID: edurima-staging
 
+  # Private bucket, as in the api: the worker reads and deletes uploads (#152).
+  STORAGE_BACKEND: s3
+  S3_REGION: auto
+  S3_BUCKET: edurima-private-staging
+  # Payment screenshots are scanned by the shared ClamAV (#152).
+  ANTIVIRUS_BACKEND: clamd
+  CLAMD_HOST: clamav.clamav.svc.cluster.local
+
 envFromSecrets:
   - edurima-api
 

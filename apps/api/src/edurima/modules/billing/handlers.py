@@ -1,9 +1,16 @@
-"""Billing background work: expire unpaid seat holds and report order counts."""
+"""Billing background work: unpaid seat holds, payment proofs and order counts."""
+
+from typing import Any
+from uuid import UUID
 
 from prometheus_client import Gauge
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from edurima.core.queue.registry import periodic_task
+from edurima.core.antivirus import create_scanner
+from edurima.core.config import get_settings
+from edurima.core.queue.registry import JobContext, job_handler, periodic_task
+from edurima.core.storage import create_storage
+from edurima.modules.billing import proofs
 from edurima.modules.billing.service import count_orders, expire_stale_orders
 
 # Read from the database every minute (#118): how many orders are in each state.
@@ -31,3 +38,30 @@ async def sample_order_metrics(session: AsyncSession) -> int:
         ORDERS.labels(status, provider).set(count)
     AWAITING_REVIEW.set(awaiting)
     return 0
+
+
+# --- Payment proofs (#152) ----------------------------------------------------------
+@job_handler(proofs.SCAN_JOB)
+async def scan_payment_proof(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Scan one uploaded screenshot (retried while the scanner is unavailable)."""
+    settings = get_settings()
+    await proofs.scan_proof(
+        ctx.session,
+        create_storage(settings),
+        create_scanner(settings),
+        settings,
+        order_id=UUID(payload["order_id"]),
+        key=payload["key"],
+    )
+
+
+@job_handler("billing.delete_payment_proof")
+async def delete_payment_proof(_: JobContext, payload: dict[str, Any]) -> None:
+    """Delete one screenshot from storage (harmless if it is already gone)."""
+    await create_storage(get_settings()).delete(payload["key"])
+
+
+@periodic_task("billing.purge_old_proofs", every_seconds=3600)
+async def purge_old_proofs(session: AsyncSession) -> int:
+    """Delete screenshots past their retention."""
+    return await proofs.forget_proofs(session)

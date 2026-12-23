@@ -332,6 +332,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/orders/{order_id}/payment-proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Payment Proof
+         * @description Short-lived link to a screenshot that passed the antivirus scan.
+         */
+        get: operations["admin_payment_proof_admin_orders__order_id__payment_proof_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sessions/{session_id}": {
         parameters: {
             query?: never;
@@ -999,6 +1019,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{order_id}/payment-proof": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Confirm Payment Proof
+         * @description Attach a finished upload; it is scanned before an admin can open it.
+         */
+        put: operations["confirm_payment_proof_orders__order_id__payment_proof_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{order_id}/payment-proof/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Payment Proof Upload
+         * @description Signed URL to upload a screenshot of the transfer straight to private storage.
+         */
+        post: operations["start_payment_proof_upload_orders__order_id__payment_proof_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_id}/payment-reference": {
         parameters: {
             query?: never;
@@ -1639,6 +1699,8 @@ export interface components {
             order_number: string;
             /** Paid At */
             paid_at?: string | null;
+            /** Proof Status */
+            proof_status?: string | null;
             /** Provider */
             provider: string;
             /** Provider Ref */
@@ -2123,6 +2185,8 @@ export interface components {
             /** Paid At */
             paid_at: string | null;
             payment: components["schemas"]["PaymentOut"] | null;
+            /** Proof Status */
+            proof_status?: string | null;
             /** Provider */
             provider: string;
             /** Status */
@@ -2179,6 +2243,59 @@ export interface components {
              * @enum {string}
              */
             locale: "en" | "ar";
+        };
+        /**
+         * ProofConfirmIn
+         * @description The ``key`` of a finished upload.
+         */
+        ProofConfirmIn: {
+            /** Key */
+            key: string;
+        };
+        /**
+         * ProofUploadIn
+         * @description The screenshot the student is about to upload (#152).
+         */
+        ProofUploadIn: {
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "image/jpeg" | "image/png" | "image/webp";
+            /** Size */
+            size: number;
+        };
+        /**
+         * ProofUploadOut
+         * @description Where to ``PUT`` the file, with exactly these headers.
+         */
+        ProofUploadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * ProofViewOut
+         * @description A short-lived link to a scanned screenshot (admins).
+         */
+        ProofViewOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Url */
+            url: string;
         };
         /**
          * RecordingOut
@@ -2952,6 +3069,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MarkPaidOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_payment_proof_admin_orders__order_id__payment_proof_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProofViewOut"];
                 };
             };
             /** @description Validation Error */
@@ -4015,6 +4163,76 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_payment_proof_orders__order_id__payment_proof_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_payment_proof_upload_orders__order_id__payment_proof_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProofUploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProofUploadOut"];
                 };
             };
             /** @description Validation Error */

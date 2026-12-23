@@ -46,6 +46,7 @@ needs a health check for `Application` to do this; it is in
 | 2 | `kyverno-policies` | Kyverno policies (#145, #148) | platform |
 | 2 | `postgres-staging`, `postgres-prod` | Postgres Cluster, PgBouncer Pooler, NetworkPolicies | platform |
 | 2 | `valkey-staging`, `valkey-prod` | Valkey | platform |
+| 2 | `clamav` | ClamAV: scans files uploaded by students (#152) | platform |
 | 2 | `trivy-operator` | Trivy Operator: vulnerability reports for running images (#146) | platform |
 | 2 | `uptime` | Blackbox exporter probes of the public URLs (#119) | platform |
 | 2 | `jitsi` | Jitsi Meet for live lectures, token-only rooms (#173) | platform |

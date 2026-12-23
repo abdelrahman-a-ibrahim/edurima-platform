@@ -13,6 +13,7 @@ Everything about money: what something costs, holding a seat while the student p
 | State machine (#97) | `pending → paid / failed / expired`, `paid → refunded`, plus `expired → paid` for late payments. Transitions are idempotent (`state.py`). |
 | Checkout (#98) | Requires `Idempotency-Key`. Refuses if already enrolled; reuses a live pending order; computes the price from the database (cohort override, else course); applies a coupon; reserves the seat atomically; creates the pending order. |
 | Coupons (#99) | Percent or fixed, start and expiry, total uses, per-user limit, optional item restriction, case-insensitive codes; each failure has a precise `reason`. Total and per-user limits count paid orders plus unpaid orders still holding the coupon, under a row lock, so two buyers can't take its last use (#122). `used_count` goes up when paid; a late payment on a coupon used up meanwhile still enrolls and logs `coupon_over_limit_late_payment`. |
+| Payment screenshot (#152) | Optional image of the InstaPay transfer (`proofs.py`). The browser uploads it straight to private storage with a URL signed for its exact type and size; a job then checks the real file type and scans it. Only a `clean` file can be opened, by an admin, with a link that works for 5 minutes. A bad file is deleted and the student is asked for another. Deleted after 90 days, and at once when the student deletes their account. |
 | Paid → enrolled (#100) | `mark_paid` in one transaction: order paid, enrollment granted (idempotent), coupon use counted, `billing.order_paid` published. Late payments re-take a seat if one is free. |
 | Expiry | Periodic task (every 60 s, one worker at a time via an advisory lock) expires unpaid holds and releases their seats. A hold never outlives booking: it ends when booking closes (an hour before the first lecture), with at least 30 minutes to pay. |
 | Admin queue (#107) | `GET /admin/orders?status=pending` and `POST /admin/orders/{id}/mark-paid` (admin role). |
@@ -35,6 +36,8 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 | --- | --- | --- |
 | `INSTAPAY_HANDLE` | `edurima@instapay` | Where students transfer money |
 | `INSTAPAY_HOLD_HOURS` | `48` | Seat hold for InstaPay orders |
+| `PAYMENT_PROOF_MAX_BYTES` | `8388608` | Largest screenshot accepted (8 MB) |
+| `PAYMENT_PROOF_RETENTION_DAYS` | `90` | Screenshots are deleted after this many days |
 | `CARD_HOLD_MINUTES` | `15` | Seat hold for card payments (Paymob) |
 
 ## How to test

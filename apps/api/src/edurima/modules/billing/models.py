@@ -29,6 +29,9 @@ PAYMENT_PROVIDERS = ("instapay", "paymob", "paddle", "manual")
 ITEM_TYPES = ("cohort", "course")
 CURRENCIES = ("EGP", "USD")
 
+# What the antivirus job said about the payment screenshot (#152).
+PROOF_STATUSES = ("scanning", "clean", "infected", "invalid")
+
 
 class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     """A purchase attempt for one cohort seat or one course."""
@@ -52,6 +55,7 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
             unique=True,
             postgresql_where=text("provider_ref IS NOT NULL"),
         ),
+        one_of("proof_status", PROOF_STATUSES, "proof_status"),
         # Retried checkout requests with the same key return the same order.
         UniqueConstraint("tenant_id", "user_id", "idempotency_key"),
         Index("ix_orders_status_expires_at", "status", "expires_at"),
@@ -77,6 +81,12 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     idempotency_key: Mapped[str] = mapped_column(String(80))
     # What the student told us about their payment (e.g. InstaPay transfer reference).
     customer_reference: Mapped[str | None] = mapped_column(String(120))
+    # Screenshot of the transfer (#152): its storage key, the scan's verdict and
+    # the ETag of the version that was scanned. Bad files lose their key.
+    proof_key: Mapped[str | None] = mapped_column(String(300))
+    proof_status: Mapped[str | None] = mapped_column(String(16))
+    proof_etag: Mapped[str | None] = mapped_column(String(100))
+    proof_uploaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Seat hold expiry for pending orders (e.g. 15 minutes after checkout).
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

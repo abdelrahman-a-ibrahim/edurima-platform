@@ -52,6 +52,13 @@ services:
     restart: on-failure
     depends_on: [minio]
 
+  # ClamAV: optional (about 1 GiB of memory), same image as the cluster (#152).
+  # Start it with: docker compose --profile antivirus up -d clamav
+  clamav:
+    image: clamav/clamav-debian:1.4@sha256:81a6fd83eccc2ef9b6363a5c078f201694b8795c91b28bc1c1be7679e17c3b97
+    profiles: [antivirus]
+    ports: ["3310:3310"]
+
   # API with hot reload: source is mounted, uvicorn restarts on change.
   api:
     build: { context: apps/api, target: dev }

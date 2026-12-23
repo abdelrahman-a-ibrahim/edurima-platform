@@ -15,7 +15,7 @@ from botocore.config import Config
 from botocore.exceptions import ClientError
 
 from edurima.core.config import Settings
-from edurima.core.storage import ObjectInfo
+from edurima.core.storage import ObjectInfo, StoredFile
 
 # Type stubs are a development dependency; they are not in the production image.
 if TYPE_CHECKING:
@@ -54,12 +54,19 @@ class S3Storage:
         public = settings.s3_public_endpoint_url
         self._signer = _client(settings, public) if public else self._client
 
-    def presign_put(self, key: str, *, content_type: str, expires_in: int) -> str:
-        """Upload URL. The content type is signed, so the browser must send the same one."""
+    def presign_put(
+        self, key: str, *, content_type: str, expires_in: int, size: int | None = None
+    ) -> str:
+        """Upload URL. Type and size are signed: storage refuses an upload that differs."""
+        params: dict[str, object] = {
+            "Bucket": self._bucket,
+            "Key": key,
+            "ContentType": content_type,
+        }
+        if size is not None:
+            params["ContentLength"] = size
         return self._signer.generate_presigned_url(
-            "put_object",
-            Params={"Bucket": self._bucket, "Key": key, "ContentType": content_type},
-            ExpiresIn=expires_in,
+            "put_object", Params=params, ExpiresIn=expires_in
         )
 
     def presign_get(self, key: str, *, expires_in: int) -> str:
@@ -77,7 +84,27 @@ class S3Storage:
             if error.response.get("Error", {}).get("Code") in ("404", "NoSuchKey", "NotFound"):
                 return None
             raise
-        return ObjectInfo(size=meta["ContentLength"], content_type=meta.get("ContentType", ""))
+        return ObjectInfo(
+            size=meta["ContentLength"], content_type=meta.get("ContentType", ""), etag=meta["ETag"]
+        )
+
+    async def read(self, key: str, *, max_bytes: int) -> StoredFile | None:
+        """Download a small object; ``None`` if it is missing or over ``max_bytes``."""
+
+        def download() -> StoredFile | None:
+            """One blocking request: the ETag belongs to exactly the bytes returned."""
+            try:
+                found = self._client.get_object(Bucket=self._bucket, Key=key)
+            except ClientError as error:
+                if error.response.get("Error", {}).get("Code") in ("404", "NoSuchKey"):
+                    return None
+                raise
+            with found["Body"] as body:
+                # Never read more than the limit, whatever size is announced.
+                data = body.read(max_bytes + 1)
+            return None if len(data) > max_bytes else StoredFile(data=data, etag=found["ETag"])
+
+        return await asyncio.to_thread(download)
 
     async def delete(self, key: str) -> None:
         """Delete the object (S3 answers success for missing keys too)."""

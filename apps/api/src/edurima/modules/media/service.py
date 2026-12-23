@@ -1,4 +1,4 @@
-"""Public service of the media module: private recordings and signed URLs (#163).
+"""Public service of the media module: private files and signed URLs (#163, #152).
 
 Other modules call these functions; they never talk to storage directly.
 
@@ -20,6 +20,10 @@ from edurima.core.storage import ObjectStorage
 
 # MP4 (H.264/AAC) plays in every browser without a streaming server.
 RECORDING_CONTENT_TYPE = "video/mp4"
+# Payment screenshots: images a browser shows by itself, recognised by their
+# first bytes. SVG is not allowed (it can carry scripts).
+PROOF_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
+_PROOF_UPLOAD_TTL_SECONDS = 600
 # Ask for a new URL once this share of its lifetime has passed.
 _RENEW_AT = 0.6
 
@@ -109,3 +113,64 @@ def playback_ticket(storage: ObjectStorage, settings: Settings, key: str) -> Pla
 async def delete_recording(storage: ObjectStorage, key: str) -> None:
     """Remove a recording file from storage."""
     await storage.delete(key)
+
+
+# --- Payment proofs (#152) ------------------------------------------------------------
+def _proof_prefix(tenant_id: UUID, order_id: UUID) -> str:
+    """Folder of one order's uploads."""
+    return f"tenants/{tenant_id}/payment-proofs/{order_id}/"
+
+
+def image_type(data: bytes) -> str | None:
+    """The image type the first bytes prove, or ``None`` for anything else."""
+    if data.startswith(b"\xff\xd8\xff"):
+        return "image/jpeg"
+    if data.startswith(b"\x89PNG\r\n\x1a\n"):
+        return "image/png"
+    if data[:4] == b"RIFF" and data[8:12] == b"WEBP":
+        return "image/webp"
+    return None
+
+
+def _check_proof(settings: Settings, content_type: str, size: int) -> None:
+    """Raise BadRequestError unless this type and size may be uploaded."""
+    if content_type not in PROOF_EXTENSIONS or not 0 < size <= settings.payment_proof_max_bytes:
+        raise BadRequestError("Upload a JPEG, PNG or WebP image within the size limit.")
+
+
+def create_proof_upload(
+    storage: ObjectStorage,
+    settings: Settings,
+    *,
+    tenant_id: UUID,
+    order_id: UUID,
+    content_type: str,
+    size: int,
+) -> UploadTicket:
+    """Presign the upload of one screenshot; type and exact size are part of the signature."""
+    _check_proof(settings, content_type, size)
+    key = f"{_proof_prefix(tenant_id, order_id)}{new_id()}.{PROOF_EXTENSIONS[content_type]}"
+    ttl = _PROOF_UPLOAD_TTL_SECONDS
+    return UploadTicket(
+        key=key,
+        url=storage.presign_put(key, content_type=content_type, expires_in=ttl, size=size),
+        # The browser adds Content-Length itself; scripts may not set it.
+        headers={"Content-Type": content_type},
+        expires_at=datetime.now(UTC) + timedelta(seconds=ttl),
+    )
+
+
+async def verify_proof_upload(
+    storage: ObjectStorage, settings: Settings, *, tenant_id: UUID, order_id: UUID, key: str
+) -> None:
+    """Check that ``key`` is a finished, acceptable upload for this order."""
+    if not key.startswith(_proof_prefix(tenant_id, order_id)) or ".." in key:
+        raise BadRequestError("This upload does not belong to this order.")
+    info = await storage.head(key)
+    if info is None:
+        raise BadRequestError("The upload is not finished. Try again when it completes.")
+    try:
+        _check_proof(settings, info.content_type, info.size)
+    except BadRequestError:
+        await storage.delete(key)
+        raise

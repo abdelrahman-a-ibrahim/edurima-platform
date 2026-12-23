@@ -2,7 +2,7 @@
 
 Orders are purchase records: tax and accounting law make us keep them, so
 deleting an account leaves them in place (anonymised through the account).
-There is an exporter but no eraser.
+The eraser removes only the payment screenshots, which show bank details (#152).
 """
 
 from typing import Any
@@ -11,9 +11,10 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from edurima.core.privacy import personal_data_exporter, rows_to_json
+from edurima.core.privacy import personal_data_eraser, personal_data_exporter, rows_to_json
 from edurima.core.tenancy import current_tenant
 from edurima.modules.billing.models import Order
+from edurima.modules.billing.proofs import forget_proofs
 
 ORDER_FIELDS = (
     "id",
@@ -41,3 +42,9 @@ async def export_orders(session: AsyncSession, user_id: UUID) -> list[dict[str, 
         .order_by(Order.created_at)
     )
     return rows_to_json(list(rows), ORDER_FIELDS)
+
+
+@personal_data_eraser("payment_proofs")
+async def erase_payment_proofs(session: AsyncSession, user_id: UUID) -> None:
+    """Delete the user's payment screenshots; the orders stay."""
+    await forget_proofs(session, user_id=user_id)

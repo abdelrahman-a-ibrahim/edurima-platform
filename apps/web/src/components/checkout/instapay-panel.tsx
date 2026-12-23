@@ -10,6 +10,7 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import { formatMoney, formatNumber, interpolate, plainAmount } from "@/lib/format";
 
 import { CopyButton } from "./copy-button";
+import { ProofUpload } from "./proof-upload";
 import { ReferenceForm } from "./reference-form";
 
 /** The instructions object the API returns for InstaPay orders. */
@@ -26,10 +27,19 @@ type Props = {
   instructions: InstapayInstructions;
   /** Reference the student already sent, if any. */
   customerReference: string | null;
+  /** Scan status of the screenshot they sent, if any (#152). */
+  proofStatus: string | null;
   t: Pick<Dictionary, "checkout" | "instapay" | "errors">;
 };
 
-export function InstapayPanel({ locale, orderId, instructions, customerReference, t }: Props) {
+export function InstapayPanel({
+  locale,
+  orderId,
+  instructions,
+  customerReference,
+  proofStatus,
+  t,
+}: Props) {
   // One value to copy, shown big and isolated left-to-right inside RTL text.
   const copyRow = (label: string, shown: string, value: string) => (
     <div className="border-stroke bg-page mt-3 flex items-center justify-between gap-3 rounded-xl border-2 px-4 py-3">
@@ -80,6 +90,7 @@ export function InstapayPanel({ locale, orderId, instructions, customerReference
             current={customerReference}
             t={{ instapay: t.instapay, errors: t.errors }}
           />
+          <ProofUpload orderId={orderId} status={proofStatus} t={{ instapay: t.instapay }} />
         </div>
       ),
     },
