@@ -76,13 +76,6 @@ singleBinary:
   resources:
     requests: {cpu: 50m, memory: 192Mi}
     limits: {memory: 768Mi}
-  # Writable scratch for the read-only root filesystem.
-  extraVolumes:
-    - name: tmp
-      emptyDir: {}
-  extraVolumeMounts:
-    - name: tmp
-      mountPath: /tmp
 
 # The scalable components stay off in SingleBinary mode.
 write: {replicas: 0}
