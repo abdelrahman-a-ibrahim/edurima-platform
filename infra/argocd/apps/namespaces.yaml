@@ -18,7 +18,7 @@ spec:
       targetRevision: main
       path: infra/k8s/platform/namespaces
       directory:
-        include: "{namespaces.yaml,quota-*.yaml}"
+        include: "{namespaces.yaml,priority-classes.yaml,quota-*.yaml}"
   destination:
     server: https://kubernetes.default.svc
     namespace: default

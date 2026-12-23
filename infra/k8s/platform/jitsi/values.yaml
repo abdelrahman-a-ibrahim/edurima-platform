@@ -75,7 +75,7 @@ prosody:
   jwt:
     existingSecretName: jitsi-secrets
   resources:
-    requests: {cpu: 50m, memory: 64Mi}
+    requests: {cpu: 30m, memory: 64Mi}
     limits: {memory: 512Mi}
 
 jicofo:
@@ -88,7 +88,7 @@ jicofo:
   extraEnvs:
     JICOFO_MAX_MEMORY: 512m
   resources:
-    requests: {cpu: 50m, memory: 384Mi}
+    requests: {cpu: 30m, memory: 384Mi}
     limits: {memory: 768Mi}
 
 jvb:
@@ -111,7 +111,7 @@ jvb:
   extraEnvs:
     VIDEOBRIDGE_MAX_MEMORY: 1024m
   resources:
-    requests: {cpu: 100m, memory: 512Mi}
+    requests: {cpu: 200m, memory: 512Mi}
     limits: {memory: 1536Mi}
 
 web:
@@ -129,5 +129,5 @@ web:
       - secretName: jitsi-web-tls
         hosts: ["meet.edurima.com"]
   resources:
-    requests: {cpu: 50m, memory: 32Mi}
+    requests: {cpu: 20m, memory: 32Mi}
     limits: {memory: 256Mi}

@@ -43,3 +43,8 @@ env:
 
 envFromSecrets:
   - edurima-api
+
+# Default priority (edurima-platform): jobs wait safely in the outbox (#298).
+resources:
+  requests:
+    cpu: 50m

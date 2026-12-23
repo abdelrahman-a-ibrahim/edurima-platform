@@ -34,6 +34,8 @@ Prerequisite: the sealed-secrets controller is running (#54) and `sealed-secrets
 4. Commit the two `*.sealed.yaml` files and merge them.
 5. Install Argo CD and apply the sealed Secrets.
    ```bash
+   # Priority classes first: they only apply to pods created after them (#298).
+   kubectl apply -f infra/k8s/platform/namespaces/priority-classes.yaml
    kubectl apply -f infra/k8s/platform/argocd/namespace.yaml
    kubectl apply -f infra/k8s/platform/argocd/argocd-secret.sealed.yaml
    kubectl apply -f infra/k8s/platform/argocd/repo-edurima-platform.sealed.yaml

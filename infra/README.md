@@ -34,6 +34,21 @@ Coming: Terraform for Oracle Cloud and Cloudflare (#48-#51).
 
 Deploys: merge to `main` reaches staging by itself; a `vX.Y.Z` tag promotes to prod ([runbook](../docs/runbooks/deploy-and-rollback.md), #62).
 
+## CPU and memory budget
+The launch node has 2 OCPU and 12 GB (`docs/runbooks/oracle-cloud-setup.md`). A pod whose requests do not fit stays Pending, so all CPU requests together must stay under 2000m (#298). The root test adds them up and fails above that; its log prints the exact numbers per tier.
+
+| Tier ([priority class](k8s/platform/namespaces/README.md)) | CPU requested | Main users |
+| --- | --- | --- |
+| Critical | ~650m | prod api and web (2 pods each, 100m), Postgres (2 x 100m), PgBouncer (2 x 25m) |
+| Platform (default) | ~830m | JVB 200m, other Jitsi 80m, Argo CD, Kyverno, Prometheus, Valkey, worker |
+| Best effort | ~250m | staging, Loki, Alloy, Grafana, Trivy |
+| Kubernetes itself | ~200m | CoreDNS, metrics-server |
+
+- **Requests decide who gets CPU when it is busy**, in proportion. There are no CPU limits, so any pod may use idle CPU.
+- **Little room is left.** An extra api or web pod (autoscaler, rolling update) pushes out best-effort pods, staging first. They return when there is room.
+- **Requests cannot create CPU.** The JVB is guaranteed about 0.2 of a core. If a 50-student lecture needs more while the site is busy, video quality drops. The load test in #302 decides whether Jitsi needs its own server or a bigger node ("Plan B" in the Oracle runbook).
+- Adding a component: give it requests, choose its class, and check the total in the root test log.
+
 ## Rules
 - Provider-neutral: only the Kubernetes API, Helm and OCI images (see `docs/architecture/scalability.md`).
 - No secrets in this folder: Sealed Secrets only (#54).

@@ -18,6 +18,8 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-options: Prune=false,Delete=false
 spec:
+  # Last to be evicted (#298, ../namespaces/priority-classes.yaml).
+  priorityClassName: edurima-critical
   instances: 2
 
   # Postgres 16 like docker-compose, minimal image (no extra extensions),
@@ -50,7 +52,7 @@ spec:
   # namespace quota (#55) admits them.
   resources:
     requests:
-      cpu: 250m
+      cpu: 100m
       memory: 512Mi
     limits:
       memory: 1Gi

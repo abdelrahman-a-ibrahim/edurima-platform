@@ -20,6 +20,16 @@ Isolates the `staging` and `prod` environments on the shared k3s node (#55) and 
 
   Nothing allows traffic from another namespace except the ingress controller and DNS, so staging cannot reach prod.
 
+- **Priority classes** (`priority-classes.yaml`, #298), cluster-wide. When the node runs short, lower classes go first:
+
+  | Class | Pods |
+  | --- | --- |
+  | `edurima-critical` | prod api, web, Postgres, PgBouncer |
+  | `edurima-platform` (the default) | everything that names no class: Argo CD, cert-manager, Kyverno, Prometheus, Alertmanager, Valkey, the worker, Jitsi |
+  | `edurima-best-effort` | all of staging except Valkey, Loki, Alloy, Grafana, Trivy |
+
+  Traefik and CoreDNS keep Kubernetes' own, higher `system-*` classes. Priority does not affect CPU sharing: that follows the CPU requests (see the budget in `infra/README.md`).
+
 ### Why no container LimitRange
 A LimitRange with `max` and no `default` makes Kubernetes fill in the max as the default limit. Pods without limits would then be admitted silently instead of rejected, and every such pod would get the largest allowed size. The quota rejects them instead, which forces each chart to state its real needs. The only LimitRange caps the size of one volume.
 
@@ -27,6 +37,7 @@ A LimitRange with `max` and no `default` makes Kubernetes fill in the max as the
 ```
 namespaces/
 ├── namespaces.yaml          staging and prod, Pod Security labels
+├── priority-classes.yaml    Eviction order for the whole cluster (#298)
 ├── quota-staging.yaml       ResourceQuotas and volume LimitRange for staging
 ├── quota-prod.yaml          ResourceQuotas and volume LimitRange for prod
 ├── network-policies.yaml    Default deny and allow rules, applied into each namespace
@@ -36,7 +47,7 @@ namespaces/
 ## Install
 Argo CD will apply these when the app-of-apps lands (#57). Apply them before anything else in the namespaces. By hand:
 ```bash
-kubectl apply -f namespaces.yaml -f quota-staging.yaml -f quota-prod.yaml
+kubectl apply -f priority-classes.yaml -f namespaces.yaml -f quota-staging.yaml -f quota-prod.yaml
 kubectl apply -n staging -f network-policies.yaml
 kubectl apply -n prod -f network-policies.yaml
 ```
@@ -44,7 +55,7 @@ kubectl apply -n prod -f network-policies.yaml
 ## Config
 | | staging | prod | Sized for |
 | --- | --- | --- | --- |
-| `requests.cpu` | 1 | 3 | Chart requests 100m per pod; no CPU limits |
+| `requests.cpu` | 1 | 3 | Chart requests 100m per pod (less in staging); no CPU limits |
 | `requests.memory` | 2Gi | 5Gi | api and web at max replicas, worker, job, surge, Valkey, Postgres |
 | `limits.memory` | 4Gi | 9Gi | Same pods at their limits; the node overcommits limits, not requests |
 | `pods` | 15 | 30 | |
@@ -58,7 +69,7 @@ Raise the numbers here when a component grows; `kubectl describe quota -n prod` 
 - **Next:** Postgres (#63) brings its own ingress rule for api, worker and the migration job. Prometheus (#116) and Cloudflare Tunnel (#142) will add allow rules when they land.
 
 ## How to test
-Needs Docker. Starts k3s v1.33 in a container, applies everything and checks all four criteria:
+Needs Docker. Starts k3s v1.33 in a container, applies everything and checks every criterion, including which pod is removed when memory requests fill the node:
 ```bash
 infra/k8s/platform/namespaces/tests/cluster-test.sh
 ```

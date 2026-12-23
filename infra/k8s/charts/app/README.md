@@ -67,6 +67,7 @@ helm template api infra/k8s/charts/app -f infra/k8s/values/prod/api.yaml --names
 | `probes.*.failureThreshold` | `24`, `3`, `3` | Failures before acting (startup allows 2 minutes) |
 | `preStopSleepSeconds` | `5` | Wait before SIGTERM so load balancers stop routing to the pod; `0` to skip. HTTP components only |
 | `terminationGracePeriodSeconds` | `30` | From shutdown start to SIGKILL; must exceed the sleep plus the app's drain time (worker: `60`) |
+| `priorityClassName` | empty (cluster default) | Eviction order: prod api and web are `edurima-critical`, staging is `edurima-best-effort` (#298) |
 | `resources` | 100m CPU / 256Mi requested, 512Mi memory limit | No CPU limit on purpose (throttling hurts latency) |
 | `serviceAccount.create` | `true` | Own ServiceAccount per release |
 | `serviceAccount.name` | `""` | Existing account when `create` is false |

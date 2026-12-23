@@ -50,7 +50,7 @@ alloy:
       type: RuntimeDefault
 
   resources:
-    requests: {cpu: 30m, memory: 96Mi}
+    requests: {cpu: 20m, memory: 96Mi}
     limits: {memory: 384Mi}
 
   # The pipeline, in Alloy's configuration language.
@@ -160,6 +160,8 @@ configReloader:
 # Writable storage path for the read-only root filesystem.
 controller:
   type: daemonset
+  # First to be evicted (#298, ../namespaces/priority-classes.yaml).
+  priorityClassName: edurima-best-effort
   volumes:
     extra:
       - name: alloy-data

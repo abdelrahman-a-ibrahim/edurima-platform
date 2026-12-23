@@ -38,6 +38,7 @@ Estimated steady memory for launch (prod + small staging):
 
 Memory fits with little headroom. **CPU is the risk**: Jitsi's video bridge during a live lecture competes with the API on 2 OCPU. Rules that follow from this:
 
+- All CPU requests together must fit 2 OCPU; the root test checks it (budget in [`infra/README.md`](../../infra/README.md#cpu-and-memory-budget)). Staging, logs, dashboards and scans are evicted first (#298).
 - Keep staging small (1 replica each) and scale it to zero when not testing.
 - Short metric and log retention (7 days).
 - Watch CPU during the first live lectures. If the bridge saturates, move Jitsi first (see "Plan B").

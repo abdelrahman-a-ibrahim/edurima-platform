@@ -16,6 +16,7 @@
 #      Trivy writes a VulnerabilityReport for Valkey. Platform metrics
 #      (cert-manager, Argo CD, Postgres, Valkey) are scraped (#300). The
 #      platform namespaces refuse connections from other namespaces (#299).
+#      Every pod has a priority class and the CPU requests fit the node (#298).
 #   6. The "edurima" project refuses a deployment outside staging and prod.
 # Wave 3 (app and issuers) is only checked for existence: the app images are
 # private and signed, and the issuers wait for the sealed Cloudflare token.
@@ -393,6 +394,84 @@ done
 k delete namespace netpol-probe --wait=false >/dev/null
 k -n monitoring delete pod netpol-probe --wait=false >/dev/null
 pass "platform namespaces refuse pods from other namespaces; same-namespace traffic flows"
+
+# ---------------------------------------------------------------------------
+# 5h. Priorities and CPU budget (#298): every pod has a priority class, the
+# tiers are as designed, and all CPU requests together fit the production
+# node (2 OCPU). Requests above that would leave pods Pending.
+# The app pods cannot run here (private images), so their requests are added
+# from the values files: prod api and web 2 x 100m each, worker 50m; staging
+# 3 x 25m. metrics-server (100m) is off in this k3s. Test probes and Trivy scan
+# jobs (they wait for free CPU) are left out.
+# ---------------------------------------------------------------------------
+k get pods -A -o json > "$WORK/pods.json"
+python3 - "$WORK/pods.json" <<'PYTHON' || fail "priority classes or CPU budget"
+import json, sys
+from collections import defaultdict
+
+NODE_CPU = 2000
+APP_CPU = {"edurima-critical": 400, "edurima-platform": 50, "edurima-best-effort": 75}
+APP_MEM = {"edurima-critical": 1024, "edurima-platform": 256, "edurima-best-effort": 768}
+UNITS = {"Ki": 1 / 1024, "Mi": 1, "Gi": 1024}
+# (namespace, pod name prefix): expected class.
+EXPECTED = {
+    ("prod", "edurima-prod-1"): "edurima-critical",
+    ("prod", "edurima-prod-pooler"): "edurima-critical",
+    ("staging", "edurima-staging-1"): "edurima-best-effort",
+    ("jitsi", "jitsi-jvb"): "edurima-platform",
+    ("monitoring", "prometheus-kps"): "edurima-platform",
+    ("monitoring", "kps-grafana"): "edurima-best-effort",
+    ("monitoring", "loki"): "edurima-best-effort",
+    ("monitoring", "alloy"): "edurima-best-effort",
+    ("trivy-system", "trivy-server"): "edurima-best-effort",
+}
+
+
+def cpu(value):
+    """CPU quantity in millicores."""
+    return int(value[:-1]) if value.endswith("m") else int(float(value) * 1000)
+
+
+def mem(value):
+    """Memory quantity in MiB."""
+    return float(value[:-2]) * UNITS[value[-2:]] if value[-2:] in UNITS else float(value) / 2**20
+
+
+used, memory, bad, seen = defaultdict(int), defaultdict(float), [], set()
+for pod in json.load(open(sys.argv[1]))["items"]:
+    ns, name = pod["metadata"]["namespace"], pod["metadata"]["name"]
+    app = pod["metadata"].get("labels", {}).get("app.kubernetes.io/name", "")
+    cls = pod["spec"].get("priorityClassName")
+    if not cls:
+        bad.append(f"{ns}/{name} has no priority class")
+    for (want_ns, prefix), want in EXPECTED.items():
+        if ns == want_ns and name.startswith(prefix):
+            seen.add((want_ns, prefix))
+            if cls != want:
+                bad.append(f"{ns}/{name} is {cls}, expected {want}")
+    if pod["status"]["phase"] in ("Succeeded", "Failed") or "probe" in name.split("-")[1:]:
+        continue
+    if name.startswith("scan-") or (ns in ("staging", "prod") and app in ("api", "web", "worker", "api-migrate")):
+        continue
+    for container in pod["spec"]["containers"]:
+        requests = container.get("resources", {}).get("requests", {})
+        used[cls] += cpu(requests.get("cpu", "0"))
+        memory[cls] += mem(requests.get("memory", "0Mi"))
+bad += [f"no pod matches {ns}/{prefix}*" for ns, prefix in EXPECTED.keys() - seen]
+for cls, extra in APP_CPU.items():
+    used[cls] += extra
+    memory[cls] += APP_MEM[cls]
+used["system-node-critical"] += 100
+for cls in sorted(used):
+    print(f"  {cls}: {used[cls]}m CPU, {memory[cls]:.0f}Mi memory requested")
+total = sum(used.values())
+print(f"  total: {total}m of {NODE_CPU}m CPU, {sum(memory.values()):.0f}Mi memory")
+if total > NODE_CPU:
+    bad.append(f"CPU requests {total}m do not fit the {NODE_CPU}m node")
+print("\n".join(bad))
+sys.exit(bool(bad))
+PYTHON
+pass "every pod has a priority class; CPU requests fit the 2 OCPU node"
 
 # ---------------------------------------------------------------------------
 # 6. Least privilege: the edurima project may not deploy to kube-system.

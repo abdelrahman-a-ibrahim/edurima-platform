@@ -52,6 +52,8 @@ spec:
       labels:
         app.kubernetes.io/part-of: edurima
     spec:
+      # Staging gives way to prod and Jitsi (#298, ../namespaces/priority-classes.yaml).
+      priorityClassName: edurima-best-effort
       initContainers:
         # Copies the CNPG manager binary into the pod; 64Mi was OOM-killed on
         # busy CI runners. Init limits do not add to the quota (max rule).
@@ -66,7 +68,7 @@ spec:
         - name: pgbouncer
           resources:
             requests:
-              cpu: 20m
+              cpu: 10m
               memory: 32Mi
             limits:
               memory: 64Mi

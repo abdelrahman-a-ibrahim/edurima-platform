@@ -129,6 +129,10 @@ resources:
   limits:
     memory: 512Mi
 
+# PriorityClass of the pods and the migration job (#298): decides who is
+# evicted first when the node runs short. Empty uses the cluster default.
+priorityClassName: ""
+
 # --- Security (Pod Security Standards "restricted") --------------------------
 serviceAccount:
   # Own service account per component.

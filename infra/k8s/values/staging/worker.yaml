@@ -44,3 +44,10 @@ env:
 
 envFromSecrets:
   - edurima-api
+
+# Staging gives way to prod and Jitsi: first to be evicted, small CPU share
+# (#298).
+priorityClassName: edurima-best-effort
+resources:
+  requests:
+    cpu: 25m

@@ -11,7 +11,7 @@ Postgres is the system of record (#63, part of #6). The CloudNativePG operator r
   | | staging | prod |
   | --- | --- | --- |
   | Instances | 1 | 2 (primary + streaming replica) |
-  | CPU request | 100m | 250m |
+  | CPU request | 50m | 100m |
   | Memory request / limit | 256Mi / 512Mi | 512Mi / 1Gi |
   | `shared_buffers` | 64MB | 128MB |
   | Volume | 5Gi | 10Gi each |

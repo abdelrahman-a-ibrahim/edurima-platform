@@ -62,3 +62,6 @@ ingress:
     cert-manager.io/cluster-issuer: letsencrypt
   hosts:
     - api.edurima.com
+
+# Students use this directly: last to be evicted (#298).
+priorityClassName: edurima-critical
