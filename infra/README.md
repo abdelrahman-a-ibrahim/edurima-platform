@@ -15,6 +15,7 @@ infra/
     │   ├── cert-manager/   Let's Encrypt certificates via Cloudflare DNS-01 (#53)
     │   ├── cloudnative-pg/ Postgres operator and clusters per environment (#63)
     │   ├── kyverno/       Admission policies and Kyverno values (#145)
+    │   ├── monitoring/    Prometheus, Grafana, Alertmanager, alerts and dashboards (#116)
     │   ├── namespaces/    staging and prod: Pod Security, quotas, network policies (#55, #144)
     │   ├── sealed-secrets/ Encrypted secrets in git, seal and key backup scripts (#54)
     │   └── valkey/        Cache and rate-limit store per environment (#134)

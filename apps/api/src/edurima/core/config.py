@@ -161,6 +161,11 @@ class Settings(BaseSettings):
     # OTLP/HTTP endpoint for traces (e.g. http://otel-collector:4318). Tracing is
     # disabled when unset, so local runs need no collector.
     otel_exporter_otlp_endpoint: str | None = None
+    # Port of a separate, internal-only /metrics listener (#116). 0 serves
+    # /metrics on the main app instead (local runs and tests). In Kubernetes it
+    # is 9100: the Ingress only reaches the main port, so metrics are never
+    # public, and a NetworkPolicy lets only Prometheus scrape them.
+    metrics_port: int = Field(default=0, ge=0, le=65535)
 
     @model_validator(mode="after")
     def _require_shared_stores_in_production(self) -> "Settings":

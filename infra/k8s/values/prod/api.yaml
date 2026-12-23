@@ -22,6 +22,12 @@ imagePullSecrets:
 
 containerPort: 8000
 
+# Prometheus metrics on port 9100, scraped by kube-prometheus-stack (#116).
+metrics:
+  enabled: true
+  serviceMonitor:
+    enabled: true
+
 # Run migrations before each rollout (pre-upgrade Job).
 migration:
   enabled: true

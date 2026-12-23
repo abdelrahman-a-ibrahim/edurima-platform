@@ -20,7 +20,7 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `errors.py` | `AppError` hierarchy and RFC 7807 problem+json handlers (no internals leaked) |
 | `middleware.py` | Request ID (`X-Request-ID`) and tenant binding for every request |
 | `security.py` | Origin guard (403 `origin_not_allowed` for any browser `Origin` outside `CORS_ORIGINS`) and security headers on every response: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a `default-src 'none'` CSP, COOP/CORP, HSTS when `COOKIE_SECURE`, `Cache-Control: no-store` unless an endpoint sets its own (#121) |
-| `observability.py` | Prometheus RED metrics, `/metrics`, optional OpenTelemetry tracing |
+| `observability.py` | Prometheus RED metrics, `/metrics` (on the internal `METRICS_PORT` listener when set, #116), optional OpenTelemetry tracing |
 | `tenants/models.py` | `Tenant`: the academies using the platform (Edurima = tenant #1) |
 | `db/types.py` | `CaseInsensitiveText` (citext) and `one_of()` CHECK-constraint helper |
 | `queue/` | Transactional outbox, PostgreSQL job queue, handler registry, retention purge (see `queue/README.md`) |
@@ -60,6 +60,7 @@ Owns the `tenants` table. Every other table references it through `TenantMixin` 
 | `REDIS_URL` | unset | Valkey/Redis; required in production |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Browser origins allowed to call the API with cookies; any other `Origin` gets 403. Production requires exact `https://` origins (no `*`) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Enables tracing when set |
+| `METRICS_PORT` | `0` | When set, `/metrics` is served only on this internal port and the public app returns 404 for it (#116). The chart sets `9100` |
 | `STORAGE_BACKEND` | `s3` | `s3` (MinIO locally, Cloudflare R2 or AWS S3) or `memory` (tests only; production refuses it) |
 | `S3_ENDPOINT_URL` | `http://localhost:9000` | S3 API endpoint the API calls |
 | `S3_PUBLIC_ENDPOINT_URL` | unset | Endpoint browsers use in signed URLs, when it differs from the internal one |

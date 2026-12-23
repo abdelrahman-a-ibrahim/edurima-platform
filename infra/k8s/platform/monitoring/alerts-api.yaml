@@ -1,0 +1,78 @@
+# -----------------------------------------------------------------------------
+# Alerts for the Edurima api (#116), from the metrics it serves on its
+# metrics port (job "api", one series per namespace: staging and prod).
+# Routes to Telegram and email come with #119; until then they show in
+# Alertmanager and Grafana. Thresholds suit launch traffic: tune them with
+# real numbers after the first cohort.
+# -----------------------------------------------------------------------------
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: edurima-api
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  groups:
+    - name: edurima-api
+      rules:
+        # No api pod has answered a scrape for 5 minutes: the site is down
+        # or Prometheus cannot reach it (check the allow-prometheus-scrape
+        # NetworkPolicy).
+        - alert: EdurimaApiDown
+          expr: max by (namespace) (up{job="api"}) == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "api in {{ $labels.namespace }} is down"
+            description: "No api pod in {{ $labels.namespace }} answered a metrics scrape for 5 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#edurimaapidown
+
+        # More than 5% of requests fail with a server error, with enough
+        # traffic (over 0.1 request per second) for the ratio to mean something.
+        - alert: EdurimaApiHighErrorRate
+          expr: |
+            (
+              sum by (namespace) (rate(http_requests_total{job="api", status=~"5.."}[5m]))
+              /
+              sum by (namespace) (rate(http_requests_total{job="api"}[5m]))
+            ) > 0.05
+            and
+            sum by (namespace) (rate(http_requests_total{job="api"}[5m])) > 0.1
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "api in {{ $labels.namespace }} returns many 5xx errors"
+            description: "{{ $value | humanizePercentage }} of api requests in {{ $labels.namespace }} failed with 5xx over 10 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#edurimaapihigherrorrate
+
+        # The slowest 5% of requests take over one second. Requests made for
+        # a long time on purpose (uploads, exports) are rare enough at launch
+        # not to move the 95th percentile.
+        - alert: EdurimaApiSlow
+          expr: |
+            histogram_quantile(0.95,
+              sum by (namespace, le) (rate(http_request_duration_seconds_bucket{job="api"}[5m]))
+            ) > 1
+            and
+            sum by (namespace) (rate(http_requests_total{job="api"}[5m])) > 0.1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "api in {{ $labels.namespace }} is slow"
+            description: "95th percentile latency in {{ $labels.namespace }} is {{ $value | humanizeDuration }} over 15 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#edurimaapislow
+
+        # Account sharing suspicions (auth module) are rare; a burst means a leaked
+        # course login being passed around, or a false-positive rule.
+        - alert: EdurimaAccountSharingBurst
+          expr: sum by (namespace) (increase(auth_account_sharing_suspected_total{job="api"}[1h])) > 10
+          labels:
+            severity: warning
+          annotations:
+            summary: "Many account sharing suspicions in {{ $labels.namespace }}"
+            description: "{{ $value }} student logins were flagged for account sharing in the last hour."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#edurimaaccountsharingburst

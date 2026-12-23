@@ -3,14 +3,23 @@
 - ``MetricsMiddleware`` records request count and latency per route template
   (``/cohorts/{slug}``, not the raw path, so cardinality stays bounded).
 - ``metrics_response`` renders the Prometheus exposition format for ``/metrics``.
+- ``start_metrics_server`` serves the same metrics on a separate internal port
+  (``METRICS_PORT``), so the public listener never exposes them.
 - ``configure_tracing`` enables OTLP tracing only when an endpoint is configured,
   so any OpenTelemetry-compatible backend (self-hosted or cloud) can be used.
 """
 
 import time
+from collections.abc import Callable
 
 from fastapi import FastAPI
-from prometheus_client import CONTENT_TYPE_LATEST, Counter, Histogram, generate_latest
+from prometheus_client import (
+    CONTENT_TYPE_LATEST,
+    Counter,
+    Histogram,
+    generate_latest,
+    start_http_server,
+)
 from starlette.requests import Request
 from starlette.responses import Response
 from starlette.types import ASGIApp, Message, Receive, Scope, Send
@@ -79,6 +88,26 @@ class MetricsMiddleware:
 async def metrics_response(_: Request) -> Response:
     """Serve all registered metrics in the Prometheus text format."""
     return Response(generate_latest(), media_type=CONTENT_TYPE_LATEST)
+
+
+def start_metrics_server(port: int) -> Callable[[], None]:
+    """Serve ``/metrics`` on ``port`` in a background thread.
+
+    Args:
+        port: TCP port of the internal listener (all interfaces, so the
+            Prometheus pod can reach it; the Service and NetworkPolicy limit who).
+
+    Returns:
+        A function that stops the listener (called on app shutdown).
+    """
+    server, thread = start_http_server(port)
+
+    def stop() -> None:
+        server.shutdown()
+        server.server_close()
+        thread.join(timeout=5)
+
+    return stop
 
 
 def configure_tracing(app: FastAPI, settings: Settings) -> None:

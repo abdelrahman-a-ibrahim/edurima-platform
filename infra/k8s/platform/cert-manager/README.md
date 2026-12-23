@@ -19,7 +19,7 @@ Every public host (`edurima.com`, `api.edurima.com`, the staging hosts, later Ji
   - Leader-election leases stay in the `cert-manager` namespace, so cert-manager has no rights in `kube-system`.
   - Deleting a Certificate also deletes its Secret, so no stale private keys stay behind.
 - **No contact email** on the ACME accounts. Let's Encrypt stopped sending expiry emails in 2025, so an email adds nothing, and this keeps personal data out of a third party.
-- **Metrics:** exposed with `prometheus.io` annotations. A ServiceMonitor and an expiry alert come with kube-prometheus-stack (#116).
+- **Metrics:** exposed with `prometheus.io` annotations. A ServiceMonitor and an expiry alert are a follow-up to kube-prometheus-stack (#116); see `../monitoring/README.md`.
 
 ## Install
 In this order, once per cluster (Argo CD takes this over with #56/#57):

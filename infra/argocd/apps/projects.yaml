@@ -16,7 +16,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  description: Cluster services (GitOps, certificates, secrets, databases, policies)
+  description: Cluster services (GitOps, certificates, secrets, databases, policies, monitoring)
   sourceRepos:
     - git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
     - https://argoproj.github.io/argo-helm
@@ -24,6 +24,7 @@ spec:
     - https://charts.jetstack.io
     - https://cloudnative-pg.github.io/charts
     - https://kyverno.github.io/kyverno/
+    - https://prometheus-community.github.io/helm-charts
   destinations:
     - server: https://kubernetes.default.svc
       namespace: "*"

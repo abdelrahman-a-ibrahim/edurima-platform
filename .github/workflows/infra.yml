@@ -25,6 +25,10 @@ env:
   # Tools run from their images, pinned by digest.
   HELM_IMAGE: alpine/helm:3.19.0@sha256:aef9b56f64e866207d9591d0abd8f6d767b36aadd12edf68f8a719716d9d29c9
   KUBECONFORM_IMAGE: ghcr.io/yannh/kubeconform:v0.7.0@sha256:85dbef6b4b312b99133decc9c6fc9495e9fc5f92293d4ff3b7e1b30f5611823c
+  # Community JSON schemas for CRDs (datreeio/CRDs-catalog), pinned to a commit.
+  CRD_SCHEMAS: https://raw.githubusercontent.com/datreeio/CRDs-catalog/949aa8790a8382b195262b7b0655f7c91989fb62/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
+  KPS_CHART_URL: https://github.com/prometheus-community/helm-charts/releases/download/kube-prometheus-stack-96.9.3/kube-prometheus-stack-96.9.3.tgz
+  KPS_CHART_SHA256: c93868ee91c9aca8ad253a4119ae2e2b92e904b720a7732907033d7a528139ff
   KYVERNO_IMAGE: ghcr.io/kyverno/kyverno-cli:v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
 
 jobs:
@@ -60,11 +64,23 @@ jobs:
           for f in infra/k8s/platform/valkey/valkey.yaml infra/k8s/platform/namespaces/*.yaml \
             infra/k8s/platform/cloudnative-pg/namespace.yaml infra/k8s/platform/cloudnative-pg/network-policy.yaml \
             infra/k8s/platform/cert-manager/namespace.yaml \
-            infra/k8s/platform/argocd/namespace.yaml; do
+            infra/k8s/platform/argocd/namespace.yaml \
+            infra/k8s/platform/monitoring/namespace.yaml infra/k8s/platform/monitoring/alerts-*.yaml \
+            infra/k8s/platform/monitoring/dashboard-*.yaml; do
             { echo '---'; cat "$f"; } >> rendered.yaml
           done
+          # kube-prometheus-stack (#116) with our values, from the pinned
+          # chart archive (checksum verified).
+          curl -fsSLo kps.tgz "$KPS_CHART_URL"
+          echo "$KPS_CHART_SHA256  kps.tgz" | sha256sum -c -
+          docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
+            template kps kps.tgz --namespace monitoring -f infra/k8s/platform/monitoring/values.yaml >> rendered.yaml
+          # CRD kinds (ServiceMonitor, PrometheusRule, #116) are checked
+          # against the community CRD schema catalog, pinned to a commit.
           docker run --rm -i "$KUBECONFORM_IMAGE" \
-            -strict -summary -kubernetes-version 1.33.0 - < rendered.yaml
+            -strict -summary -kubernetes-version 1.33.0 \
+            -schema-location default \
+            -schema-location "$CRD_SCHEMAS" - < rendered.yaml
 
   policies:
     runs-on: ubuntu-latest

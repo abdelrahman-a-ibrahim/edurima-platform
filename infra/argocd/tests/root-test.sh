@@ -8,8 +8,11 @@
 #   4. Every Application in infra/argocd/apps is created, and every
 #      platform Application (waves -1 to 2) ends Synced and Healthy:
 #      Argo CD, Sealed Secrets, namespaces, cert-manager, CloudNativePG,
-#      Kyverno and its policies, Postgres and Valkey in both environments.
+#      Kyverno and its policies, Postgres and Valkey in both environments,
+#      and the monitoring stack (#116).
 #   5. Postgres staging is Ready, PgBouncer is up, the policies are active.
+#      Prometheus scrapes a stand-in api metrics port through its
+#      ServiceMonitor and NetworkPolicy; alert rules and Grafana are up.
 #   6. The "edurima" project refuses a deployment outside staging and prod.
 # Wave 3 (app and issuers) is only checked for existence: the app images are
 # private and signed, and the issuers wait for the sealed Cloudflare token.
@@ -64,6 +67,14 @@ find "$WORK/repo" -name '*.bak' -delete
 sed -i.bak '/^  ingress:$/,/^    enabled: true$/ s/enabled: true/enabled: false/' "$WORK/repo/infra/k8s/platform/argocd/values.yaml"
 grep -A1 '^  ingress:$' "$WORK/repo/infra/k8s/platform/argocd/values.yaml" | grep -q 'enabled: false' || fail "could not disable the Argo CD Ingress in the test copy"
 rm -f "$WORK/repo/infra/k8s/platform/argocd/values.yaml.bak"
+# Same for the Grafana Ingress of the monitoring stack (#116).
+sed -i.bak '/^  ingress:$/,/^    enabled: true$/ s/enabled: true/enabled: false/' "$WORK/repo/infra/k8s/platform/monitoring/values.yaml"
+grep -A1 '^  ingress:$' "$WORK/repo/infra/k8s/platform/monitoring/values.yaml" | grep -q 'enabled: false' || fail "could not disable the Grafana Ingress in the test copy"
+rm -f "$WORK/repo/infra/k8s/platform/monitoring/values.yaml.bak"
+# A plain Secret stands in for the sealed Grafana admin login.
+k create namespace monitoring >/dev/null
+k -n monitoring create secret generic grafana-admin --from-literal=admin-user=admin \
+  --from-literal=admin-password="$(openssl rand -hex 16)" >/dev/null
 cat <<YAML | k apply -f - >/dev/null
 apiVersion: v1
 kind: Pod
@@ -125,6 +136,58 @@ for p in validatingpolicy/disallow-privileged-containers validatingpolicy/requir
   k get "$p" >/dev/null || fail "policy $p missing"
 done
 pass "Postgres and PgBouncer up in staging, Kyverno policies active"
+
+# ---------------------------------------------------------------------------
+# 5b. Monitoring (#116): a stand-in api pod in staging serves metrics on the
+# port named "metrics". Prometheus must find it through a ServiceMonitor and
+# reach it through the allow-prometheus-scrape NetworkPolicy, as it will the
+# real api. node-exporter's image (already on the node) listens on 9100.
+# ---------------------------------------------------------------------------
+NE_IMAGE=$(k -n monitoring get ds kps-prometheus-node-exporter -o jsonpath='{.spec.template.spec.containers[0].image}')
+cat <<YAML | k apply -f - >/dev/null
+apiVersion: v1
+kind: Pod
+metadata: {name: metrics-probe, namespace: staging, labels: {app.kubernetes.io/name: api, app.kubernetes.io/instance: metrics-probe}}
+spec:
+  securityContext: {runAsNonRoot: true, runAsUser: 65534, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: probe
+      image: $NE_IMAGE
+      args: ["--collector.disable-defaults", "--collector.cpu"]
+      ports: [{name: metrics, containerPort: 9100}]
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+---
+apiVersion: v1
+kind: Service
+metadata: {name: metrics-probe, namespace: staging, labels: {app.kubernetes.io/instance: metrics-probe}}
+spec:
+  selector: {app.kubernetes.io/instance: metrics-probe}
+  ports: [{name: metrics, port: 9100, targetPort: metrics}]
+---
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata: {name: metrics-probe, namespace: staging}
+spec:
+  selector: {matchLabels: {app.kubernetes.io/instance: metrics-probe}}
+  endpoints: [{port: metrics, interval: 10s}]
+YAML
+k -n staging wait pod/metrics-probe --for=condition=Ready --timeout=120s >/dev/null || fail "metrics probe pod not Ready"
+# The Prometheus image is distroless (no shell, no wget): query it through
+# the API server's service proxy instead.
+PROM=/api/v1/namespaces/monitoring/services/kps-prometheus:http-web/proxy/api/v1
+promql() { k get --raw "$PROM/query?query=$1" 2>/dev/null || true; }
+scraped=""
+for _ in $(seq 1 30); do
+  promql 'up%7Bservice%3D%22metrics-probe%22%7D' | grep -q '"value":\[[0-9.]*,"1"\]' && { scraped=1; break; }
+  sleep 10
+done
+[[ -n $scraped ]] || { promql 'up%7Bservice%3D%22metrics-probe%22%7D'; fail "Prometheus did not scrape the stand-in api metrics port"; }
+k get --raw "$PROM/rules?type=alert" | grep -q EdurimaApiDown \
+  || fail "the edurima-api alert rules are not loaded"
+k -n monitoring rollout status deploy/kps-grafana --timeout=120s >/dev/null || fail "Grafana not running"
+k -n monitoring get configmap dashboard-edurima-api >/dev/null || fail "API dashboard missing"
+pass "Prometheus scrapes the api metrics port through the NetworkPolicy; alert rules and Grafana up"
 
 # ---------------------------------------------------------------------------
 # 6. Least privilege: the edurima project may not deploy to kube-system.

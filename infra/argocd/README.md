@@ -39,6 +39,7 @@ needs a health check for `Application` to do this; it is in
 | 1 | `cert-manager` | cert-manager chart, namespace, Cloudflare token | platform |
 | 1 | `cnpg` | CloudNativePG operator | platform |
 | 1 | `kyverno` | Kyverno engine | platform |
+| 1 | `monitoring` | kube-prometheus-stack, Grafana admin (sealed), alerts, dashboards (#116) | platform |
 | 2 | `kyverno-policies` | Kyverno policies (#145, #148) | platform |
 | 2 | `postgres-staging`, `postgres-prod` | Postgres Cluster, PgBouncer Pooler, NetworkPolicies | platform |
 | 2 | `valkey-staging`, `valkey-prod` | Valkey | platform |

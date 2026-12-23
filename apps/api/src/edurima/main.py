@@ -19,7 +19,12 @@ from edurima.core.errors import register_error_handlers
 from edurima.core.health import router as health_router
 from edurima.core.logging import configure_logging
 from edurima.core.middleware import RequestContextMiddleware
-from edurima.core.observability import MetricsMiddleware, configure_tracing, metrics_response
+from edurima.core.observability import (
+    MetricsMiddleware,
+    configure_tracing,
+    metrics_response,
+    start_metrics_server,
+)
 from edurima.core.security import OriginGuardMiddleware, SecurityHeadersMiddleware
 from edurima.core.storage import create_storage
 from edurima.handlers import register_privacy_modules
@@ -49,15 +54,21 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Load every model so cross-module foreign keys resolve before the first query.
     import_all_models()
 
-    # Lifespan: create the database pools and the key-value store on startup,
-    # close them on shutdown.
+    # Lifespan: create the database pools, the key-value store and (when
+    # METRICS_PORT is set) the internal metrics listener on startup; close
+    # them on shutdown.
     @asynccontextmanager
     async def lifespan(app: FastAPI) -> AsyncIterator[None]:
         app.state.db = create_database(settings)
         app.state.store = create_store(settings)
+        stop_metrics = None
+        if settings.metrics_port:
+            stop_metrics = start_metrics_server(settings.metrics_port)
         try:
             yield
         finally:
+            if stop_metrics:
+                stop_metrics()
             await app.state.db.dispose()
             if isinstance(app.state.store, ValkeyStore):
                 await app.state.store.close()
@@ -112,9 +123,11 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         """Return the service name, status and version."""
         return {"name": "edurima-api", "status": "ok", "version": __version__}
 
-    # Operational endpoints: probes and Prometheus scraping (not in the public API docs).
+    # Operational endpoints: probes, and Prometheus scraping on the main port
+    # only when no internal metrics port is configured (#116).
     app.include_router(health_router)
-    app.add_route("/metrics", metrics_response, include_in_schema=False)
+    if not settings.metrics_port:
+        app.add_route("/metrics", metrics_response, include_in_schema=False)
 
     # Business module routers (each module exposes one router).
     app.include_router(auth_router)
