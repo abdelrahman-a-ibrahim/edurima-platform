@@ -1,0 +1,110 @@
+# -----------------------------------------------------------------------------
+# Loki (grafana/loki chart 7.7.0, Loki 3.6.20) values (#117).
+#
+# One process ("SingleBinary") with its chunks and TSDB index on a local PVC.
+# That fits one k3s node and a few GiB of logs a day. To scale out, switch
+# deploymentMode to SimpleScalable and storage.type to s3 (R2 or AWS S3):
+# the schema below (tsdb, v13) is the same for both, so no re-index is needed.
+# -----------------------------------------------------------------------------
+deploymentMode: SingleBinary
+
+# Stable names: the Grafana datasource and Alloy point at http://loki:3100.
+fullnameOverride: loki
+
+loki:
+  # Image pinned by digest; the tag is kept for people reading the manifest.
+  image:
+    registry: docker.io
+    repository: grafana/loki
+    tag: 3.6.20
+    digest: sha256:be040ec94865dabe4821ce1c0f109452bd4b5acb566ae376672696eb43caedb7
+
+  # One Loki tenant for now. Every log line already carries tenant_id from the
+  # API, so per-customer search works with a LogQL filter. Turn this on (and
+  # send X-Scope-OrgID from Alloy) when a customer needs a hard log boundary.
+  auth_enabled: false
+
+  # One replica, so no replication and no memberlist ring across pods.
+  commonConfig:
+    replication_factor: 1
+
+  # Chunks and index on the pod's PVC (see singleBinary.persistence).
+  storage:
+    type: filesystem
+
+  # TSDB index, schema v13: the current recommended schema.
+  schemaConfig:
+    configs:
+      - from: "2026-12-01"
+        store: tsdb
+        object_store: filesystem
+        schema: v13
+        index:
+          prefix: loki_index_
+          period: 24h
+
+  # Retention: 14 days (#117). The compactor deletes older chunks.
+  limits_config:
+    retention_period: 336h
+    reject_old_samples: true
+    reject_old_samples_max_age: 168h
+    max_cache_freshness_per_query: 10m
+    split_queries_by_interval: 15m
+    query_timeout: 300s
+    volume_enabled: true
+    # Lets Grafana's "Logs drilldown" show detected fields from JSON logs.
+    discover_log_levels: true
+  compactor:
+    retention_enabled: true
+    delete_request_store: filesystem
+    working_directory: /var/loki/compactor
+
+  # Never send usage statistics to Grafana Labs.
+  analytics:
+    reporting_enabled: false
+
+# The single process: all Loki components in one pod.
+singleBinary:
+  replicas: 1
+  # Room for a few GiB of logs a day for 14 days; widen if Loki alerts on disk.
+  persistence:
+    enabled: true
+    size: 10Gi
+    # Keep the logs if the StatefulSet is removed by mistake.
+    whenDeleted: Retain
+    whenScaled: Retain
+  resources:
+    requests: {cpu: 50m, memory: 192Mi}
+    limits: {memory: 768Mi}
+
+# The scalable components stay off in SingleBinary mode.
+write: {replicas: 0}
+read: {replicas: 0}
+backend: {replicas: 0}
+
+# No nginx gateway: Grafana and Alloy talk to the Loki service in-cluster.
+gateway:
+  enabled: false
+
+# Memcached caches pay off for many queriers; one pod does not need them.
+chunksCache:
+  enabled: false
+resultsCache:
+  enabled: false
+
+# No log-based alert rules yet, so no rules sidecar.
+sidecar:
+  rules:
+    enabled: false
+
+# Chart test pods and the synthetic log canary are for chart development.
+test:
+  enabled: false
+lokiCanary:
+  enabled: false
+
+# Prometheus scrapes Loki's own metrics.
+monitoring:
+  serviceMonitor:
+    enabled: true
+    interval: 60s
