@@ -55,7 +55,8 @@ jobs:
           # Platform manifests applied as plain YAML (Valkey #134, namespaces #55).
           for f in infra/k8s/platform/valkey/valkey.yaml infra/k8s/platform/namespaces/*.yaml \
             infra/k8s/platform/cloudnative-pg/namespace.yaml infra/k8s/platform/cloudnative-pg/network-policy.yaml \
-            infra/k8s/platform/cert-manager/namespace.yaml; do
+            infra/k8s/platform/cert-manager/namespace.yaml \
+            infra/k8s/platform/argocd/namespace.yaml; do
             { echo '---'; cat "$f"; } >> rendered.yaml
           done
           docker run --rm -i "$KUBECONFORM_IMAGE" \
@@ -156,3 +157,14 @@ jobs:
       # edurima.com names are solved by DNS-01 through Cloudflare (#53).
       - name: cert-manager on k3s
         run: infra/k8s/platform/cert-manager/tests/cert-manager-test.sh
+
+  argocd:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # Argo CD installs under Pod Security restricted with an outside
+      # argocd-secret, admin login works, and it can manage itself (#56).
+      - name: Argo CD on k3s
+        run: infra/k8s/platform/argocd/tests/argocd-test.sh

@@ -6,10 +6,12 @@ Everything that runs Edurima on Kubernetes, kept in git so every change is a rev
 ## Layout
 ```
 infra/
+├── argocd/apps/           Argo CD Applications (GitOps) (#56)
 ├── oci/                   Oracle Cloud helpers: A1 launch retry script (#2)
 └── k8s/
     ├── charts/app/        Shared Helm chart for api, worker and web (#58)
     ├── platform/
+    │   ├── argocd/         Argo CD install, values and sealed secrets (#56)
     │   ├── cert-manager/   Let's Encrypt certificates via Cloudflare DNS-01 (#53)
     │   ├── cloudnative-pg/ Postgres operator and clusters per environment (#63)
     │   ├── kyverno/       Admission policies and Kyverno values (#145)

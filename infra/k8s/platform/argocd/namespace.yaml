@@ -1,0 +1,18 @@
+# -----------------------------------------------------------------------------
+# Namespace for Argo CD (#56).
+#   kubectl apply -f namespace.yaml
+# Same Pod Security level as the app namespaces (#144): every Argo CD pod
+# (server, repo-server, application controller, Redis) meets "restricted".
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: argocd
+  labels:
+    app.kubernetes.io/part-of: edurima
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/enforce-version: v1.33
+    pod-security.kubernetes.io/audit: restricted
+    pod-security.kubernetes.io/audit-version: v1.33
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/warn-version: v1.33
