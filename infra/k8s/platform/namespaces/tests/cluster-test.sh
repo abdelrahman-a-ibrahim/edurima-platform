@@ -8,6 +8,8 @@
 #   2. A pod without requests/limits is rejected by the ResourceQuota.
 #   3. A pod in prod reaches an api pod in prod (the allow rules work).
 #   4. A pod in staging cannot reach that api pod (isolation works).
+#   5. When memory runs short, a critical pod pushes out the best-effort pod
+#      and leaves the default-priority one running (#298).
 # Usage (needs Docker):  infra/k8s/platform/namespaces/tests/cluster-test.sh
 set -euo pipefail
 
@@ -87,4 +89,41 @@ for _ in 1 2 3; do
   fi
 done
 pass "staging cannot reach prod"
+
+# ---------------------------------------------------------------------------
+# 5. Priority classes (#298). Memory requests fill the node: a best-effort pod
+# takes 50% and a pod with no class 15%, so a critical pod asking for 50% only
+# fits if the scheduler removes one of them. This proves the scheduler's
+# choice; the kubelet's eviction under real memory pressure reads the same
+# priority but would make the CI runner itself unstable.
+# ---------------------------------------------------------------------------
+k create namespace squeeze >/dev/null
+ALLOC=$(k get nodes -o jsonpath='{.items[0].status.allocatable.memory}')
+ALLOC=${ALLOC%Ki}
+# $1 name, $2 share of the node's memory in percent, $3 class line or empty.
+squeeze_pod() {
+cat <<YAML | k apply -f - >/dev/null
+apiVersion: v1
+kind: Pod
+metadata: {name: $1, namespace: squeeze}
+spec:
+  $3
+  terminationGracePeriodSeconds: 1
+  containers:
+    - name: main
+      image: $BUSYBOX
+      command: ["sleep", "3600"]
+      resources: {requests: {cpu: 10m, memory: $((ALLOC * $2 / 100))Ki}}
+YAML
+}
+squeeze_pod low 50 "priorityClassName: edurima-best-effort"
+squeeze_pod default 15 ""
+k -n squeeze wait --for=condition=Ready pod/low pod/default --timeout=120s >/dev/null || fail "squeeze pods not Ready"
+[[ $(k -n squeeze get pod default -o jsonpath='{.spec.priorityClassName}') == edurima-platform ]] \
+  || fail "a pod without a class did not get edurima-platform"
+squeeze_pod high 50 "priorityClassName: edurima-critical"
+k -n squeeze wait --for=condition=Ready pod/high --timeout=120s >/dev/null || { k -n squeeze describe pod high | tail -15; fail "the critical pod was not scheduled"; }
+! k -n squeeze get pod low >/dev/null 2>&1 || fail "the best-effort pod was not removed"
+[[ $(k -n squeeze get pod default -o jsonpath='{.status.phase}') == Running ]] || fail "the default-priority pod was removed"
+pass "a critical pod pushes out the best-effort pod; the default-priority pod keeps running"
 echo "All namespace checks passed."

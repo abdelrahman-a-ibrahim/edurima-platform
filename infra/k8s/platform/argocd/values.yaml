@@ -83,7 +83,7 @@ controller:
     enabled: true
   resources:
     requests:
-      cpu: 100m
+      cpu: 50m
       memory: 256Mi
     limits:
       memory: 1Gi
@@ -91,7 +91,7 @@ controller:
 repoServer:
   resources:
     requests:
-      cpu: 50m
+      cpu: 25m
       memory: 128Mi
     limits:
       memory: 512Mi
@@ -99,7 +99,7 @@ repoServer:
 server:
   resources:
     requests:
-      cpu: 25m
+      cpu: 15m
       memory: 64Mi
     limits:
       memory: 256Mi

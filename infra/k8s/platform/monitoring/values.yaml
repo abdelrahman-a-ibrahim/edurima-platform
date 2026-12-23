@@ -70,7 +70,7 @@ prometheusOperator:
           memory: 64Mi
   resources:
     requests:
-      cpu: 20m
+      cpu: 10m
       memory: 64Mi
     limits:
       memory: 192Mi
@@ -102,7 +102,7 @@ prometheus:
               storage: 10Gi
     resources:
       requests:
-        cpu: 100m
+        cpu: 75m
         memory: 512Mi
       limits:
         memory: 1536Mi
@@ -195,6 +195,8 @@ alertmanager:
 
 # --- Grafana -----------------------------------------------------------------
 grafana:
+  # Dashboards can wait; Prometheus and Alertmanager cannot (#298, ../namespaces/priority-classes.yaml).
+  priorityClassName: edurima-best-effort
   image:
     tag: 13.4.0-distroless
     sha: c8375d4bd9cdcf5c1fb69c501ed108a775df732778a7e1926f8570ab2b64b88c
@@ -253,7 +255,7 @@ grafana:
           - grafana.edurima.com
   resources:
     requests:
-      cpu: 50m
+      cpu: 20m
       memory: 128Mi
     limits:
       memory: 384Mi

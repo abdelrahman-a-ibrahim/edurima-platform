@@ -1,0 +1,46 @@
+# -----------------------------------------------------------------------------
+# Priority classes (#298): which pods survive when the node runs short.
+# The scheduler removes lower-priority pods to make room for a higher one, and
+# under memory pressure the kubelet evicts, among pods using more than they
+# requested, the lowest priority first.
+# CPU is different: priority does not change it. A busy CPU is shared in
+# proportion to each pod's CPU request.
+# Kubernetes' own system-* classes (CoreDNS, Traefik) stay above all of these.
+# Apply this file before any other: a pod that names a missing class is
+# rejected. "value" cannot be changed later; delete and recreate the class.
+# -----------------------------------------------------------------------------
+
+# What students use: prod api, web, Postgres and PgBouncer.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: edurima-critical
+  labels:
+    app.kubernetes.io/part-of: edurima
+value: 1000000
+description: "Prod api, web, Postgres and PgBouncer. Last to be evicted."
+---
+# The default: a pod that names no class gets this one. It covers the platform
+# (Argo CD, cert-manager, Kyverno, Prometheus, Valkey, the worker) and Jitsi,
+# whose chart has no setting for a priority class.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: edurima-platform
+  labels:
+    app.kubernetes.io/part-of: edurima
+value: 100000
+globalDefault: true
+description: "Default. Platform services, Valkey, the worker and Jitsi."
+---
+# What can disappear for an hour unnoticed by students: staging, logs,
+# dashboards and vulnerability scans. Never pushes another pod out.
+apiVersion: scheduling.k8s.io/v1
+kind: PriorityClass
+metadata:
+  name: edurima-best-effort
+  labels:
+    app.kubernetes.io/part-of: edurima
+value: 1000
+preemptionPolicy: Never
+description: "Staging, Loki, Alloy, Grafana and Trivy. First to be evicted."

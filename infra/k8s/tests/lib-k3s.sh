@@ -6,6 +6,8 @@
 K3S_IMAGE="${K3S_IMAGE:-rancher/k3s:v1.33.13-k3s2@sha256:ada5ff2e138120efe877f76d514dedda65b304122112b982eab532732c028c89}"
 K3S_NAME="edurima-k3s-test-$$"
 
+LIB_K3S_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+
 # Run kubectl inside the k3s container (stdin passes through for `apply -f -`).
 k() { docker exec -i "$K3S_NAME" kubectl "$@"; }
 pass() { echo "PASS  $*"; }
@@ -28,4 +30,7 @@ start_k3s() {
   done
   k wait --for=condition=Ready node --all --timeout=120s >/dev/null
   k -n kube-system wait --for=condition=Available deploy/coredns --timeout=120s >/dev/null
+  # As on the real cluster, the priority classes come before everything else:
+  # a pod that names a missing class is rejected (#298).
+  k apply -f - < "$LIB_K3S_DIR/../platform/namespaces/priority-classes.yaml" >/dev/null
 }
