@@ -14,6 +14,8 @@ Argo CD (bootstrap, admin password, repository key): [`infra/k8s/platform/argocd
 
 App-of-apps (sync waves, projects, adding a component): [`infra/argocd/README.md`](../../infra/argocd/README.md).
 
+Deploys, prod promotion and rollback: [`deploy-and-rollback.md`](deploy-and-rollback.md).
+
 TLS certificates (Cloudflare token, stuck certificates, renewal): [`infra/k8s/platform/cert-manager/README.md`](../../infra/k8s/platform/cert-manager/README.md).
 
 Postgres clusters (connection string, sizing, upgrades): [`infra/k8s/platform/cloudnative-pg/README.md`](../../infra/k8s/platform/cloudnative-pg/README.md).

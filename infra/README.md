@@ -18,13 +18,16 @@ infra/
     │   ├── namespaces/    staging and prod: Pod Security, quotas, network policies (#55, #144)
     │   ├── sealed-secrets/ Encrypted secrets in git, seal and key backup scripts (#54)
     │   └── valkey/        Cache and rate-limit store per environment (#134)
+    ├── scripts/           CI helpers: CD image pin (#62)
     ├── tests/lib-k3s.sh   Throwaway k3s for cluster tests
     └── values/
         ├── staging/       One values file per component
         └── prod/
 ```
 
-Coming: Terraform for Oracle Cloud and Cloudflare (#48-#51), cluster add-ons and the Argo CD app-of-apps (#53-#57).
+Coming: Terraform for Oracle Cloud and Cloudflare (#48-#51).
+
+Deploys: merge to `main` reaches staging by itself; a `vX.Y.Z` tag promotes to prod ([runbook](../docs/runbooks/deploy-and-rollback.md), #62).
 
 ## Rules
 - Provider-neutral: only the Kubernetes API, Helm and OCI images (see `docs/architecture/scalability.md`).

@@ -1,6 +1,6 @@
 # `app` Helm chart
 
-> Status: done (#58, #135). Coming: Argo CD applications that install it (#57); image tag bumps by CD (#62).
+> Status: done (#58, #135). Argo CD installs it per component and environment (#57); CD pins `image.tag` and `image.digest` (#62, `infra/k8s/scripts/set-image.py`).
 
 ## Purpose
 One chart for every Edurima component. The api, the worker and the web app share the same deployment shape, so one chart keeps them consistent across environments and clouds (any Kubernetes: k3s today, EKS/GKE/AKS later; see [`scalability.md`](../../../../docs/architecture/scalability.md)).
