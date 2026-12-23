@@ -114,3 +114,10 @@ def test_production_refuses_dev_jitsi_webhook_secret() -> None:
     # A known token would let anyone write attendance (#176).
     with pytest.raises(ValueError, match="JITSI_WEBHOOK_SECRET"):
         _prod(jitsi_webhook_secret=Settings().jitsi_webhook_secret.get_secret_value())
+
+
+def test_staging_refuses_the_production_jitsi_identity() -> None:
+    """Staging tokens must never carry the issuer production Jitsi accepts (#301)."""
+    with pytest.raises(ValueError, match="JITSI_APP_ID"):
+        Settings(edurima_env="staging", jitsi_app_id="edurima")
+    assert Settings(edurima_env="staging", jitsi_app_id="edurima-staging").jitsi_app_id

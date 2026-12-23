@@ -53,7 +53,7 @@ Rotate every secret the attacker could have seen, not only the one you know leak
 | `MFA_ENCRYPTION_KEY` | Generate new (same command, 32 bytes) | Existing TOTP secrets can't be read any more: every admin and instructor resets MFA and enrols again. Only one key is supported, so plan this together with the staff |
 | `DATABASE_URL` password | Change the PostgreSQL role password, then the secret | Brief reconnect of the API and worker |
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | Cloudflare R2: create a new API token, update the secret, then delete the old token | Signed URLs made with the old key stop working; players renew silently |
-| `JITSI_APP_SECRET` | Jitsi Prosody config and the API secret, together | Join tokens already issued stop working; students press Join again |
+| `JITSI_APP_SECRET` (a different one per environment) | Jitsi Prosody config and the API secret, together | Join tokens already issued stop working; students press Join again |
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | Brevo: new SMTP key, delete the old one | Emails queue in the outbox until the new key is live |
 | Paymob API key and HMAC secret | Paymob dashboard (#18), then the secret | Webhooks with the old HMAC are refused, so rotate both sides together |
 | Sealed Secrets key | Re-key the controller and re-seal every secret | Only if the controller's private key leaked |

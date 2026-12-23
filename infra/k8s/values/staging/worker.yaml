@@ -40,7 +40,8 @@ env:
   SMTP_HOST: smtp-relay.brevo.com
   SMTP_PORT: "587"
   SMTP_STARTTLS: "true"
-  JITSI_DOMAIN: meet.edurima.com
+  JITSI_DOMAIN: meet-staging.edurima.com
+  JITSI_APP_ID: edurima-staging
 
 envFromSecrets:
   - edurima-api

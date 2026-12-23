@@ -192,6 +192,9 @@ class Settings(BaseSettings):
             # The CORS allow-list must name exact HTTPS origins, never a wildcard.
             if any(o == "*" or not o.startswith("https://") for o in self.cors_origins):
                 raise ValueError("CORS_ORIGINS must list exact https:// origins in production")
+        # Staging signs tokens as its own issuer, for its own Jitsi (#301).
+        if self.edurima_env == "staging" and self.jitsi_app_id == "edurima":
+            raise ValueError("JITSI_APP_ID must not be the production one in staging")
         return self
 
     @property

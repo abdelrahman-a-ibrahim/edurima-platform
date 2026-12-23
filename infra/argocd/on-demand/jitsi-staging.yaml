@@ -1,0 +1,53 @@
+# -----------------------------------------------------------------------------
+# Jitsi for staging (#301), only while a lecture is being tested. It is not in
+# ../apps, so the root Application never starts it: the node has no room for a
+# second Jitsi all day.
+#   start:  kubectl apply -f infra/argocd/on-demand/jitsi-staging.yaml
+#   stop:   kubectl delete -f infra/argocd/on-demand/jitsi-staging.yaml
+# First use: the owner steps in infra/k8s/platform/jitsi/README.md.
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: jitsi-staging
+  namespace: argocd
+  # Unlike the permanent Applications: deleting this one removes its pods.
+  finalizers:
+    - resources-finalizer.argocd.argoproj.io
+spec:
+  project: platform
+  sources:
+    - repoURL: https://jitsi-contrib.github.io/jitsi-helm/
+      chart: jitsi-meet
+      targetRevision: 3.17.0
+      helm:
+        releaseName: jitsi
+        # The production values first, then the staging differences.
+        valueFiles:
+          - $values/infra/k8s/platform/jitsi/values.yaml
+          - $values/infra/k8s/platform/jitsi/staging/values.yaml
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      ref: values
+    # Namespace and the sealed staging secrets.
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      path: infra/k8s/platform/jitsi/staging
+      directory:
+        include: "{namespace.yaml,*.sealed.yaml}"
+    # The same network policies as production.
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      path: infra/k8s/platform/jitsi
+      directory:
+        include: "network-policies.yaml"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: jitsi-staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

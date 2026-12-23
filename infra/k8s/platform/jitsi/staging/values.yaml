@@ -1,0 +1,40 @@
+# -----------------------------------------------------------------------------
+# Jitsi for staging (#301): what differs from ../values.yaml, which is loaded
+# first. Own address, own token issuer and own signing key, so a staging token
+# opens nothing in the production Jitsi. Runs only while a lecture is being
+# tested (infra/argocd/on-demand/jitsi-staging.yaml).
+# -----------------------------------------------------------------------------
+
+xmpp:
+  domain: meet-staging.edurima.com
+
+extraCommonEnvs:
+  # Matches JITSI_APP_ID in infra/k8s/values/staging/api.yaml.
+  JWT_APP_ID: edurima-staging
+  JWT_ACCEPTED_ISSUERS: edurima-staging
+
+# Small CPU requests: a short test must fit next to everything else on the
+# node (budget in infra/README.md).
+prosody:
+  resources:
+    requests: {cpu: 10m}
+jicofo:
+  resources:
+    requests: {cpu: 10m}
+
+jvb:
+  # Production holds UDP 10000 on the same node.
+  UDPPort: 10001
+  resources:
+    requests: {cpu: 20m}
+
+web:
+  ingress:
+    hosts:
+      - host: meet-staging.edurima.com
+        paths: ["/"]
+    tls:
+      - secretName: jitsi-web-tls
+        hosts: ["meet-staging.edurima.com"]
+  resources:
+    requests: {cpu: 10m}
