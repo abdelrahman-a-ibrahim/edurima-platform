@@ -13,6 +13,7 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `logging.py` | JSON structured logs (structlog) with request ID, tenant and user context |
 | `db/base.py` | `Base`, `IdMixin`, `TimestampMixin`, `TenantMixin`, stable constraint naming |
 | `db/session.py` | Async engines for write (primary) and read (replica or primary) |
+| `db/wait.py` | `connect_with_retry`: first database connection of one-shot jobs (migrations); retries network errors for up to 60 s, because k3s may refuse a new pod's first connections (#309) |
 | `db/deps.py` | FastAPI dependencies `WriteSession`, `ReadSession` (one transaction per request) |
 | `tenancy.py` | Current-tenant context variable; `current_tenant()` raises if missing |
 | `repository.py` | `TenantRepository`: every query and insert is scoped to the current tenant; keyset pagination |

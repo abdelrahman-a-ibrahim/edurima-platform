@@ -16,6 +16,7 @@ from sqlalchemy.ext.asyncio import create_async_engine
 
 from edurima.core.config import get_settings
 from edurima.core.db.base import Base
+from edurima.core.db.wait import connect_with_retry
 from edurima.models import import_all_models
 
 # Import every model module so its tables are registered on Base.metadata.
@@ -49,10 +50,16 @@ def _run_sync(connection: Connection) -> None:
 
 
 async def run_migrations_online() -> None:
-    """Connect with the async driver and run migrations."""
+    """Connect with the async driver and run migrations.
+
+    Only the first connection is retried (#309); a failed migration is not.
+    """
     engine = create_async_engine(_url())
-    async with engine.connect() as connection:
+    connection = await connect_with_retry(engine)
+    try:
         await connection.run_sync(_run_sync)
+    finally:
+        await connection.close()
     await engine.dispose()
 
 
