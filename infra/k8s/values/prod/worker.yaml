@@ -15,6 +15,11 @@ imagePullSecrets:
 command: ["python", "-m", "edurima.worker"]
 containerPort: 0
 
+# Queue, reminder and payment metrics on port 9100 (#118). There is no Service,
+# so a PodMonitor in platform/monitoring scrapes the pods.
+metrics:
+  enabled: true
+
 # On SIGTERM the worker finishes its current batch, then exits (#135). A job
 # cut off by the kill is retried after its lease expires.
 terminationGracePeriodSeconds: 60

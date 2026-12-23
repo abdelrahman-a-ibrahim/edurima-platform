@@ -1,0 +1,57 @@
+# -----------------------------------------------------------------------------
+# Alerts for the background worker (#118): it sends every email, reminds
+# students of lectures and expires unpaid seats. When it stops, the site still
+# looks healthy, so only these alerts tell. Tested by tests/rules-test.yaml.
+# -----------------------------------------------------------------------------
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: edurima-worker
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  groups:
+    - name: edurima-worker
+      rules:
+        # No production worker answers. absent() also covers a pod that is gone.
+        - alert: WorkerDown
+          expr: absent(up{job="worker", namespace="prod"} == 1)
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "the prod worker is down"
+            description: "No emails, lecture reminders or seat releases for 5 minutes. Jobs are kept and run once it is back."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#workerdown
+
+        # The worker is up but does not keep up, or one job blocks the rest.
+        - alert: JobQueueStuck
+          expr: max by (namespace) (queue_oldest_due_age_seconds{job="worker"}) > 600
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "background jobs are waiting in {{ $labels.namespace }}"
+            description: "The oldest job has waited {{ $value | humanizeDuration }}; emails are late."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#jobqueuestuck
+
+        # A job that used up its retries: an email or task that never happened.
+        - alert: JobsGivenUp
+          expr: max by (namespace) (queue_jobs{job="worker", state="dead_24h"}) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $value }} background jobs failed for good in {{ $labels.namespace }}"
+            description: "They used up their retries in the last 24 hours and will not run again on their own."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#jobsgivenup
+
+        # The task that queues reminders runs every minute.
+        - alert: LectureRemindersStopped
+          expr: time() - max by (namespace) (periodic_task_last_success_timestamp_seconds{job="worker", task="cohorts.session_reminders"}) > 900
+          labels:
+            severity: critical
+          annotations:
+            summary: "lecture reminders stopped in {{ $labels.namespace }}"
+            description: "The reminder check last succeeded {{ $value | humanizeDuration }} ago; students may miss a lecture."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#lectureremindersstopped

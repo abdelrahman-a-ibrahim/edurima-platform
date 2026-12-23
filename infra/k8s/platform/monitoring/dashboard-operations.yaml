@@ -1,0 +1,476 @@
+# -----------------------------------------------------------------------------
+# Grafana dashboard "Edurima operations" (#118): payments, the job queue,
+# lecture reminders and database connections, per environment. Metrics come
+# from the worker (apps/api/src/edurima/core/queue/metrics.py and
+# modules/billing/handlers.py) and CloudNativePG. Loaded and edited like
+# dashboard-api.yaml, which covers request rate, errors and duration.
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: dashboard-edurima-operations
+  namespace: monitoring
+  labels:
+    grafana_dashboard: "1"
+    app.kubernetes.io/part-of: edurima
+data:
+  edurima-operations.json: |
+    {
+      "uid": "edurima-operations",
+      "title": "Edurima operations",
+      "tags": [
+        "edurima"
+      ],
+      "schemaVersion": 39,
+      "time": {
+        "from": "now-6h",
+        "to": "now"
+      },
+      "refresh": "30s",
+      "templating": {
+        "list": [
+          {
+            "name": "namespace",
+            "type": "custom",
+            "query": "prod,staging",
+            "current": {
+              "text": "prod",
+              "value": "prod"
+            },
+            "options": [
+              {
+                "text": "prod",
+                "value": "prod",
+                "selected": true
+              },
+              {
+                "text": "staging",
+                "value": "staging",
+                "selected": false
+              }
+            ]
+          }
+        ]
+      },
+      "panels": [
+        {
+          "id": 1,
+          "type": "stat",
+          "title": "Payments waiting for your review",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(billing_orders_awaiting_review{job=\"worker\",namespace=\"$namespace\"})",
+              "legendFormat": "orders"
+            }
+          ],
+          "description": "InstaPay orders whose student already sent a transfer reference."
+        },
+        {
+          "id": 2,
+          "type": "stat",
+          "title": "Longest wait in the queue",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 6,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(queue_oldest_due_age_seconds{job=\"worker\",namespace=\"$namespace\"})",
+              "legendFormat": "wait"
+            }
+          ],
+          "description": "Normal: a few seconds."
+        },
+        {
+          "id": 3,
+          "type": "stat",
+          "title": "Jobs given up in 24 hours",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(queue_jobs{job=\"worker\",namespace=\"$namespace\",state=\"dead_24h\"})",
+              "legendFormat": "jobs"
+            }
+          ],
+          "description": "Each one is an email or task that never happened."
+        },
+        {
+          "id": 4,
+          "type": "stat",
+          "title": "Reminder check: time since the last good run",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 18,
+            "y": 0,
+            "w": 6,
+            "h": 4
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "time() - max(periodic_task_last_success_timestamp_seconds{job=\"worker\",namespace=\"$namespace\",task=\"cohorts.session_reminders\"})",
+              "legendFormat": "since"
+            }
+          ],
+          "description": "It runs every minute."
+        },
+        {
+          "id": 5,
+          "type": "timeseries",
+          "title": "Orders by status",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 4,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (status, provider) (billing_orders{job=\"worker\",namespace=\"$namespace\"})",
+              "legendFormat": "{{status}} ({{provider}})"
+            }
+          ]
+        },
+        {
+          "id": 6,
+          "type": "timeseries",
+          "title": "Lecture reminder emails",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 4,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (result) (increase(jobs_total{job=\"worker\",namespace=\"$namespace\",kind=\"notifications.send_session_reminder\"}[1h]))",
+              "legendFormat": "{{result}} per hour"
+            }
+          ],
+          "description": "\"queued\" means the attempt failed and will be retried."
+        },
+        {
+          "id": 7,
+          "type": "timeseries",
+          "title": "Queue depth",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 12,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max by (state) (queue_jobs{job=\"worker\",namespace=\"$namespace\"})",
+              "legendFormat": "{{state}}"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(queue_outbox_unpublished{job=\"worker\",namespace=\"$namespace\"})",
+              "legendFormat": "events not relayed"
+            }
+          ]
+        },
+        {
+          "id": 8,
+          "type": "timeseries",
+          "title": "Job attempts by result",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 12,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "ops",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (result) (rate(jobs_total{job=\"worker\",namespace=\"$namespace\"}[5m]))",
+              "legendFormat": "{{result}}"
+            }
+          ]
+        },
+        {
+          "id": 9,
+          "type": "timeseries",
+          "title": "Slowest jobs (p95)",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 20,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "s",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "topk(10, histogram_quantile(0.95, sum by (kind, le) (rate(job_duration_seconds_bucket{job=\"worker\",namespace=\"$namespace\"}[15m]))))",
+              "legendFormat": "{{kind}}"
+            }
+          ]
+        },
+        {
+          "id": 10,
+          "type": "timeseries",
+          "title": "Periodic task failures",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 20,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (task) (increase(periodic_task_runs_total{job=\"worker\",namespace=\"$namespace\",result=\"error\"}[15m]))",
+              "legendFormat": "{{task}}"
+            }
+          ]
+        },
+        {
+          "id": 11,
+          "type": "timeseries",
+          "title": "Database connections",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 0,
+            "y": 28,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum by (pod) (cnpg_backends_total{namespace=\"$namespace\"})",
+              "legendFormat": "{{pod}}"
+            },
+            {
+              "refId": "B",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "max(cnpg_pg_settings_setting{namespace=\"$namespace\",name=\"max_connections\"})",
+              "legendFormat": "limit"
+            }
+          ]
+        },
+        {
+          "id": 12,
+          "type": "timeseries",
+          "title": "Worker pods up",
+          "datasource": {
+            "type": "prometheus",
+            "uid": "prometheus"
+          },
+          "gridPos": {
+            "x": 12,
+            "y": 28,
+            "w": 12,
+            "h": 8
+          },
+          "fieldConfig": {
+            "defaults": {
+              "unit": "short",
+              "min": 0
+            },
+            "overrides": []
+          },
+          "targets": [
+            {
+              "refId": "A",
+              "datasource": {
+                "type": "prometheus",
+                "uid": "prometheus"
+              },
+              "expr": "sum(up{job=\"worker\",namespace=\"$namespace\"})",
+              "legendFormat": "pods up"
+            }
+          ]
+        }
+      ]
+    }
