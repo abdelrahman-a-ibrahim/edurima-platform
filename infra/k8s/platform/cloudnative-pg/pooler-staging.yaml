@@ -1,0 +1,70 @@
+# -----------------------------------------------------------------------------
+# PgBouncer in front of edurima-staging (#136), run by the CloudNativePG operator.
+#   kubectl apply -f pooler-staging.yaml
+#   kubectl apply -n staging -f network-policy.yaml
+# The API and worker connect to the Service edurima-staging-pooler-rw on 5432
+# instead of edurima-staging-rw. Many client connections (every API pod keeps a
+# small SQLAlchemy pool) share a few Postgres connections, so scaling the API
+# to 20 pods does not exhaust max_connections (100). Migrations still connect
+# straight to edurima-staging-rw (MIGRATION_DATABASE_URL).
+# -----------------------------------------------------------------------------
+apiVersion: postgresql.cnpg.io/v1
+kind: Pooler
+metadata:
+  name: edurima-staging-pooler-rw
+  namespace: staging
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  cluster:
+    name: edurima-staging
+
+  # Primary only: writes and reads that must see them. A read-only pooler
+  # (type: ro) can be added next to this one when read replicas are used.
+  type: rw
+  instances: 1
+
+  pgbouncer:
+    # Transaction mode: a Postgres connection belongs to a client only for one
+    # transaction. The app uses nothing that outlives a transaction (its
+    # advisory locks are transaction-level, no LISTEN, no session SET).
+    poolMode: transaction
+    parameters:
+      # Postgres connections per user/database pair. Kept well under
+      # max_connections (100) so the operator, migrations and a human with
+      # psql still get in.
+      default_pool_size: "10"
+      # Client connections PgBouncer accepts: 20 API pods x (5 + 5 overflow)
+      # plus the worker, with room to spare.
+      max_client_conn: "500"
+      # asyncpg prepares named statements. PgBouncer 1.21+ tracks them per
+      # client and re-prepares them on whichever server connection runs the
+      # transaction; 0 would break the app in transaction mode.
+      max_prepared_statements: "200"
+      # Drop server connections idle for 10 minutes; reconnecting is cheap.
+      server_idle_timeout: "600"
+
+  # Pod template: Pod Security "restricted" and the namespace quota (#55)
+  # need requests and a memory limit on every container, including the
+  # operator's init container that copies its controller into the pod.
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/part-of: edurima
+    spec:
+      initContainers:
+        - name: bootstrap-controller
+          resources:
+            requests:
+              cpu: 10m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
+      containers:
+        - name: pgbouncer
+          resources:
+            requests:
+              cpu: 20m
+              memory: 32Mi
+            limits:
+              memory: 64Mi
