@@ -10,6 +10,8 @@ Step-by-step plans for operating Edurima when something needs a human. Follow th
 
 Sealed Secrets (sealing, key backup, rotation): [`infra/k8s/platform/sealed-secrets/README.md`](../../infra/k8s/platform/sealed-secrets/README.md).
 
+Argo CD (bootstrap, admin password, repository key): [`infra/k8s/platform/argocd/README.md`](../../infra/k8s/platform/argocd/README.md).
+
 TLS certificates (Cloudflare token, stuck certificates, renewal): [`infra/k8s/platform/cert-manager/README.md`](../../infra/k8s/platform/cert-manager/README.md).
 
 Postgres clusters (connection string, sizing, upgrades): [`infra/k8s/platform/cloudnative-pg/README.md`](../../infra/k8s/platform/cloudnative-pg/README.md).

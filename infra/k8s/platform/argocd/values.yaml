@@ -1,0 +1,116 @@
+# -----------------------------------------------------------------------------
+# Helm values for the argo-cd chart 10.20.13 (Argo CD v3.6.7), #56.
+# Argo CD is the only way changes reach the cluster: it syncs what is in git.
+# First install (bootstrap, see README.md):
+#   helm repo add argo https://argoproj.github.io/argo-helm
+#   kubectl apply -f namespace.yaml
+#   helm install argocd argo/argo-cd --version 10.20.13 -n argocd -f values.yaml
+# After that, the "argocd" Application (infra/argocd/apps/argocd.yaml)
+# manages this release from git; change this file, not the cluster.
+# -----------------------------------------------------------------------------
+
+global:
+  # Public host of the UI and API, used by the Ingress below.
+  domain: argocd.edurima.com
+  # All Argo CD components share one image, pinned by digest (multi-arch).
+  image:
+    tag: v3.6.7@sha256:a7a33ec4006a976e962585ba7333777e5c065ba92e7860b4d5f8a91f6e826910
+  # One NetworkPolicy per component: each pod accepts only the ports and
+  # peers it needs.
+  networkPolicy:
+    create: true
+
+# The CRDs (Application, AppProject) stay if the release is ever removed, so
+# a mistake can't delete every Application with them.
+crds:
+  install: true
+  keep: true
+
+configs:
+  # Settings in argocd-cm.
+  cm:
+    # Local admin is the only user until SSO is added (then set to false).
+    admin.enabled: true
+    # No anonymous access and no web terminal into pods.
+    users.anonymous.enabled: false
+    exec.enabled: false
+    # Poll git every 3 minutes (no webhook needed); jitter spreads the load.
+    timeout.reconciliation: 180s
+    timeout.reconciliation.jitter: 60s
+
+  # Settings in argocd-cmd-params-cm.
+  params:
+    # TLS ends at the Ingress (Traefik, certificate from cert-manager #53),
+    # so the server speaks plain HTTP inside the cluster.
+    server.insecure: true
+
+  # Users get no rights unless a policy grants them; admin keeps role:admin.
+  rbac:
+    policy.default: ""
+
+  # argocd-secret (admin password hash, server key) comes from a sealed
+  # Secret in git (argocd-secret.sealed.yaml), never from these values.
+  secret:
+    createSecret: false
+
+# Requests and a memory limit on every container, as the Kyverno policy
+# (#145) asks in the app namespaces. Sized for one small node.
+controller:
+  resources:
+    requests:
+      cpu: 100m
+      memory: 256Mi
+    limits:
+      memory: 1Gi
+
+repoServer:
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+
+server:
+  resources:
+    requests:
+      cpu: 25m
+      memory: 64Mi
+    limits:
+      memory: 256Mi
+  # UI and API at https://argocd.edurima.com through Traefik. Cloudflare
+  # Access in front of the host limits who can even reach the login page.
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+    tls: true
+
+redis:
+  image:
+    tag: 8.6.4-alpine@sha256:2cc044fc5a07c9b701f8f1255a309ae9ad7856e694ac03513bf3648c01e40763
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 128Mi
+
+# One-off job that creates the Redis password Secret.
+redisSecretInit:
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
+
+# Not used yet: no SSO (Dex), no ApplicationSets, and alerts go through
+# Alertmanager (#116/#119) rather than Argo CD notifications.
+dex:
+  enabled: false
+applicationSet:
+  enabled: false
+notifications:
+  enabled: false
