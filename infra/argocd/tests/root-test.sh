@@ -215,7 +215,16 @@ for _ in $(seq 1 60); do
   k -n staging get vulnerabilityreports -o name 2>/dev/null | grep -q valkey && { reported=1; break; }
   sleep 10
 done
-[[ -n $reported ]] || { k -n trivy-system get pods,jobs; fail "no VulnerabilityReport for Valkey in staging"; }
+# On failure show why: finished scan jobs are deleted, so the operator and
+# server logs and the events are the only trace of a failed scan.
+if [[ -z $reported ]]; then
+  k -n trivy-system get pods,jobs || true
+  k get vulnerabilityreports -A 2>/dev/null | head -20 || true
+  k -n trivy-system logs deploy/trivy-operator --tail=60 | cut -c1-600 || true
+  k -n trivy-system logs statefulset/trivy-server --tail=30 | cut -c1-600 || true
+  k -n trivy-system get events --sort-by=.lastTimestamp | tail -30 || true
+  fail "no VulnerabilityReport for Valkey in staging"
+fi
 scraped=""
 for _ in $(seq 1 30); do
   promql 'up%7Bservice%3D%22trivy-operator%22%7D' | grep -q '"value":\[[0-9.]*,"1"\]' && { scraped=1; break; }
