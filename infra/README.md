@@ -18,6 +18,7 @@ infra/
     │   ├── monitoring/    Prometheus, Grafana, Alertmanager, alerts and dashboards (#116)
     │   ├── namespaces/    staging and prod: Pod Security, quotas, network policies (#55, #144)
     │   ├── sealed-secrets/ Encrypted secrets in git, seal and key backup scripts (#54)
+    │   ├── trivy-operator/ Vulnerability reports for running images (#146)
     │   └── valkey/        Cache and rate-limit store per environment (#134)
     ├── scripts/           CI helpers: CD image pin (#62)
     ├── tests/lib-k3s.sh   Throwaway k3s for cluster tests

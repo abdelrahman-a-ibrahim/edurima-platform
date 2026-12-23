@@ -1,0 +1,31 @@
+# -----------------------------------------------------------------------------
+# Alerts from the Trivy Operator (#146): a running image has a CRITICAL
+# vulnerability with a fix available. The operator rescans every image daily
+# (scannerReportTTL), so a CVE published today for an old image fires too.
+# Routes to Telegram and email come with #119.
+# -----------------------------------------------------------------------------
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: trivy
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  groups:
+    - name: trivy
+      rules:
+        # One alert per image, kept firing until the image is rebuilt or
+        # replaced. Only fixable findings are reported (ignoreUnfixed).
+        - alert: CriticalVulnerabilityInRunningImage
+          expr: |
+            sum by (namespace, image_registry, image_repository, image_tag) (
+              trivy_image_vulnerabilities{severity="Critical"}
+            ) > 0
+          for: 15m
+          labels:
+            severity: critical
+          annotations:
+            summary: "{{ $labels.image_repository }}:{{ $labels.image_tag }} has CRITICAL vulnerabilities"
+            description: "{{ $value }} fixable CRITICAL vulnerabilities in {{ $labels.image_registry }}/{{ $labels.image_repository }}:{{ $labels.image_tag }}, running in {{ $labels.namespace }}."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/trivy-operator/README.md#criticalvulnerabilityinrunningimage

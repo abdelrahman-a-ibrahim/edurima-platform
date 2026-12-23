@@ -9,10 +9,11 @@
 #      platform Application (waves -1 to 2) ends Synced and Healthy:
 #      Argo CD, Sealed Secrets, namespaces, cert-manager, CloudNativePG,
 #      Kyverno and its policies, Postgres and Valkey in both environments,
-#      and the monitoring stack (#116).
+#      the monitoring stack (#116) and the Trivy Operator (#146).
 #   5. Postgres staging is Ready, PgBouncer is up, the policies are active.
 #      Prometheus scrapes a stand-in api metrics port through its
 #      ServiceMonitor and NetworkPolicy; alert rules and Grafana are up.
+#      Trivy writes a VulnerabilityReport for Valkey.
 #   6. The "edurima" project refuses a deployment outside staging and prod.
 # Wave 3 (app and issuers) is only checked for existence: the app images are
 # private and signed, and the issuers wait for the sealed Cloudflare token.
@@ -188,6 +189,25 @@ k get --raw "$PROM/rules?type=alert" | grep -q EdurimaApiDown \
 k -n monitoring rollout status deploy/kps-grafana --timeout=120s >/dev/null || fail "Grafana not running"
 k -n monitoring get configmap dashboard-edurima-api >/dev/null || fail "API dashboard missing"
 pass "Prometheus scrapes the api metrics port through the NetworkPolicy; alert rules and Grafana up"
+
+# ---------------------------------------------------------------------------
+# 5c. Trivy Operator (#146): Valkey in staging (a public image) gets a
+# VulnerabilityReport, and Prometheus scrapes the operator's findings.
+# ---------------------------------------------------------------------------
+reported=""
+for _ in $(seq 1 60); do
+  k -n staging get vulnerabilityreports -o name 2>/dev/null | grep -q valkey && { reported=1; break; }
+  sleep 10
+done
+[[ -n $reported ]] || { k -n trivy-system get pods,jobs; fail "no VulnerabilityReport for Valkey in staging"; }
+scraped=""
+for _ in $(seq 1 30); do
+  promql 'up%7Bservice%3D%22trivy-operator%22%7D' | grep -q '"value":\[[0-9.]*,"1"\]' && { scraped=1; break; }
+  sleep 10
+done
+[[ -n $scraped ]] || fail "Prometheus does not scrape the Trivy Operator"
+k get --raw "$PROM/rules?type=alert" | grep -q CriticalVulnerabilityInRunningImage || fail "the Trivy alert rule is not loaded"
+pass "Trivy Operator reports Valkey's vulnerabilities; findings scraped and alert rule loaded"
 
 # ---------------------------------------------------------------------------
 # 6. Least privilege: the edurima project may not deploy to kube-system.

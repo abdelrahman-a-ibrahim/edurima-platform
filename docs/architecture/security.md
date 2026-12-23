@@ -16,7 +16,7 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 - **RBAC least privilege:** per-app service accounts, no cluster-admin for workloads; Argo CD scoped to its namespaces.
 - **Secrets:** Sealed Secrets in git, etcd secrets encryption on, rotation runbook. Later: External Secrets + a cloud secret manager.
 - **Policy as code:** Kyverno blocks images without digests and privileged pods, and enforces resource limits.
-- **Runtime and image scanning:** Trivy Operator for in-cluster vulnerability reports; Falco for runtime alerts (phase 2).
+- **Runtime and image scanning:** Trivy Operator for in-cluster vulnerability reports, rescanned daily, with an alert on fixable CRITICAL findings (`infra/k8s/platform/trivy-operator`, #146); Falco for runtime alerts (phase 2).
 
 ## 3. Supply chain and CI/CD
 
