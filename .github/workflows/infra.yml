@@ -42,6 +42,10 @@ jobs:
               lint charts/app --strict -f "values/$env/api.yaml"
           done
 
+      # The CD pin script (#62) on copies of every values file.
+      - name: CD image pin script
+        run: infra/k8s/scripts/tests/set-image-test.sh
+
       # Render all components of both environments into one stream and
       # validate every resource (unknown fields fail with -strict).
       - name: Render and validate
