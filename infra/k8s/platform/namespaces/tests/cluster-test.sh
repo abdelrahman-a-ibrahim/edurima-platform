@@ -99,7 +99,12 @@ pass "staging cannot reach prod"
 # ---------------------------------------------------------------------------
 k create namespace squeeze >/dev/null
 ALLOC=$(k get nodes -o jsonpath='{.items[0].status.allocatable.memory}')
-ALLOC=${ALLOC%Ki}
+# Kubernetes prints whole mebibytes as Mi and everything else as Ki.
+case $ALLOC in
+  *Ki) ALLOC=${ALLOC%Ki} ;;
+  *Mi) ALLOC=$((${ALLOC%Mi} * 1024)) ;;
+  *) fail "unexpected memory unit: $ALLOC" ;;
+esac
 # $1 name, $2 share of the node's memory in percent, $3 class line or empty.
 squeeze_pod() {
 cat <<YAML | k apply -f - >/dev/null
