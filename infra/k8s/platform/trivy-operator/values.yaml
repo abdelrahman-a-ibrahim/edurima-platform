@@ -76,11 +76,12 @@ trivy:
   # the base image or the package); the rest would only be noise.
   ignoreUnfixed: true
   severity: HIGH,CRITICAL
-  # Scan job container.
+  # Each scan job container (a scan pod has 3, so it requests 192Mi). The
+  # heavy lifting happens in the Trivy server; the limit covers large images.
   resources:
     requests:
-      cpu: 100m
-      memory: 128Mi
+      cpu: 50m
+      memory: 64Mi
     limits:
       memory: 512Mi
   server:
