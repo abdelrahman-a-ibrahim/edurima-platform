@@ -15,10 +15,11 @@ Isolates the `staging` and `prod` environments on the shared k3s node (#55) and 
   | `allow-egress-same-namespace` | Egress to pods in the same namespace (the target still needs an ingress rule) |
   | `allow-egress-internet` | api, worker, web: egress to public IPs on 443 and 587. Private ranges and `169.254.0.0/16` (cloud metadata) are excluded |
   | `allow-ingress-controller` | Traefik (kube-system) to api and web on `http` |
+  | `allow-jitsi-events` | Prosody (jitsi, jitsi-staging) to api on `http`: attendance events (#302) |
   | `allow-web-to-api` | web to api on `http`, same namespace |
   | `valkey` (in its manifest) | api and worker to Valkey on 6379 |
 
-  Nothing allows traffic from another namespace except the ingress controller and DNS, so staging cannot reach prod.
+  Nothing allows traffic from another namespace except the ingress controller, DNS, Prometheus and Prosody, so staging cannot reach prod.
 
 - **Priority classes** (`priority-classes.yaml`, #298), cluster-wide. When the node runs short, lower classes go first:
 

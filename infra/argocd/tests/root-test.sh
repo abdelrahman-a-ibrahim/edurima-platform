@@ -83,7 +83,12 @@ rm -f "$WORK/repo/infra/k8s/platform/jitsi/values.yaml.bak"
 k create namespace jitsi >/dev/null
 k -n jitsi create secret generic jitsi-secrets --from-literal=JWT_APP_SECRET="$(openssl rand -hex 32)" \
   --from-literal=JICOFO_AUTH_PASSWORD="$(openssl rand -hex 16)" --from-literal=JVB_AUTH_USER=jvb \
-  --from-literal=JVB_AUTH_PASSWORD="$(openssl rand -hex 16)" >/dev/null
+  --from-literal=JVB_AUTH_PASSWORD="$(openssl rand -hex 16)" \
+  --from-literal=JITSI_WEBHOOK_SECRET="$(openssl rand -hex 24)" >/dev/null
+# Attendance events go to a receiver in the test instead of the api (#302).
+sed -i.bak 's|http://api.prod.svc.cluster.local/|http://attendance-probe.jitsi.svc:8080/|' "$WORK/repo/infra/k8s/platform/jitsi/values.yaml"
+grep -q 'attendance-probe' "$WORK/repo/infra/k8s/platform/jitsi/values.yaml" || fail "could not redirect the attendance events in the test copy"
+rm -f "$WORK/repo/infra/k8s/platform/jitsi/values.yaml.bak"
 # A plain Secret stands in for the sealed Grafana admin login.
 k create namespace monitoring >/dev/null
 k -n monitoring create secret generic grafana-admin --from-literal=admin-user=admin \
@@ -253,7 +258,7 @@ pass "Trivy Operator reports Valkey's vulnerabilities; findings scraped and aler
 # NetworkPolicy), the platform alert rules are loaded and the upstream
 # dashboards are in place.
 # ---------------------------------------------------------------------------
-for job in cert-manager argocd postgres valkey; do
+for job in cert-manager argocd postgres valkey jvb; do
   scraped=""
   for _ in $(seq 1 30); do
     promql "up%7Bjob%3D%22$job%22%7D" | grep -q '"value":\[[0-9.]*,"1"\]' && { scraped=1; break; }
@@ -266,11 +271,13 @@ promql 'redis_memory_max_bytes%7Bnamespace%3D%22staging%22%7D' | grep -q '"value
   || fail "the Valkey exporter does not report maxmemory 192mb"
 rules=$(k get --raw "$PROM/rules?type=alert")
 for rule in CertificateNotReady CertificateExpiringSoon PostgresInstanceDown PostgresReplicationLag \
-  PostgresWALArchiveFailing ArgoAppDegraded ArgoAppOutOfSync ValkeyDown ValkeyMemoryHigh; do
+  PostgresWALArchiveFailing ArgoAppDegraded ArgoAppOutOfSync ValkeyDown ValkeyMemoryHigh \
+  VideobridgeDown VideobridgeOverloaded VideobridgePacketLoss; do
   [[ $rules == *"\"$rule\""* ]] || fail "alert rule $rule is not loaded"
 done
 k -n monitoring get configmap dashboard-cnpg dashboard-argocd >/dev/null || fail "platform dashboards missing"
-pass "cert-manager, Argo CD, Postgres and Valkey scraped; platform alert rules and dashboards loaded"
+promql jitsi_jvb_stress | grep -q '"namespace":"jitsi"' || fail "the videobridge does not report its stress level"
+pass "cert-manager, Argo CD, Postgres, Valkey and the videobridge scraped; platform alert rules and dashboards loaded"
 
 # ---------------------------------------------------------------------------
 # 5d. Logging (#117): a pod in staging prints one JSON line shaped like the
@@ -414,6 +421,53 @@ for case in "edurima-staging $STAGING_KEY" "edurima-staging $PROD_KEY" "edurima 
 done
 k -n jitsi delete pod token-probe --wait=false >/dev/null
 pass "Prosody accepts production tokens and refuses the staging issuer and foreign keys"
+
+# Attendance (#302): a client joins and leaves a room through Prosody and
+# Jicofo, and the events must arrive with the user id and the webhook secret.
+# The room name has capitals, as older lectures do; XMPP lower-cases it.
+k -n jitsi create configmap attendance-probe --from-literal=probe.py="$(cat "$DIR/tests/jitsi_probe.py")" >/dev/null
+cat <<YAML | k apply -f - >/dev/null
+apiVersion: v1
+kind: Service
+metadata: {name: attendance-probe, namespace: jitsi}
+spec: {selector: {app: attendance-probe}, ports: [{port: 8080}]}
+---
+apiVersion: v1
+kind: Pod
+metadata: {name: attendance-probe, namespace: jitsi, labels: {app: attendance-probe}}
+spec:
+  automountServiceAccountToken: false
+  securityContext: {runAsNonRoot: true, runAsUser: 65534, runAsGroup: 65534, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: probe
+      image: python:3.13-alpine@sha256:2dafa4c95926379dcc636436837cce19e084c7c42cf65f141e011529febca06e
+      # The pause lets the NetworkPolicies learn this new pod first (#307).
+      command: ["sh", "-c", "sleep 15; python /probe/probe.py; sleep 3600"]
+      env:
+        - {name: BOSH_URL, value: "http://jitsi-prosody:5280/http-bind"}
+        - {name: DOMAIN, value: meet.edurima.com}
+        - {name: ROOM, value: edurima-AbC123xY}
+        - {name: KEY, valueFrom: {secretKeyRef: {name: jitsi-secrets, key: JWT_APP_SECRET}}}
+        - {name: WEBHOOK_SECRET, valueFrom: {secretKeyRef: {name: jitsi-secrets, key: JITSI_WEBHOOK_SECRET}}}
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+      resources: {requests: {cpu: 5m, memory: 24Mi}, limits: {memory: 64Mi}}
+      volumeMounts: [{name: probe, mountPath: /probe}]
+  volumes: [{name: probe, configMap: {name: attendance-probe}}]
+YAML
+k -n jitsi wait --for=condition=Ready pod/attendance-probe --timeout=180s >/dev/null || fail "attendance probe pod not Ready"
+events=""
+for _ in $(seq 1 24); do
+  events=$(k -n jitsi logs attendance-probe 2>/dev/null || true)
+  [[ $events == *"occupant/left"* || $events == *"no '"* || $events == *Traceback* ]] && break
+  sleep 5
+done
+for kind in joined left; do
+  line=$(grep "/integrations/jitsi/events/occupant/$kind" <<<"$events" || true)
+  [[ $line == *'"authenticated": true'* && $line == *'"room_name": "edurima-abc123xy"'* && $line == *0193f0c4-0000-7000-8000-000000000302* ]] \
+    || { tail -c 1500 <<<"$events"; k -n jitsi logs statefulset/jitsi-prosody --tail=20 | cut -c1-300; fail "no valid '$kind' attendance event"; }
+done
+k -n jitsi delete pod/attendance-probe service/attendance-probe configmap/attendance-probe --wait=false >/dev/null
+pass "joining and leaving a lecture sends signed attendance events with the user id"
 
 # ---------------------------------------------------------------------------
 # 5g. Platform NetworkPolicies (#299): monitoring, jitsi and trivy-system

@@ -42,10 +42,14 @@ OVERLAP_GRACE = timedelta(minutes=2)
 
 
 async def _session_for_room(session: AsyncSession, room_name: str) -> CohortSession | None:
-    """The lecture that owns a Jitsi room in the current tenant, if any."""
+    """The lecture that owns a Jitsi room in the current tenant, if any.
+
+    XMPP lower-cases room names, so the event's name is compared ignoring case.
+    """
     return await session.scalar(
         select(CohortSession).where(
-            CohortSession.tenant_id == current_tenant(), CohortSession.room_name == room_name
+            CohortSession.tenant_id == current_tenant(),
+            func.lower(CohortSession.room_name) == room_name.lower(),
         )
     )
 

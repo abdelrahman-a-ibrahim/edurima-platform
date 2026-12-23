@@ -8,7 +8,8 @@
 # them with its built-in controller (kube-router).
 # Result: a pod in staging cannot open a connection to anything in prod, and
 # the other way round, because no rule allows traffic from another namespace
-# except the ingress controller, DNS and Prometheus (metrics port only).
+# except the ingress controller, DNS, Prometheus (metrics port only) and
+# Prosody (attendance events to the api).
 # -----------------------------------------------------------------------------
 
 # Deny all traffic in and out of every pod in the namespace.
@@ -166,4 +167,31 @@ spec:
               app.kubernetes.io/name: prometheus
       ports:
         - port: metrics
+          protocol: TCP
+---
+# Prosody reports who joins and leaves a lecture (#302). The endpoint also
+# checks a secret token.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-jitsi-events
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchExpressions:
+              - key: kubernetes.io/metadata.name
+                operator: In
+                values: ["jitsi", "jitsi-staging"]
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/component: prosody
+      ports:
+        - port: http
           protocol: TCP

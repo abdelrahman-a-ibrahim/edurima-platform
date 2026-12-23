@@ -97,3 +97,27 @@ spec:
       relabelings:
         - targetLabel: job
           replacement: valkey
+---
+# Jitsi videobridge (#302): its own Prometheus endpoint on the health port.
+# The bridge runs in "jitsi"; "jitsi-staging" exists only during a test.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: jvb
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  namespaceSelector:
+    matchNames: [jitsi, jitsi-staging]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: jitsi-meet
+      app.kubernetes.io/component: jvb
+  podMetricsEndpoints:
+    - port: http
+      interval: 15s
+      # job="jvb" in every series.
+      relabelings:
+        - targetLabel: job
+          replacement: jvb

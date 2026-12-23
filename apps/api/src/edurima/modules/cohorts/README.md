@@ -64,13 +64,6 @@ How it works: the Jitsi JWT (`live.py`) puts the user's id in `context.user.id`.
 
 Admin (admin role): `GET /admin/sessions/{id}/attendance` (JSON) and `GET /admin/sessions/{id}/attendance.csv` (UTF-8 with BOM, cohort time zone, formula-like cells neutralised by `core.spreadsheet.safe_cell`). The web page is `/[lang]/admin/cohorts/{id}/lectures/{sessionId}/attendance`, linked from each started lecture.
 
-Prosody setup (on the Jitsi host, `/etc/prosody/conf.d/<domain>.cfg.lua`; keep the secret in the host's secret store, never in git):
-
-```lua
-Component "event_sync.meet.edurima.com" "event_sync_component"
-    muc_component = "conference.meet.edurima.com"
-    api_prefix = "https://api.edurima.com/integrations/jitsi"  -- the module appends /events/...
-    api_headers = { ["Authorization"] = "Bearer " .. os.getenv("JITSI_WEBHOOK_SECRET") }
-```
+Prosody setup: the plugin, its config and the secret are deployed with Jitsi, see [`infra/k8s/platform/jitsi/README.md`](../../../../../../infra/k8s/platform/jitsi/README.md). XMPP lower-cases room names, so rooms are matched ignoring case.
 
 The module retries only on 5xx or network errors, which is why the API answers 204 for events it ignores.

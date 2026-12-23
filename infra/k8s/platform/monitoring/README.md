@@ -160,6 +160,22 @@ Valkey has used over 90% of `maxmemory` (192 MB) for 15 minutes (warning). Keys 
 1. Look at the key count and memory by key prefix: `kubectl -n <env> exec deploy/valkey -c valkey -- valkey-cli --bigkeys`.
 2. If the growth is real traffic, raise `maxmemory` and the memory limit together in `../valkey/valkey.yaml`.
 
+### VideobridgeDown
+Prometheus has not reached the production videobridge for 3 minutes (critical). Live lectures have no sound or video.
+1. Run `kubectl -n jitsi get pods`. Look at the events of `jitsi-jvb`: evicted, OOMKilled, or not able to log in to Prosody.
+2. Tell the instructor. They follow the fallback in `docs/runbooks/live-session.md`.
+
+### VideobridgeOverloaded
+The bridge has reported over 80% stress for 3 minutes (warning). Video quality is about to drop.
+1. Ask the instructor to have students turn cameras off. That helps at once.
+2. Check node CPU. Stop staging or a running scan if it uses CPU.
+3. If this happens at a normal class size, Jitsi needs its own server (`infra/README.md`, CPU budget).
+
+### VideobridgePacketLoss
+Over 5% of packets were lost across all participants for 5 minutes (warning). Sound breaks up.
+1. If `VideobridgeOverloaded` fires too, handle that first.
+2. Otherwise the server's network is the likely cause. Check outbound traffic on the node dashboard and the provider's status page.
+
 ## Network policies
 
 `network-policies.yaml` (#299) denies every incoming connection, then allows:

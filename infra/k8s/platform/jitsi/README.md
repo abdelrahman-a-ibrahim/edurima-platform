@@ -27,6 +27,14 @@ enrolled student or to staff.
   with `context.user.moderator: true` a room owner (staff). Every other user
   joins as a member. `ENABLE_AUTO_OWNER=false`: joining first gives no
   rights.
+- **Attendance** (#302): the `event_sync` Prosody plugin (`attendance/`,
+  vendored) tells the API who joined and left, inside the cluster, with the
+  `JITSI_WEBHOOK_SECRET` token. It retries for a minute while the API
+  restarts. Without that secret lectures still work, but attendance stays
+  empty.
+- **Metrics** (#302): Prometheus reads the videobridge's own `/metrics`.
+  Alerts `VideobridgeDown`, `VideobridgeOverloaded` and
+  `VideobridgePacketLoss` are in `../monitoring/`.
 - **No data leaves the server:** recording, live streaming, transcription,
   calendar and Gravatar are off. There is no welcome page where anybody could
   type a room name.
@@ -77,6 +85,7 @@ recording on the server; instructors record locally
 | `values.yaml` | Chart values: auth, images, resources, JVB Service, Ingress |
 | `namespace.yaml` | Namespace `jitsi`, Pod Security `restricted` |
 | `jitsi-secrets.sealed.yaml` | Sealed Secret (the owner creates it, below) |
+| `attendance/` | Prosody plugin and its config, packed into a ConfigMap by Kustomize |
 | `staging/` | Differences for the on-demand staging Jitsi |
 | `../../../argocd/on-demand/jitsi-staging.yaml` | Its Argo CD Application, started by hand |
 | `../../../argocd/apps/jitsi.yaml` | Argo CD Application, wave 2 |
@@ -90,6 +99,7 @@ plain text.
 
    ```sh
    JWT_APP_SECRET=<the API's JITSI_APP_SECRET value>
+   JITSI_WEBHOOK_SECRET=<the API's JITSI_WEBHOOK_SECRET value>
    JICOFO_AUTH_PASSWORD=<output of: openssl rand -hex 24>
    JVB_AUTH_USER=jvb
    JVB_AUTH_PASSWORD=<output of: openssl rand -hex 24>
@@ -149,9 +159,10 @@ kubectl delete -f infra/argocd/on-demand/jitsi-staging.yaml   # stop, removes th
 
 Owner steps before the first test:
 
-1. Create `.secrets/jitsi-staging-secrets.env` with the same four keys as in
-   the production steps above. `JWT_APP_SECRET` is the **staging** API's
-   `JITSI_APP_SECRET`. Use new values for all four.
+1. Create `.secrets/jitsi-staging-secrets.env` with the same keys as in the
+   production steps above. `JWT_APP_SECRET` and `JITSI_WEBHOOK_SECRET` are the
+   **staging** API's `JITSI_APP_SECRET` and `JITSI_WEBHOOK_SECRET`. Never
+   reuse a production value.
 2. Seal it and commit the sealed file:
 
    ```sh
@@ -183,11 +194,8 @@ Egress stays open (media to students, STUN).
 
 ## Not yet
 
-- Attendance events from Prosody to the API
-  (`/integrations/jitsi/events`): needs the `event_sync` Prosody plugin,
-  which the image does not bundle. Follow-up ticket.
-- Load test with 10 users for 1 hour on the real server. Follow-up ticket.
-- Jitsi metrics in Prometheus (the JVB exporter). Follow-up ticket.
+- Load test with 10 to 20 participants for 1 hour on the real server (#302).
+- Two-device test from mobile data (#302, owner step 6).
 
 ## Tests
 
@@ -200,4 +208,8 @@ Egress stays open (media to students, STUN).
   - Prosody's generated config must require a token with the Edurima app id
     and secret, refuse empty tokens, have no guest host, and load
     `token_affiliation`;
-  - the JVB Service must expose UDP 10000.
+  - the JVB Service must expose UDP 10000;
+  - Prosody accepts a production token and refuses the staging issuer and
+    foreign keys (#301);
+  - a client joins and leaves a room, and the attendance events arrive with
+    the user id and the webhook secret (#302).

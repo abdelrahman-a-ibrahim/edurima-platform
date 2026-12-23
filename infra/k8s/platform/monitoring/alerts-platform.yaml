@@ -1,6 +1,6 @@
 # -----------------------------------------------------------------------------
-# Alerts for the platform components (#300): certificates, Postgres, Argo CD
-# and Valkey. Their scrape targets are in monitors-platform.yaml. Routes are
+# Alerts for the platform components (#300): certificates, Postgres, Argo CD,
+# Valkey and the Jitsi videobridge (#302). Their scrape targets are in monitors-platform.yaml. Routes are
 # the same as every alert (Telegram, see ../uptime/README.md). A backup-age
 # alert for Postgres comes with the backups (#64).
 # -----------------------------------------------------------------------------
@@ -138,3 +138,37 @@ spec:
             summary: "Valkey in {{ $labels.namespace }} uses {{ $value | humanizePercentage }} of maxmemory"
             description: "Above 90% for 15 minutes; keys are being evicted."
             runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#valkeymemoryhigh
+    - name: edurima-jitsi
+      rules:
+        # No healthy production videobridge: lectures have no sound or video.
+        - alert: VideobridgeDown
+          expr: absent(up{job="jvb", namespace="jitsi"} == 1)
+          for: 3m
+          labels:
+            severity: critical
+          annotations:
+            summary: "the Jitsi videobridge is down"
+            description: "Prometheus has not reached the production videobridge for 3 minutes; live lectures do not work."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#videobridgedown
+        # Stress is the bridge's own load estimate, from 0 to 1. Near 1 it
+        # lowers video quality and may refuse people.
+        - alert: VideobridgeOverloaded
+          expr: jitsi_jvb_stress{namespace="jitsi"} > 0.8
+          for: 3m
+          labels:
+            severity: warning
+          annotations:
+            summary: "the Jitsi videobridge is {{ $value | humanizePercentage }} loaded"
+            description: "Above 80% for 3 minutes; video quality is about to drop for everyone in the lecture."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#videobridgeoverloaded
+        # Loss over all participants. With one or two people it is usually
+        # their own connection, not ours.
+        - alert: VideobridgePacketLoss
+          expr: jitsi_jvb_loss_fraction{namespace="jitsi"} > 0.05 and jitsi_jvb_local_endpoints{namespace="jitsi"} > 2
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $value | humanizePercentage }} of lecture audio and video packets are lost"
+            description: "Above 5% over all participants for 5 minutes; sound breaks up."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#videobridgepacketloss
