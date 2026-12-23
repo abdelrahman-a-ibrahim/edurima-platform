@@ -163,6 +163,10 @@ k apply -f - < "$DIR/pooler-staging.yaml" >/dev/null || fail "pooler-staging.yam
 for _ in $(seq 1 60); do k -n staging get deploy edurima-staging-pooler-rw -o name >/dev/null 2>&1 && break; sleep 2; done
 if ! k -n staging rollout status deploy/edurima-staging-pooler-rw --timeout=240s >/dev/null; then
   k -n staging get pooler,pods,events 2>&1 | tail -30
+  # Why each init container last stopped, and its last output.
+  k -n staging get pods -l cnpg.io/poolerName=edurima-staging-pooler-rw \
+    -o jsonpath='{range .items[*].status.initContainerStatuses[*]}{.name}: {.lastState.terminated.reason} exit={.lastState.terminated.exitCode}{"\n"}{end}'
+  k -n staging logs -l cnpg.io/poolerName=edurima-staging-pooler-rw -c bootstrap-controller --previous --tail=20 2>&1 || true
   fail "pooler not ready"
 fi
 k apply --dry-run=server -f - < "$DIR/pooler-prod.yaml" >/dev/null || fail "pooler-prod.yaml rejected"
