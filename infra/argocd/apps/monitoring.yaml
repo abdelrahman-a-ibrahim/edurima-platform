@@ -31,7 +31,7 @@ spec:
       targetRevision: main
       path: infra/k8s/platform/monitoring
       directory:
-        include: "{namespace.yaml,*.sealed.yaml,alerts-*.yaml,dashboard-*.yaml,datasource-*.yaml}"
+        include: "{namespace.yaml,network-policies.yaml,*.sealed.yaml,alerts-*.yaml,dashboard-*.yaml,datasource-*.yaml}"
   destination:
     server: https://kubernetes.default.svc
     namespace: monitoring

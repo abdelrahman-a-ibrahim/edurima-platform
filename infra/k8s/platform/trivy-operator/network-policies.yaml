@@ -1,0 +1,53 @@
+# -----------------------------------------------------------------------------
+# Ingress network policies for the trivy-system namespace (#299).
+# Before this file any pod in the cluster could query the built-in Trivy
+# server and read the vulnerability database and scan results.
+# Only incoming traffic is limited: the operator downloads the database and
+# pulls image layers from registries, so egress stays open.
+# Policies add up: a pod accepts a connection if any policy allows it.
+# -----------------------------------------------------------------------------
+
+# Deny every incoming connection to every pod in the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+# Scan jobs run in this namespace and call the built-in Trivy server here.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-same-namespace
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+# Prometheus (monitoring namespace) scrapes the operator's metrics, which the
+# CriticalVulnerabilityInRunningImage alert reads.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus

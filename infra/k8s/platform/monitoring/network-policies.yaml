@@ -1,0 +1,83 @@
+# -----------------------------------------------------------------------------
+# Ingress network policies for the monitoring namespace (#299).
+# Holds Prometheus, Alertmanager, Grafana, Loki, Alloy and the blackbox
+# exporter. Before this file any pod in the cluster could open Grafana, read
+# every log in Loki or silence alerts in Alertmanager.
+# Only incoming traffic is limited: Prometheus scrapes, the blackbox exporter
+# probes and Alertmanager sends notifications outwards, so egress stays open.
+# Policies add up: a pod accepts a connection if any policy allows it.
+# Traffic from the node itself (kubelet probes, the API server proxy, the
+# admission webhook call on a single node) is allowed by k3s's kube-router.
+# -----------------------------------------------------------------------------
+
+# Deny every incoming connection to every pod in the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+# Pods of the namespace talk to each other: Grafana reads Prometheus and Loki,
+# Alloy pushes logs to Loki, Prometheus sends alerts to Alertmanager and
+# scrapes the blackbox exporter.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-same-namespace
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+# The ingress controller (Traefik in kube-system) may reach Grafana's http
+# port: grafana.edurima.com is the only public entry, behind Cloudflare Access.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-controller-grafana
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: grafana
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 3000
+          protocol: TCP
+---
+# The API server calls the prometheus-operator admission webhook (it checks
+# PrometheusRule objects). On a cluster with more nodes that call may come
+# from another node's address, so the webhook port is open to any source.
+# Only the webhook listens there, over TLS.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-operator-webhook
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      app: kube-prometheus-stack-operator
+  policyTypes: ["Ingress"]
+  ingress:
+    - ports:
+        - port: 10250
+          protocol: TCP

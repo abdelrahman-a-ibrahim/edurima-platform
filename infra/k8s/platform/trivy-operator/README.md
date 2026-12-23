@@ -50,6 +50,13 @@ A running image has at least one fixable CRITICAL vulnerability (critical). The 
    - **A third-party image:** bump its pinned tag and digest in that component's values (for example `infra/k8s/platform/valkey/valkey.yaml`), then merge.
 3. If no fixed image exists yet, decide whether the CVE matters in our setup, and record the decision in the incident log (`docs/runbooks/incident-response.md`). Then silence the alert in Alertmanager until a fix ships.
 
+## Network policies
+
+`network-policies.yaml` (#299) denies every incoming connection, then allows
+pods of this namespace (scan jobs to the built-in Trivy server) and Prometheus
+from `monitoring` (operator metrics). Egress stays open: the operator
+downloads the vulnerability database and image layers.
+
 ## Tests
 - **CI, chart job:** renders the chart with these values from the pinned archive (checksum verified). kubeconform validates it with `-strict`.
 - **CI, argocd-root job:** `infra/argocd/tests/root-test.sh` deploys the whole platform on k3s through Argo CD. It then waits for a VulnerabilityReport for Valkey in `staging`, checks that Prometheus scrapes the operator, and checks that the alert rule is loaded.

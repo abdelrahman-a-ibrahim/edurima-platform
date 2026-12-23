@@ -27,7 +27,7 @@ spec:
       targetRevision: main
       path: infra/k8s/platform/trivy-operator
       directory:
-        include: "namespace.yaml"
+        include: "{namespace.yaml,network-policies.yaml}"
   destination:
     server: https://kubernetes.default.svc
     namespace: trivy-system
