@@ -1,0 +1,14 @@
+# -----------------------------------------------------------------------------
+# Namespace for self-hosted Jitsi Meet (#173): web, Prosody, Jicofo and the
+# videobridge (JVB). Every pod here passes Pod Security "restricted": the
+# chart runs each component as UID 1000 with no capabilities and a read-only
+# root filesystem, and JVB uses a Service port, not hostNetwork.
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: jitsi
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

@@ -45,6 +45,7 @@ needs a health check for `Application` to do this; it is in
 | 2 | `valkey-staging`, `valkey-prod` | Valkey | platform |
 | 2 | `trivy-operator` | Trivy Operator: vulnerability reports for running images (#146) | platform |
 | 2 | `uptime` | Blackbox exporter probes of the public URLs (#119) | platform |
+| 2 | `jitsi` | Jitsi Meet for live lectures, token-only rooms (#173) | platform |
 | 2 | `logging` | Loki (14-day log store) and Alloy (log shipper DaemonSet) (#117) | platform |
 | 3 | `cert-manager-issuers` | Let's Encrypt ClusterIssuers | platform |
 | 3 | `{staging,prod}-{api,worker,web}` | the app chart with `values/<env>/<component>.yaml` | edurima |

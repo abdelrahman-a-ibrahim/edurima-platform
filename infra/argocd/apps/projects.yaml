@@ -27,6 +27,7 @@ spec:
     - https://prometheus-community.github.io/helm-charts
     - https://aquasecurity.github.io/helm-charts/
     - https://grafana.github.io/helm-charts
+    - https://jitsi-contrib.github.io/jitsi-helm/
   destinations:
     - server: https://kubernetes.default.svc
       namespace: "*"

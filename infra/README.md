@@ -21,6 +21,7 @@ infra/
     │   ├── trivy-operator/ Vulnerability reports for running images (#146)
     │   ├── logging/        Loki and Alloy: central logs, 14 days (#117)
     │   ├── uptime/         Public URL probes; alert routing to Telegram (#119)
+    │   ├── jitsi/          Jitsi Meet for live lectures, token-only (#173)
     │   └── valkey/        Cache and rate-limit store per environment (#134)
     ├── scripts/           CI helpers: CD image pin (#62)
     ├── tests/lib-k3s.sh   Throwaway k3s for cluster tests

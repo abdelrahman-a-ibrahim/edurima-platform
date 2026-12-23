@@ -37,6 +37,8 @@ env:
   ALLOY_CHART_SHA256: e2af4b49a3daac2ef6710c3ee77ea05bee785aa994964b808648a16a90c0147b
   BLACKBOX_CHART_URL: https://github.com/prometheus-community/helm-charts/releases/download/prometheus-blackbox-exporter-12.1.1/prometheus-blackbox-exporter-12.1.1.tgz
   BLACKBOX_CHART_SHA256: b742aa53a2b458e67103f25284b7f1ce5ea2e33ca663e146a132a09e78711e3d
+  JITSI_CHART_URL: https://jitsi-contrib.github.io/jitsi-helm/jitsi-meet-3.17.0.tgz
+  JITSI_CHART_SHA256: 63b3617b0e2208cc7fe9dd220945db5644be475b2861ccdba04424c65a15150c
   KYVERNO_IMAGE: ghcr.io/kyverno/kyverno-cli:v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
 
 jobs:
@@ -88,6 +90,7 @@ jobs:
           curl -fsSLo trivy-operator.tgz "$TRIVY_CHART_URL"
           echo "$TRIVY_CHART_SHA256  trivy-operator.tgz" | sha256sum -c -
           { echo '---'; cat infra/k8s/platform/trivy-operator/namespace.yaml; } >> rendered.yaml
+          { echo '---'; cat infra/k8s/platform/jitsi/namespace.yaml; } >> rendered.yaml
           docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
             template trivy-operator trivy-operator.tgz --namespace trivy-system \
             -f infra/k8s/platform/trivy-operator/values.yaml >> rendered.yaml
@@ -110,6 +113,12 @@ jobs:
           docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
             template blackbox-exporter blackbox.tgz --namespace monitoring \
             -f infra/k8s/platform/uptime/blackbox-values.yaml >> rendered.yaml
+          # Jitsi Meet (#173), same way.
+          curl -fsSLo jitsi.tgz "$JITSI_CHART_URL"
+          echo "$JITSI_CHART_SHA256  jitsi.tgz" | sha256sum -c -
+          docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
+            template jitsi jitsi.tgz --namespace jitsi \
+            -f infra/k8s/platform/jitsi/values.yaml >> rendered.yaml
           # CRD kinds (ServiceMonitor, PrometheusRule, #116) are checked
           # against the community CRD schema catalog, pinned to a commit.
           docker run --rm -i "$KUBECONFORM_IMAGE" \

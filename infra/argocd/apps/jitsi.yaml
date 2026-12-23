@@ -1,0 +1,41 @@
+# -----------------------------------------------------------------------------
+# Jitsi Meet (#173): video rooms for live lectures at meet.edurima.com.
+# Wave 2: the web Ingress needs cert-manager and its issuers (wave 1).
+# The namespace and the sealed jitsi-secrets come from this repository.
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: jitsi
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  # No finalizer: removing this Application leaves its resources in place.
+spec:
+  project: platform
+  sources:
+    - repoURL: https://jitsi-contrib.github.io/jitsi-helm/
+      chart: jitsi-meet
+      targetRevision: 3.17.0
+      helm:
+        releaseName: jitsi
+        valueFiles:
+          - $values/infra/k8s/platform/jitsi/values.yaml
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      ref: values
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      path: infra/k8s/platform/jitsi
+      directory:
+        include: "{namespace.yaml,*.sealed.yaml}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: jitsi
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

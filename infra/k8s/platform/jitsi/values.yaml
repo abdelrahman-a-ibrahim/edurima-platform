@@ -1,0 +1,133 @@
+# -----------------------------------------------------------------------------
+# Jitsi Meet (#173): the video rooms for live lectures, at
+# https://meet.edurima.com. Chart jitsi-meet 3.17.0 (jitsi-contrib), deployed
+# by Argo CD (infra/argocd/apps/jitsi.yaml).
+#
+# Access: only a JWT signed by the Edurima API opens a room. The API mints it
+# in apps/api/src/edurima/modules/cohorts/live.py after checking enrollment
+# (iss "edurima", aud "jitsi", sub "meet.edurima.com", room, exp, and
+# context.user.moderator for staff). No guests, no anonymous rooms.
+#
+# Sizing: one small node (#5). One JVB with a 1 GiB heap carries a cohort of
+# about 30 participants; see README.md for scaling out.
+# -----------------------------------------------------------------------------
+
+# Short names whatever the release name: jitsi-web, jitsi-prosody, ...
+fullnameOverride: jitsi
+
+# Room links and the JWT "sub" claim use this URL.
+publicURL: https://meet.edurima.com
+tz: Africa/Cairo
+
+# Token-only access: ENABLE_AUTH with no guest domain, so a visitor without a
+# valid JWT cannot join or create a room.
+enableAuth: true
+enableGuests: false
+
+# Signalling over WebSocket instead of BOSH long-polling: fewer requests and
+# lower latency. Traefik passes WebSockets with no extra setting.
+websockets:
+  xmpp:
+    enabled: true
+
+# The XMPP domain matches the JWT "sub" claim the API sets (JITSI_DOMAIN), so
+# Prosody's domain check accepts the token. These names stay inside the
+# cluster; only meet.edurima.com is public.
+xmpp:
+  domain: meet.edurima.com
+
+# Settings every component reads (they land in the shared ConfigMap).
+extraCommonEnvs:
+  # JWT validation in Prosody (mod_token_verification).
+  AUTH_TYPE: jwt
+  JWT_APP_ID: edurima
+  JWT_ACCEPTED_ISSUERS: edurima
+  JWT_ACCEPTED_AUDIENCES: jitsi
+  # A connection without a token is refused, not let in as anonymous.
+  JWT_ALLOW_EMPTY: "0"
+  # mod_token_affiliation: context.user.moderator=true in the token makes the
+  # user a room owner (the instructor); everybody else joins as a member.
+  XMPP_MUC_MODULES: token_affiliation
+  # Ownership comes only from the token, never from joining first.
+  ENABLE_AUTO_OWNER: "false"
+  # No public landing page where anybody could type a room name.
+  ENABLE_WELCOME_PAGE: "false"
+  ENABLE_CLOSE_PAGE: "false"
+  # No server-side recording or streaming (no Jibri). Lecture recordings are
+  # a separate product feature; see README.md.
+  ENABLE_RECORDING: "false"
+  ENABLE_LIVESTREAMING: "false"
+  ENABLE_TRANSCRIPTIONS: "false"
+  # Third-party integrations stay off: no data leaves our server.
+  ENABLE_CALENDAR: "false"
+  DISABLE_GRAVATAR: "true"
+  # Abuse limits on client connections in Prosody.
+  PROSODY_ENABLE_RATE_LIMITS: "true"
+
+# Secrets: one Secret, sealed in git (jitsi-secrets.sealed.yaml, see
+# README.md), feeds every component. Keys: JWT_APP_SECRET (same value as the
+# API's JITSI_APP_SECRET), JICOFO_AUTH_PASSWORD, JVB_AUTH_USER ("jvb") and
+# JVB_AUTH_PASSWORD. Pointing the chart at it stops the chart from
+# generating random passwords, which would differ on every Argo CD render.
+prosody:
+  image:
+    tag: stable-11653@sha256:21479b5e66e270b2598cde2eca4d2db549e877f3cccfcdcdab304137bd8f092e
+  jwt:
+    existingSecretName: jitsi-secrets
+  resources:
+    requests: {cpu: 50m, memory: 64Mi}
+    limits: {memory: 512Mi}
+
+jicofo:
+  image:
+    tag: stable-11653@sha256:dbdf26dcc453542f13ff3a846f1713226c89f4968ad76d10ba15453437509eba
+  xmpp:
+    existingSecretName: jitsi-secrets
+  # A 512 MiB heap is plenty for a handful of rooms; the limit leaves room
+  # for the JVM itself.
+  extraEnvs:
+    JICOFO_MAX_MEMORY: 512m
+  resources:
+    requests: {cpu: 50m, memory: 384Mi}
+    limits: {memory: 768Mi}
+
+jvb:
+  image:
+    tag: stable-11653@sha256:93b03c49ac10b26b4260c9eb925d1b8aad240c816460d9822eeb9b3a5d77ebdd
+  xmpp:
+    existingSecretName: jitsi-secrets
+  # Media (RTP over UDP) goes straight from browsers to JVB on UDP 10000.
+  # k3s ServiceLB opens that port on the node's address; the Oracle security
+  # list must allow it (README.md).
+  UDPPort: 10000
+  service:
+    type: LoadBalancer
+    # Local keeps the client's real address, which ICE needs, and sends
+    # traffic only to the node that runs JVB.
+    externalTrafficPolicy: Local
+  # JVB learns its public address from a STUN server. Pin it here with
+  # publicIPs once the server's address is fixed (#50).
+  # publicIPs: ["<server public IP>"]
+  extraEnvs:
+    VIDEOBRIDGE_MAX_MEMORY: 1024m
+  resources:
+    requests: {cpu: 100m, memory: 512Mi}
+    limits: {memory: 1536Mi}
+
+web:
+  image:
+    tag: stable-11653@sha256:ee5220e9a1ea780624963c8f885da80701a9144163510921f7dba9bce94daf3f
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+    hosts:
+      - host: meet.edurima.com
+        paths: ["/"]
+    tls:
+      - secretName: jitsi-web-tls
+        hosts: ["meet.edurima.com"]
+  resources:
+    requests: {cpu: 50m, memory: 32Mi}
+    limits: {memory: 256Mi}

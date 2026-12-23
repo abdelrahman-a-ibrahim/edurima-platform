@@ -72,6 +72,15 @@ rm -f "$WORK/repo/infra/k8s/platform/argocd/values.yaml.bak"
 sed -i.bak '/^  ingress:$/,/^    enabled: true$/ s/enabled: true/enabled: false/' "$WORK/repo/infra/k8s/platform/monitoring/values.yaml"
 grep -A1 '^  ingress:$' "$WORK/repo/infra/k8s/platform/monitoring/values.yaml" | grep -q 'enabled: false' || fail "could not disable the Grafana Ingress in the test copy"
 rm -f "$WORK/repo/infra/k8s/platform/monitoring/values.yaml.bak"
+# Same for the Jitsi web Ingress (#173).
+sed -i.bak '/^  ingress:$/,/^    enabled: true$/ s/enabled: true/enabled: false/' "$WORK/repo/infra/k8s/platform/jitsi/values.yaml"
+grep -A1 '^  ingress:$' "$WORK/repo/infra/k8s/platform/jitsi/values.yaml" | grep -q 'enabled: false' || fail "could not disable the Jitsi Ingress in the test copy"
+rm -f "$WORK/repo/infra/k8s/platform/jitsi/values.yaml.bak"
+# A plain Secret stands in for the sealed Jitsi secrets (#173).
+k create namespace jitsi >/dev/null
+k -n jitsi create secret generic jitsi-secrets --from-literal=JWT_APP_SECRET="$(openssl rand -hex 32)" \
+  --from-literal=JICOFO_AUTH_PASSWORD="$(openssl rand -hex 16)" --from-literal=JVB_AUTH_USER=jvb \
+  --from-literal=JVB_AUTH_PASSWORD="$(openssl rand -hex 16)" >/dev/null
 # A plain Secret stands in for the sealed Grafana admin login.
 k create namespace monitoring >/dev/null
 k -n monitoring create secret generic grafana-admin --from-literal=admin-user=admin \
@@ -277,6 +286,30 @@ AM=/api/v1/namespaces/monitoring/services/kps-alertmanager:http-web/proxy/api/v2
 amcfg=$(k get --raw "$AM" 2>/dev/null || true)
 [[ $amcfg == *telegram-chat-id* && $amcfg == *heartbeat-url* ]] || { echo "$amcfg" | head -c 600; fail "Alertmanager is not running the Telegram and heartbeat routes"; }
 pass "blackbox probes succeed; uptime alerts loaded; Alertmanager routes to Telegram and the heartbeat"
+
+# ---------------------------------------------------------------------------
+# 5f. Jitsi (#173): the videobridge is Healthy only once it has joined
+# Prosody with the sealed password, so the Application being Healthy already
+# proves web, Prosody, Jicofo and JVB talk. Here: Prosody accepts only tokens
+# signed for Edurima, with no guest (anonymous) domain, and room owners come
+# from the token.
+# ---------------------------------------------------------------------------
+pcfg=$(k -n jitsi exec statefulset/jitsi-prosody -- cat /run/prosody/config/conf.d/jitsi-meet.cfg.lua 2>/dev/null || true)
+# The config holds the JWT secret, so it is never printed.
+# On failure show the pods and the exec error (stderr only: stdout is secret).
+if [[ -z $pcfg ]]; then
+  k -n jitsi get pods -o wide || true
+  k -n jitsi exec statefulset/jitsi-prosody -- ls -la /run/prosody/config/conf.d 2>&1 >/dev/null | tail -5 || true
+  k -n jitsi exec statefulset/jitsi-prosody -- ls /run/prosody/config/conf.d 2>/dev/null || true
+  fail "cannot read the Prosody config from statefulset/jitsi-prosody"
+fi
+[[ $pcfg == *'authentication = "token"'* ]] || fail "Prosody does not require a JWT"
+[[ $pcfg == *'app_id = "edurima"'* && $pcfg == *app_secret* ]] || fail "Prosody does not check tokens against the Edurima app id and secret"
+[[ $pcfg == *'allow_empty_token = false'* ]] || fail "Prosody lets a connection in without a token"
+[[ $pcfg != *'guest.meet.edurima.com'* ]] || fail "Prosody has a guest domain: rooms would open without a token"
+[[ $pcfg == *token_affiliation* ]] || fail "room owners do not come from the token"
+k -n jitsi get service jitsi-jvb -o jsonpath='{.spec.ports[0].protocol}/{.spec.ports[0].port}' | grep -qx 'UDP/10000' || fail "JVB media port is not UDP 10000"
+pass "Jitsi runs token-only (no guests), owners from the token, media on UDP 10000"
 
 # ---------------------------------------------------------------------------
 # 6. Least privilege: the edurima project may not deploy to kube-system.
