@@ -216,12 +216,24 @@ for _ in $(seq 1 60); do
   k -n staging get vulnerabilityreports -o name 2>/dev/null | grep -q valkey && { reported=1; break; }
   sleep 10
 done
+# Always print one line per failed scan (private app images are expected
+# here): when, which container and the final error.
+k -n trivy-system logs deploy/trivy-operator --tail=-1 | python3 -c '
+import json, sys
+for line in sys.stdin:
+    try:
+        entry = json.loads(line)
+    except ValueError:
+        continue
+    if entry.get("level") == "error":
+        text = entry.get("status.message") or entry.get("error") or ""
+        text = text[max(text.find("FATAL"), 0):].replace("\n", " ")
+        print(entry.get("ts"), entry.get("container", ""), text[:900])' | head -40 || true
 # On failure show why: finished scan jobs are deleted, so the operator and
 # server logs and the events are the only trace of a failed scan.
 if [[ -z $reported ]]; then
   k -n trivy-system get pods,jobs || true
   k get vulnerabilityreports -A 2>/dev/null | head -20 || true
-  k -n trivy-system logs deploy/trivy-operator --tail=60 | cut -c1-600 || true
   k -n trivy-system logs statefulset/trivy-server --tail=30 | cut -c1-600 || true
   k -n trivy-system get events --sort-by=.lastTimestamp | tail -30 || true
   fail "no VulnerabilityReport for Valkey in staging"
@@ -385,10 +397,10 @@ reach() {
   return 1
 }
 reach monitoring http://kps-grafana.monitoring.svc/api/health || fail "probe inside monitoring cannot reach Grafana (control)"
-TRIVY_SVC=$(k -n trivy-system get svc -l app.kubernetes.io/name=trivy-operator -o jsonpath='{.items[0].metadata.name}:{.items[0].spec.ports[0].port}')
+TRIVY_SVC=$(k -n trivy-system get svc -l app.kubernetes.io/name=trivy-operator -o jsonpath='{.items[0].metadata.name}.trivy-system.svc:{.items[0].spec.ports[0].port}')
 for url in http://kps-grafana.monitoring.svc/api/health http://loki.monitoring.svc:3100/ready \
   http://kps-alertmanager.monitoring.svc:9093/-/healthy http://jitsi-prosody.jitsi.svc:5280/ \
-  "http://$TRIVY_SVC.trivy-system.svc/metrics"; do
+  "http://$TRIVY_SVC/metrics"; do
   ! reach netpol-probe "$url" || fail "a pod outside the platform namespaces reached $url"
 done
 k delete namespace netpol-probe --wait=false >/dev/null
