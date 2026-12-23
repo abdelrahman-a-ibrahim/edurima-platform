@@ -184,12 +184,16 @@ pass "api pod connects through PgBouncer (Postgres side over TLSv1.3)"
 # 8. Load through the pooler: pgbench with 20 clients and -M prepared (named
 # prepared statements, like asyncpg). Transaction mode must re-prepare them
 # on whichever server connection runs each transaction, with no errors.
+# One pgbench thread per client (-j 20): pgbench 16 prepares statements with
+# blocking calls, so with fewer threads one client waiting for a server
+# connection stalls the others on its thread while they hold one (a pgbench
+# artefact; asyncpg never blocks like that).
 # ---------------------------------------------------------------------------
 # connect_timeout: until the policy controller knows the new pod, packets
 # may be dropped instead of refused, and a connect would hang for minutes.
 # So the pod first waits until psql gets through, then runs pgbench.
 CONN="host=$POOLER dbname=edurima user=edurima sslmode=require connect_timeout=5"
-OUT=$(run_pod bench staging api edurima-staging-app "for i in \$(seq 1 20); do psql '$CONN' -tAc 'select 1' >/dev/null 2>&1 && break; sleep 2; done; pgbench -i -s 1 -q '$CONN' 2>&1 | tail -2; timeout 120 pgbench -n -M prepared -c 20 -j 2 -t 50 '$CONN' 2>&1 | tail -12")
+OUT=$(run_pod bench staging api edurima-staging-app "for i in \$(seq 1 20); do psql '$CONN' -tAc 'select 1' >/dev/null 2>&1 && break; sleep 2; done; pgbench -i -s 1 -q '$CONN' 2>&1 | tail -2; timeout 120 pgbench -n -M prepared -c 20 -j 20 -t 50 '$CONN' 2>&1 | tail -12")
 if [[ "$OUT" != *"processed: 1000/1000"* ]] || [[ "$OUT" == *"failed transactions: "[1-9]* ]]; then
   echo "$OUT"
   k -n staging get pod bench -o wide 2>&1 || true
@@ -199,7 +203,7 @@ fi
 pass "20 clients with prepared statements through PgBouncer (transaction mode)"
 
 # Postgres saw at most default_pool_size (10) app connections, not 20.
-OUT=$(run_pod conns staging api edurima-staging-app "psql 'host=edurima-staging-rw.staging.svc dbname=edurima user=edurima sslmode=require' -tAc \"select count(*) from pg_stat_activity where usename = 'edurima' and application_name <> 'psql'\" 2>&1")
+OUT=$(run_pod conns staging api edurima-staging-app "for i in \$(seq 1 15); do out=\$(psql 'host=edurima-staging-rw.staging.svc dbname=edurima user=edurima sslmode=require connect_timeout=5' -tAc \"select count(*) from pg_stat_activity where usename = 'edurima' and application_name <> 'psql'\" 2>&1) && break; sleep 2; done; echo \$out")
 [[ "$OUT" =~ ^[0-9]+$ && "$OUT" -le 10 ]] && pass "Postgres holds $OUT app connections (pool size 10)" || fail "connection count: $OUT"
 
 # ---------------------------------------------------------------------------
