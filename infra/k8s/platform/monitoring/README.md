@@ -20,7 +20,7 @@ Metrics, dashboards and alerts for the cluster and the Edurima app (#116). Prome
   - The api serves `/metrics` on a separate port, `METRICS_PORT=9100`. The public port 8000 does not serve `/metrics` at all, so the ingress cannot expose it.
   - The app chart opens that port and creates a ServiceMonitor when `metrics.enabled` and `metrics.serviceMonitor.enabled` are set. Both environments' api values set them.
   - The NetworkPolicy `allow-prometheus-scrape` (`infra/k8s/platform/namespaces/network-policies.yaml`) lets only Prometheus pods from `monitoring` reach that port.
-- **Alerts for the api** (`alerts-api.yaml`): see [Alerts](#alerts).
+- **Alerts for the api** (`alerts-api.yaml`): see [Alerts](#alerts). Vulnerability alerts (`alerts-trivy.yaml`) are explained in `../trivy-operator/README.md`.
 - **Dashboard "Edurima API"** (`dashboard-api.yaml`): requests per second by status, 5xx ratio, p50/p95/p99 latency, slowest and busiest routes, and pods up. Choose prod or staging at the top.
 - **Grafana as code:**
   - No volume: dashboards are ConfigMaps labelled `grafana_dashboard: "1"`, in any namespace.

@@ -1,0 +1,122 @@
+# -----------------------------------------------------------------------------
+# Trivy Operator (#146): scans the image of every running workload for known
+# vulnerabilities and stores the result as VulnerabilityReport objects next
+# to the workload. Chart 0.39.0 (aquasecurity), deployed by Argo CD
+# (infra/argocd/apps/trivy-operator.yaml).
+#
+# Sizing: one small node (#5). One built-in Trivy server keeps the
+# vulnerability database once, and at most 2 scan jobs run at a time.
+# -----------------------------------------------------------------------------
+
+# Short names whatever the release name.
+fullnameOverride: trivy-operator
+
+# The chart has no digest field: "tag@digest" pins the image anyway, because
+# the templates write "<registry>/<repository>:<tag>".
+image:
+  tag: 0.37.0@sha256:4dfe61ed257069e865b695f4bf9b7a03c858507aa14a281358902c7716048a46
+
+operator:
+  # A built-in Trivy server downloads the vulnerability database once; the
+  # scan jobs ask it instead of each downloading ~1 GB (ClientServer mode).
+  builtInTrivyServer: true
+  # At most 2 scans at a time, so a burst of new images cannot starve the
+  # app of CPU and memory on the single node.
+  scanJobsConcurrentLimit: 2
+  scanJobTimeout: 10m
+  # Rescan every image daily: new CVEs are published for old images.
+  scannerReportTTL: "24h"
+  # Only what #146 asks for: image vulnerabilities. Off:
+  #   - config audit and RBAC assessment: Kyverno (#145, #148) enforces our
+  #     rules at admission, which is stronger than reporting after the fact.
+  #   - infra assessment and compliance: they run node-collector pods that
+  #     mount host paths, which Pod Security "restricted" forbids.
+  #   - exposed secrets: our images are built only from this repository,
+  #     which GitHub secret scanning and push protection already cover.
+  #   - SBOM generation: images.yml already attaches a signed SBOM (#148).
+  vulnerabilityScannerEnabled: true
+  configAuditScannerEnabled: false
+  rbacAssessmentScannerEnabled: false
+  infraAssessmentScannerEnabled: false
+  clusterComplianceEnabled: false
+  exposedSecretScannerEnabled: false
+  sbomGenerationEnabled: false
+  # Findings as Prometheus metrics (one series per severity per image), for
+  # the alert in alerts-trivy.yaml. Per-CVE series stay off (cardinality).
+  metricsFindingsEnabled: true
+  metricsVulnIdEnabled: false
+
+# Prometheus (kube-prometheus-stack, #116) scrapes the operator's metrics.
+serviceMonitor:
+  enabled: true
+  interval: 60s
+
+trivyOperator:
+  # Scan jobs need no Kubernetes API token.
+  scanJobAutomountServiceAccountToken: false
+  # Scan pods pass Pod Security "restricted": image scans need no root
+  # (only filesystem scans do, and they are not used).
+  scanJobPodTemplatePodSecurityContext:
+    runAsNonRoot: true
+    runAsUser: 65534
+    runAsGroup: 65534
+    seccompProfile:
+      type: RuntimeDefault
+  scanJobPodTemplateContainerSecurityContext:
+    allowPrivilegeEscalation: false
+    capabilities:
+      drop: [ALL]
+    privileged: false
+    readOnlyRootFilesystem: true
+
+trivy:
+  image:
+    tag: 0.77.0@sha256:6c905f47039ccead7e05e9c452b9a880e02d5a410d7eb6b70fa71fd9f7f54a36
+  # Report only findings with a fix available: those are actionable (bump
+  # the base image or the package); the rest would only be noise.
+  ignoreUnfixed: true
+  severity: HIGH,CRITICAL
+  # Scan job container.
+  resources:
+    requests:
+      cpu: 100m
+      memory: 128Mi
+    limits:
+      memory: 512Mi
+  server:
+    resources:
+      requests:
+        cpu: 100m
+        memory: 384Mi
+      limits:
+        memory: 1Gi
+    # Pod Security "restricted" for the Trivy server too.
+    podSecurityContext:
+      runAsUser: 65534
+      runAsGroup: 65534
+      runAsNonRoot: true
+      fsGroup: 65534
+      seccompProfile:
+        type: RuntimeDefault
+    securityContext:
+      privileged: false
+      allowPrivilegeEscalation: false
+      readOnlyRootFilesystem: true
+      capabilities:
+        drop: [ALL]
+
+# Operator pod: Pod Security "restricted".
+podSecurityContext:
+  runAsNonRoot: true
+  runAsUser: 65534
+  runAsGroup: 65534
+  seccompProfile:
+    type: RuntimeDefault
+
+# Operator container.
+resources:
+  requests:
+    cpu: 20m
+    memory: 96Mi
+  limits:
+    memory: 256Mi

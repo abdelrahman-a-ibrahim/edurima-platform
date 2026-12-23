@@ -29,6 +29,8 @@ env:
   CRD_SCHEMAS: https://raw.githubusercontent.com/datreeio/CRDs-catalog/949aa8790a8382b195262b7b0655f7c91989fb62/{{.Group}}/{{.ResourceKind}}_{{.ResourceAPIVersion}}.json
   KPS_CHART_URL: https://github.com/prometheus-community/helm-charts/releases/download/kube-prometheus-stack-96.9.3/kube-prometheus-stack-96.9.3.tgz
   KPS_CHART_SHA256: c93868ee91c9aca8ad253a4119ae2e2b92e904b720a7732907033d7a528139ff
+  TRIVY_CHART_URL: https://github.com/aquasecurity/helm-charts/releases/download/trivy-operator-0.39.0/trivy-operator-0.39.0.tgz
+  TRIVY_CHART_SHA256: 4a0ba2c97dd546fad3d4cd13ebe8139b007876a30904ad50e92b779017bd8aca
   KYVERNO_IMAGE: ghcr.io/kyverno/kyverno-cli:v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
 
 jobs:
@@ -75,6 +77,13 @@ jobs:
           echo "$KPS_CHART_SHA256  kps.tgz" | sha256sum -c -
           docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
             template kps kps.tgz --namespace monitoring -f infra/k8s/platform/monitoring/values.yaml >> rendered.yaml
+          # Trivy Operator (#146), same way.
+          curl -fsSLo trivy-operator.tgz "$TRIVY_CHART_URL"
+          echo "$TRIVY_CHART_SHA256  trivy-operator.tgz" | sha256sum -c -
+          { echo '---'; cat infra/k8s/platform/trivy-operator/namespace.yaml; } >> rendered.yaml
+          docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
+            template trivy-operator trivy-operator.tgz --namespace trivy-system \
+            -f infra/k8s/platform/trivy-operator/values.yaml >> rendered.yaml
           # CRD kinds (ServiceMonitor, PrometheusRule, #116) are checked
           # against the community CRD schema catalog, pinned to a commit.
           docker run --rm -i "$KUBECONFORM_IMAGE" \

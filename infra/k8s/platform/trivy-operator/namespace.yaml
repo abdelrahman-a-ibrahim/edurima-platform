@@ -1,0 +1,12 @@
+# -----------------------------------------------------------------------------
+# Namespace for the Trivy Operator (#146): the operator, its Trivy server and
+# the short-lived scan jobs. Every pod here passes Pod Security "restricted".
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: trivy-system
+  labels:
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
