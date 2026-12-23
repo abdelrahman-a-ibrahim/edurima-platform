@@ -54,7 +54,8 @@ jobs:
           done > rendered.yaml
           # Platform manifests applied as plain YAML (Valkey #134, namespaces #55).
           for f in infra/k8s/platform/valkey/valkey.yaml infra/k8s/platform/namespaces/*.yaml \
-            infra/k8s/platform/cloudnative-pg/namespace.yaml infra/k8s/platform/cloudnative-pg/network-policy.yaml; do
+            infra/k8s/platform/cloudnative-pg/namespace.yaml infra/k8s/platform/cloudnative-pg/network-policy.yaml \
+            infra/k8s/platform/cert-manager/namespace.yaml; do
             { echo '---'; cat "$f"; } >> rendered.yaml
           done
           docker run --rm -i "$KUBECONFORM_IMAGE" \
@@ -143,3 +144,15 @@ jobs:
       # default-deny, only the API in its own namespace can connect, over TLS.
       - name: CloudNativePG on k3s
         run: infra/k8s/platform/cloudnative-pg/tests/cluster-test.sh
+
+  cert-manager:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
+
+      # cert-manager installs under Pod Security restricted, the Let's Encrypt
+      # issuers are accepted, the app Ingress gets a certificate by itself and
+      # edurima.com names are solved by DNS-01 through Cloudflare (#53).
+      - name: cert-manager on k3s
+        run: infra/k8s/platform/cert-manager/tests/cert-manager-test.sh

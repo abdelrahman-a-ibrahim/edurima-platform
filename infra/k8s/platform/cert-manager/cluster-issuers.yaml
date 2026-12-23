@@ -1,0 +1,52 @@
+# -----------------------------------------------------------------------------
+# Let's Encrypt issuers for the whole cluster (#53).
+#   kubectl apply -f cluster-issuers.yaml
+# An Ingress asks for a certificate with one annotation:
+#   cert-manager.io/cluster-issuer: letsencrypt          (real, trusted)
+#   cert-manager.io/cluster-issuer: letsencrypt-staging  (test, untrusted)
+# Both solve DNS-01 through Cloudflare, so nothing must be reachable from the
+# internet on port 80 and wildcards work. The Cloudflare token lives in the
+# sealed Secret "cloudflare-api-token" in the cert-manager namespace
+# (see README.md). No contact email is set on purpose: Let's Encrypt no longer
+# sends expiry emails, and the account needs none.
+# -----------------------------------------------------------------------------
+
+# Staging: same flow, much higher rate limits, untrusted certificates. Use it
+# first whenever a new host is added, then switch the annotation.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt-staging
+spec:
+  acme:
+    server: https://acme-staging-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-staging-account
+    solvers:
+      # Only names in edurima.com are solved; any other host fails fast.
+      - selector:
+          dnsZones: ["edurima.com"]
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-api-token
+              key: api-token
+---
+# Production: trusted certificates. The app chart's prod values use this name.
+apiVersion: cert-manager.io/v1
+kind: ClusterIssuer
+metadata:
+  name: letsencrypt
+spec:
+  acme:
+    server: https://acme-v02.api.letsencrypt.org/directory
+    privateKeySecretRef:
+      name: letsencrypt-account
+    solvers:
+      - selector:
+          dnsZones: ["edurima.com"]
+        dns01:
+          cloudflare:
+            apiTokenSecretRef:
+              name: cloudflare-api-token
+              key: api-token

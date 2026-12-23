@@ -10,6 +10,7 @@ infra/
 └── k8s/
     ├── charts/app/        Shared Helm chart for api, worker and web (#58)
     ├── platform/
+    │   ├── cert-manager/   Let's Encrypt certificates via Cloudflare DNS-01 (#53)
     │   ├── cloudnative-pg/ Postgres operator and clusters per environment (#63)
     │   ├── kyverno/       Admission policies and Kyverno values (#145)
     │   ├── namespaces/    staging and prod: Pod Security, quotas, network policies (#55, #144)
