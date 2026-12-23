@@ -76,3 +76,16 @@ spec:
             summary: "Many account sharing suspicions in {{ $labels.namespace }}"
             description: "{{ $value }} student logins were flagged for account sharing in the last hour."
             runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#edurimaaccountsharingburst
+
+        # Valkey calls failing (#297). The api keeps serving on in-process
+        # fallbacks, so this is a warning: rate limits are per replica and
+        # caches are cold until Valkey is back.
+        - alert: EdurimaCacheDegraded
+          expr: sum by (namespace) (rate(edurima_cache_errors_total{job="api"}[5m])) > 0
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "api in {{ $labels.namespace }} cannot reach Valkey"
+            description: "The api has used its in-process cache and rate-limit fallback for 5 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#edurimacachedegraded

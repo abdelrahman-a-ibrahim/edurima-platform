@@ -1,5 +1,6 @@
-"""Key-value store port, its two adapters, and a fixed-window rate limiter."""
+"""Key-value store port, its adapters, a resilient wrapper and a fixed-window rate limiter."""
 
+import logging
 import time
 from dataclasses import dataclass
 from typing import Protocol
@@ -7,6 +8,9 @@ from typing import Protocol
 from redis.asyncio import Redis
 
 from edurima.core.config import Settings
+from edurima.core.observability import CACHE_ERRORS
+
+log = logging.getLogger(__name__)
 
 
 class KeyValueStore(Protocol):
@@ -115,9 +119,86 @@ class ValkeyStore:
         await self._redis.aclose()
 
 
+class ResilientStore:
+    """Wrap a shared store so its outage degrades the API instead of breaking it (#297).
+
+    Valkey only holds caches and rate-limit counters, so losing it must never
+    fail a request. On any error from the primary store:
+
+    - ``get`` is a cache miss and ``set``/``delete`` are skipped;
+    - ``incr_with_ttl`` counts in a per-process memory store, so rate limits
+      still hold per replica (looser across replicas, never off).
+
+    Each failure increments ``edurima_cache_errors_total``; a warning is logged
+    at most once per ``log_every_seconds`` so an outage doesn't flood the logs.
+    """
+
+    def __init__(self, primary: KeyValueStore, log_every_seconds: float = 60.0) -> None:
+        """Use ``primary`` while it works, and a private memory store as the fallback."""
+        self.primary = primary
+        self.fallback = MemoryStore()
+        self._log_every = log_every_seconds
+        self._last_log = float("-inf")
+
+    def _failed(self, operation: str, exc: Exception) -> None:
+        """Count a failed call and log it, throttled."""
+        CACHE_ERRORS.labels(operation=operation).inc()
+        now = time.monotonic()
+        if now - self._last_log >= self._log_every:
+            self._last_log = now
+            log.warning(
+                "key-value store unavailable, using fallback: %s: %s", operation, type(exc).__name__
+            )
+
+    async def get(self, key: str) -> str | None:
+        """Return the value at ``key``; a store error is a cache miss."""
+        try:
+            return await self.primary.get(key)
+        except Exception as exc:  # noqa: BLE001 (any store failure degrades, never raises)
+            self._failed("get", exc)
+            return None
+
+    async def set(self, key: str, value: str, ttl_seconds: int) -> None:
+        """Store ``value``; skipped when the store is down."""
+        try:
+            await self.primary.set(key, value, ttl_seconds)
+        except Exception as exc:  # noqa: BLE001
+            self._failed("set", exc)
+
+    async def delete(self, key: str) -> None:
+        """Remove ``key``; skipped when the store is down (entries expire anyway)."""
+        try:
+            await self.primary.delete(key)
+        except Exception as exc:  # noqa: BLE001
+            self._failed("delete", exc)
+
+    async def incr_with_ttl(self, key: str, ttl_seconds: int) -> int:
+        """Increment in the shared store, or in the per-process fallback when it is down."""
+        try:
+            return await self.primary.incr_with_ttl(key, ttl_seconds)
+        except Exception as exc:  # noqa: BLE001
+            self._failed("incr", exc)
+            return await self.fallback.incr_with_ttl(key, ttl_seconds)
+
+    async def ping(self) -> bool:
+        """Report the primary store's real state (used by health reporting)."""
+        try:
+            return await self.primary.ping()
+        except Exception:  # noqa: BLE001
+            return False
+
+    async def close(self) -> None:
+        """Close the primary store's connections when it has any."""
+        close = getattr(self.primary, "close", None)
+        if close is not None:
+            await close()
+
+
 def create_store(settings: Settings) -> KeyValueStore:
-    """Return the Valkey adapter when ``REDIS_URL`` is set, else the memory store."""
-    return ValkeyStore(settings.redis_url) if settings.redis_url else MemoryStore()
+    """Return Valkey wrapped in ``ResilientStore`` when ``REDIS_URL`` is set, else memory."""
+    if settings.redis_url:
+        return ResilientStore(ValkeyStore(settings.redis_url))
+    return MemoryStore()
 
 
 @dataclass

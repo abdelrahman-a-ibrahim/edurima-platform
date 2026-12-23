@@ -35,6 +35,14 @@ LATENCY = Histogram(
     buckets=(0.01, 0.025, 0.05, 0.1, 0.25, 0.5, 1, 2.5, 5),
 )
 
+# Reliability signal: Valkey calls that failed and fell back (#297). The API
+# keeps serving on a fallback, so this counter is how an outage is noticed.
+CACHE_ERRORS = Counter(
+    "edurima_cache_errors_total",
+    "Key-value store calls that failed and used the in-process fallback",
+    ["operation"],
+)
+
 # Security signal: student logins that look like a shared account (#168).
 SHARING_ALERTS = Counter(
     "auth_account_sharing_suspected_total",

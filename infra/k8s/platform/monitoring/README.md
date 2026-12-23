@@ -98,6 +98,12 @@ The api's 95th percentile latency was over one second for 15 minutes (warning).
 ### EdurimaAccountSharingBurst
 More than 10 student logins were flagged for account sharing in one hour (warning). Either a course login is being passed around, or the detection rule has a false positive. Look at the flagged accounts in the admin audit log before contacting anyone.
 
+### EdurimaCacheDegraded
+The api could not reach Valkey for 5 minutes (warning). It keeps serving: caches miss, and rate limits count per api pod instead of across all pods. Readiness does not depend on Valkey, so no pod leaves the load balancer.
+1. Check the `valkey` pod in the namespace: `kubectl -n <ns> get pods -l app.kubernetes.io/name=valkey`.
+2. Look at its events and last termination reason (OOMKilled, evicted).
+3. Once Valkey is back, the alert clears on its own; no restart of the api is needed.
+
 ## Tests
 - **CI, chart job:** renders kube-prometheus-stack with these values (from the pinned chart archive, checksum verified), plus the namespace, alerts and dashboard. kubeconform validates them strictly. CRD kinds are checked against the pinned community CRD schema catalog.
 - **CI, argocd-root job:** `infra/argocd/tests/root-test.sh` deploys the whole platform on k3s through Argo CD, including this stack. A stand-in api pod in `staging` serves metrics on a port named `metrics`. The test then proves four things:

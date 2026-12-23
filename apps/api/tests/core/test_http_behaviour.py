@@ -107,6 +107,28 @@ def test_readiness_ok_with_database(settings: Settings) -> None:
     assert response.status_code == 200
 
 
+def test_valkey_outage_does_not_fail_readiness() -> None:
+    # #297: with Valkey down, readiness reports the cache as degraded but is
+    # decided by the database alone (here also unreachable, so 503 for that).
+    broken = Settings(
+        edurima_env="test",
+        database_url="postgresql+asyncpg://x:y@127.0.0.1:1/x",
+        redis_url="redis://127.0.0.1:1/0",
+    )
+    with TestClient(create_app(broken)) as client:
+        ready = client.get("/readyz").json()
+    assert ready["checks"] == {"database": "unavailable", "cache": "degraded"}
+
+
+@requires_db
+def test_readiness_ok_when_only_valkey_is_down(settings: Settings) -> None:
+    down = settings.model_copy(update={"redis_url": "redis://127.0.0.1:1/0"})
+    with TestClient(create_app(down)) as client:
+        response = client.get("/readyz")
+    assert response.status_code == 200
+    assert response.json()["checks"]["cache"] == "degraded"
+
+
 def test_metrics_use_route_templates(settings: Settings) -> None:
     with TestClient(create_app(settings)) as client:
         client.get("/healthz")
