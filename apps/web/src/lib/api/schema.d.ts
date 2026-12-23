@@ -1028,7 +1028,7 @@ export interface paths {
         };
         /**
          * Readyz
-         * @description Readiness: check the database and, when configured, Valkey, with short timeouts.
+         * @description Readiness: the database decides; Valkey is reported for information only.
          */
         get: operations["readyz_readyz_get"];
         put?: never;
