@@ -26,7 +26,7 @@ from edurima.core.config import Settings
 from edurima.core.errors import AppError, UnauthorizedError
 from edurima.core.ids import new_id
 from edurima.core.logging import get_logger
-from edurima.core.observability import SHARING_ALERTS
+from edurima.core.observability import LOGIN_FAILURES, SHARING_ALERTS, STAFF_NEW_LOCATIONS
 from edurima.core.privacy import erase_user_data, export_user_data
 from edurima.core.queue.outbox import publish_event
 from edurima.core.queue.retention import purge_queue_rows_for
@@ -418,6 +418,9 @@ async def _start_session(
 ) -> IssuedSession:
     """Begin a new refresh-token family for ``user`` and sign its first access token."""
     user.last_login_at = _now()
+    # Staff only: compare with earlier sign-ins before this one is stored (#154).
+    if user.role in PRIVILEGED_ROLES:
+        await _check_staff_location(session, user, country)
     family_id = new_id()
     expires_at = _refresh_expiry(settings, user, previous=None)
     refresh = await _new_refresh_token(
@@ -469,8 +472,10 @@ async def login(
     # Always run one hash verification so timing doesn't reveal whether the email exists.
     if user is None or user.password_hash is None:
         verify_password(_DUMMY_HASH, password)
+        LOGIN_FAILURES.labels("password").inc()
         raise InvalidCredentialsError()
     if not verify_password(user.password_hash, password):
+        LOGIN_FAILURES.labels("password").inc()
         raise InvalidCredentialsError()
     if not user.is_active:
         raise AccountDisabledError()
@@ -589,6 +594,31 @@ async def _check_account_sharing(session: AsyncSession, settings: Settings, user
         log.warning("account_sharing_suspected", user_id=str(user.id), ips=ips, countries=countries)
 
 
+# --- Staff sign-ins from a new country (#154) -----------------------------------------
+async def _check_staff_location(session: AsyncSession, user: User, country: str | None) -> None:
+    """Raise a security signal when staff sign in from a country new to the account.
+
+    Known countries are those of the account's stored sign-ins (kept for
+    ``retention_sign_in_days``). The first sign-in with a country has nothing
+    to compare with, and without the Cloudflare header there is no country:
+    both stay silent. Nothing is blocked, because staff travel.
+    """
+    if country is None:
+        return
+    known = set(
+        await session.scalars(
+            select(distinct(RefreshToken.country)).where(
+                RefreshToken.tenant_id == current_tenant(),
+                RefreshToken.user_id == user.id,
+                RefreshToken.country.is_not(None),
+            )
+        )
+    )
+    if known and country not in known:
+        STAFF_NEW_LOCATIONS.inc()
+        log.warning("staff_new_location", user_id=str(user.id), country=country)
+
+
 # --- Two-step sign-in (#149) ---------------------------------------------------------
 @dataclass
 class MfaSetup:
@@ -662,6 +692,7 @@ async def mfa_enable(
     code: str,
     user_agent: str | None,
     ip: str | None,
+    country: str | None = None,
 ) -> tuple[IssuedSession, list[str]]:
     """Confirm the first code, turn MFA on, issue recovery codes and log in.
 
@@ -677,6 +708,7 @@ async def mfa_enable(
         raise MfaStateError()
     step = mfa.match_step(_decrypted_secret(settings, user), code, after_step=user.mfa_last_step)
     if step is None:
+        LOGIN_FAILURES.labels("mfa").inc()
         raise InvalidMfaCodeError()
     user.mfa_enabled = True
     user.mfa_last_step = step
@@ -692,7 +724,7 @@ async def mfa_enable(
     )
     log.info("mfa_enabled", user_id=str(user.id))
     issued = await _start_session(
-        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True
+        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True, country=country
     )
     return issued, codes
 
@@ -705,6 +737,7 @@ async def mfa_verify(
     code: str,
     user_agent: str | None,
     ip: str | None,
+    country: str | None = None,
 ) -> IssuedSession:
     """Finish logging in with an authenticator code or a recovery code.
 
@@ -727,6 +760,7 @@ async def mfa_verify(
             .with_for_update()
         )
         if record is None:
+            LOGIN_FAILURES.labels("mfa").inc()
             raise InvalidMfaCodeError()
         record.used_at = _now()
         log.warning("mfa_recovery_code_used", user_id=str(user.id))
@@ -736,11 +770,12 @@ async def mfa_verify(
             _decrypted_secret(settings, user), code, after_step=user.mfa_last_step
         )
         if step is None:
+            LOGIN_FAILURES.labels("mfa").inc()
             raise InvalidMfaCodeError()
         user.mfa_last_step = step
 
     return await _start_session(
-        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True
+        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True, country=country
     )
 
 

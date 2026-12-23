@@ -21,6 +21,7 @@ from pydantic import BaseModel, ConfigDict, Field
 from edurima.core.db.deps import WriteSession
 from edurima.core.errors import UnauthorizedError
 from edurima.core.logging import get_logger
+from edurima.core.observability import WEBHOOK_REJECTIONS
 from edurima.modules.auth.deps import AppSettings
 from edurima.modules.cohorts import attendance
 
@@ -44,6 +45,7 @@ def _check_token(
     """Raise UnauthorizedError unless the request carries our webhook secret."""
     expected = f"Bearer {settings.jitsi_webhook_secret.get_secret_value()}"
     if authorization is None or not hmac.compare_digest(authorization.encode(), expected.encode()):
+        WEBHOOK_REJECTIONS.labels("jitsi").inc()
         raise UnauthorizedError()
 
 

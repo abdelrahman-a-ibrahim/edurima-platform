@@ -272,7 +272,7 @@ promql 'redis_memory_max_bytes%7Bnamespace%3D%22staging%22%7D' | grep -q '"value
 rules=$(k get --raw "$PROM/rules?type=alert")
 for rule in CertificateNotReady CertificateExpiringSoon PostgresInstanceDown PostgresReplicationLag \
   PostgresWALArchiveFailing ArgoAppDegraded ArgoAppOutOfSync ValkeyDown ValkeyMemoryHigh \
-  VideobridgeDown VideobridgeOverloaded VideobridgePacketLoss; do
+  VideobridgeDown VideobridgeOverloaded VideobridgePacketLoss LoginFailureSpike StaffLoginNewCountry; do
   [[ $rules == *"\"$rule\""* ]] || fail "alert rule $rule is not loaded"
 done
 k -n monitoring get configmap dashboard-cnpg dashboard-argocd >/dev/null || fail "platform dashboards missing"

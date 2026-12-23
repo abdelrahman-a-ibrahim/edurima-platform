@@ -50,6 +50,30 @@ SHARING_ALERTS = Counter(
 )
 
 
+# Security signals behind the alerts of #154. The label values are created here,
+# at zero: Prometheus cannot see the first increase of a series that did not
+# exist before, so the first attack would otherwise be missed.
+LOGIN_FAILURES = Counter(
+    "auth_login_failures_total",
+    "Sign-ins refused for a wrong email or password, or a wrong second-factor code",
+    ["step"],
+)
+for _step in ("password", "mfa"):
+    LOGIN_FAILURES.labels(_step)
+
+WEBHOOK_REJECTIONS = Counter(
+    "webhook_rejected_total",
+    "Webhook calls refused because their secret or signature was missing or wrong",
+    ["source"],
+)
+WEBHOOK_REJECTIONS.labels("jitsi")
+
+STAFF_NEW_LOCATIONS = Counter(
+    "auth_staff_new_location_total",
+    "Admin or instructor sign-ins from a country that account had not used before",
+)
+
+
 def _route_template(scope: Scope) -> str:
     """Return the matched route's path template, or "unmatched" (keeps labels bounded).
 

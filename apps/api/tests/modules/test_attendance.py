@@ -11,6 +11,7 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select
 
 from edurima.core.config import Settings
+from edurima.core.observability import WEBHOOK_REJECTIONS
 from edurima.main import create_app
 from edurima.modules.cohorts.attendance import merge_stays
 from edurima.modules.cohorts.models import CohortSession
@@ -104,6 +105,8 @@ def test_webhook_refuses_missing_or_wrong_token(app_settings: Settings) -> None:
     client = TestClient(create_app(app_settings))
     client.__enter__()
     body = _event("room", uuid4(), _m(0))
+    refused = WEBHOOK_REJECTIONS.labels("jitsi")._value
+    before = refused.get()
     assert client.post("/integrations/jitsi/events/occupant/joined", json=body).status_code == 401
     r = client.post(
         "/integrations/jitsi/events/occupant/joined",
@@ -111,6 +114,8 @@ def test_webhook_refuses_missing_or_wrong_token(app_settings: Settings) -> None:
         headers={"Authorization": "Bearer wrong"},
     )
     assert r.status_code == 401
+    # Both feed the WebhookRejected alert (#154).
+    assert refused.get() == before + 2
 
 
 @requires_db

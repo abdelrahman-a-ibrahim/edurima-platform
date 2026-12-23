@@ -1,0 +1,60 @@
+# -----------------------------------------------------------------------------
+# Security alerts (#154), from counters in the api
+# (apps/api/src/edurima/core/observability.py). They say "look now", they do
+# not block anything: rate limits, the device limit and MFA already do that.
+# Thresholds suit one or two cohorts. tests/rules-test.yaml replays attacks
+# against these rules in CI. Cloudflare WAF events are not in Prometheus; see
+# "Security alerts" in the README.
+# -----------------------------------------------------------------------------
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: edurima-security
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  groups:
+    - name: edurima-security
+      rules:
+        # Password guessing. Students mistype now and then; 50 failures in
+        # 10 minutes means a script, against one account or many.
+        - alert: LoginFailureSpike
+          expr: sum by (namespace) (increase(auth_login_failures_total{job="api", step="password"}[10m])) > 50
+          labels:
+            severity: warning
+          annotations:
+            summary: "many failed logins in {{ $labels.namespace }}"
+            description: "{{ $value | humanize }} logins failed with a wrong email or password in 10 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#loginfailurespike
+
+        # Whoever fails the second step already knows the password.
+        - alert: MfaFailureSpike
+          expr: sum by (namespace) (increase(auth_login_failures_total{job="api", step="mfa"}[15m])) > 8
+          labels:
+            severity: critical
+          annotations:
+            summary: "many wrong second-factor codes in {{ $labels.namespace }}"
+            description: "{{ $value | humanize }} wrong codes in 15 minutes, sent after a correct password: an admin or instructor password may have leaked."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#mfafailurespike
+
+        # Someone is forging webhook calls, or our own secret does not match on
+        # both sides and real events are being lost.
+        - alert: WebhookRejected
+          expr: sum by (namespace, source) (increase(webhook_rejected_total{job="api"}[10m])) > 5
+          labels:
+            severity: warning
+          annotations:
+            summary: "{{ $labels.source }} webhook calls refused in {{ $labels.namespace }}"
+            description: "{{ $value | humanize }} calls had a missing or wrong secret in 10 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#webhookrejected
+
+        # One event is enough: staff accounts are few and can change prices.
+        - alert: StaffLoginNewCountry
+          expr: sum by (namespace) (increase(auth_staff_new_location_total{job="api"}[15m])) > 0
+          labels:
+            severity: warning
+          annotations:
+            summary: "staff sign-in from a new country in {{ $labels.namespace }}"
+            description: "An admin or instructor signed in, with a correct second factor, from a country that account had not used before."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#staffloginnewcountry

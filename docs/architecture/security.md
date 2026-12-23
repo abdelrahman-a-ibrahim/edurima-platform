@@ -99,6 +99,6 @@ A web page **cannot detect** screen-recording software: browsers expose no such 
 
 ## 8. Detection and response
 
-- Security dashboards and alerts: failed-login spikes, admin actions, webhook signature failures, WAF events.
+- Security alerts (#154, `infra/k8s/platform/monitoring/alerts-security.yaml`): failed-login spikes, wrong second-factor codes, refused webhooks, staff sign-ins from a new country. Admin actions are in the audit log. WAF events need a Cloudflare notification (#142).
 - Incident response runbook: contain → rotate secrets → restore → notify affected users ([`docs/runbooks/incident-response.md`](../runbooks/incident-response.md)).
 - **Before launch:** ASVS review and an internal pentest of auth, payments and content access. **Before selling the LMS:** an external penetration test.

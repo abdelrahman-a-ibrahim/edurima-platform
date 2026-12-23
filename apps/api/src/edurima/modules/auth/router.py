@@ -254,6 +254,7 @@ async def mfa_enable(
         code=body.code,
         user_agent=request.headers.get("user-agent"),
         ip=client_ip(request, settings),
+        country=client_country(request, settings),
     )
     _set_session_cookies(response, settings, issued)
     return MfaEnabledOut(user=_user_out(issued.user), recovery_codes=codes)
@@ -276,6 +277,7 @@ async def mfa_verify(
         code=body.code,
         user_agent=request.headers.get("user-agent"),
         ip=client_ip(request, settings),
+        country=client_country(request, settings),
     )
     _set_session_cookies(response, settings, issued)
     return _user_out(issued.user)

@@ -21,6 +21,7 @@ Metrics, dashboards and alerts for the cluster and the Edurima app (#116). Prome
   - The app chart opens that port and creates a ServiceMonitor when `metrics.enabled` and `metrics.serviceMonitor.enabled` are set. Both environments' api values set them.
   - The NetworkPolicy `allow-prometheus-scrape` (`infra/k8s/platform/namespaces/network-policies.yaml`) lets only Prometheus pods from `monitoring` reach that port.
 - **Alerts for the api** (`alerts-api.yaml`): see [Alerts](#alerts). Vulnerability alerts (`alerts-trivy.yaml`) are explained in `../trivy-operator/README.md`.
+- **Security alerts** (`alerts-security.yaml`, #154): password guessing, wrong second-factor codes, forged webhooks, and staff sign-ins from a new country.
 - **Uptime alerts and Alertmanager routes** (`alerts-uptime.yaml`, `values.yaml`): Telegram for alerts, an external heartbeat for Watchdog; see `../uptime/README.md` (includes the owner steps for the Telegram bot).
 - **Platform metrics** (`monitors-platform.yaml`, #300): ServiceMonitors for cert-manager and the Argo CD application controller, PodMonitors for the Postgres instances (CloudNativePG exporter, port 9187) and Valkey (redis_exporter sidecar, port 9121) in `staging` and `prod`. They live here because the monitoring CRDs do not exist when Argo CD and cert-manager are bootstrapped. Each target's NetworkPolicy lets in only Prometheus from `monitoring`. Alerts are in `alerts-platform.yaml`; see [Alerts](#alerts).
 - **Loki data source** (`datasource-loki.yaml`): logs in Grafana Explore; see `../logging/README.md`.
@@ -105,6 +106,32 @@ The api's 95th percentile latency was over one second for 15 minutes (warning).
 
 ### EdurimaAccountSharingBurst
 More than 10 student logins were flagged for account sharing in one hour (warning). Either a course login is being passed around, or the detection rule has a false positive. Look at the flagged accounts in the admin audit log before contacting anyone.
+
+### LoginFailureSpike
+Over 50 logins failed in 10 minutes (warning). Someone is guessing passwords. Rate limits already slow them down: 20 tries a minute per IP address and 5 per account.
+1. On the **Edurima API** dashboard, check whether `/auth/login` traffic is still high.
+2. In Cloudflare, open **Security → Events** and find the addresses. Block them, or turn on "Under Attack" mode if there are many.
+3. If a real user's account was entered, follow `docs/runbooks/incident-response.md`.
+
+### MfaFailureSpike
+Over 8 wrong second-factor codes in 15 minutes (critical). The code step comes only after a correct password, so an admin or instructor password has probably leaked.
+1. Ask every admin and instructor whether it was them, over a channel other than email.
+2. If it was not, that person changes their password now. This signs out every other device.
+3. Follow `docs/runbooks/incident-response.md`.
+
+### WebhookRejected
+Over 5 webhook calls with a missing or wrong secret in 10 minutes (warning).
+1. If a lecture is running, our own secret may differ on the two sides: `JITSI_WEBHOOK_SECRET` must be the same in `jitsi-secrets` and in the api's Secret. Until then no attendance is recorded.
+2. Otherwise someone is probing the endpoint. The calls are refused and change nothing. Block the address in Cloudflare.
+
+### StaffLoginNewCountry
+An admin or instructor signed in, second factor included, from a country that account had not used before (warning).
+1. The api log has the account and country: search Loki for `staff_new_location`.
+2. Ask that person. If they are travelling, nothing else is needed: the country is now known.
+3. If it was not them, reset their password and MFA, then follow `docs/runbooks/incident-response.md`.
+
+### Security alerts: what is not covered
+Cloudflare WAF blocks never reach the cluster, so Prometheus cannot count them. They need a notification in the Cloudflare account, once the domain is there (#142).
 
 ### EdurimaCacheDegraded
 The api could not reach Valkey for 5 minutes (warning). It keeps serving: caches miss, and rate limits count per api pod instead of across all pods. Readiness does not depend on Valkey, so no pod leaves the load balancer.
@@ -192,6 +219,7 @@ their own policy allows it (`allow-prometheus-scrape`).
 
 ## Tests
 - **CI, chart job:** renders kube-prometheus-stack with these values (from the pinned chart archive, checksum verified), plus the namespace, alerts and dashboard. kubeconform validates them strictly. CRD kinds are checked against the pinned community CRD schema catalog.
+- **CI, chart job, alert rules:** `tests/rules-test.sh` replays a brute-force attack, guessed codes, forged webhooks and normal use against `alerts-security.yaml` with promtool, and checks which alerts fire.
 - **CI, argocd-root job:** `infra/argocd/tests/root-test.sh` deploys the whole platform on k3s through Argo CD, including this stack. A stand-in api pod in `staging` serves metrics on a port named `metrics`. The test then proves four things:
   - Prometheus scrapes that pod through a ServiceMonitor and the NetworkPolicy.
   - The `EdurimaApiDown` rule is loaded.
