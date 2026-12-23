@@ -296,7 +296,13 @@ pass "blackbox probes succeed; uptime alerts loaded; Alertmanager routes to Tele
 # ---------------------------------------------------------------------------
 pcfg=$(k -n jitsi exec statefulset/jitsi-prosody -- cat /config/conf.d/jitsi-meet.cfg.lua 2>/dev/null || true)
 # The config holds the JWT secret, so it is never printed.
-[[ -n $pcfg ]] || fail "cannot read the Prosody config from statefulset/jitsi-prosody"
+# On failure show the pods and the exec error (stderr only: stdout is secret).
+if [[ -z $pcfg ]]; then
+  k -n jitsi get pods -o wide || true
+  k -n jitsi exec statefulset/jitsi-prosody -- ls -la /config/conf.d 2>&1 >/dev/null | tail -5 || true
+  k -n jitsi exec statefulset/jitsi-prosody -- ls /config/conf.d 2>/dev/null || true
+  fail "cannot read the Prosody config from statefulset/jitsi-prosody"
+fi
 [[ $pcfg == *'authentication = "token"'* ]] || fail "Prosody does not require a JWT"
 [[ $pcfg == *'app_id = "edurima"'* && $pcfg == *app_secret* ]] || fail "Prosody does not check tokens against the Edurima app id and secret"
 [[ $pcfg == *'allow_empty_token = false'* ]] || fail "Prosody lets a connection in without a token"
