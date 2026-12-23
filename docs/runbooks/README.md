@@ -12,6 +12,8 @@ Sealed Secrets (sealing, key backup, rotation): [`infra/k8s/platform/sealed-secr
 
 Argo CD (bootstrap, admin password, repository key): [`infra/k8s/platform/argocd/README.md`](../../infra/k8s/platform/argocd/README.md).
 
+App-of-apps (sync waves, projects, adding a component): [`infra/argocd/README.md`](../../infra/argocd/README.md).
+
 TLS certificates (Cloudflare token, stuck certificates, renewal): [`infra/k8s/platform/cert-manager/README.md`](../../infra/k8s/platform/cert-manager/README.md).
 
 Postgres clusters (connection string, sizing, upgrades): [`infra/k8s/platform/cloudnative-pg/README.md`](../../infra/k8s/platform/cloudnative-pg/README.md).

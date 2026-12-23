@@ -1,0 +1,33 @@
+# -----------------------------------------------------------------------------
+# Root Application (#57): the app-of-apps. It deploys every Application in
+# infra/argocd/apps, and those deploy everything else, so syncing this one
+# object rebuilds the whole cluster from git.
+#   kubectl apply -f infra/argocd/root.yaml   (once, after bootstrap)
+# Child Applications sync in waves (argocd.argoproj.io/sync-wave); a wave
+# starts only when every Application of the previous wave is Healthy:
+#   -1 projects   0 argocd, sealed-secrets, namespaces
+#    1 operators (cert-manager, cnpg, kyverno) and network policies
+#    2 what needs their CRDs: Postgres, Valkey, Kyverno policies
+#    3 the Edurima app and the Let's Encrypt issuers
+# It lives in the built-in "default" project because it only creates
+# Applications and AppProjects in the argocd namespace. No finalizer: deleting
+# the root must never cascade into the whole cluster.
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: root
+  namespace: argocd
+spec:
+  project: default
+  source:
+    repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+    targetRevision: main
+    path: infra/argocd/apps
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: argocd
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true

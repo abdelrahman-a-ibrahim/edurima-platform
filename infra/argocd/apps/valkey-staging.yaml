@@ -1,0 +1,34 @@
+# -----------------------------------------------------------------------------
+# Valkey cache and rate-limit store for staging (#134).
+# Wave 2: with Postgres, before the app.
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: valkey-staging
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  # No finalizer: removing this Application leaves its resources (and
+  # data) in place. Platform pieces are only ever deleted on purpose.
+spec:
+  project: platform
+  sources:
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      path: infra/k8s/platform/valkey
+      directory:
+        include: "valkey.yaml"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: staging
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    # Webhooks and CRDs from earlier waves may need a moment: retry.
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+    syncOptions:
+      - ServerSideApply=true
