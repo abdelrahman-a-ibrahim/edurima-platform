@@ -294,8 +294,9 @@ pass "blackbox probes succeed; uptime alerts loaded; Alertmanager routes to Tele
 # signed for Edurima, with no guest (anonymous) domain, and room owners come
 # from the token.
 # ---------------------------------------------------------------------------
-pcfg=$(k -n jitsi exec statefulset/jitsi-prosody -c prosody -- cat /config/conf.d/jitsi-meet.cfg.lua 2>/dev/null || true)
+pcfg=$(k -n jitsi exec statefulset/jitsi-prosody -- cat /config/conf.d/jitsi-meet.cfg.lua 2>/dev/null || true)
 # The config holds the JWT secret, so it is never printed.
+[[ -n $pcfg ]] || fail "cannot read the Prosody config from statefulset/jitsi-prosody"
 [[ $pcfg == *'authentication = "token"'* ]] || fail "Prosody does not require a JWT"
 [[ $pcfg == *'app_id = "edurima"'* && $pcfg == *app_secret* ]] || fail "Prosody does not check tokens against the Edurima app id and secret"
 [[ $pcfg == *'allow_empty_token = false'* ]] || fail "Prosody lets a connection in without a token"
