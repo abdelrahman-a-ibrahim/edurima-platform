@@ -21,6 +21,7 @@ Metrics, dashboards and alerts for the cluster and the Edurima app (#116). Prome
   - The app chart opens that port and creates a ServiceMonitor when `metrics.enabled` and `metrics.serviceMonitor.enabled` are set. Both environments' api values set them.
   - The NetworkPolicy `allow-prometheus-scrape` (`infra/k8s/platform/namespaces/network-policies.yaml`) lets only Prometheus pods from `monitoring` reach that port.
 - **Alerts for the api** (`alerts-api.yaml`): see [Alerts](#alerts). Vulnerability alerts (`alerts-trivy.yaml`) are explained in `../trivy-operator/README.md`.
+- **Uptime alerts and Alertmanager routes** (`alerts-uptime.yaml`, `values.yaml`): Telegram for alerts, an external heartbeat for Watchdog; see `../uptime/README.md` (includes the owner steps for the Telegram bot).
 - **Loki data source** (`datasource-loki.yaml`): logs in Grafana Explore; see `../logging/README.md`.
 - **Dashboard "Edurima API"** (`dashboard-api.yaml`): requests per second by status, 5xx ratio, p50/p95/p99 latency, slowest and busiest routes, and pods up. Choose prod or staging at the top.
 - **Grafana as code:**
@@ -74,7 +75,7 @@ cert-manager issues the certificate (`grafana-tls`) through the `letsencrypt` Cl
 - **Change a dashboard:** edit it in Grafana, then **Export → JSON**. Paste the JSON into the ConfigMap and commit it. Changes made only in Grafana disappear when its pod restarts.
 
 ## Alerts
-Routes to Telegram and email come with #119. Until then, alerts show in Alertmanager and in Grafana (**Alerting → Alert rules**). The thresholds suit launch traffic: tune them after the first cohort.
+Critical and warning alerts go to Telegram once the `alertmanager-notify` Secret is sealed (see `../uptime/README.md`). They also show in Alertmanager and in Grafana (**Alerting → Alert rules**). The thresholds suit launch traffic: tune them after the first cohort.
 
 ### EdurimaApiDown
 No api pod in an environment answered a scrape for 5 minutes (critical).
@@ -107,6 +108,5 @@ More than 10 student logins were flagged for account sharing in one hour (warnin
 - **api:** `test_metrics_port_moves_metrics_off_the_public_listener`. With `METRICS_PORT` set, `/metrics` returns 404 on the public app and is served on the internal port.
 
 ## Not yet
-- Alert routes (Telegram, email) and uptime checks: #119.
-- Logs (Loki and Alloy): #117.
+- Email alert route: after Brevo SMTP (#108).
 - ServiceMonitors for cert-manager, CloudNativePG, Argo CD and Valkey, with their alerts (for example, certificate expiry and replication lag): a follow-up ticket.

@@ -35,6 +35,8 @@ env:
   LOKI_CHART_SHA256: 174c803546f65879a5b4dac60d2780621fd69bc790c1e66de936046e43ccbc43
   ALLOY_CHART_URL: https://github.com/grafana/helm-charts/releases/download/alloy-1.17.0/alloy-1.17.0.tgz
   ALLOY_CHART_SHA256: e2af4b49a3daac2ef6710c3ee77ea05bee785aa994964b808648a16a90c0147b
+  BLACKBOX_CHART_URL: https://github.com/prometheus-community/helm-charts/releases/download/prometheus-blackbox-exporter-12.1.1/prometheus-blackbox-exporter-12.1.1.tgz
+  BLACKBOX_CHART_SHA256: b742aa53a2b458e67103f25284b7f1ce5ea2e33ca663e146a132a09e78711e3d
   KYVERNO_IMAGE: ghcr.io/kyverno/kyverno-cli:v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
 
 jobs:
@@ -102,6 +104,12 @@ jobs:
           docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
             template alloy alloy.tgz --namespace monitoring \
             -f infra/k8s/platform/logging/alloy-values.yaml >> rendered.yaml
+          # Blackbox exporter and its Probes (#119), same way.
+          curl -fsSLo blackbox.tgz "$BLACKBOX_CHART_URL"
+          echo "$BLACKBOX_CHART_SHA256  blackbox.tgz" | sha256sum -c -
+          docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
+            template blackbox-exporter blackbox.tgz --namespace monitoring \
+            -f infra/k8s/platform/uptime/blackbox-values.yaml >> rendered.yaml
           # CRD kinds (ServiceMonitor, PrometheusRule, #116) are checked
           # against the community CRD schema catalog, pinned to a commit.
           docker run --rm -i "$KUBECONFORM_IMAGE" \

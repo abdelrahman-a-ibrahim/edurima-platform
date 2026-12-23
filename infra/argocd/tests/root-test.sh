@@ -251,6 +251,34 @@ k -n monitoring get configmap datasource-loki >/dev/null || fail "Grafana Loki d
 pass "Alloy ships pod logs to Loki; one request is found by request_id"
 
 # ---------------------------------------------------------------------------
+# 5e. Uptime (#119): the blackbox exporter probes a URL (here Grafana's health
+# endpoint, as the public URLs are not reachable from a test cluster), the
+# uptime alert rules are loaded, and Alertmanager runs our routes (Telegram
+# for alerts, the heartbeat for Watchdog) without the notify Secret.
+# ---------------------------------------------------------------------------
+cat <<YAML | k apply -f - >/dev/null
+apiVersion: monitoring.coreos.com/v1
+kind: Probe
+metadata: {name: uptime-test, namespace: monitoring}
+spec:
+  prober: {url: blackbox-exporter.monitoring.svc:9115, path: /probe}
+  module: http_2xx
+  interval: 10s
+  targets: {staticConfig: {static: ["http://kps-grafana.monitoring.svc/api/health"]}}
+YAML
+probed=""
+for _ in $(seq 1 30); do
+  promql 'probe_success%7Bjob%3D%22probe%2Fmonitoring%2Fuptime-test%22%7D' | grep -q '"value":\[[0-9.]*,"1"\]' && { probed=1; break; }
+  sleep 10
+done
+[[ -n $probed ]] || { k -n monitoring get pods -l app.kubernetes.io/name=prometheus-blackbox-exporter; fail "the blackbox exporter did not probe Grafana"; }
+k get --raw "$PROM/rules?type=alert" | grep -q EndpointDown || fail "the uptime alert rules are not loaded"
+AM=/api/v1/namespaces/monitoring/services/kps-alertmanager:http-web/proxy/api/v2/status
+amcfg=$(k get --raw "$AM" 2>/dev/null || true)
+[[ $amcfg == *telegram-chat-id* && $amcfg == *heartbeat-url* ]] || { echo "$amcfg" | head -c 600; fail "Alertmanager is not running the Telegram and heartbeat routes"; }
+pass "blackbox probes succeed; uptime alerts loaded; Alertmanager routes to Telegram and the heartbeat"
+
+# ---------------------------------------------------------------------------
 # 6. Least privilege: the edurima project may not deploy to kube-system.
 # ---------------------------------------------------------------------------
 cat <<YAML | k apply -f - >/dev/null

@@ -108,13 +108,84 @@ prometheus:
         memory: 1536Mi
 
 # --- Alertmanager ------------------------------------------------------------
-# Routes to Telegram and email come with #119. Silences live in an emptyDir:
-# a restart forgets them, which is acceptable for one small team.
+# Routes (#119): critical and warning alerts go to a Telegram chat; the
+# always-firing Watchdog goes to an external heartbeat (dead man's switch),
+# which alerts when it stops hearing from us, so a dead cluster still pages.
+# Silences live in an emptyDir: a restart forgets them, which is acceptable
+# for one small team.
 alertmanager:
+  config:
+    global:
+      resolve_timeout: 5m
+    # Every notification's credentials and endpoints are read from files in
+    # the alertmanager-notify Secret (sealed in git), never from this file.
+    route:
+      receiver: telegram
+      group_by: [alertname, namespace, target]
+      group_wait: 30s
+      group_interval: 5m
+      repeat_interval: 12h
+      routes:
+        # Heartbeat: re-sent every minute while the pipeline works.
+        - receiver: heartbeat
+          matchers: ['alertname = "Watchdog"']
+          group_wait: 0s
+          group_interval: 1m
+          repeat_interval: 1m
+        # Helper alerts that exist only to inhibit others.
+        - receiver: "null"
+          matchers: ['alertname = "InfoInhibitor"']
+        - receiver: "null"
+          matchers: ['severity = "info"']
+        # Critical: sent fast (part of the 2-minute outage budget), and
+        # repeated every 4 hours until resolved.
+        - receiver: telegram
+          matchers: ['severity = "critical"']
+          group_wait: 10s
+          repeat_interval: 4h
+    # A critical alert silences its own warning twin; InfoInhibitor silences
+    # info alerts (kube-prometheus-stack's defaults).
+    inhibit_rules:
+      - source_matchers: ['severity = "critical"']
+        target_matchers: ['severity =~ "warning|info"']
+        equal: [namespace, alertname]
+      - source_matchers: ['severity = "warning"']
+        target_matchers: ['severity = "info"']
+        equal: [namespace, alertname]
+      - source_matchers: ['alertname = "InfoInhibitor"']
+        target_matchers: ['severity = "info"']
+        equal: [namespace]
+      - target_matchers: ['alertname = "InfoInhibitor"']
+    receivers:
+      - name: "null"
+      - name: telegram
+        telegram_configs:
+          - bot_token_file: /etc/alertmanager/notify/telegram-bot-token
+            chat_id_file: /etc/alertmanager/notify/telegram-chat-id
+            send_resolved: true
+      - name: heartbeat
+        webhook_configs:
+          - url_file: /etc/alertmanager/notify/heartbeat-url
+            send_resolved: false
+    templates:
+      - /etc/alertmanager/config/*.tmpl
   alertmanagerSpec:
     image:
       tag: v0.35.1-distroless
       sha: 5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983
+    # The notification Secret is optional: Alertmanager starts without it
+    # (sends fail and are logged) so a fresh cluster never waits for an
+    # owner action. See README "Alert notifications".
+    volumes:
+      - name: notify
+        secret:
+          secretName: alertmanager-notify
+          optional: true
+          defaultMode: 0440  # readable by the pod group (fsGroup), not others
+    volumeMounts:
+      - name: notify
+        mountPath: /etc/alertmanager/notify
+        readOnly: true
     resources:
       requests:
         cpu: 10m
