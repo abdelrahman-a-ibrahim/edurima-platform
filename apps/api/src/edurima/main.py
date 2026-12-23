@@ -12,7 +12,7 @@ from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 
 from edurima import __version__
-from edurima.core.cache.port import ValkeyStore, create_store
+from edurima.core.cache.port import ResilientStore, create_store
 from edurima.core.config import Settings, get_settings
 from edurima.core.db.session import create_database
 from edurima.core.errors import register_error_handlers
@@ -70,7 +70,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
             if stop_metrics:
                 stop_metrics()
             await app.state.db.dispose()
-            if isinstance(app.state.store, ValkeyStore):
+            if isinstance(app.state.store, ResilientStore):
                 await app.state.store.close()
 
     app = FastAPI(

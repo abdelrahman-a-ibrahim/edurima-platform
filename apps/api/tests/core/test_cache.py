@@ -4,7 +4,7 @@ import os
 
 import pytest
 
-from edurima.core.cache.port import MemoryStore, RateLimiter, ValkeyStore
+from edurima.core.cache.port import MemoryStore, RateLimiter, ResilientStore, ValkeyStore
 from edurima.core.config import Settings
 
 REDIS_URL = os.environ.get("REDIS_URL")
@@ -55,3 +55,54 @@ def test_production_requires_shared_store() -> None:
     # Per-process rate limits in production would be bypassable: refuse to start.
     with pytest.raises(ValueError, match="REDIS_URL"):
         Settings(edurima_env="prod", redis_url=None)
+
+
+class _DownStore(MemoryStore):
+    """A store whose every call fails, like Valkey during a restart."""
+
+    async def get(self, key: str) -> str | None:
+        raise ConnectionError("down")
+
+    async def set(self, key: str, value: str, ttl_seconds: int) -> None:
+        raise ConnectionError("down")
+
+    async def delete(self, key: str) -> None:
+        raise ConnectionError("down")
+
+    async def incr_with_ttl(self, key: str, ttl_seconds: int) -> int:
+        raise ConnectionError("down")
+
+    async def ping(self) -> bool:
+        raise ConnectionError("down")
+
+
+async def test_resilient_store_degrades_instead_of_raising() -> None:
+    # #297: a Valkey outage is a cache miss, never an exception in the request.
+    store = ResilientStore(_DownStore())
+    await store.set("k", "v", ttl_seconds=60)
+    await store.delete("k")
+    assert await store.get("k") is None
+    assert await store.ping() is False
+
+
+async def test_rate_limits_still_hold_when_the_store_is_down() -> None:
+    # Counters fall back to the process, so a login limit stays enforced.
+    limiter = RateLimiter(ResilientStore(_DownStore()))
+    results = [await limiter.hit("login:x", limit=3, window_seconds=60) for _ in range(4)]
+    assert [r.allowed for r in results] == [True, True, True, False]
+
+
+async def test_resilient_store_uses_the_primary_when_it_works() -> None:
+    primary = MemoryStore()
+    store = ResilientStore(primary)
+    await store.set("k", "v", ttl_seconds=60)
+    assert await primary.get("k") == "v"
+    assert await store.incr_with_ttl("n", 60) == 1
+    assert await primary.get("n") == "1"
+
+
+def test_unreachable_valkey_url_is_wrapped() -> None:
+    from edurima.core.cache.port import create_store
+
+    store = create_store(Settings(edurima_env="test", redis_url="redis://127.0.0.1:1/0"))
+    assert isinstance(store, ResilientStore)

@@ -2,8 +2,10 @@
 
 - ``GET /healthz`` (liveness): the process is up. Never touches dependencies, so
   a database outage doesn't make Kubernetes restart every pod in a loop.
-- ``GET /readyz`` (readiness): dependencies are reachable; while it fails, the
-  pod receives no traffic but keeps running.
+- ``GET /readyz`` (readiness): the database is reachable; while it fails, the
+  pod receives no traffic but keeps running. Valkey is reported but never
+  decides readiness: the API degrades without it (#297), and one Valkey restart
+  must not take every API pod out of service at once.
 """
 
 import asyncio
@@ -28,7 +30,7 @@ async def healthz() -> dict[str, str]:
 
 @router.get("/readyz")
 async def readyz(request: Request) -> JSONResponse:
-    """Readiness: check the database and, when configured, Valkey, with short timeouts."""
+    """Readiness: the database decides; Valkey is reported for information only."""
     checks: dict[str, str] = {}
 
     # Database: run a trivial query on the primary.
@@ -39,18 +41,19 @@ async def readyz(request: Request) -> JSONResponse:
         checks["database"] = "ok"
     except Exception:  # noqa: BLE001 (any failure means "not ready")
         checks["database"] = "unavailable"
+    ready = checks["database"] == "ok"
 
-    # Valkey/Redis: only checked when configured (memory store is always "up").
+    # Valkey/Redis: shown as "degraded" when down, but the pod stays ready
+    # because caches and rate limits fall back in process (ResilientStore).
     if request.app.state.settings.redis_url:
         try:
             async with asyncio.timeout(_CHECK_TIMEOUT_SECONDS):
                 ok = await request.app.state.store.ping()
-            checks["cache"] = "ok" if ok else "unavailable"
+            checks["cache"] = "ok" if ok else "degraded"
         except Exception:  # noqa: BLE001
-            checks["cache"] = "unavailable"
+            checks["cache"] = "degraded"
 
-    # Ready only if every check passed; 503 tells Kubernetes to stop routing traffic here.
-    ready = all(v == "ok" for v in checks.values())
+    # 503 only when the database is down: it tells Kubernetes to stop routing here.
     return JSONResponse(
         {"status": "ok" if ready else "unavailable", "checks": checks},
         status_code=200 if ready else 503,

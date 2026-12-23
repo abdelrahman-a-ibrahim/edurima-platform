@@ -25,9 +25,9 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `db/types.py` | `CaseInsensitiveText` (citext) and `one_of()` CHECK-constraint helper |
 | `queue/` | Transactional outbox, PostgreSQL job queue, handler registry, retention purge (see `queue/README.md`) |
 | `privacy.py` | Registry of personal-data exporters and erasers that modules plug into (`GET /me/export`, `POST /me/delete`, #159) |
-| `cache/` | Key-value store port (Valkey or memory) and distributed rate limiter (see `cache/README.md`) |
+| `cache/` | Key-value store port (Valkey or memory), resilient Valkey wrapper and distributed rate limiter (see `cache/README.md`) |
 | `storage.py` | `ObjectStorage` port (presigned PUT/GET, `head`, `delete`) for private files; `MemoryStorage` for tests; `create_storage()` picks the S3 adapter (`edurima.adapters.s3`) or memory; FastAPI dependency `Storage` (#163) |
-| `health.py` | `/healthz` (liveness) and `/readyz` (database reachable) |
+| `health.py` | `/healthz` (liveness) and `/readyz` (database reachable; Valkey reported, never decisive) |
 
 Production (`EDURIMA_ENV=prod`) turns off `/docs`, `/redoc` and `/openapi.json`; the web client is generated from the committed `openapi.json` instead.
 
