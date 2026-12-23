@@ -8,6 +8,7 @@ means a new adapter with the same functions, not changes in business modules.
 """
 
 import random
+import time
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
@@ -18,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from edurima.core.logging import get_logger
 from edurima.core.queue import registry
+from edurima.core.queue.metrics import JOB_DURATION, JOBS
 from edurima.core.queue.models import Job, OutboxEvent
 from edurima.core.tenancy import reset_current_tenant, set_current_tenant
 
@@ -167,6 +169,7 @@ async def run_job(factory: async_sessionmaker[AsyncSession], job: Job) -> str:
     """
     func = registry.handler(job.kind)
     token = set_current_tenant(job.tenant_id) if job.tenant_id else None
+    started = time.perf_counter()
     try:
         # Unknown kind: nothing can ever run it, so park it immediately.
         if func is None:
@@ -182,6 +185,7 @@ async def run_job(factory: async_sessionmaker[AsyncSession], job: Job) -> str:
                 .values(status="done", locked_until=None, payload={"redacted": True})
             )
         log.info("job_done", job_id=str(job.id), kind=job.kind, attempt=job.attempts)
+        JOBS.labels(job.kind, "done").inc()
         return "done"
     except Exception as exc:  # noqa: BLE001 (any failure is recorded and retried)
         # Retry later, or park as dead when attempts are exhausted or the kind is unknown.
@@ -199,7 +203,9 @@ async def run_job(factory: async_sessionmaker[AsyncSession], job: Job) -> str:
                 )
             )
         log.warning("job_failed", job_id=str(job.id), kind=job.kind, status=status, error=str(exc))
+        JOBS.labels(job.kind, status).inc()
         return status
     finally:
+        JOB_DURATION.labels(job.kind).observe(time.perf_counter() - started)
         if token is not None:
             reset_current_tenant(token)

@@ -9,6 +9,7 @@ reacts to events has a ``handlers`` module imported here. The API calls
 
 def register_all_handlers() -> None:
     """Import all handler modules so their decorators and subscriptions register."""
+    import edurima.core.queue.metrics
     import edurima.core.queue.retention
     import edurima.modules.auth.handlers
     import edurima.modules.billing.handlers

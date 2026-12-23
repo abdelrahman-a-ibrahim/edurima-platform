@@ -1,10 +1,11 @@
 # -----------------------------------------------------------------------------
-# Unit tests for the security alerts (#154): each case feeds an attack (or
-# normal use) to the real rules and checks which alerts fire. Run by
-# rules-test.sh, which extracts the rules from alerts-security.yaml.
+# Unit tests for the security (#154) and worker (#118) alerts: each case feeds
+# an attack, a failure or normal use to the real rules and checks which alerts fire. Run by
+# rules-test.sh, which extracts the rules from alerts-security.yaml and
+# alerts-worker.yaml.
 # "a+bxn" means: start at a, add b every minute, n times.
 # -----------------------------------------------------------------------------
-rule_files: [rules.yaml]
+rule_files: [rules-security.yaml, rules-worker.yaml]
 evaluation_interval: 1m
 
 tests:
@@ -12,6 +13,8 @@ tests:
   - name: brute force raises LoginFailureSpike
     interval: 1m
     input_series:
+      - series: 'up{job="worker", namespace="prod"}'
+        values: "1x120"
       - series: 'auth_login_failures_total{job="api", namespace="prod", step="password"}'
         values: "0+10x20"
     alert_rule_test:
@@ -31,6 +34,8 @@ tests:
   - name: normal typing mistakes stay silent
     interval: 1m
     input_series:
+      - series: 'up{job="worker", namespace="prod"}'
+        values: "1x120"
       - series: 'auth_login_failures_total{job="api", namespace="prod", step="password"}'
         values: "0+2x60"
       - series: 'auth_login_failures_total{job="api", namespace="prod", step="mfa"}'
@@ -48,6 +53,8 @@ tests:
   - name: guessed second factors raise MfaFailureSpike
     interval: 1m
     input_series:
+      - series: 'up{job="worker", namespace="prod"}'
+        values: "1x120"
       - series: 'auth_login_failures_total{job="api", namespace="prod", step="mfa"}'
         values: "0+1x20"
     promql_expr_test:
@@ -61,6 +68,8 @@ tests:
   - name: forged webhooks and a new staff country
     interval: 1m
     input_series:
+      - series: 'up{job="worker", namespace="prod"}'
+        values: "1x120"
       - series: 'webhook_rejected_total{job="api", namespace="prod", source="jitsi"}'
         values: "0+1x20"
       - series: 'auth_staff_new_location_total{job="api", namespace="prod"}'
@@ -72,4 +81,59 @@ tests:
           - labels: '{alertname="WebhookRejected"}'
             value: 1
           - labels: '{alertname="StaffLoginNewCountry"}'
+            value: 1
+
+  # A healthy worker: jobs wait seconds, reminders are checked every minute.
+  - name: a healthy worker stays silent
+    interval: 1m
+    input_series:
+      - series: 'up{job="worker", namespace="prod"}'
+        values: "1x120"
+      - series: 'queue_oldest_due_age_seconds{job="worker", namespace="prod"}'
+        values: "0 30 5 0x57"
+      - series: 'queue_jobs{job="worker", namespace="prod", state="dead_24h"}'
+        values: "0x60"
+      - series: 'periodic_task_last_success_timestamp_seconds{job="worker", namespace="prod", task="cohorts.session_reminders"}'
+        values: "0+60x60"
+    promql_expr_test:
+      - expr: count(ALERTS)
+        eval_time: 40m
+        exp_samples: []
+
+  # The worker disappears after 10 minutes; staging's own worker must not hide it.
+  - name: a missing prod worker raises WorkerDown
+    interval: 1m
+    input_series:
+      - series: 'up{job="worker", namespace="prod"}'
+        values: "1x10 stale"
+      - series: 'up{job="worker", namespace="staging"}'
+        values: "1x60"
+    promql_expr_test:
+      - expr: count by (alertname, severity) (ALERTS{alertstate="firing"})
+        eval_time: 17m
+        exp_samples:
+          - labels: '{alertname="WorkerDown", severity="critical"}'
+            value: 1
+
+  # The worker answers scrapes, but nothing gets done.
+  - name: stuck queue, given-up job and stopped reminders
+    interval: 1m
+    input_series:
+      - series: 'up{job="worker", namespace="prod"}'
+        values: "1x120"
+      - series: 'queue_oldest_due_age_seconds{job="worker", namespace="prod"}'
+        values: "0+60x60"
+      - series: 'queue_jobs{job="worker", namespace="prod", state="dead_24h"}'
+        values: "0x5 1x55"
+      - series: 'periodic_task_last_success_timestamp_seconds{job="worker", namespace="prod", task="cohorts.session_reminders"}'
+        values: "0x60"
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertstate="firing"})
+        eval_time: 20m
+        exp_samples:
+          - labels: '{alertname="JobQueueStuck"}'
+            value: 1
+          - labels: '{alertname="JobsGivenUp"}'
+            value: 1
+          - labels: '{alertname="LectureRemindersStopped"}'
             value: 1

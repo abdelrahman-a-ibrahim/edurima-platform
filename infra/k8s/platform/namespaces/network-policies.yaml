@@ -144,7 +144,7 @@ spec:
           protocol: TCP
 ---
 # Prometheus (kube-prometheus-stack in the monitoring namespace, #116) may
-# scrape the api's metrics port. Nothing else reaches it: the ingress only
+# scrape the metrics port of the api and the worker (#118). Nothing else reaches it: the ingress only
 # routes to the http port.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
@@ -154,8 +154,10 @@ metadata:
     app.kubernetes.io/part-of: edurima
 spec:
   podSelector:
-    matchLabels:
-      app.kubernetes.io/name: api
+    matchExpressions:
+      - key: app.kubernetes.io/name
+        operator: In
+        values: [api, worker]
   policyTypes: ["Ingress"]
   ingress:
     - from:

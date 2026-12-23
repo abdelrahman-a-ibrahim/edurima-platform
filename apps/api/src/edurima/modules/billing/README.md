@@ -23,7 +23,7 @@ HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment-reference
 ## Connections
 - **Calls:** `admin.service` (audit log of payment confirmations and coupon changes, #153), `cohorts.service` (get cohort, reserve and release seats), `catalog.service` (course prices), `learning.service` (enrollment checks and grants), `auth.service` (buyer contact), `auth.deps` (login, roles).
 - **Publishes:** `billing.order_paid` (see the [events catalogue](../../../../../../docs/architecture/events.md)).
-- **Runs in the worker:** `billing.expire_stale_orders` (periodic).
+- **Runs in the worker:** `billing.expire_stale_orders` and `billing.sample_order_metrics` (periodic; the second sets `billing_orders` and `billing_orders_awaiting_review` for the dashboards, #118).
 
 ## Data
 Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export`. Orders and payments are kept after account deletion for tax law; the user row they point to is anonymised.

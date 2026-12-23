@@ -272,10 +272,11 @@ promql 'redis_memory_max_bytes%7Bnamespace%3D%22staging%22%7D' | grep -q '"value
 rules=$(k get --raw "$PROM/rules?type=alert")
 for rule in CertificateNotReady CertificateExpiringSoon PostgresInstanceDown PostgresReplicationLag \
   PostgresWALArchiveFailing ArgoAppDegraded ArgoAppOutOfSync ValkeyDown ValkeyMemoryHigh \
-  VideobridgeDown VideobridgeOverloaded VideobridgePacketLoss LoginFailureSpike StaffLoginNewCountry; do
+  VideobridgeDown VideobridgeOverloaded VideobridgePacketLoss LoginFailureSpike StaffLoginNewCountry \
+  WorkerDown JobQueueStuck JobsGivenUp LectureRemindersStopped; do
   [[ $rules == *"\"$rule\""* ]] || fail "alert rule $rule is not loaded"
 done
-k -n monitoring get configmap dashboard-cnpg dashboard-argocd >/dev/null || fail "platform dashboards missing"
+k -n monitoring get configmap dashboard-cnpg dashboard-argocd dashboard-edurima-operations >/dev/null || fail "platform dashboards missing"
 promql jitsi_jvb_stress | grep -q '"namespace":"jitsi"' || fail "the videobridge does not report its stress level"
 pass "cert-manager, Argo CD, Postgres, Valkey and the videobridge scraped; platform alert rules and dashboards loaded"
 

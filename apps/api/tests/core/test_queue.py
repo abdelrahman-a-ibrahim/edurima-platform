@@ -7,13 +7,16 @@ from typing import Any
 from uuid import UUID
 
 import pytest
+from prometheus_client import REGISTRY
 from sqlalchemy import delete, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
 from edurima.core.ids import new_id
 from edurima.core.queue import registry
+from edurima.core.queue.metrics import sample_queue_metrics
 from edurima.core.queue.models import Job, OutboxEvent
 from edurima.core.queue.outbox import publish_event
+from edurima.core.queue.periodic import PeriodicRunner
 from edurima.core.queue.postgres import claim_jobs, enqueue, relay_outbox, run_job
 from edurima.core.tenants.models import Tenant
 from tests.conftest import TEST_DATABASE_URL, requires_db
@@ -151,3 +154,61 @@ async def test_crashed_worker_job_is_reclaimed_after_lease(factory) -> None:  # 
     async with factory() as s, s.begin():
         await s.execute(update(Job).values(locked_until=datetime.now(UTC) - timedelta(seconds=1)))
     assert len(await claim_jobs(factory)) == 1
+
+
+# --- Metrics (#118) -------------------------------------------------------------------
+def _sample(name: str, **labels: str) -> float:
+    """Current value of a metric in the default registry (0 when never set)."""
+    return REGISTRY.get_sample_value(name, labels) or 0.0
+
+
+async def test_job_results_are_counted(factory) -> None:  # type: ignore[no-untyped-def]
+    done = _sample("jobs_total", kind="test.record", result="done")
+    dead = _sample("jobs_total", kind="test.fail", result="dead")
+    async with factory() as s, s.begin():
+        await enqueue(s, "test.record", {})
+        await enqueue(s, "test.fail", {}, max_attempts=1)
+    for job in await claim_jobs(factory):
+        await run_job(factory, job)
+    assert _sample("jobs_total", kind="test.record", result="done") == done + 1
+    assert _sample("jobs_total", kind="test.fail", result="dead") == dead + 1
+
+
+async def test_queue_gauges_show_what_is_waiting(factory) -> None:  # type: ignore[no-untyped-def]
+    now = datetime.now(UTC)
+    async with factory() as s, s.begin():
+        # Due for 10 minutes, due now, and due tomorrow.
+        await enqueue(s, "test.record", {}, run_at=now - timedelta(minutes=10))
+        await enqueue(s, "test.record", {})
+        await enqueue(s, "test.record", {}, run_at=now + timedelta(days=1))
+        # Parked today, and parked long ago (no longer news).
+        s.add(Job(kind="test.fail", payload={}, status="dead", run_at=now))
+        old = Job(kind="test.fail", payload={}, status="dead", run_at=now)
+        s.add(old)
+        await s.flush()
+        await s.execute(
+            update(Job).where(Job.id == old.id).values(updated_at=now - timedelta(days=3))
+        )
+        await publish_event(s, "test.something_happened", {}, tenant_id=await _tenant(factory))
+    async with factory() as s, s.begin():
+        await sample_queue_metrics(s)
+    assert _sample("queue_jobs", state="due") == 2
+    assert _sample("queue_jobs", state="scheduled") == 1
+    assert _sample("queue_jobs", state="dead_24h") == 1
+    assert 595 < _sample("queue_oldest_due_age_seconds") < 660
+    assert _sample("queue_outbox_unpublished") == 1
+
+
+async def test_periodic_failures_do_not_count_as_success(factory) -> None:  # type: ignore[no-untyped-def]
+    async def works(_: AsyncSession) -> int:
+        return 0
+
+    async def breaks(_: AsyncSession) -> int:
+        raise RuntimeError("boom")
+
+    tasks = [registry.PeriodicTask("t.ok", 1, works), registry.PeriodicTask("t.bad", 1, breaks)]
+    await PeriodicRunner(tasks, await _tenant(factory)).run_due(factory)
+    last = "periodic_task_last_success_timestamp_seconds"
+    assert _sample(last, task="t.ok") > 0
+    assert _sample(last, task="t.bad") == 0
+    assert _sample("periodic_task_runs_total", task="t.bad", result="error") == 1

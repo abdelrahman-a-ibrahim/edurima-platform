@@ -8,6 +8,7 @@ from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
+from prometheus_client import REGISTRY
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
@@ -19,6 +20,7 @@ from edurima.core.tenancy import reset_current_tenant, set_current_tenant
 from edurima.main import create_app
 from edurima.modules.auth.tokens import issue_access_token
 from edurima.modules.billing import service
+from edurima.modules.billing.handlers import sample_order_metrics
 from edurima.modules.billing.models import Coupon, Order
 from edurima.modules.cohorts.models import CohortSession
 from edurima.modules.learning.models import Enrollment
@@ -361,3 +363,24 @@ def test_late_payment_on_a_used_up_coupon_still_enrolls(app_settings: Settings) 
     # A's money arrives late: A still gets the seat, and the count stays at the limit.
     assert _db(lambda s: service.mark_paid(s, late_id, provider_ref=None)) is True
     assert _db(lambda s: s.scalar(select(Coupon.used_count).where(Coupon.code == code))) == 1
+
+
+def test_order_metrics_show_payments_waiting_for_review(student: TestClient) -> None:
+    def pending() -> float:
+        labels = {"status": "pending", "provider": "instapay"}
+        return REGISTRY.get_sample_value("billing_orders", labels) or 0.0
+
+    def awaiting() -> float:
+        return REGISTRY.get_sample_value("billing_orders_awaiting_review") or 0.0
+
+    _db(sample_order_metrics)
+    before = pending(), awaiting()
+    _, cohort_id = asyncio.run(_make_cohort())
+    order_id = _buy(student, cohort_id).json()["id"]
+    # A new order is pending, but there is nothing for an admin to check yet.
+    _db(sample_order_metrics)
+    assert (pending(), awaiting()) == (before[0] + 1, before[1])
+    # The transfer reference puts it in the admin's queue.
+    student.post(f"/orders/{order_id}/payment-reference", json={"reference": "IPN-1"})
+    _db(sample_order_metrics)
+    assert (pending(), awaiting()) == (before[0] + 1, before[1] + 1)

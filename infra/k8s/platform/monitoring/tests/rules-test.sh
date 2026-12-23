@@ -16,10 +16,12 @@ image="quay.io/prometheus/prometheus:$tag@sha256:$sha"
 # everything under "spec:" and drop its two spaces of indentation.
 work=$(mktemp -d "$DIR/.work.XXXXXX")
 trap 'rm -rf "$work"' EXIT
-sed '1,/^spec:/d; s/^  //' "$DIR/../alerts-security.yaml" >"$work/rules.yaml"
-cp "$DIR/rules-test.yaml" "$work/"
+for name in security worker; do
+  sed '1,/^spec:/d; s/^  //' "$DIR/../alerts-$name.yaml" >"$work/rules-$name.yaml"
+done
+cp "$DIR/rules-test.yaml" "$work/test.yaml"
 # Readable by the image's non-root user.
 chmod 755 "$work" && chmod 644 "$work"/*
 
-docker run --rm -v "$work:/t:ro" -w /t --entrypoint /bin/promtool "$image" check rules rules.yaml
-docker run --rm -v "$work:/t:ro" -w /t --entrypoint /bin/promtool "$image" test rules rules-test.yaml
+docker run --rm -v "$work:/t:ro" -w /t --entrypoint /bin/promtool "$image" check rules rules-security.yaml rules-worker.yaml
+docker run --rm -v "$work:/t:ro" -w /t --entrypoint /bin/promtool "$image" test rules test.yaml

@@ -18,7 +18,7 @@ from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
@@ -425,6 +425,27 @@ async def describe_items(session: AsyncSession, orders: list[Order]) -> dict[UUI
             if info is not None:
                 out[order.item_id] = info
     return out
+
+
+async def count_orders(session: AsyncSession) -> tuple[dict[tuple[str, str], int], int]:
+    """Order counts for the dashboards (#118).
+
+    Returns:
+        Counts keyed by (status, provider), and how many pending orders already
+        carry a payment reference that an admin should check.
+    """
+    rows = await session.execute(
+        select(Order.status, Order.provider, func.count(), func.count(Order.customer_reference))
+        .where(Order.tenant_id == current_tenant())
+        .group_by(Order.status, Order.provider)
+    )
+    counts: dict[tuple[str, str], int] = {}
+    awaiting = 0
+    for status, provider, total, with_reference in rows:
+        counts[status, provider] = total
+        if status == "pending":
+            awaiting += with_reference
+    return counts, awaiting
 
 
 async def expire_stale_orders(session: AsyncSession, *, limit: int = 200) -> int:

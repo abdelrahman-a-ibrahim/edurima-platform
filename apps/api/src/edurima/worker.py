@@ -15,6 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 from edurima.core.config import get_settings
 from edurima.core.db.session import create_database
 from edurima.core.logging import configure_logging, get_logger
+from edurima.core.observability import start_metrics_server
 from edurima.core.queue.periodic import PeriodicRunner
 from edurima.core.queue.postgres import claim_jobs, relay_outbox, run_job
 from edurima.core.queue.registry import periodic_tasks
@@ -64,6 +65,8 @@ async def main() -> None:
     for sig in (signal.SIGTERM, signal.SIGINT):
         loop.add_signal_handler(sig, stop.set)
 
+    # Metrics for Prometheus on an internal port, when one is set (#118).
+    stop_metrics = start_metrics_server(settings.metrics_port) if settings.metrics_port else None
     periodic = PeriodicRunner(periodic_tasks(), settings.default_tenant_id)
     log.info("worker_started")
     try:
@@ -75,6 +78,8 @@ async def main() -> None:
                 with contextlib.suppress(TimeoutError):
                     await asyncio.wait_for(stop.wait(), timeout=IDLE_POLL_SECONDS)
     finally:
+        if stop_metrics is not None:
+            stop_metrics()
         await db.dispose()
         log.info("worker_stopped")
 

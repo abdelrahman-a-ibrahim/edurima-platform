@@ -26,6 +26,8 @@ Metrics, dashboards and alerts for the cluster and the Edurima app (#116). Prome
 - **Platform metrics** (`monitors-platform.yaml`, #300): ServiceMonitors for cert-manager and the Argo CD application controller, PodMonitors for the Postgres instances (CloudNativePG exporter, port 9187) and Valkey (redis_exporter sidecar, port 9121) in `staging` and `prod`. They live here because the monitoring CRDs do not exist when Argo CD and cert-manager are bootstrapped. Each target's NetworkPolicy lets in only Prometheus from `monitoring`. Alerts are in `alerts-platform.yaml`; see [Alerts](#alerts).
 - **Loki data source** (`datasource-loki.yaml`): logs in Grafana Explore; see `../logging/README.md`.
 - **Dashboard "Edurima API"** (`dashboard-api.yaml`): requests per second by status, 5xx ratio, p50/p95/p99 latency, slowest and busiest routes, and pods up. Choose prod or staging at the top.
+- **Dashboard "Edurima operations"** (`dashboard-operations.yaml`, #118): InstaPay payments waiting for review, orders by status, queue depth and age, reminder emails, job failures, and database connections against the limit. Most of it comes from the worker, which serves metrics on port 9100; a PodMonitor scrapes it because it has no Service.
+- **Worker alerts** (`alerts-worker.yaml`, #118): the site looks healthy when the worker stops, so these are the only warning.
 - **Upstream dashboards** (`dashboard-cnpg.yaml`, `dashboard-argocd.yaml`, #300): see [Dashboards](#dashboards).
 - **Grafana as code:**
   - No volume: dashboards are ConfigMaps labelled `grafana_dashboard: "1"`, in any namespace.
@@ -133,6 +135,27 @@ An admin or instructor signed in, second factor included, from a country that ac
 ### Security alerts: what is not covered
 Cloudflare WAF blocks never reach the cluster, so Prometheus cannot count them. They need a notification in the Cloudflare account, once the domain is there (#142).
 
+### WorkerDown
+Prometheus has not reached a production worker for 5 minutes (critical). No email, lecture reminder or seat release happens. Jobs are kept in Postgres and run once the worker is back, but a late reminder is of no use.
+1. Run `kubectl -n prod get pods -l app.kubernetes.io/name=worker`, then `kubectl -n prod logs deploy/worker`.
+2. If it is running, check the `worker` target in Prometheus and the `allow-prometheus-scrape` NetworkPolicy.
+3. If a lecture starts within the hour, message the students yourself.
+
+### JobQueueStuck
+The oldest due job has waited over 10 minutes (warning).
+1. On **Edurima operations**, look at **Slowest jobs** and **Job attempts by result**. A slow mail server is the usual cause.
+2. If jobs run but the queue still grows, raise `replicaCount` in the worker's values.
+
+### JobsGivenUp
+A job used up its retries (warning). It will not run again on its own. The alert clears 24 hours after the last one.
+1. Find it: `select kind, last_error, updated_at from jobs where status = 'dead' order by updated_at desc;`
+2. Fix the cause, then queue it again: `update jobs set status = 'queued', attempts = 0, run_at = now() where id = '<id>';`
+
+### LectureRemindersStopped
+The task that queues reminder emails has not succeeded for 15 minutes (critical).
+1. Search the worker's logs for `periodic_task_failed` with `cohorts.session_reminders`.
+2. If a lecture starts within the hour, message the students yourself.
+
 ### EdurimaCacheDegraded
 The api could not reach Valkey for 5 minutes (warning). It keeps serving: caches miss, and rate limits count per api pod instead of across all pods. Readiness does not depend on Valkey, so no pod leaves the load balancer.
 1. Check the `valkey` pod in the namespace: `kubectl -n <ns> get pods -l app.kubernetes.io/name=valkey`.
@@ -219,7 +242,7 @@ their own policy allows it (`allow-prometheus-scrape`).
 
 ## Tests
 - **CI, chart job:** renders kube-prometheus-stack with these values (from the pinned chart archive, checksum verified), plus the namespace, alerts and dashboard. kubeconform validates them strictly. CRD kinds are checked against the pinned community CRD schema catalog.
-- **CI, chart job, alert rules:** `tests/rules-test.sh` replays a brute-force attack, guessed codes, forged webhooks and normal use against `alerts-security.yaml` with promtool, and checks which alerts fire.
+- **CI, chart job, alert rules:** `tests/rules-test.sh` replays a brute-force attack, guessed codes, forged webhooks and normal use against `alerts-security.yaml`, and a stopped worker and a stuck queue against `alerts-worker.yaml`, with promtool, and checks which alerts fire.
 - **CI, argocd-root job:** `infra/argocd/tests/root-test.sh` deploys the whole platform on k3s through Argo CD, including this stack. A stand-in api pod in `staging` serves metrics on a port named `metrics`. The test then proves four things:
   - Prometheus scrapes that pod through a ServiceMonitor and the NetworkPolicy.
   - The `EdurimaApiDown` rule is loaded.

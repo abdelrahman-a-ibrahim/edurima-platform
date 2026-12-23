@@ -121,3 +121,26 @@ spec:
       relabelings:
         - targetLabel: job
           replacement: jvb
+---
+# The api's background worker in both environments (#118). It has no Service,
+# so this selects its pods; the api itself is scraped through its chart.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: worker
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  namespaceSelector:
+    matchNames: [staging, prod]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: worker
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 30s
+      # job="worker" in every series.
+      relabelings:
+        - targetLabel: job
+          replacement: worker

@@ -13,6 +13,7 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
 from edurima.core.logging import get_logger
+from edurima.core.queue.metrics import PERIODIC_LAST_SUCCESS, PERIODIC_RUNS
 from edurima.core.queue.registry import PeriodicTask
 from edurima.core.tenancy import reset_current_tenant, set_current_tenant
 
@@ -51,11 +52,14 @@ class PeriodicRunner:
                 if not got_lock:
                     return 0
                 count = await task.func(session)
+            PERIODIC_RUNS.labels(task.name, "ok").inc()
+            PERIODIC_LAST_SUCCESS.labels(task.name).set_to_current_time()
             if count:
                 log.info("periodic_task_done", task=task.name, processed=count)
             return count
         except Exception:  # noqa: BLE001 (one failing task must not stop the worker)
             log.exception("periodic_task_failed", task=task.name)
+            PERIODIC_RUNS.labels(task.name, "error").inc()
             return 0
         finally:
             reset_current_tenant(token)
