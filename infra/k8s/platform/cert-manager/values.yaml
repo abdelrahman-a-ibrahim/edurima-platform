@@ -1,0 +1,82 @@
+# -----------------------------------------------------------------------------
+# Helm values for the cert-manager chart v1.22.0 (#53).
+# cert-manager gets and renews TLS certificates from Let's Encrypt for every
+# Ingress that carries the "cert-manager.io/cluster-issuer" annotation.
+#   helm repo add jetstack https://charts.jetstack.io
+#   kubectl apply -f namespace.yaml
+#   helm install cert-manager jetstack/cert-manager --version v1.22.0 \
+#     -n cert-manager -f values.yaml
+#   kubectl apply -f cluster-issuers.yaml
+# -----------------------------------------------------------------------------
+
+# The chart installs and upgrades its own CRDs. "keep" leaves them (and so
+# every Certificate) in place if the release is ever uninstalled by mistake.
+crds:
+  enabled: true
+  keep: true
+
+# Leader-election leases live in cert-manager's own namespace (the chart
+# default is kube-system), so it needs no rights in kube-system at all.
+global:
+  leaderElection:
+    namespace: cert-manager
+
+# Images pinned by digest (multi-arch indexes, ARM included). The tag stays
+# for readability; the digest is what is pulled.
+image:
+  digest: sha256:cf1702d844d598bb53e8a4dd4effe4f841b3794859283f82fb8f450dd0e46802
+webhook:
+  image:
+    digest: sha256:22153db422d5069ee492b77d62891e4b8b9ab9dd11f18eaee0ff24d4af89ee5b
+  # Requests and a memory limit on every container, as the Kyverno policy
+  # (#145) asks in the app namespaces.
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 96Mi
+cainjector:
+  image:
+    digest: sha256:bdadc8b553f396f148ad62586b573f8faf47a1e4fc4891114374e1ac387aa7ca
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      memory: 192Mi
+acmesolver:
+  image:
+    digest: sha256:e2ee200a9dbff9adc03965c64177513412deae42f7a5b838f75567b58c5b9cbb
+startupapicheck:
+  image:
+    digest: sha256:311055fc234654f6a1fa2d2ab3056e4e50c78bd5bad8874122da53ff19cb151b
+  resources:
+    requests:
+      cpu: 10m
+      memory: 32Mi
+    limits:
+      memory: 64Mi
+
+# Controller: one replica is enough. Certificates renew 30 days before expiry,
+# so a short outage of cert-manager never affects live traffic.
+resources:
+  requests:
+    cpu: 10m
+    memory: 64Mi
+  limits:
+    memory: 256Mi
+
+# DNS-01 self-check: ask Cloudflare's resolvers directly, so a stale answer
+# from the cluster DNS cache can't delay issuance.
+dns01RecursiveNameservers: "1.1.1.1:53,1.0.0.1:53"
+dns01RecursiveNameserversOnly: true
+
+# Deleting a Certificate also deletes its Secret, so no orphaned private keys
+# stay in the cluster.
+enableCertificateOwnerRef: true
+
+# Metrics as prometheus.io annotations for now; a ServiceMonitor comes with
+# kube-prometheus-stack (#116).
+prometheus:
+  enabled: true
