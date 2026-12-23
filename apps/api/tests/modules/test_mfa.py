@@ -10,6 +10,9 @@ from fastapi.testclient import TestClient
 from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import create_async_engine
 
+from edurima.core.config import Settings
+from edurima.core.observability import LOGIN_FAILURES, STAFF_NEW_LOCATIONS
+from edurima.main import create_app
 from edurima.modules.auth import mfa, service
 from edurima.modules.auth.models import User
 from tests.conftest import TEST_DATABASE_URL, requires_db
@@ -255,3 +258,51 @@ def test_student_sessions_slide_past_12_hours(
         c for c in rotated.headers.get_list("set-cookie") if c.startswith("edurima_refresh=")
     )
     assert int(cookie.split("Max-Age=", 1)[1].split(";", 1)[0]) > 29 * 24 * 3600
+
+
+# --- Security signals (#154) ----------------------------------------------------------
+def _value(counter: Any) -> float:
+    """Current value of a Prometheus counter (or one labelled child)."""
+    return float(counter._value.get())
+
+
+@requires_db
+def test_failed_sign_ins_are_counted_per_step(client: TestClient) -> None:  # noqa: F811
+    email = _new_admin(client)
+    _enrol(client, email)
+    client.cookies.clear()
+    password, code = LOGIN_FAILURES.labels("password"), LOGIN_FAILURES.labels("mfa")
+    before = _value(password), _value(code)
+
+    # Wrong password and unknown email both count as the password step.
+    client.post("/auth/login", json={"email": email, "password": "wrong password here"})
+    client.post("/auth/login", json={"email": _email(), "password": "wrong password here"})
+    assert (_value(password), _value(code)) == (before[0] + 2, before[1])
+    # Right password, wrong code: the second step.
+    token = _login(client, email).json()["mfa_token"]
+    client.post("/auth/mfa/verify", json={"mfa_token": token, "code": "000000"})
+    assert (_value(password), _value(code)) == (before[0] + 2, before[1] + 1)
+
+
+@requires_db
+def test_staff_sign_in_from_a_new_country_is_flagged_once(auth_settings: Settings) -> None:  # noqa: F811
+    settings = auth_settings.model_copy(update={"trust_proxy_headers": True})
+    with TestClient(create_app(settings)) as c:
+        email = _new_admin(c)
+        _, codes = _enrol(c, email)
+
+        def sign_in(code: str, country: str) -> float:
+            """Sign in with a recovery code from ``country``; return the alert count."""
+            c.cookies.clear()
+            headers = {"cf-ipcountry": country, "cf-connecting-ip": "203.0.113.9"}
+            token = _login(c, email).json()["mfa_token"]
+            body = {"mfa_token": token, "code": code}
+            assert c.post("/auth/mfa/verify", json=body, headers=headers).status_code == 200
+            return _value(STAFF_NEW_LOCATIONS)
+
+        before = _value(STAFF_NEW_LOCATIONS)
+        # First known country: nothing to compare with. Then a new one, then known ones.
+        assert sign_in(codes[0], "EG") == before
+        assert sign_in(codes[1], "SA") == before + 1
+        assert sign_in(codes[2], "SA") == before + 1
+        assert sign_in(codes[3], "EG") == before + 1

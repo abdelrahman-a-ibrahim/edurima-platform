@@ -60,6 +60,10 @@ jobs:
       - name: CD image pin script
         run: infra/k8s/scripts/tests/set-image-test.sh
 
+      # Security alerts (#154): replay attacks against the real rules.
+      - name: Alert rule tests
+        run: infra/k8s/platform/monitoring/tests/rules-test.sh
+
       # Render all components of both environments into one stream and
       # validate every resource (unknown fields fail with -strict).
       - name: Render and validate

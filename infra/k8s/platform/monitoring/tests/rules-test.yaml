@@ -1,0 +1,75 @@
+# -----------------------------------------------------------------------------
+# Unit tests for the security alerts (#154): each case feeds an attack (or
+# normal use) to the real rules and checks which alerts fire. Run by
+# rules-test.sh, which extracts the rules from alerts-security.yaml.
+# "a+bxn" means: start at a, add b every minute, n times.
+# -----------------------------------------------------------------------------
+rule_files: [rules.yaml]
+evaluation_interval: 1m
+
+tests:
+  # Brute force against prod: 10 failed logins a minute.
+  - name: brute force raises LoginFailureSpike
+    interval: 1m
+    input_series:
+      - series: 'auth_login_failures_total{job="api", namespace="prod", step="password"}'
+        values: "0+10x20"
+    alert_rule_test:
+      - eval_time: 3m
+        alertname: LoginFailureSpike
+        exp_alerts: []
+      - eval_time: 12m
+        alertname: LoginFailureSpike
+        exp_alerts:
+          - exp_labels: {severity: warning, namespace: prod}
+            exp_annotations:
+              summary: "many failed logins in prod"
+              description: "100 logins failed with a wrong email or password in 10 minutes."
+              runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#loginfailurespike
+
+  # A class signing in: two typos a minute stay below every threshold.
+  - name: normal typing mistakes stay silent
+    interval: 1m
+    input_series:
+      - series: 'auth_login_failures_total{job="api", namespace="prod", step="password"}'
+        values: "0+2x60"
+      - series: 'auth_login_failures_total{job="api", namespace="prod", step="mfa"}'
+        values: "0 1 2 2x57"
+      - series: 'webhook_rejected_total{job="api", namespace="prod", source="jitsi"}'
+        values: "0x60"
+      - series: 'auth_staff_new_location_total{job="api", namespace="prod"}'
+        values: "0x60"
+    promql_expr_test:
+      - expr: count(ALERTS)
+        eval_time: 30m
+        exp_samples: []
+
+  # A leaked staff password: codes guessed after the password step.
+  - name: guessed second factors raise MfaFailureSpike
+    interval: 1m
+    input_series:
+      - series: 'auth_login_failures_total{job="api", namespace="prod", step="mfa"}'
+        values: "0+1x20"
+    promql_expr_test:
+      - expr: count by (alertname, severity) (ALERTS{alertstate="firing"})
+        eval_time: 16m
+        exp_samples:
+          - labels: '{alertname="MfaFailureSpike", severity="critical"}'
+            value: 1
+
+  # Forged webhook calls, and one staff sign-in from a new country.
+  - name: forged webhooks and a new staff country
+    interval: 1m
+    input_series:
+      - series: 'webhook_rejected_total{job="api", namespace="prod", source="jitsi"}'
+        values: "0+1x20"
+      - series: 'auth_staff_new_location_total{job="api", namespace="prod"}'
+        values: "0x5 1x15"
+    promql_expr_test:
+      - expr: count by (alertname) (ALERTS{alertstate="firing"})
+        eval_time: 12m
+        exp_samples:
+          - labels: '{alertname="WebhookRejected"}'
+            value: 1
+          - labels: '{alertname="StaffLoginNewCountry"}'
+            value: 1
