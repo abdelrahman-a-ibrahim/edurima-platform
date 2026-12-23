@@ -123,6 +123,11 @@ done
 if [[ -z $done_ok ]]; then
   echo "$S"; echo "missing: $missing"; echo "not ready: $notready"
   for a in $notready; do k -n argocd get application "$a" -o jsonpath='{.status.conditions}{"\n"}{.status.operationState.message}{"\n"}' 2>/dev/null; done
+  # Pods that are not running, restarts (an OOM-killed repo-server shows
+  # here) and node pressure, so a CI failure can be read from the log alone.
+  k get pods -A --no-headers | grep -v -E ' Running | Completed ' || true
+  k get pods -A -o jsonpath='{range .items[*]}{.metadata.namespace}/{.metadata.name} {range .status.containerStatuses[*]}{.restartCount}:{.lastState.terminated.reason} {end}{"\n"}{end}' | grep -E ' [1-9][0-9]*:' || true
+  k describe node | grep -A8 -E '^Conditions:|^Allocated resources:' || true
   fail "the stack did not converge"
 fi
 pass "all $(echo "$EXPECTED" | wc -l | tr -d ' ') Applications created; $(echo "$PLATFORM" | wc -l | tr -d ' ') platform Applications Synced and Healthy"
