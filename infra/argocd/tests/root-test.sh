@@ -210,6 +210,42 @@ k get --raw "$PROM/rules?type=alert" | grep -q CriticalVulnerabilityInRunningIma
 pass "Trivy Operator reports Valkey's vulnerabilities; findings scraped and alert rule loaded"
 
 # ---------------------------------------------------------------------------
+# 5d. Logging (#117): a pod in staging prints one JSON line shaped like the
+# api's logs. Alloy must ship it to Loki, and Loki must find it by request_id
+# (structured metadata, no JSON parsing in the query), which is how an
+# operator traces one request in Grafana.
+# ---------------------------------------------------------------------------
+VK_IMAGE=$(k -n staging get deploy valkey -o jsonpath='{.spec.template.spec.containers[0].image}')
+RID="0193f0c4-test-4000-8000-$(date +%s)"
+cat <<YAML | k apply -f - >/dev/null
+apiVersion: v1
+kind: Pod
+metadata: {name: log-probe, namespace: staging, labels: {app.kubernetes.io/name: log-probe}}
+spec:
+  securityContext: {runAsNonRoot: true, runAsUser: 999, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: probe
+      image: $VK_IMAGE
+      command: ["sh", "-c", "echo '{\"event\":\"request finished\",\"level\":\"info\",\"request_id\":\"$RID\",\"tenant_id\":\"t-probe\"}'; sleep 3600"]
+      resources: {requests: {cpu: 5m, memory: 8Mi}, limits: {memory: 16Mi}}
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: [ALL]}}
+YAML
+k -n staging wait pod/log-probe --for=condition=Ready --timeout=120s >/dev/null || fail "log probe pod not Ready"
+k -n monitoring rollout status statefulset/loki --timeout=180s >/dev/null || fail "Loki not running"
+k -n monitoring rollout status daemonset/alloy --timeout=120s >/dev/null || fail "Alloy not running"
+LOKI=/api/v1/namespaces/monitoring/services/loki:http-metrics/proxy/loki/api/v1
+LOGQL=$(python3 -c 'import sys,urllib.parse;print(urllib.parse.quote(sys.argv[1]))' \
+  "{namespace=\"staging\",pod=\"log-probe\",level=\"info\"} | request_id=\"$RID\"")
+found=""
+for _ in $(seq 1 30); do
+  k get --raw "$LOKI/query_range?query=$LOGQL&limit=5" 2>/dev/null | grep -q "request finished" && { found=1; break; }
+  sleep 10
+done
+[[ -n $found ]] || { k -n monitoring logs ds/alloy -c alloy --tail=30; fail "Loki has no log line for request_id $RID"; }
+k -n monitoring get configmap datasource-loki >/dev/null || fail "Grafana Loki data source missing"
+pass "Alloy ships pod logs to Loki; one request is found by request_id"
+
+# ---------------------------------------------------------------------------
 # 6. Least privilege: the edurima project may not deploy to kube-system.
 # ---------------------------------------------------------------------------
 cat <<YAML | k apply -f - >/dev/null

@@ -44,6 +44,7 @@ needs a health check for `Application` to do this; it is in
 | 2 | `postgres-staging`, `postgres-prod` | Postgres Cluster, PgBouncer Pooler, NetworkPolicies | platform |
 | 2 | `valkey-staging`, `valkey-prod` | Valkey | platform |
 | 2 | `trivy-operator` | Trivy Operator: vulnerability reports for running images (#146) | platform |
+| 2 | `logging` | Loki (14-day log store) and Alloy (log shipper DaemonSet) (#117) | platform |
 | 3 | `cert-manager-issuers` | Let's Encrypt ClusterIssuers | platform |
 | 3 | `{staging,prod}-{api,worker,web}` | the app chart with `values/<env>/<component>.yaml` | edurima |
 

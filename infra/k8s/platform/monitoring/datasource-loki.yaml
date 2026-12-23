@@ -1,0 +1,25 @@
+# -----------------------------------------------------------------------------
+# Grafana data source: Loki (#117).
+# The Grafana sidecar loads every ConfigMap with the label grafana_datasource
+# in this namespace, so the data source is code, not a click in the UI.
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: datasource-loki
+  namespace: monitoring
+  labels:
+    grafana_datasource: "1"
+data:
+  loki.yaml: |
+    apiVersion: 1
+    datasources:
+      - name: Loki
+        uid: loki
+        type: loki
+        access: proxy
+        url: http://loki.monitoring.svc:3100
+        jsonData:
+          # Keep the 5-minute default: long log queries come from Explore.
+          timeout: 300
+          maxLines: 1000

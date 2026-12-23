@@ -1,0 +1,46 @@
+# -----------------------------------------------------------------------------
+# Logging (#117): Loki stores the logs, Alloy ships them from every node.
+# Wave 2: both charts create ServiceMonitors, which need the monitoring CRDs
+# (wave 1). The Grafana data source lives with the monitoring app.
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: logging
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  # No finalizer: removing this Application leaves its resources (and the
+  # Loki PVC) in place.
+spec:
+  project: platform
+  sources:
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: loki
+      targetRevision: 7.7.0
+      helm:
+        releaseName: loki
+        valueFiles:
+          - $values/infra/k8s/platform/logging/loki-values.yaml
+    - repoURL: https://grafana.github.io/helm-charts
+      chart: alloy
+      targetRevision: 1.17.0
+      helm:
+        releaseName: alloy
+        valueFiles:
+          - $values/infra/k8s/platform/logging/alloy-values.yaml
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    # Same namespace as Prometheus and Grafana (Pod Security: privileged,
+    # because Alloy reads the node's /var/log).
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}

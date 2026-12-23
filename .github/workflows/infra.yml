@@ -31,6 +31,10 @@ env:
   KPS_CHART_SHA256: c93868ee91c9aca8ad253a4119ae2e2b92e904b720a7732907033d7a528139ff
   TRIVY_CHART_URL: https://github.com/aquasecurity/helm-charts/releases/download/trivy-operator-0.39.0/trivy-operator-0.39.0.tgz
   TRIVY_CHART_SHA256: 4a0ba2c97dd546fad3d4cd13ebe8139b007876a30904ad50e92b779017bd8aca
+  LOKI_CHART_URL: https://github.com/grafana/helm-charts/releases/download/helm-loki-7.7.0/loki-7.7.0.tgz
+  LOKI_CHART_SHA256: 174c803546f65879a5b4dac60d2780621fd69bc790c1e66de936046e43ccbc43
+  ALLOY_CHART_URL: https://github.com/grafana/helm-charts/releases/download/alloy-1.17.0/alloy-1.17.0.tgz
+  ALLOY_CHART_SHA256: e2af4b49a3daac2ef6710c3ee77ea05bee785aa994964b808648a16a90c0147b
   KYVERNO_IMAGE: ghcr.io/kyverno/kyverno-cli:v1.20.0@sha256:bd2b8b7c9d550ecf04e0bacaf351adce2f82ce67fd3f291075edcee7f8ab4ab4
 
 jobs:
@@ -68,7 +72,8 @@ jobs:
             infra/k8s/platform/cert-manager/namespace.yaml \
             infra/k8s/platform/argocd/namespace.yaml \
             infra/k8s/platform/monitoring/namespace.yaml infra/k8s/platform/monitoring/alerts-*.yaml \
-            infra/k8s/platform/monitoring/dashboard-*.yaml; do
+            infra/k8s/platform/monitoring/dashboard-*.yaml \
+            infra/k8s/platform/monitoring/datasource-*.yaml; do
             { echo '---'; cat "$f"; } >> rendered.yaml
           done
           # kube-prometheus-stack (#116) with our values, from the pinned
@@ -84,6 +89,19 @@ jobs:
           docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
             template trivy-operator trivy-operator.tgz --namespace trivy-system \
             -f infra/k8s/platform/trivy-operator/values.yaml >> rendered.yaml
+          # Loki and Alloy (#117), same way. --api-versions renders Loki's
+          # ServiceMonitor, as Argo CD does on a cluster with the CRD.
+          curl -fsSLo loki.tgz "$LOKI_CHART_URL"
+          echo "$LOKI_CHART_SHA256  loki.tgz" | sha256sum -c -
+          curl -fsSLo alloy.tgz "$ALLOY_CHART_URL"
+          echo "$ALLOY_CHART_SHA256  alloy.tgz" | sha256sum -c -
+          docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
+            template loki loki.tgz --namespace monitoring \
+            --api-versions monitoring.coreos.com/v1/ServiceMonitor \
+            -f infra/k8s/platform/logging/loki-values.yaml >> rendered.yaml
+          docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
+            template alloy alloy.tgz --namespace monitoring \
+            -f infra/k8s/platform/logging/alloy-values.yaml >> rendered.yaml
           # CRD kinds (ServiceMonitor, PrometheusRule, #116) are checked
           # against the community CRD schema catalog, pinned to a commit.
           docker run --rm -i "$KUBECONFORM_IMAGE" \
