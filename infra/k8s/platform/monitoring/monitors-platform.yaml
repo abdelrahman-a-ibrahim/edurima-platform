@@ -1,0 +1,99 @@
+# -----------------------------------------------------------------------------
+# Scrape targets for the platform components (#300). They live here, not in
+# each chart's values, because the monitoring CRDs (ServiceMonitor,
+# PodMonitor) only exist once this stack is installed: Argo CD and
+# cert-manager are bootstrapped before it.
+# Each target's namespace must let Prometheus in (NetworkPolicies in
+# argocd/values.yaml, cloudnative-pg/network-policy.yaml, valkey/valkey.yaml;
+# cert-manager has none).
+# -----------------------------------------------------------------------------
+
+# cert-manager controller metrics (certificate ready status and expiry).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: cert-manager
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  namespaceSelector:
+    matchNames: [cert-manager]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cert-manager
+      app.kubernetes.io/component: controller
+  endpoints:
+    - port: tcp-prometheus-servicemonitor
+      interval: 60s
+  # job="cert-manager" in every series.
+  jobLabel: app.kubernetes.io/name
+---
+# Argo CD application controller: argocd_app_info (sync and health status of
+# every Application).
+apiVersion: monitoring.coreos.com/v1
+kind: ServiceMonitor
+metadata:
+  name: argocd-application-controller
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  namespaceSelector:
+    matchNames: [argocd]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: argocd-metrics
+      app.kubernetes.io/component: application-controller
+  endpoints:
+    - port: http-metrics
+      interval: 60s
+      # job="argocd" in every series.
+      relabelings:
+        - targetLabel: job
+          replacement: argocd
+---
+# Postgres instances of both environments (CloudNativePG exporter on 9187):
+# replication lag, WAL archiving, connections, database size.
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: postgres
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  namespaceSelector:
+    matchNames: [staging, prod]
+  selector:
+    matchLabels:
+      cnpg.io/podRole: instance
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 30s
+      # job="postgres" in every series.
+      relabelings:
+        - targetLabel: job
+          replacement: postgres
+---
+# Valkey of both environments (redis_exporter sidecar on 9121).
+apiVersion: monitoring.coreos.com/v1
+kind: PodMonitor
+metadata:
+  name: valkey
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  namespaceSelector:
+    matchNames: [staging, prod]
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: valkey
+  podMetricsEndpoints:
+    - port: metrics
+      interval: 30s
+      # job="valkey" in every series.
+      relabelings:
+        - targetLabel: job
+          replacement: valkey

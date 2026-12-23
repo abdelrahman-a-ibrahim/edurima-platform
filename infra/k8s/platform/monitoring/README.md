@@ -22,8 +22,10 @@ Metrics, dashboards and alerts for the cluster and the Edurima app (#116). Prome
   - The NetworkPolicy `allow-prometheus-scrape` (`infra/k8s/platform/namespaces/network-policies.yaml`) lets only Prometheus pods from `monitoring` reach that port.
 - **Alerts for the api** (`alerts-api.yaml`): see [Alerts](#alerts). Vulnerability alerts (`alerts-trivy.yaml`) are explained in `../trivy-operator/README.md`.
 - **Uptime alerts and Alertmanager routes** (`alerts-uptime.yaml`, `values.yaml`): Telegram for alerts, an external heartbeat for Watchdog; see `../uptime/README.md` (includes the owner steps for the Telegram bot).
+- **Platform metrics** (`monitors-platform.yaml`, #300): ServiceMonitors for cert-manager and the Argo CD application controller, PodMonitors for the Postgres instances (CloudNativePG exporter, port 9187) and Valkey (redis_exporter sidecar, port 9121) in `staging` and `prod`. They live here because the monitoring CRDs do not exist when Argo CD and cert-manager are bootstrapped. Each target's NetworkPolicy lets in only Prometheus from `monitoring`. Alerts are in `alerts-platform.yaml`; see [Alerts](#alerts).
 - **Loki data source** (`datasource-loki.yaml`): logs in Grafana Explore; see `../logging/README.md`.
 - **Dashboard "Edurima API"** (`dashboard-api.yaml`): requests per second by status, 5xx ratio, p50/p95/p99 latency, slowest and busiest routes, and pods up. Choose prod or staging at the top.
+- **Upstream dashboards** (`dashboard-cnpg.yaml`, `dashboard-argocd.yaml`, #300): see [Dashboards](#dashboards).
 - **Grafana as code:**
   - No volume: dashboards are ConfigMaps labelled `grafana_dashboard: "1"`, in any namespace.
   - The Prometheus data source is provisioned by the chart.
@@ -74,6 +76,12 @@ cert-manager issues the certificate (`grafana-tls`) through the `letsencrypt` Cl
 - **Add an alert:** add a rule to `alerts-<area>.yaml` (a `PrometheusRule`). The operator's admission webhook rejects a broken rule, so the Argo CD sync fails instead of the rule quietly not loading. Give every alert a `severity` (`critical` or `warning`) and a `runbook_url` to a section below.
 - **Change a dashboard:** edit it in Grafana, then **Export → JSON**. Paste the JSON into the ConfigMap and commit it. Changes made only in Grafana disappear when its pod restarts.
 
+## Dashboards
+The CloudNativePG and Argo CD dashboards are the projects' own, vendored as ConfigMaps so Grafana needs no internet at start. Do not edit them by hand. To upgrade one:
+1. Download the new JSON. CloudNativePG: `https://grafana.com/api/dashboards/20417/revisions/<n>/download`. Argo CD: `examples/dashboard.json` at the new Argo CD tag.
+2. Remove `__inputs`, `__requires` and `__elements`. Set `current` of the datasource variable to `{}`. In the CloudNativePG one, replace `${DS_EXPRESSION}` with `__expr__`.
+3. Write the JSON on one line (`json.dumps(d, separators=(",", ":"))`) under the ConfigMap key, and update the version in the file header.
+
 ## Alerts
 Critical and warning alerts go to Telegram once the `alertmanager-notify` Secret is sealed (see `../uptime/README.md`). They also show in Alertmanager and in Grafana (**Alerting → Alert rules**). The thresholds suit launch traffic: tune them after the first cohort.
 
@@ -104,6 +112,54 @@ The api could not reach Valkey for 5 minutes (warning). It keeps serving: caches
 2. Look at its events and last termination reason (OOMKilled, evicted).
 3. Once Valkey is back, the alert clears on its own; no restart of the api is needed.
 
+### CertManagerDown
+Prometheus has had no cert-manager metrics for 15 minutes (warning). Certificate renewals still run, but nobody sees them fail.
+1. Run `kubectl -n cert-manager get pods`. Is the controller running?
+2. If it runs, check **Status → Targets** in Prometheus for the `cert-manager` job.
+
+### CertificateNotReady
+A Certificate has not been ready for 30 minutes (warning). `CertificateExpiringSoon` (critical) means renewal has failed for over two weeks and the certificate expires in under 14 days.
+1. Run `kubectl describe certificate -n <ns> <name>`, then the newest CertificateRequest and Order in that namespace.
+2. DNS-01 errors usually mean the Cloudflare token expired or lost its Zone DNS edit permission. See `../cert-manager/README.md`.
+3. Let's Encrypt rate limits show in the Order's events: wait, do not delete and recreate in a loop.
+
+### PostgresInstanceDown
+A Postgres instance has not answered a scrape for 5 minutes (critical).
+1. Run `kubectl -n <env> get cluster,pods -l cnpg.io/cluster`. Is the pod running? Did a failover happen?
+2. If the pod runs, check the NetworkPolicy `allow-postgres-clients` (port 9187 from Prometheus).
+3. Follow `../cloudnative-pg/README.md` for failover and recovery.
+
+### PostgresReplicationLag
+The replica is more than 30 seconds behind the primary for 5 minutes (warning). A failover now would lose those writes.
+1. Check node disk and CPU: replay is slow when the disk is saturated.
+2. Look for a long-running transaction or a big migration on the primary.
+3. If the replica is stuck, CloudNativePG can rebuild it: delete the replica's pod and PVC, never the primary's.
+
+### PostgresWALArchiveFailing
+WAL archiving fails for 10 minutes (critical). Point-in-time recovery stops working, and WAL piles up on the volume until the disk fills.
+1. Read the instance logs: `kubectl -n <env> logs <pod> -c postgres | grep -i archive`.
+2. Check the object storage credentials and bucket (backups, #64).
+
+### ArgoAppDegraded
+An Argo CD Application has been Degraded for 15 minutes (warning). `ArgoCDDown` means Prometheus has no Argo CD metrics at all.
+1. Open the Application in Argo CD and find the unhealthy resource.
+2. Read that workload's events and logs. If a deploy caused it, roll back (`docs/runbooks/deploy-and-rollback.md`).
+
+### ArgoAppOutOfSync
+An Application has not matched git for 30 minutes (warning): a sync fails, or someone changed the cluster by hand.
+1. Open the Application's diff in Argo CD.
+2. A failed sync shows its error under **Sync status**. Fix it in git.
+3. A manual change is reverted by the next sync (self-heal). Make the change in git instead.
+
+### ValkeyDown
+Valkey has not answered for 5 minutes (warning). The api keeps serving on its per-pod memory fallback (see `EdurimaCacheDegraded`).
+1. Run `kubectl -n <env> get pods -l app.kubernetes.io/name=valkey`, then read its events (OOMKilled, evicted).
+
+### ValkeyMemoryHigh
+Valkey has used over 90% of `maxmemory` (192 MB) for 15 minutes (warning). Keys are being evicted (LRU), so caches miss more and rate-limit counters can reset early.
+1. Look at the key count and memory by key prefix: `kubectl -n <env> exec deploy/valkey -c valkey -- valkey-cli --bigkeys`.
+2. If the growth is real traffic, raise `maxmemory` and the memory limit together in `../valkey/valkey.yaml`.
+
 ## Network policies
 
 `network-policies.yaml` (#299) denies every incoming connection, then allows:
@@ -125,8 +181,9 @@ their own policy allows it (`allow-prometheus-scrape`).
   - The `EdurimaApiDown` rule is loaded.
   - Grafana is running.
   - The dashboard exists.
+  - Prometheus scrapes cert-manager, Argo CD, Postgres and Valkey; every platform alert rule is loaded; the upstream dashboards exist (#300).
 - **api:** `test_metrics_port_moves_metrics_off_the_public_listener`. With `METRICS_PORT` set, `/metrics` returns 404 on the public app and is served on the internal port.
 
 ## Not yet
 - Email alert route: after Brevo SMTP (#108).
-- ServiceMonitors for cert-manager, CloudNativePG, Argo CD and Valkey, with their alerts (for example, certificate expiry and replication lag): a follow-up ticket.
+- Postgres backup-age alert: with the backups (#64).

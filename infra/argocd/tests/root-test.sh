@@ -13,8 +13,9 @@
 #   5. Postgres staging is Ready, PgBouncer is up, the policies are active.
 #      Prometheus scrapes a stand-in api metrics port through its
 #      ServiceMonitor and NetworkPolicy; alert rules and Grafana are up.
-#      Trivy writes a VulnerabilityReport for Valkey. The platform
-#      namespaces refuse connections from other namespaces (#299).
+#      Trivy writes a VulnerabilityReport for Valkey. Platform metrics
+#      (cert-manager, Argo CD, Postgres, Valkey) are scraped (#300). The
+#      platform namespaces refuse connections from other namespaces (#299).
 #   6. The "edurima" project refuses a deployment outside staging and prod.
 # Wave 3 (app and issuers) is only checked for existence: the app images are
 # private and signed, and the issuers wait for the sealed Cloudflare token.
@@ -223,6 +224,31 @@ done
 [[ -n $scraped ]] || fail "Prometheus does not scrape the Trivy Operator"
 k get --raw "$PROM/rules?type=alert" | grep -q CriticalVulnerabilityInRunningImage || fail "the Trivy alert rule is not loaded"
 pass "Trivy Operator reports Valkey's vulnerabilities; findings scraped and alert rule loaded"
+
+# ---------------------------------------------------------------------------
+# 5c2. Platform metrics (#300): Prometheus scrapes cert-manager, the Argo CD
+# controller, Postgres and Valkey (each through its namespace's
+# NetworkPolicy), the platform alert rules are loaded and the upstream
+# dashboards are in place.
+# ---------------------------------------------------------------------------
+for job in cert-manager argocd postgres valkey; do
+  scraped=""
+  for _ in $(seq 1 30); do
+    promql "up%7Bjob%3D%22$job%22%7D" | grep -q '"value":\[[0-9.]*,"1"\]' && { scraped=1; break; }
+    sleep 10
+  done
+  [[ -n $scraped ]] || { promql "up%7Bjob%3D%22$job%22%7D"; fail "Prometheus does not scrape job $job"; }
+done
+promql 'argocd_app_info%7Bname%3D%22root%22%7D' | grep -q '"health_status"' || fail "argocd_app_info has no series for the root Application"
+promql 'redis_memory_max_bytes%7Bnamespace%3D%22staging%22%7D' | grep -q '"value":\[[0-9.]*,"201326592"\]' \
+  || fail "the Valkey exporter does not report maxmemory 192mb"
+rules=$(k get --raw "$PROM/rules?type=alert")
+for rule in CertificateNotReady CertificateExpiringSoon PostgresInstanceDown PostgresReplicationLag \
+  PostgresWALArchiveFailing ArgoAppDegraded ArgoAppOutOfSync ValkeyDown ValkeyMemoryHigh; do
+  [[ $rules == *"\"$rule\""* ]] || fail "alert rule $rule is not loaded"
+done
+k -n monitoring get configmap dashboard-cnpg dashboard-argocd >/dev/null || fail "platform dashboards missing"
+pass "cert-manager, Argo CD, Postgres and Valkey scraped; platform alert rules and dashboards loaded"
 
 # ---------------------------------------------------------------------------
 # 5d. Logging (#117): a pod in staging prints one JSON line shaped like the

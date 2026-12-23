@@ -8,6 +8,7 @@ The shared, fast store behind the API's cache and rate limits (#134). Each API a
 - **Memory:** `maxmemory 192mb` under a 256Mi container limit. When full, `allkeys-lru` evicts the least recently used key instead of refusing writes.
 - **No persistence:** no RDB snapshots and no append-only file. A restart empties the cache and resets rate-limit counters, and nothing needs restoring.
 - **Network:** a NetworkPolicy lets only the `api` and `worker` pods of the same namespace reach port 6379. Every other pod is denied, including pods in other namespaces. k3s enforces NetworkPolicies with its built-in controller.
+- **Metrics** (#300): a `redis_exporter` sidecar (v1.100.0, pinned by digest) reads `INFO` over localhost and serves metrics on port 9121. The NetworkPolicy lets only Prometheus from `monitoring` reach that port. The PodMonitor and the `ValkeyDown` and `ValkeyMemoryHigh` alerts are in `../monitoring/`.
 - **Pod security:** Pod Security Standards "restricted". It runs as the image's `valkey` user (999), with a read-only root filesystem, all capabilities dropped and the `RuntimeDefault` seccomp profile. It passes the Kyverno policies (#145).
 - One replica with the `Recreate` strategy. A restart costs a few seconds of cold cache. The API's cache layer tolerates that.
 

@@ -76,7 +76,8 @@ dns01RecursiveNameserversOnly: true
 # stay in the cluster.
 enableCertificateOwnerRef: true
 
-# Metrics as prometheus.io annotations for now; a ServiceMonitor comes with
-# kube-prometheus-stack (#116).
+# Metrics Service on 9402. Prometheus scrapes it through the ServiceMonitor in
+# infra/k8s/platform/monitoring/monitors-platform.yaml (#300): it lives there
+# because the monitoring CRDs do not exist when cert-manager is installed.
 prometheus:
   enabled: true

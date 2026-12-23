@@ -23,6 +23,7 @@ Postgres is the system of record (#63, part of #6). The CloudNativePG operator r
   - It also accepts traffic from its own instances (replication) and from the operator.
   - It also accepts 5432 from the PgBouncer pods of its own namespace.
   - PgBouncer accepts 5432 only from the `api` and `worker` pods of its own namespace.
+  - Prometheus (`monitoring` namespace) may reach the metrics port 9187 only (#300); the PodMonitor and alerts are in `../monitoring/`.
   - Web pods and every other namespace are refused.
   - The Postgres and PgBouncer pods may call the Kubernetes API on 6443/443; their instance managers need it.
 - **PgBouncer (#136):** a CloudNativePG `Pooler` per environment (`edurima-<env>-pooler-rw`) in transaction mode. The API and worker connect to it; it shares a few Postgres connections among every pod's small SQLAlchemy pool, so 20 API pods fit in `max_connections` (100).
