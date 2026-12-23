@@ -28,7 +28,7 @@ spec:
       targetRevision: main
       path: infra/k8s/platform/jitsi
       directory:
-        include: "{namespace.yaml,*.sealed.yaml}"
+        include: "{namespace.yaml,network-policies.yaml,*.sealed.yaml}"
   destination:
     server: https://kubernetes.default.svc
     namespace: jitsi

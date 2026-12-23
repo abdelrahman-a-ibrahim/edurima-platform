@@ -75,7 +75,7 @@ jobs:
             infra/k8s/platform/cloudnative-pg/namespace.yaml infra/k8s/platform/cloudnative-pg/network-policy.yaml \
             infra/k8s/platform/cert-manager/namespace.yaml \
             infra/k8s/platform/argocd/namespace.yaml \
-            infra/k8s/platform/monitoring/namespace.yaml infra/k8s/platform/monitoring/alerts-*.yaml \
+            infra/k8s/platform/monitoring/namespace.yaml infra/k8s/platform/monitoring/network-policies.yaml infra/k8s/platform/monitoring/alerts-*.yaml \
             infra/k8s/platform/monitoring/dashboard-*.yaml \
             infra/k8s/platform/monitoring/datasource-*.yaml; do
             { echo '---'; cat "$f"; } >> rendered.yaml
@@ -91,6 +91,7 @@ jobs:
           echo "$TRIVY_CHART_SHA256  trivy-operator.tgz" | sha256sum -c -
           { echo '---'; cat infra/k8s/platform/trivy-operator/namespace.yaml; } >> rendered.yaml
           { echo '---'; cat infra/k8s/platform/jitsi/namespace.yaml; } >> rendered.yaml
+          for f in infra/k8s/platform/{trivy-operator,jitsi}/network-policies.yaml; do { echo '---'; cat "$f"; } >> rendered.yaml; done
           docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
             template trivy-operator trivy-operator.tgz --namespace trivy-system \
             -f infra/k8s/platform/trivy-operator/values.yaml >> rendered.yaml

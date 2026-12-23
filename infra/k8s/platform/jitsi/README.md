@@ -143,6 +143,14 @@ plain text.
 - Prosody and Jicofo have no outside exposure: only `web` (through the
   Ingress) and JVB's UDP port are reachable.
 
+### Network policies
+
+`network-policies.yaml` (#299) denies every incoming connection, then allows:
+traffic between Jitsi pods, Traefik to the web pod's http port, UDP 10000 to
+the JVB from anywhere (media), and Prometheus from `monitoring`. Prosody,
+Jicofo and the JVB control ports are not reachable from other namespaces.
+Egress stays open (media to students, STUN).
+
 ## Not yet
 
 - Attendance events from Prosody to the API

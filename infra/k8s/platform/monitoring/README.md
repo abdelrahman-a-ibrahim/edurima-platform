@@ -104,6 +104,20 @@ The api could not reach Valkey for 5 minutes (warning). It keeps serving: caches
 2. Look at its events and last termination reason (OOMKilled, evicted).
 3. Once Valkey is back, the alert clears on its own; no restart of the api is needed.
 
+## Network policies
+
+`network-policies.yaml` (#299) denies every incoming connection, then allows:
+
+- pods of this namespace (Grafana, Prometheus, Alertmanager, Loki, Alloy,
+  blackbox exporter) to talk to each other;
+- Traefik (kube-system) to reach Grafana on port 3000;
+- the API server to call the prometheus-operator admission webhook (port 10250).
+
+Egress stays open: Prometheus scrapes every namespace and Alertmanager sends
+notifications to the internet. A pod in staging or prod cannot read Loki,
+open Grafana or silence alerts. Prometheus reaches other namespaces only where
+their own policy allows it (`allow-prometheus-scrape`).
+
 ## Tests
 - **CI, chart job:** renders kube-prometheus-stack with these values (from the pinned chart archive, checksum verified), plus the namespace, alerts and dashboard. kubeconform validates them strictly. CRD kinds are checked against the pinned community CRD schema catalog.
 - **CI, argocd-root job:** `infra/argocd/tests/root-test.sh` deploys the whole platform on k3s through Argo CD, including this stack. A stand-in api pod in `staging` serves metrics on a port named `metrics`. The test then proves four things:

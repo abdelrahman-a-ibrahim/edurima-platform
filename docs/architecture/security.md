@@ -12,7 +12,7 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 ## 2. Kubernetes (k3s)
 
 - **Pod Security Standards: `restricted`** (enforced, see `infra/k8s/platform/namespaces/`) on app namespaces: non-root, read-only root filesystem, no privilege escalation, dropped capabilities, seccomp `RuntimeDefault`.
-- **NetworkPolicies default-deny:** only explicitly allowed flows (web → api, api → db/pgbouncer, api → valkey, egress allow-list for providers).
+- **NetworkPolicies default-deny:** only explicitly allowed flows (web → api, api → db/pgbouncer, api → valkey, egress allow-list for providers). The platform namespaces (monitoring, jitsi, trivy-system) deny incoming connections from other namespaces except Traefik and Prometheus where needed (#299).
 - **RBAC least privilege:** per-app service accounts, no cluster-admin for workloads; Argo CD scoped to its namespaces.
 - **Secrets:** Sealed Secrets in git, etcd secrets encryption on, rotation runbook. Later: External Secrets + a cloud secret manager.
 - **Policy as code:** Kyverno blocks images without digests and privileged pods, and enforces resource limits.

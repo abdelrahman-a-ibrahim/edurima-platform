@@ -1,0 +1,99 @@
+# -----------------------------------------------------------------------------
+# Ingress network policies for the jitsi namespace (#299).
+# Before this file any pod in the cluster could reach Prosody (XMPP) and the
+# Jicofo and JVB control ports directly, skipping the web front end.
+# Only incoming traffic is limited: the JVB sends media to students and asks
+# STUN servers for its public address, so egress stays open.
+# Policies add up: a pod accepts a connection if any policy allows it.
+# -----------------------------------------------------------------------------
+
+# Deny every incoming connection to every pod in the namespace.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: default-deny-ingress
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+---
+# Jitsi components talk to each other: web proxies the XMPP WebSocket to
+# Prosody, Jicofo and the JVB log in to Prosody, Jicofo calls the JVB.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-same-namespace
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - podSelector: {}
+---
+# The ingress controller (Traefik in kube-system) may reach the web pod's
+# http port: meet.edurima.com is the only HTTP entry.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-ingress-controller-web
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: jitsi-meet
+      app.kubernetes.io/component: web
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: http
+          protocol: TCP
+---
+# Students' browsers send audio and video straight to the JVB on UDP 10000,
+# from any address on the internet.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-jvb-media
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: jitsi-meet
+      app.kubernetes.io/component: jvb
+  policyTypes: ["Ingress"]
+  ingress:
+    - ports:
+        - port: 10000
+          protocol: UDP
+---
+# Prometheus (monitoring namespace) may scrape the Jitsi pods, for the JVB
+# metrics planned in #302.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus

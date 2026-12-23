@@ -13,7 +13,8 @@
 #   5. Postgres staging is Ready, PgBouncer is up, the policies are active.
 #      Prometheus scrapes a stand-in api metrics port through its
 #      ServiceMonitor and NetworkPolicy; alert rules and Grafana are up.
-#      Trivy writes a VulnerabilityReport for Valkey.
+#      Trivy writes a VulnerabilityReport for Valkey. The platform
+#      namespaces refuse connections from other namespaces (#299).
 #   6. The "edurima" project refuses a deployment outside staging and prod.
 # Wave 3 (app and issuers) is only checked for existence: the app images are
 # private and signed, and the issuers wait for the sealed Cloudflare token.
@@ -310,6 +311,53 @@ fi
 [[ $pcfg == *token_affiliation* ]] || fail "room owners do not come from the token"
 k -n jitsi get service jitsi-jvb -o jsonpath='{.spec.ports[0].protocol}/{.spec.ports[0].port}' | grep -qx 'UDP/10000' || fail "JVB media port is not UDP 10000"
 pass "Jitsi runs token-only (no guests), owners from the token, media on UDP 10000"
+
+# ---------------------------------------------------------------------------
+# 5g. Platform NetworkPolicies (#299): monitoring, jitsi and trivy-system
+# accept connections only from their own pods (plus Traefik and Prometheus
+# where listed). A probe pod in a namespace with no policies must not reach
+# Grafana, Loki, Prosody or the Trivy operator; the same probe inside
+# monitoring must reach Grafana (control: the probe itself works).
+# The probe reuses the Valkey image, already on the node (busybox wget).
+# ---------------------------------------------------------------------------
+PROBE_IMAGE=$(sed -n 's/^ *image: \(valkey\/valkey:.*\)/\1/p' "$ROOT/infra/k8s/platform/valkey/valkey.yaml" | head -1)
+k create namespace netpol-probe >/dev/null
+# One long-running probe pod per namespace; wget runs through kubectl exec.
+for ns in netpol-probe monitoring; do
+  cat <<YAML | k apply -f - >/dev/null
+apiVersion: v1
+kind: Pod
+metadata: {name: netpol-probe, namespace: $ns, labels: {app.kubernetes.io/name: netpol-probe}}
+spec:
+  automountServiceAccountToken: false
+  securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: probe
+      image: $PROBE_IMAGE
+      command: ["sleep", "3600"]
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+      resources: {requests: {cpu: 10m, memory: 16Mi}, limits: {memory: 32Mi}}
+YAML
+  k -n "$ns" wait --for=condition=Ready pod/netpol-probe --timeout=120s >/dev/null || fail "probe pod not ready in $ns"
+done
+# reach NS URL: 0 when a TCP connection opens (any HTTP answer, even an
+# error status), 1 when it is dropped or refused.
+reach() {
+  local out
+  out=$(k -n "$1" exec netpol-probe -- wget -T 5 -q -O /dev/null "$2" 2>&1) && return 0
+  [[ $out == *"server returned error"* || $out == *"HTTP/"* ]] && return 0
+  return 1
+}
+reach monitoring http://kps-grafana.monitoring.svc/api/health || fail "probe inside monitoring cannot reach Grafana (control)"
+TRIVY_SVC=$(k -n trivy-system get svc -l app.kubernetes.io/name=trivy-operator -o jsonpath='{.items[0].metadata.name}:{.items[0].spec.ports[0].port}')
+for url in http://kps-grafana.monitoring.svc/api/health http://loki.monitoring.svc:3100/ready \
+  http://kps-alertmanager.monitoring.svc:9093/-/healthy http://jitsi-prosody.jitsi.svc:5280/ \
+  "http://$TRIVY_SVC.trivy-system.svc/metrics"; do
+  ! reach netpol-probe "$url" || fail "a pod outside the platform namespaces reached $url"
+done
+k delete namespace netpol-probe --wait=false >/dev/null
+k -n monitoring delete pod netpol-probe --wait=false >/dev/null
+pass "platform namespaces refuse pods from other namespaces; same-namespace traffic flows"
 
 # ---------------------------------------------------------------------------
 # 6. Least privilege: the edurima project may not deploy to kube-system.
