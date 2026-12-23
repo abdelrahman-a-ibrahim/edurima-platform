@@ -41,7 +41,9 @@ env:
   SMTP_HOST: smtp-relay.brevo.com
   SMTP_PORT: "587"
   SMTP_STARTTLS: "true"
-  JITSI_DOMAIN: meet.edurima.com
+  # Own Jitsi identity (#301): production Jitsi refuses these tokens.
+  JITSI_DOMAIN: meet-staging.edurima.com
+  JITSI_APP_ID: edurima-staging
   # Private recordings bucket on Cloudflare R2 (#163). The endpoint and keys are secrets.
   STORAGE_BACKEND: s3
   S3_REGION: auto

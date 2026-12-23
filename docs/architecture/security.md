@@ -60,7 +60,7 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 
 ### Live sessions
 - **No public meeting links.** Students click "Join" on the platform; the API checks enrollment and the time window and issues a **personal, short-lived token**.
-- Delivery: self-hosted **Jitsi with JWT authentication** (or LiveKit), so rooms only accept valid tokens and a shared link is useless to anyone else.
+- Delivery: self-hosted **Jitsi with JWT authentication** (or LiveKit), so rooms only accept valid tokens and a shared link is useless to anyone else. Staging signs with its own key and issuer, which the production Jitsi refuses (#301).
 - One active join per student; the instructor sees names and can remove anyone.
 
 ### Recordings and videos

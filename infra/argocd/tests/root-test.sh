@@ -360,6 +360,61 @@ fi
 k -n jitsi get service jitsi-jvb -o jsonpath='{.spec.ports[0].protocol}/{.spec.ports[0].port}' | grep -qx 'UDP/10000' || fail "JVB media port is not UDP 10000"
 pass "Jitsi runs token-only (no guests), owners from the token, media on UDP 10000"
 
+# Token trust (#301), asked of the running Prosody over BOSH (XMPP on HTTP):
+# a production token logs in; a token with the staging issuer or signed with
+# another key is refused. The tokens are for this throwaway cluster only.
+cat <<YAML | k apply -f - >/dev/null
+apiVersion: v1
+kind: Pod
+metadata: {name: token-probe, namespace: jitsi}
+spec:
+  automountServiceAccountToken: false
+  securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: probe
+      image: $VK_IMAGE
+      command: ["sleep", "3600"]
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+      resources: {requests: {cpu: 5m, memory: 8Mi}, limits: {memory: 32Mi}}
+YAML
+k -n jitsi wait --for=condition=Ready pod/token-probe --timeout=120s >/dev/null || fail "token probe pod not Ready"
+PROD_KEY=$(k -n jitsi get secret jitsi-secrets -o jsonpath='{.data.JWT_APP_SECRET}' | base64 -d)
+# mint ISSUER KEY: a lecture token as the API signs it (cohorts/live.py).
+mint() {
+  KEY="$2" python3 - "$1" <<'PYTHON'
+import base64, hashlib, hmac, json, os, sys, time
+
+def b64(data):
+    """URL-safe base64 without padding, as JWT needs."""
+    return base64.urlsafe_b64encode(data).rstrip(b"=")
+
+claims = {"aud": "jitsi", "iss": sys.argv[1], "sub": "meet.edurima.com", "room": "trust-test",
+          "nbf": int(time.time()) - 10, "exp": int(time.time()) + 300,
+          "context": {"user": {"id": "1", "name": "Probe", "moderator": False}}}
+head = b64(json.dumps({"alg": "HS256", "typ": "JWT"}).encode()) + b"." + b64(json.dumps(claims).encode())
+print((head + b"." + b64(hmac.new(os.environ["KEY"].encode(), head, hashlib.sha256).digest())).decode())
+PYTHON
+}
+# login TOKEN: Prosody's answer to an XMPP login with that token.
+login() {
+  local url="http://jitsi-prosody.jitsi.svc:5280/http-bind?room=trust-test&token=$1" ns="xmlns='http://jabber.org/protocol/httpbind'" out sid
+  post() { k -n jitsi exec token-probe -- wget -T 10 -q -O - --header "Host: meet.edurima.com" --header "Content-Type: text/xml" --post-data "$1" "$url" 2>&1 || true; }
+  out=$(post "<body $ns rid='1001' to='meet.edurima.com' ver='1.6' wait='5' hold='1' xml:lang='en' xmlns:xmpp='urn:xmpp:xbosh' xmpp:version='1.0'/>")
+  sid=$(sed -n "s/.*[ ]sid=['\"]\([^'\"]*\)['\"].*/\1/p" <<<"$out" | head -1)
+  [[ -n $sid ]] || { echo "no session: $out"; return; }
+  post "<body $ns rid='1002' sid='$sid'><auth xmlns='urn:ietf:params:xml:ns:xmpp-sasl' mechanism='ANONYMOUS'/></body>"
+}
+answer=$(login "$(mint edurima "$PROD_KEY")")
+[[ $answer == *"<success"* ]] || { echo "${answer:0:600}"; fail "Prosody refused a valid production token"; }
+STAGING_KEY=$(openssl rand -hex 32)
+for case in "edurima-staging $STAGING_KEY" "edurima-staging $PROD_KEY" "edurima $STAGING_KEY"; do
+  # shellcheck disable=SC2086
+  answer=$(login "$(mint $case)")
+  [[ $answer == *"<failure"* && $answer != *"<success"* ]] || { echo "${answer:0:600}"; fail "Prosody did not refuse a token with issuer ${case% *}"; }
+done
+k -n jitsi delete pod token-probe --wait=false >/dev/null
+pass "Prosody accepts production tokens and refuses the staging issuer and foreign keys"
+
 # ---------------------------------------------------------------------------
 # 5g. Platform NetworkPolicies (#299): monitoring, jitsi and trivy-system
 # accept connections only from their own pods (plus Traefik and Prometheus

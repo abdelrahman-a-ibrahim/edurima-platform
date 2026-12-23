@@ -120,6 +120,14 @@ jobs:
           docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
             template jitsi jitsi.tgz --namespace jitsi \
             -f infra/k8s/platform/jitsi/values.yaml >> rendered.yaml
+          # The on-demand staging Jitsi (#301): same chart, staging differences.
+          { echo '---'; cat infra/k8s/platform/jitsi/staging/namespace.yaml; } >> rendered.yaml
+          docker run --rm -v "$PWD:/w" -w /w "$HELM_IMAGE" \
+            template jitsi jitsi.tgz --namespace jitsi-staging \
+            -f infra/k8s/platform/jitsi/values.yaml \
+            -f infra/k8s/platform/jitsi/staging/values.yaml > jitsi-staging.yaml
+          grep -q 'JWT_ACCEPTED_ISSUERS: "\?edurima-staging' jitsi-staging.yaml
+          { echo '---'; cat jitsi-staging.yaml; } >> rendered.yaml
           # CRD kinds (ServiceMonitor, PrometheusRule, #116) are checked
           # against the community CRD schema catalog, pinned to a commit.
           docker run --rm -i "$KUBECONFORM_IMAGE" \

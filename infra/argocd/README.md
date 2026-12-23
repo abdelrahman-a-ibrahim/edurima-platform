@@ -4,6 +4,9 @@ Argo CD (#56) runs the whole cluster from this folder. One root Application
 (`root.yaml`) deploys every file in `apps/`, and each of those deploys one
 piece of the platform or of the Edurima app (#57).
 
+`on-demand/` is outside the root: those Applications are started and stopped
+by hand (today only `jitsi-staging`, #301).
+
 ## Bootstrap (once per cluster)
 
 1. Install Argo CD: [`infra/k8s/platform/argocd/README.md`](../k8s/platform/argocd/README.md).

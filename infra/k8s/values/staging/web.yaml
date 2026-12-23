@@ -23,7 +23,7 @@ env:
   # Set to the R2 S3 endpoint, https://<account-id>.r2.cloudflarestorage.com, once the bucket exists.
   # STORAGE_ORIGIN: https://<account-id>.r2.cloudflarestorage.com
   SITE_URL: https://staging.edurima.com
-  JITSI_DOMAIN: meet.edurima.com
+  JITSI_DOMAIN: meet-staging.edurima.com
 
 # The web app has no /readyz: it is ready once the server answers.
 probes:

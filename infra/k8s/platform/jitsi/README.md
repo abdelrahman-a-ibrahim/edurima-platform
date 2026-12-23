@@ -77,6 +77,8 @@ recording on the server; instructors record locally
 | `values.yaml` | Chart values: auth, images, resources, JVB Service, Ingress |
 | `namespace.yaml` | Namespace `jitsi`, Pod Security `restricted` |
 | `jitsi-secrets.sealed.yaml` | Sealed Secret (the owner creates it, below) |
+| `staging/` | Differences for the on-demand staging Jitsi |
+| `../../../argocd/on-demand/jitsi-staging.yaml` | Its Argo CD Application, started by hand |
 | `../../../argocd/apps/jitsi.yaml` | Argo CD Application, wave 2 |
 
 ### Owner steps before the first lecture
@@ -128,18 +130,46 @@ plain text.
 - **Big audiences** (hundreds): move JVB to dedicated nodes with
   `useHostNetwork`, and add a TURN server (`coturn.enabled`) for students
   behind strict firewalls.
-- Staging and prod share this one instance. Rooms stay apart because each
-  lecture gets a random room name. Both APIs hold the same
-  `JITSI_APP_SECRET`, so treat the staging copy as a prod secret. A second
-  instance for staging can come once a second node exists.
+- Staging has its own instance, started only for a test (below).
+
+## Staging
+
+Staging and production never trust each other's tokens (#301). Staging signs
+with its own issuer (`edurima-staging`) and its own `JITSI_APP_SECRET`, for its
+own address. Production Prosody refuses such a token whatever room it names,
+and the staging API refuses to start with the production issuer.
+
+The node has no room for a second Jitsi all day, so the staging one runs on
+demand. **Join** in staging works only while it runs.
+
+```sh
+kubectl apply -f infra/argocd/on-demand/jitsi-staging.yaml    # start
+kubectl delete -f infra/argocd/on-demand/jitsi-staging.yaml   # stop, removes the pods
+```
+
+Owner steps before the first test:
+
+1. Create `.secrets/jitsi-staging-secrets.env` with the same four keys as in
+   the production steps above. `JWT_APP_SECRET` is the **staging** API's
+   `JITSI_APP_SECRET`. Use new values for all four.
+2. Seal it and commit the sealed file:
+
+   ```sh
+   make seal NS=jitsi-staging NAME=jitsi-secrets ENV=.secrets/jitsi-staging-secrets.env \
+     OUT=infra/k8s/platform/jitsi/staging/jitsi-secrets.sealed.yaml
+   ```
+
+3. Add the DNS A record `meet-staging.edurima.com`, **DNS only (grey cloud)**.
+4. Allow inbound **UDP 10001** in the firewall.
 
 ## Security
 
 - Token-only rooms, no guests, moderators only from the token (above).
 - Prosody rate limits client logins and sessions
   (`PROSODY_ENABLE_RATE_LIMITS`).
-- `JWT_APP_SECRET` is the one key that opens every room. Rotate it with the
-  API's `JITSI_APP_SECRET` in the same change.
+- `JWT_APP_SECRET` is the one key that opens every production room. Only the
+  prod API holds it as well; never reuse it in staging. Rotate both copies in
+  the same change.
 - Prosody and Jicofo have no outside exposure: only `web` (through the
   Ingress) and JVB's UDP port are reachable.
 

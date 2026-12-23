@@ -75,7 +75,9 @@ spec:
   policyTypes: ["Ingress"]
   ingress:
     - ports:
+        # Production uses 10000, the on-demand staging Jitsi 10001 (#301).
         - port: 10000
+          endPort: 10001
           protocol: UDP
 ---
 # Prometheus (monitoring namespace) may scrape the Jitsi pods, for the JVB
