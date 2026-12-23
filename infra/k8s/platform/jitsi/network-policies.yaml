@@ -80,8 +80,8 @@ spec:
           endPort: 10001
           protocol: UDP
 ---
-# Prometheus (monitoring namespace) may scrape the Jitsi pods, for the JVB
-# metrics planned in #302.
+# Prometheus (monitoring namespace) may scrape the Jitsi pods: the JVB
+# metrics (#302).
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:

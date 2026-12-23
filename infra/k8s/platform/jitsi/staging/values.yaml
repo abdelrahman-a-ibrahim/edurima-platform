@@ -16,6 +16,8 @@ extraCommonEnvs:
 # Small CPU requests: a short test must fit next to everything else on the
 # node (budget in infra/README.md).
 prosody:
+  extraEnvs:
+    ATTENDANCE_API_PREFIX: http://api.staging.svc.cluster.local/integrations/jitsi
   resources:
     requests: {cpu: 10m}
 jicofo:

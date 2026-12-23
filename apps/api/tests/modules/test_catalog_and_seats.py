@@ -73,7 +73,8 @@ async def _make_cohort(
                     title_ar=LECTURES[i - 1],
                     starts_at=(first_lecture_at or datetime(2027, 1, 24, 18, tzinfo=UTC))
                     + timedelta(weeks=i - 1),
-                    room_name=f"room-{uuid4().hex}",
+                    # Capitals on purpose: attendance must match XMPP's lower case (#302).
+                    room_name=f"Room-{uuid4().hex}",
                 )
             )
         cohort_id = cohort.id

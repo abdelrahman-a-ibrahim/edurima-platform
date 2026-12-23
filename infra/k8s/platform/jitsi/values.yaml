@@ -66,14 +66,36 @@ extraCommonEnvs:
 
 # Secrets: one Secret, sealed in git (jitsi-secrets.sealed.yaml, see
 # README.md), feeds every component. Keys: JWT_APP_SECRET (same value as the
-# API's JITSI_APP_SECRET), JICOFO_AUTH_PASSWORD, JVB_AUTH_USER ("jvb") and
-# JVB_AUTH_PASSWORD. Pointing the chart at it stops the chart from
+# API's JITSI_APP_SECRET), JITSI_WEBHOOK_SECRET (same as the API's),
+# JICOFO_AUTH_PASSWORD, JVB_AUTH_USER ("jvb") and JVB_AUTH_PASSWORD. Pointing the chart at it stops the chart from
 # generating random passwords, which would differ on every Argo CD render.
 prosody:
   image:
     tag: stable-11653@sha256:21479b5e66e270b2598cde2eca4d2db549e877f3cccfcdcdab304137bd8f092e
   jwt:
     existingSecretName: jitsi-secrets
+  # Attendance (#302): join and leave events go to the API inside the cluster.
+  # The plugin and its config come from attendance/ (ConfigMap).
+  # Use the full Service name: Prosody's DNS resolver ignores the search
+  # domains, so "api.prod.svc" does not resolve.
+  extraEnvs:
+    ATTENDANCE_API_PREFIX: http://api.prod.svc.cluster.local/integrations/jitsi
+  podAnnotations:
+    # Raise by one when a file in attendance/ changes: it restarts Prosody.
+    edurima.com/attendance-version: "1"
+  extraVolumes:
+    - name: attendance
+      configMap:
+        name: jitsi-attendance
+  extraVolumeMounts:
+    - name: attendance
+      mountPath: /config/conf.d/attendance.cfg.lua
+      subPath: attendance.cfg.lua
+      readOnly: true
+    - name: attendance
+      mountPath: /prosody-plugins-custom/mod_event_sync_component.lua
+      subPath: mod_event_sync_component.lua
+      readOnly: true
   resources:
     requests: {cpu: 30m, memory: 64Mi}
     limits: {memory: 512Mi}

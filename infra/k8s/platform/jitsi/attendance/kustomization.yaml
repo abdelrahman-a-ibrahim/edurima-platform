@@ -1,0 +1,15 @@
+# -----------------------------------------------------------------------------
+# Attendance plugin for Prosody (#302): packs the two Lua files into the
+# ConfigMap that ../values.yaml mounts. Applied by the jitsi Applications.
+# -----------------------------------------------------------------------------
+apiVersion: kustomize.config.k8s.io/v1beta1
+kind: Kustomization
+configMapGenerator:
+  - name: jitsi-attendance
+    files:
+      - attendance.cfg.lua
+      - mod_event_sync_component.lua
+# A fixed name, because the Helm values refer to it. After changing a file,
+# raise edurima.com/attendance-version in ../values.yaml to restart Prosody.
+generatorOptions:
+  disableNameSuffixHash: true

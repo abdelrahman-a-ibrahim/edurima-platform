@@ -41,6 +41,10 @@ spec:
       path: infra/k8s/platform/jitsi
       directory:
         include: "network-policies.yaml"
+    # Attendance plugin for Prosody (ConfigMap, #302).
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      path: infra/k8s/platform/jitsi/attendance
   destination:
     server: https://kubernetes.default.svc
     namespace: jitsi-staging

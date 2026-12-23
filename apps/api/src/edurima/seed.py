@@ -144,8 +144,9 @@ async def seed(session: AsyncSession, admin_email: str, admin_password: str | No
                     title_ar=title,
                     starts_at=first_session + timedelta(weeks=i - 1),
                     duration_minutes=120,
-                    # Unguessable room name; joining still requires a personal token.
-                    room_name=f"edurima-{secrets.token_urlsafe(16)}",
+                    # Unguessable room name, lower case like XMPP (#302); joining
+                    # still requires a personal token.
+                    room_name=f"edurima-{secrets.token_hex(16)}",
                 )
             )
 

@@ -29,8 +29,12 @@ ADMIN_STATUSES = ("draft", "open", "running", "completed", "cancelled")
 
 
 def _new_room_name() -> str:
-    """Unguessable Jitsi room name (entry still needs a personal JWT)."""
-    return f"edu-{secrets.token_urlsafe(18)}"
+    """Unguessable Jitsi room name (entry still needs a personal JWT).
+
+    Lower case only: XMPP lower-cases room names, so two names must never
+    differ in case alone.
+    """
+    return f"edu-{secrets.token_hex(16)}"
 
 
 async def get_cohort_row(session: AsyncSession, cohort_id: UUID) -> Cohort:

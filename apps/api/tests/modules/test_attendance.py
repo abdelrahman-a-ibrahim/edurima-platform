@@ -92,7 +92,8 @@ def _event(
         occupant["left_at"] = int(left.timestamp())
     return {
         "event_name": "muc-occupant-joined",
-        "room_name": room,
+        # XMPP lower-cases room names (seen with the real Prosody, #302).
+        "room_name": room.lower(),
         "is_breakout": False,
         "occupant": occupant,
     }
