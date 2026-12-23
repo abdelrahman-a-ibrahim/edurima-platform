@@ -19,6 +19,11 @@ global:
   # peers it needs.
   networkPolicy:
     create: true
+    # Only Prometheus's namespace may scrape the metrics ports (#300); the
+    # chart default allows every namespace.
+    metricsNamespaceSelector:
+      matchLabels:
+        kubernetes.io/metadata.name: monitoring
 
 # The CRDs (Application, AppProject) stay if the release is ever removed, so
 # a mistake can't delete every Application with them.
@@ -70,6 +75,12 @@ configs:
 # Requests and a memory limit on every container, as the Kyverno policy
 # (#145) asks in the app namespaces. Sized for one small node.
 controller:
+  # Metrics Service (port 8082): argocd_app_info carries each Application's
+  # sync and health status for the ArgoApp* alerts (#300). The ServiceMonitor
+  # lives in infra/k8s/platform/monitoring, because the monitoring CRDs do not
+  # exist yet when Argo CD is bootstrapped.
+  metrics:
+    enabled: true
   resources:
     requests:
       cpu: 100m

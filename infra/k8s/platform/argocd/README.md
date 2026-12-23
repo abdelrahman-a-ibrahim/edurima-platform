@@ -14,7 +14,8 @@ Argo CD is the only way changes reach the cluster (#56, part of #4). It reads th
   - No anonymous users, no web terminal, and no rights for any other user (`policy.default` is empty).
   - When SSO is added, set `admin.enabled: false`.
 - **Repository access:** a dedicated SSH deploy key that can only read this repository. It is sealed as `repo-edurima-platform` (`repo-edurima-platform.sealed.yaml`).
-- **Network:** one NetworkPolicy per component from the chart. Only the server accepts traffic from outside its namespace; Redis, the repo server and the controller accept only their Argo CD peers.
+- **Network:** one NetworkPolicy per component from the chart. Only the server accepts traffic from outside its namespace; Redis, the repo server and the controller accept only their Argo CD peers. The metrics ports accept only the `monitoring` namespace.
+- **Metrics** (#300): the application controller's metrics Service (port 8082) exposes `argocd_app_info`. The ServiceMonitor, the `ArgoAppDegraded` and `ArgoAppOutOfSync` alerts and the dashboard are in `../monitoring/`.
 - **Lean:** Dex (SSO), ApplicationSets and notifications are off until needed. Alerts go through Alertmanager (#116, #119).
 - **Polling:** git is checked every 3 minutes with jitter, so no inbound GitHub webhook is needed.
 

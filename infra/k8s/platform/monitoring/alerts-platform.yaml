@@ -1,0 +1,140 @@
+# -----------------------------------------------------------------------------
+# Alerts for the platform components (#300): certificates, Postgres, Argo CD
+# and Valkey. Their scrape targets are in monitors-platform.yaml. Routes are
+# the same as every alert (Telegram, see ../uptime/README.md). A backup-age
+# alert for Postgres comes with the backups (#64).
+# -----------------------------------------------------------------------------
+apiVersion: monitoring.coreos.com/v1
+kind: PrometheusRule
+metadata:
+  name: edurima-platform
+  namespace: monitoring
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  groups:
+    - name: edurima-certificates
+      rules:
+        # No cert-manager metrics: renewals may be failing unseen.
+        - alert: CertManagerDown
+          expr: absent(up{job="cert-manager"} == 1)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "cert-manager is not scraped"
+            description: "Prometheus has had no cert-manager metrics for 15 minutes; certificate renewals are not watched."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#certmanagerdown
+        # A Certificate stays not ready: issuance or renewal fails (DNS-01
+        # token, Cloudflare API, rate limit).
+        - alert: CertificateNotReady
+          expr: max by (namespace, name) (certmanager_certificate_ready_status{condition!="True"}) == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "certificate {{ $labels.namespace }}/{{ $labels.name }} is not ready"
+            description: "cert-manager could not issue or renew it for 30 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#certificatenotready
+        # cert-manager renews 30 days before expiry, so under 14 days left
+        # means renewal has failed for two weeks.
+        - alert: CertificateExpiringSoon
+          expr: (certmanager_certificate_expiration_timestamp_seconds - time()) < 14 * 86400
+          for: 1h
+          labels:
+            severity: critical
+          annotations:
+            summary: "certificate {{ $labels.namespace }}/{{ $labels.name }} expires in under 14 days"
+            description: "Renewal has not happened; browsers will refuse the site when it expires."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#certificatenotready
+    - name: edurima-postgres
+      rules:
+        # A Postgres instance does not answer scrapes.
+        - alert: PostgresInstanceDown
+          expr: up{job="postgres"} == 0
+          for: 5m
+          labels:
+            severity: critical
+          annotations:
+            summary: "Postgres {{ $labels.namespace }}/{{ $labels.pod }} is down"
+            description: "The instance has not answered a metrics scrape for 5 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#postgresinstancedown
+        # The replica is more than 30 seconds behind the primary: a failover
+        # now would lose those writes.
+        - alert: PostgresReplicationLag
+          expr: max by (namespace, pod) (cnpg_pg_replication_lag) > 30
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Postgres replica {{ $labels.namespace }}/{{ $labels.pod }} lags {{ $value | humanizeDuration }}"
+            description: "Streaming replication is behind by more than 30 seconds for 5 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#postgresreplicationlag
+        # WAL archiving fails: point-in-time recovery stops working and WAL
+        # piles up on the volume until the disk fills.
+        - alert: PostgresWALArchiveFailing
+          expr: cnpg_pg_stat_archiver_last_failed_time > cnpg_pg_stat_archiver_last_archived_time
+          for: 10m
+          labels:
+            severity: critical
+          annotations:
+            summary: "WAL archiving fails on {{ $labels.namespace }}/{{ $labels.pod }}"
+            description: "The last WAL archive attempt failed and none succeeded since, for 10 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#postgreswalarchivefailing
+    - name: edurima-argocd
+      rules:
+        # No Argo CD controller metrics.
+        - alert: ArgoCDDown
+          expr: absent(up{job="argocd"} == 1)
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Argo CD application controller is not scraped"
+            description: "Prometheus has had no Argo CD metrics for 15 minutes; deploys may be stuck unseen."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#argoappdegraded
+        # An Application reports Degraded: a workload is failing.
+        - alert: ArgoAppDegraded
+          expr: max by (name) (argocd_app_info{health_status="Degraded"}) == 1
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Argo CD application {{ $labels.name }} is Degraded"
+            description: "The application has been Degraded for 15 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#argoappdegraded
+        # An Application stays out of sync: git and the cluster differ (a
+        # failed sync, or a manual change in the cluster).
+        - alert: ArgoAppOutOfSync
+          expr: max by (name) (argocd_app_info{sync_status="OutOfSync"}) == 1
+          for: 30m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Argo CD application {{ $labels.name }} is OutOfSync"
+            description: "The cluster has not matched git for 30 minutes."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#argoappoutofsync
+    - name: edurima-valkey
+      rules:
+        # The exporter runs but cannot reach Valkey, or the pod is gone. The
+        # api keeps working on its in-memory fallback (#297), slower.
+        - alert: ValkeyDown
+          expr: (redis_up == 0) or (up{job="valkey"} == 0)
+          for: 5m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Valkey in {{ $labels.namespace }} is down"
+            description: "Valkey has not answered for 5 minutes; rate limits and caches fall back to per-pod memory."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#valkeydown
+        # Memory above 90% of maxmemory: LRU evictions remove cached data
+        # and rate-limit counters early.
+        - alert: ValkeyMemoryHigh
+          expr: redis_memory_used_bytes / (redis_memory_max_bytes > 0) > 0.9
+          for: 15m
+          labels:
+            severity: warning
+          annotations:
+            summary: "Valkey in {{ $labels.namespace }} uses {{ $value | humanizePercentage }} of maxmemory"
+            description: "Above 90% for 15 minutes; keys are being evicted."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#valkeymemoryhigh

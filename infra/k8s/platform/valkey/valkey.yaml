@@ -106,6 +106,28 @@ spec:
               readOnly: true
             - name: data
               mountPath: /data
+        # Prometheus exporter (#300): reads INFO over localhost and serves
+        # memory, clients, hit rate and evictions on :9121 for the Valkey
+        # alerts. redis_exporter v1.100.0 (multi-arch), pinned by digest.
+        - name: exporter
+          image: oliver006/redis_exporter:v1.100.0@sha256:726d1dfe7f19aba7118541081a4991e367f6e6fda012756ab3cea3a3a9852ea9
+          env:
+            - name: REDIS_ADDR
+              value: redis://localhost:6379
+          ports:
+            - name: metrics
+              containerPort: 9121
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          resources:
+            requests:
+              cpu: 10m
+              memory: 16Mi
+            limits:
+              memory: 64Mi
       volumes:
         - name: config
           configMap:
@@ -131,8 +153,9 @@ spec:
       port: 6379
       targetPort: valkey
 ---
-# Only the API and worker pods of the same namespace may connect. Selecting the
-# Valkey pods denies every other ingress, including other namespaces.
+# Only the API and worker pods of the same namespace may connect, plus
+# Prometheus on the exporter port. Selecting the Valkey pods denies every
+# other ingress, including other namespaces.
 apiVersion: networking.k8s.io/v1
 kind: NetworkPolicy
 metadata:
@@ -154,4 +177,15 @@ spec:
                 values: ["api", "worker"]
       ports:
         - port: valkey
+          protocol: TCP
+    # Prometheus (monitoring namespace) scrapes the exporter only (#300).
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: metrics
           protocol: TCP

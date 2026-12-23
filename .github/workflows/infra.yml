@@ -76,7 +76,7 @@ jobs:
             infra/k8s/platform/cert-manager/namespace.yaml \
             infra/k8s/platform/argocd/namespace.yaml \
             infra/k8s/platform/monitoring/namespace.yaml infra/k8s/platform/monitoring/network-policies.yaml infra/k8s/platform/monitoring/alerts-*.yaml \
-            infra/k8s/platform/monitoring/dashboard-*.yaml \
+            infra/k8s/platform/monitoring/monitors-*.yaml infra/k8s/platform/monitoring/dashboard-*.yaml \
             infra/k8s/platform/monitoring/datasource-*.yaml; do
             { echo '---'; cat "$f"; } >> rendered.yaml
           done

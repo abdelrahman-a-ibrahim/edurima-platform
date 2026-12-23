@@ -13,7 +13,8 @@
 #   - PgBouncer (#136) in this namespace, on 5432;
 #   - the other instances of the cluster (streaming replication on 5432,
 #     instance status on 8000);
-#   - the operator in cnpg-system (instance status on 8000, SQL on 5432).
+#   - the operator in cnpg-system (instance status on 8000, SQL on 5432);
+#   - Prometheus in monitoring, on the metrics port 9187 only (#300).
 # Everything else is refused, including the web pods and every pod in
 # another namespace.
 apiVersion: networking.k8s.io/v1
@@ -56,6 +57,15 @@ spec:
       ports:
         - { port: 5432, protocol: TCP }
         - { port: 8000, protocol: TCP }
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - { port: 9187, protocol: TCP }
 ---
 # Who may reach PgBouncer (#136): the API and the worker in this namespace,
 # on 5432. The web pods and every other namespace are refused, as for
