@@ -222,6 +222,17 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # The full platform pulls several GiB of images. The runner's preinstalled
+      # toolchains leave too little disk, so the kubelet reports DiskPressure and
+      # evicts pods. Remove toolchains this job never uses before k3s starts.
+      - name: Free runner disk
+        run: |
+          df -h /
+          sudo rm -rf /usr/share/dotnet /usr/local/lib/android /opt/ghc \
+            /usr/local/.ghcup /opt/hostedtoolcache/CodeQL /usr/share/swift
+          sudo docker image prune -af >/dev/null || true
+          df -h /
+
       # A fresh cluster converges to the full platform from root.yaml alone,
       # wave by wave, and the edurima project stays inside staging/prod (#57).
       - name: App-of-apps on k3s
