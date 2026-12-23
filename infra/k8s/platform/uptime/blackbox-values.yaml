@@ -1,0 +1,58 @@
+# -----------------------------------------------------------------------------
+# Uptime checks (#119): Prometheus blackbox exporter (chart
+# prometheus-blackbox-exporter 12.1.1, exporter v0.30.0).
+#
+# Each Probe below asks the exporter to fetch a public URL every 20s, from
+# inside the cluster out through DNS and Cloudflare and back in. A failure
+# means a student would see it too. alerts-uptime.yaml turns failures into
+# Telegram alerts. The checks are code, so a fresh cluster has them on day one.
+# -----------------------------------------------------------------------------
+fullnameOverride: blackbox-exporter
+
+# Image pinned by digest (the digest wins over the tag).
+image:
+  registry: quay.io
+  repository: prometheus/blackbox-exporter
+  tag: v0.30.0
+  digest: sha256:d3ba6493692667093eba46635d7ab4ea31bc462825572990faac0bb824bdbd95
+
+# Probe modules: how to check, not what to check.
+config:
+  modules:
+    # A 2xx answer over HTTPS with a valid certificate, within 10s.
+    http_2xx:
+      prober: http
+      timeout: 10s
+      http:
+        follow_redirects: true
+        preferred_ip_protocol: ip4
+        valid_http_versions: ["HTTP/1.1", "HTTP/2.0"]
+        valid_status_codes: []  # empty means any 2xx
+        fail_if_not_ssl: false
+
+resources:
+  requests: {cpu: 10m, memory: 24Mi}
+  limits: {memory: 64Mi}
+
+# What to check. A target named here becomes the `target` label on the
+# probe_* metrics and in the alert.
+probe:
+  enabled: true
+  defaults:
+    interval: 20s
+    scrapeTimeout: 15s
+    module: http_2xx
+  targets:
+    # The site students open (Next.js).
+    - name: web
+      url: https://www.edurima.com/
+    # The api's readiness: fails when Postgres or Valkey is unreachable, so
+    # it catches more than the web page alone.
+    - name: api
+      url: https://api.edurima.com/readyz
+
+# The exporter's own metrics (probe counts, config reloads).
+serviceMonitor:
+  selfMonitor:
+    enabled: true
+    interval: 60s

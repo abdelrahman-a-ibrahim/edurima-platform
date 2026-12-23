@@ -1,0 +1,37 @@
+# -----------------------------------------------------------------------------
+# Uptime checks (#119): the blackbox exporter and its Probes for the public
+# URLs. Wave 2: Probe and ServiceMonitor need the monitoring CRDs (wave 1).
+# The alert rules (alerts-uptime.yaml) and Alertmanager routes live with the
+# monitoring app.
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: uptime
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "2"
+  # No finalizer: removing this Application leaves its resources in place.
+spec:
+  project: platform
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: prometheus-blackbox-exporter
+      targetRevision: 12.1.1
+      helm:
+        releaseName: blackbox-exporter
+        valueFiles:
+          - $values/infra/k8s/platform/uptime/blackbox-values.yaml
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      ref: values
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
