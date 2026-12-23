@@ -16,8 +16,12 @@ fail() { echo "FAIL  $*"; exit 1; }
 # CoreDNS is deployed, so wait for each object to exist first.
 start_k3s() {
   trap 'docker rm -f "$K3S_NAME" >/dev/null 2>&1 || true' EXIT
+  # "/" is made a shared mount first, as on a real node (and as k3d does):
+  # pods that mount a host path with mount propagation, like node-exporter
+  # (#116), fail to start in a container otherwise.
   docker run -d --name "$K3S_NAME" --privileged --tmpfs /run --tmpfs /var/run \
-    "$K3S_IMAGE" server --disable=traefik --disable=metrics-server >/dev/null
+    --entrypoint /bin/sh "$K3S_IMAGE" \
+    -c 'mount --make-rshared / && exec /bin/k3s server --disable=traefik --disable=metrics-server' >/dev/null
   for _ in $(seq 1 90); do
     k get node -o name 2>/dev/null | grep -q node && k -n kube-system get deploy coredns >/dev/null 2>&1 && break
     sleep 2
