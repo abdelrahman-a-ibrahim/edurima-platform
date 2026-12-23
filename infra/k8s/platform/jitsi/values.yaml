@@ -76,6 +76,8 @@ prosody:
     existingSecretName: jitsi-secrets
   # Attendance (#302): join and leave events go to the API inside the cluster.
   # The plugin and its config come from attendance/ (ConfigMap).
+  # Use the full Service name: Prosody's DNS resolver ignores the search
+  # domains, so "api.prod.svc" does not resolve.
   extraEnvs:
     ATTENDANCE_API_PREFIX: http://api.prod.svc.cluster.local/integrations/jitsi
   podAnnotations:

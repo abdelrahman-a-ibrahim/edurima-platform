@@ -86,7 +86,7 @@ k -n jitsi create secret generic jitsi-secrets --from-literal=JWT_APP_SECRET="$(
   --from-literal=JVB_AUTH_PASSWORD="$(openssl rand -hex 16)" \
   --from-literal=JITSI_WEBHOOK_SECRET="$(openssl rand -hex 24)" >/dev/null
 # Attendance events go to a receiver in the test instead of the api (#302).
-sed -i.bak 's|http://api.prod.svc.cluster.local/|http://attendance-probe.jitsi.svc:8080/|' "$WORK/repo/infra/k8s/platform/jitsi/values.yaml"
+sed -i.bak 's|http://api.prod.svc.cluster.local/|http://attendance-probe.jitsi.svc.cluster.local:8080/|' "$WORK/repo/infra/k8s/platform/jitsi/values.yaml"
 grep -q 'attendance-probe' "$WORK/repo/infra/k8s/platform/jitsi/values.yaml" || fail "could not redirect the attendance events in the test copy"
 rm -f "$WORK/repo/infra/k8s/platform/jitsi/values.yaml.bak"
 # A plain Secret stands in for the sealed Grafana admin login.
