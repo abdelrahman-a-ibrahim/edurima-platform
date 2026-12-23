@@ -53,13 +53,15 @@ spec:
         app.kubernetes.io/part-of: edurima
     spec:
       initContainers:
+        # Copies the CNPG manager binary into the pod; 64Mi was OOM-killed on
+        # busy CI runners. Init limits do not add to the quota (max rule).
         - name: bootstrap-controller
           resources:
             requests:
               cpu: 10m
               memory: 32Mi
             limits:
-              memory: 64Mi
+              memory: 128Mi
       containers:
         - name: pgbouncer
           resources:
