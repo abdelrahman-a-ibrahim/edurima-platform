@@ -50,6 +50,11 @@ helm template api infra/k8s/charts/app -f infra/k8s/values/prod/api.yaml --names
 | `service.enabled` | `true` | Create a Service |
 | `service.type` | `ClusterIP` | Service type |
 | `service.port` | `80` | Service port (targets the container's `http` port) |
+| `metrics.enabled` | `false` | Open a `metrics` container and Service port and set `METRICS_PORT` (#116). The ingress never routes to it |
+| `metrics.port` | `9100` | Metrics port |
+| `metrics.path` | `/metrics` | Metrics path |
+| `metrics.serviceMonitor.enabled` | `false` | Create a ServiceMonitor (needs kube-prometheus-stack's CRDs and a Service) |
+| `metrics.serviceMonitor.interval` / `scrapeTimeout` | `30s` / `10s` | Scrape timing |
 | `ingress.enabled` | `false` | Create an Ingress |
 | `ingress.className` | `traefik` | Ingress class (Traefik ships with k3s) |
 | `ingress.annotations` | `{}` | e.g. `cert-manager.io/cluster-issuer: letsencrypt` |
@@ -83,6 +88,7 @@ helm template api infra/k8s/charts/app -f infra/k8s/values/prod/api.yaml --names
 - TLS: cert-manager `letsencrypt` ClusterIssuer (#53).
 - Cache: the `valkey` Service in the same namespace (#134).
 - Autoscaling metrics: metrics-server (bundled with k3s).
+- Prometheus metrics: kube-prometheus-stack scrapes the `metrics` port through the ServiceMonitor (`infra/k8s/platform/monitoring`, #116).
 
 ## Data
 None. The chart keeps no state; the database is CloudNativePG (#63).

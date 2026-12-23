@@ -1,0 +1,19 @@
+# -----------------------------------------------------------------------------
+# Namespace for metrics, dashboards and alerts (#116): Prometheus,
+# Alertmanager, Grafana, kube-state-metrics, node-exporter.
+#
+# Pod Security "privileged" is enforced here, and only here among our
+# namespaces: node-exporter must read the host (hostNetwork, hostPID and a
+# read-only hostPath of /) to report node CPU, memory and disk. Every other
+# pod in this namespace still runs as non-root with dropped capabilities
+# (chart settings), and "restricted" stays as warn/audit so any new
+# violation shows up in kubectl output and the audit log.
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: monitoring
+  labels:
+    pod-security.kubernetes.io/enforce: privileged
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted

@@ -8,7 +8,7 @@
 # them with its built-in controller (kube-router).
 # Result: a pod in staging cannot open a connection to anything in prod, and
 # the other way round, because no rule allows traffic from another namespace
-# except the ingress controller and DNS.
+# except the ingress controller, DNS and Prometheus (metrics port only).
 # -----------------------------------------------------------------------------
 
 # Deny all traffic in and out of every pod in the namespace.
@@ -140,4 +140,30 @@ spec:
               app.kubernetes.io/name: web
       ports:
         - port: http
+          protocol: TCP
+---
+# Prometheus (kube-prometheus-stack in the monitoring namespace, #116) may
+# scrape the api's metrics port. Nothing else reaches it: the ingress only
+# routes to the http port.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-prometheus-scrape
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: api
+  policyTypes: ["Ingress"]
+  ingress:
+    - from:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: monitoring
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: prometheus
+      ports:
+        - port: metrics
           protocol: TCP

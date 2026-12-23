@@ -1,5 +1,8 @@
 """Request IDs, problem+json errors, health endpoints and metrics."""
 
+import socket
+import urllib.request
+
 from fastapi import FastAPI
 from fastapi.testclient import TestClient
 from pydantic import BaseModel
@@ -110,6 +113,21 @@ def test_metrics_use_route_templates(settings: Settings) -> None:
         metrics = client.get("/metrics").text
     # Requests are counted per route template, keeping label cardinality bounded.
     assert 'http_requests_total{method="GET",route="/healthz",status="200"}' in metrics
+
+
+def test_metrics_port_moves_metrics_off_the_public_listener(settings: Settings) -> None:
+    # With METRICS_PORT set, the public app has no /metrics and the internal
+    # listener serves it instead (#116).
+    with socket.socket() as sock:
+        sock.bind(("127.0.0.1", 0))
+        port = sock.getsockname()[1]
+    internal = settings.model_copy(update={"metrics_port": port})
+    with TestClient(create_app(internal)) as client:
+        client.get("/healthz")
+        assert client.get("/metrics").status_code == 404
+        with urllib.request.urlopen(f"http://127.0.0.1:{port}/metrics", timeout=5) as resp:
+            body = resp.read().decode()
+    assert "http_requests_total" in body
 
 
 def test_cors_allows_only_the_web_origin(settings: Settings) -> None:

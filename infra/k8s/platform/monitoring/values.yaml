@@ -1,0 +1,213 @@
+# -----------------------------------------------------------------------------
+# kube-prometheus-stack (#116): Prometheus, Alertmanager, Grafana,
+# kube-state-metrics and node-exporter, with the Prometheus operator.
+# Chart 96.9.3 (prometheus-community), deployed by Argo CD (apps/monitoring.yaml).
+#
+# Sizing: one small node (#5). Every container has requests and a memory
+# limit, no CPU limit (throttling, see infra/k8s/charts/app/README.md).
+# Images are pinned by digest, as everywhere else in the platform.
+# -----------------------------------------------------------------------------
+
+# Short resource names (kps-prometheus, kps-grafana, ...) whatever the
+# release name.
+fullnameOverride: kps
+
+# CRDs come with the chart (crds subchart); Argo CD applies them with
+# server-side apply because they are too large for client-side apply.
+crds:
+  enabled: true
+
+# --- k3s ---------------------------------------------------------------------
+# k3s runs the scheduler, controller manager, proxy and etcd inside one
+# process bound to localhost: there is nothing to scrape, and their default
+# alerts would fire forever as "target down".
+kubeControllerManager:
+  enabled: false
+kubeScheduler:
+  enabled: false
+kubeProxy:
+  enabled: false
+kubeEtcd:
+  enabled: false
+defaultRules:
+  rules:
+    etcd: false
+    kubeControllerManager: false
+    kubeSchedulerAlerting: false
+    kubeSchedulerRecording: false
+    kubeProxy: false
+    windows: false
+
+windowsMonitoring:
+  enabled: false
+
+# --- Prometheus operator -----------------------------------------------------
+prometheusOperator:
+  image:
+    tag: v0.96.0
+    sha: a723905fc35f36f63aad2cfbf2487d284fc0f5250ab64995581798a4750aabb0
+  prometheusConfigReloader:
+    image:
+      tag: v0.96.0
+      sha: 02d6d5a3370df886addab82bc6c117c7b103899964e886d919a12bdd3a775a2d
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 64Mi
+  # The admission webhook validates PrometheusRules before they are stored,
+  # so a broken rule fails the Argo CD sync instead of silently not loading.
+  admissionWebhooks:
+    patch:
+      image:
+        sha: 93ac24a189296873a8b30673649ed00da3d014d7009cb88dd817a99f84e45457
+      resources:
+        requests:
+          cpu: 10m
+          memory: 32Mi
+        limits:
+          memory: 64Mi
+  resources:
+    requests:
+      cpu: 20m
+      memory: 64Mi
+    limits:
+      memory: 192Mi
+
+# --- Prometheus --------------------------------------------------------------
+prometheus:
+  prometheusSpec:
+    image:
+      tag: v3.17.0-distroless
+      sha: 733d21052814f68f8d65a336342f7f6e946a9c0575cf5a61da8a5f81dec9dba7
+    # Pick up every ServiceMonitor, PodMonitor and rule in the cluster, not
+    # only those labelled for this Helm release (the app chart, Trivy and
+    # CloudNativePG ship their own).
+    ruleSelectorNilUsesHelmValues: false
+    serviceMonitorSelectorNilUsesHelmValues: false
+    podMonitorSelectorNilUsesHelmValues: false
+    probeSelectorNilUsesHelmValues: false
+    scrapeConfigSelectorNilUsesHelmValues: false
+    # 15 days of history, capped below the volume size so Prometheus deletes
+    # old blocks before the disk fills.
+    retention: 15d
+    retentionSize: 8GB
+    storageSpec:
+      volumeClaimTemplate:
+        spec:
+          accessModes: [ReadWriteOnce]
+          resources:
+            requests:
+              storage: 10Gi
+    resources:
+      requests:
+        cpu: 100m
+        memory: 512Mi
+      limits:
+        memory: 1536Mi
+
+# --- Alertmanager ------------------------------------------------------------
+# Routes to Telegram and email come with #119. Silences live in an emptyDir:
+# a restart forgets them, which is acceptable for one small team.
+alertmanager:
+  alertmanagerSpec:
+    image:
+      tag: v0.35.1-distroless
+      sha: 5d57a25a99ac084a36319709404298a93cfe6f04b676724828457059aeb82983
+    resources:
+      requests:
+        cpu: 10m
+        memory: 32Mi
+      limits:
+        memory: 128Mi
+
+# --- Grafana -----------------------------------------------------------------
+grafana:
+  image:
+    tag: 13.4.0-distroless
+    sha: c8375d4bd9cdcf5c1fb69c501ed108a775df732778a7e1926f8570ab2b64b88c
+  # The admin login comes from a sealed Secret (grafana-admin.sealed.yaml,
+  # keys admin-user and admin-password), never from these values.
+  admin:
+    existingSecret: grafana-admin
+  # No helm test pod (it would pull an extra image on every sync).
+  testFramework:
+    enabled: false
+  # Dashboards and data sources are code (ConfigMaps with the label below),
+  # so Grafana needs no volume: a new pod rebuilds the same state from git.
+  persistence:
+    enabled: false
+  sidecar:
+    image:
+      tag: 2.18.0
+      sha: 50fd64ea92f7b1091c221f5185db7566ef27e39e63277ff14cec5c1bed3b41c9
+    resources:
+      requests:
+        cpu: 10m
+        memory: 64Mi
+      limits:
+        memory: 128Mi
+    dashboards:
+      enabled: true
+      label: grafana_dashboard
+      searchNamespace: ALL
+  grafana.ini:
+    server:
+      root_url: https://grafana.edurima.com
+    # No phoning home, no sign-up, no anonymous viewers.
+    analytics:
+      reporting_enabled: false
+      check_for_updates: false
+      check_for_plugin_updates: false
+    users:
+      allow_sign_up: false
+    auth.anonymous:
+      enabled: false
+    security:
+      cookie_secure: true
+      disable_gravatar: true
+  # Behind Traefik and Cloudflare Access (see README): only invited emails
+  # reach the Grafana login page at all.
+  ingress:
+    enabled: true
+    ingressClassName: traefik
+    annotations:
+      cert-manager.io/cluster-issuer: letsencrypt
+    hosts:
+      - grafana.edurima.com
+    tls:
+      - secretName: grafana-tls
+        hosts:
+          - grafana.edurima.com
+  resources:
+    requests:
+      cpu: 50m
+      memory: 128Mi
+    limits:
+      memory: 384Mi
+
+# --- kube-state-metrics and node-exporter ------------------------------------
+kube-state-metrics:
+  image:
+    tag: v2.21.0
+    sha: f087de8d12aa88c73469aaec9e72371c299bab95ee662144ba7a31ce848b0b47
+  resources:
+    requests:
+      cpu: 10m
+      memory: 48Mi
+    limits:
+      memory: 128Mi
+
+# The stack selects node-exporter's distroless variant; the tag here is the
+# plain version and the chart appends "-distroless".
+prometheus-node-exporter:
+  image:
+    tag: v1.13.1
+    digest: sha256:dbc46b5381ae47c5634a6ad16d7b4862191979b0ba4f4cfbdee85e5aa2fcd1e3
+  resources:
+    requests:
+      cpu: 10m
+      memory: 24Mi
+    limits:
+      memory: 64Mi

@@ -1,0 +1,49 @@
+# -----------------------------------------------------------------------------
+# Monitoring (#116): kube-prometheus-stack (Prometheus, Alertmanager, Grafana,
+# kube-state-metrics, node-exporter), its namespace, the sealed Grafana admin
+# login, alert rules and dashboards.
+# Wave 1: its CRDs (ServiceMonitor, PrometheusRule) must exist before the app
+# chart (wave 3) creates a ServiceMonitor.
+# -----------------------------------------------------------------------------
+apiVersion: argoproj.io/v1alpha1
+kind: Application
+metadata:
+  name: monitoring
+  namespace: argocd
+  annotations:
+    argocd.argoproj.io/sync-wave: "1"
+  # No finalizer: removing this Application leaves Prometheus and its
+  # volume in place. Platform pieces are only ever deleted on purpose.
+spec:
+  project: platform
+  sources:
+    - repoURL: https://prometheus-community.github.io/helm-charts
+      chart: kube-prometheus-stack
+      targetRevision: 96.9.3
+      helm:
+        releaseName: kps
+        valueFiles:
+          - $values/infra/k8s/platform/monitoring/values.yaml
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      ref: values
+    - repoURL: git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
+      targetRevision: main
+      path: infra/k8s/platform/monitoring
+      directory:
+        include: "{namespace.yaml,*.sealed.yaml,alerts-*.yaml,dashboard-*.yaml}"
+  destination:
+    server: https://kubernetes.default.svc
+    namespace: monitoring
+  syncPolicy:
+    automated:
+      prune: true
+      selfHeal: true
+    retry:
+      limit: 10
+      backoff: {duration: 10s, factor: 2, maxDuration: 3m}
+    syncOptions:
+      # The Prometheus CRDs are too large for client-side apply.
+      - ServerSideApply=true
+      # Rules and dashboards are applied in the same sync as the CRDs.
+      - SkipDryRunOnMissingResource=true
