@@ -97,7 +97,13 @@
     "weak_password_similar_to_email": "Don't use your email address in your password.",
     "staff_account": "Admin and instructor accounts are closed by the site owner. Contact support.",
     "wrong_password": "Your current password is wrong.",
-    "device_limit": "Your account is already signed in on the most devices it can use. Sign out of one of them, or sign out of the device you used least recently and continue here."
+    "device_limit": "Your account is already signed in on the most devices it can use. Sign out of one of them, or sign out of the device you used least recently and continue here.",
+    "google_cancelled": "Sign-in with Google was cancelled.",
+    "google_expired": "That sign-in took too long or was opened in another browser. Try again.",
+    "google_failed": "We couldn't sign you in with Google. Try again, or use your email and password.",
+    "google_email": "Google hasn't confirmed this email address yet. Confirm it with Google, or sign up with your email.",
+    "google_link": "You already have an Edurima account with this email. Log in with your password.",
+    "google_staff": "This account uses two-step sign-in. Log in with your password."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -210,7 +216,9 @@
     "mfaCodesBody": "If you lose your phone, each of these codes lets you sign in once. Keep them somewhere safe, like a password manager. We won't show them again.",
     "mfaCopyCodes": "Copy codes",
     "mfaCodesSaved": "I saved them, continue",
-    "mfaStartAgain": "Log in again"
+    "mfaStartAgain": "Log in again",
+    "googleContinue": "Continue with Google",
+    "or": "or"
   },
   "cohort": {
     "startsOn": "Starts",
@@ -715,7 +723,11 @@
     "deletePassword": "Your password",
     "deleteConfirm": "I understand that my account and my access to my courses will be deleted for good.",
     "deleteConfirmRequired": "Tick the box to confirm.",
-    "deleteButton": "Delete my account"
+    "deleteButton": "Delete my account",
+    "noPasswordTitle": "Password",
+    "noPasswordBody": "You sign in with Google, so this account has no password yet. Set one if you also want to log in with your email, or if you want to delete your account.",
+    "noPasswordLink": "Set a password",
+    "noPasswordDelete": "Set a password first: we ask for it before deleting an account."
   },
   "adminAudit": {
     "title": "Audit log",

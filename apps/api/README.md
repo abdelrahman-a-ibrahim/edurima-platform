@@ -46,7 +46,7 @@ Environment variables only (12-factor). The full list is in the repository's `.e
 cd apps/api
 uv sync                                  # install dependencies into .venv
 uv run uvicorn edurima.main:app --reload # run locally on http://localhost:8000
-uv run pytest                            # tests with coverage
+uv run pytest                            # tests with coverage; database tests use "edurima_test" (see below)
 uv run ruff check . && uv run ruff format --check .   # lint and format check
 uv run mypy                              # strict type checking
 uv run lint-imports                      # module boundary contracts
@@ -54,4 +54,10 @@ uv run alembic upgrade head              # apply migrations to DATABASE_URL
 uv run python scripts/export_openapi.py  # refresh openapi.json after API changes
 uv run python -m edurima.seed            # dev/staging seed data (idempotent)
 ```
+Database tests commit rows and empty the job queue, so they never use the development database by default. Create theirs once; without it they are skipped:
+```sh
+docker compose exec postgres createdb -U edurima edurima_test
+DATABASE_URL=postgresql+asyncpg://edurima:edurima-dev-only@localhost:5432/edurima_test uv run alembic upgrade head
+```
+
 Or run the whole stack with `make dev` from the repository root.

@@ -87,6 +87,14 @@ class UserOut(BaseModel):
     email_verified: bool
     # Two-step sign-in is on for this account (#149).
     mfa_enabled: bool
+    # False for an account created with Google that never set a password (#82).
+    has_password: bool
+
+
+class SignInMethodsOut(BaseModel):
+    """Ways to sign in besides email and password."""
+
+    google: bool
 
 
 class MfaChallengeOut(BaseModel):

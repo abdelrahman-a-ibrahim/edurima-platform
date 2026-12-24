@@ -29,6 +29,7 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `cache/` | Key-value store port (Valkey or memory), resilient Valkey wrapper and distributed rate limiter (see `cache/README.md`) |
 | `storage.py` | `ObjectStorage` port (presigned PUT/GET, `head`, `delete`) for private files; `MemoryStorage` for tests; `create_storage()` picks the S3 adapter (`edurima.adapters.s3`) or memory; FastAPI dependency `Storage` (#163) |
 | `antivirus.py` | `VirusScanner` port for uploaded files; `create_scanner()` picks ClamAV (`edurima.adapters.clamav`) or a test scanner that knows only the EICAR file (#152) |
+| `identity.py` | `IdentityProvider` port (OpenID Connect); `create_google_provider()` returns Google (`edurima.adapters.google`) or `None` when it is not configured (#82) |
 | `health.py` | `/healthz` (liveness) and `/readyz` (database reachable; Valkey reported, never decisive) |
 
 Production (`EDURIMA_ENV=prod`) turns off `/docs`, `/redoc` and `/openapi.json`; the web client is generated from the committed `openapi.json` instead.

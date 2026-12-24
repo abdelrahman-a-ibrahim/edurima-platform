@@ -145,7 +145,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         body: [
           {
             list: [
-              "Account data: your name, email address and a secure hash of your password (we never store the password itself).",
+              "Account data: your name, email address and a secure hash of your password (we never store the password itself). If you sign in with Google, Google gives us your name, your email address and an account number, and nothing else from your Google account.",
               "Purchase data: what you bought, the amount, the payment method and the transfer reference you give us. Card details are handled by the payment provider and never reach us.",
               "Learning data: your enrollments, which sessions you joined and when, and your progress.",
               "Technical data: IP address, approximate country, browser and device type, and security logs (for example sign-ins).",

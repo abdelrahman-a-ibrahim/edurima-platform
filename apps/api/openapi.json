@@ -2879,6 +2879,20 @@
         "title": "SessionStatusOut",
         "type": "object"
       },
+      "SignInMethodsOut": {
+        "description": "Ways to sign in besides email and password.",
+        "properties": {
+          "google": {
+            "title": "Google",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "google"
+        ],
+        "title": "SignInMethodsOut",
+        "type": "object"
+      },
       "SignupIn": {
         "description": "Create an account. A verification email is sent before the account can log in.",
         "properties": {
@@ -2962,6 +2976,10 @@
             "title": "Full Name",
             "type": "string"
           },
+          "has_password": {
+            "title": "Has Password",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -2987,7 +3005,8 @@
           "locale",
           "role",
           "email_verified",
-          "mfa_enabled"
+          "mfa_enabled",
+          "has_password"
         ],
         "title": "UserOut",
         "type": "object"
@@ -4393,6 +4412,162 @@
         ]
       }
     },
+    "/auth/google/callback": {
+      "get": {
+        "description": "Google sends the browser back here; always ends on a page of the web app.\n\nSuccess sets the session cookies. A refusal opens the login page with\n``?google=<code>``, which shows the reason.",
+        "operationId": "google_callback_auth_google_callback_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "state",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "State"
+            }
+          },
+          {
+            "in": "query",
+            "name": "code",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 2000,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Code"
+            }
+          },
+          {
+            "in": "query",
+            "name": "error",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 200,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Error"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Google Callback",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/google/start": {
+      "get": {
+        "description": "Send the browser to Google (opened as a link, not with fetch).",
+        "operationId": "google_start_auth_google_start_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "default": "ar",
+              "enum": [
+                "en",
+                "ar"
+              ],
+              "title": "Locale",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "next",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "maxLength": 300,
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Next"
+            }
+          },
+          {
+            "in": "query",
+            "name": "sign_out_oldest",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Sign Out Oldest",
+              "type": "boolean"
+            }
+          }
+        ],
+        "responses": {
+          "303": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Google Start",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/login": {
       "post": {
         "description": "Log in with email and password; sets the session cookies.\n\nAccounts that need a second factor get ``MfaChallengeOut`` and no cookies;\nthe login finishes at ``/auth/mfa/verify`` (or setup + enable).\n\nA student already signed in on the maximum number of devices gets 409\n``device_limit``; retrying with ``sign_out_oldest`` ends the least\nrecently used session and continues (#168).",
@@ -4468,6 +4643,28 @@
           }
         },
         "summary": "Logout All",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/methods": {
+      "get": {
+        "description": "Which extra sign-in buttons the web app should show.",
+        "operationId": "sign_in_methods_auth_methods_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SignInMethodsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Sign In Methods",
         "tags": [
           "auth"
         ]

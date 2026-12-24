@@ -13,15 +13,18 @@ All are ``SameSite=Lax`` and ``Secure`` outside local development.
 """
 
 import secrets
-from typing import Any
+from typing import Any, Literal
+from urllib.parse import urlencode
 
-from fastapi import APIRouter, Request, Response, status
-from fastapi.responses import JSONResponse
+from fastapi import APIRouter, Query, Request, Response, status
+from fastapi.responses import JSONResponse, RedirectResponse
 
 from edurima.core.config import Settings
 from edurima.core.db.deps import ReadSession, WriteSession
-from edurima.core.errors import UnauthorizedError, problem_response
-from edurima.modules.auth import service
+from edurima.core.errors import AppError, NotFoundError, UnauthorizedError, problem_response
+from edurima.core.identity import IdentityProviderError, create_google_provider
+from edurima.core.logging import get_logger
+from edurima.modules.auth import google, service
 from edurima.modules.auth.deps import (
     ACCESS_COOKIE,
     CSRF_COOKIE,
@@ -45,6 +48,7 @@ from edurima.modules.auth.schemas import (
     PasswordChangeIn,
     ProfilePatch,
     ResetConfirmIn,
+    SignInMethodsOut,
     SignupIn,
     StatusOut,
     TokenIn,
@@ -53,9 +57,14 @@ from edurima.modules.auth.schemas import (
 from edurima.modules.auth.tokens import verify_mfa_token
 
 router = APIRouter(tags=["auth"])
+log = get_logger(__name__)
 
 HOUR = 3600
 MINUTE = 60
+
+# Holds the sign-in with Google while the browser is away (#82).
+GOOGLE_COOKIE = "edurima_google"
+GOOGLE_PATH = "/auth/google"
 
 
 # --- Cookie helpers ---------------------------------------------------------------
@@ -120,6 +129,7 @@ def _user_out(user: User) -> UserOut:
         role=user.role,
         email_verified=user.email_verified_at is not None,
         mfa_enabled=user.mfa_enabled,
+        has_password=user.password_hash is not None,
     )
 
 
@@ -209,6 +219,117 @@ async def login(
         return MfaChallengeOut(mfa=issued.step, mfa_token=issued.mfa_token)  # type: ignore[arg-type]
     _set_session_cookies(response, settings, issued)
     return _user_out(issued.user)
+
+
+# --- Sign in with Google (#82) ------------------------------------------------------
+@router.get("/auth/methods")
+async def sign_in_methods(settings: AppSettings) -> SignInMethodsOut:
+    """Which extra sign-in buttons the web app should show."""
+    return SignInMethodsOut(google=settings.google_enabled)
+
+
+@router.get("/auth/google/start", status_code=status.HTTP_303_SEE_OTHER)
+async def google_start(
+    request: Request,
+    settings: AppSettings,
+    locale: Literal["en", "ar"] = "ar",
+    next_path: str | None = Query(default=None, alias="next", max_length=300),
+    sign_out_oldest: bool = False,
+) -> RedirectResponse:
+    """Send the browser to Google (opened as a link, not with fetch)."""
+    provider = create_google_provider(settings)
+    if provider is None:
+        raise NotFoundError()
+    ip = client_ip(request, settings)
+    await enforce_rate_limit(request, f"google:ip:{ip}", limit=20, window_seconds=MINUTE)
+    flow = google.new_flow(locale=locale, next_path=next_path, sign_out_oldest=sign_out_oldest)
+    response = RedirectResponse(
+        provider.authorize_url(
+            state=flow.state,
+            nonce=flow.nonce,
+            code_challenge=google.code_challenge(flow.verifier),
+        ),
+        status_code=status.HTTP_303_SEE_OTHER,
+    )
+    # Lax: Google's redirect back is a top-level navigation, so it is sent then.
+    # No domain: only this API ever sees it.
+    response.set_cookie(
+        GOOGLE_COOKIE,
+        google.seal_flow(settings, flow),
+        httponly=True,
+        secure=settings.cookie_secure,
+        samesite="lax",
+        path=GOOGLE_PATH,
+        max_age=google.FLOW_MINUTES * MINUTE,
+    )
+    return response
+
+
+@router.get("/auth/google/callback", status_code=status.HTTP_303_SEE_OTHER)
+async def google_callback(
+    request: Request,
+    session: WriteSession,
+    settings: AppSettings,
+    state: str | None = Query(default=None, max_length=200),
+    code: str | None = Query(default=None, max_length=2000),
+    error: str | None = Query(default=None, max_length=200),
+) -> RedirectResponse:
+    """Google sends the browser back here; always ends on a page of the web app.
+
+    Success sets the session cookies. A refusal opens the login page with
+    ``?google=<code>``, which shows the reason.
+    """
+    provider = create_google_provider(settings)
+    if provider is None:
+        raise NotFoundError()
+    ip = client_ip(request, settings)
+    await enforce_rate_limit(request, f"google:ip:{ip}", limit=20, window_seconds=MINUTE)
+    flow = google.open_flow(settings, request.cookies.get(GOOGLE_COOKIE), state)
+
+    async def attempt() -> service.IssuedSession | str:
+        """The new session, or the reason there is none."""
+        if flow is None:
+            return "google_expired"
+        # The person pressed "cancel" at Google, or Google refused.
+        if error or not code:
+            return "google_cancelled"
+        try:
+            identity = await provider.exchange(
+                code=code, code_verifier=flow.verifier, nonce=flow.nonce
+            )
+            return await google.sign_in(
+                session,
+                settings,
+                identity,
+                locale=flow.locale,
+                user_agent=request.headers.get("user-agent"),
+                ip=ip,
+                country=client_country(request, settings),
+                sign_out_oldest=flow.sign_out_oldest,
+                current_refresh=request.cookies.get(REFRESH_COOKIE),
+            )
+        except IdentityProviderError as exc:
+            log.warning("google_sign_in_failed", error=str(exc))
+            return "google_failed"
+        except AppError as exc:
+            return exc.code
+
+    result = await attempt()
+    locale = flow.locale if flow else "ar"
+    if flow is None or isinstance(result, str):
+        # Keep where they were going, for the next try.
+        query = {"google": str(result)} | ({"next": flow.next} if flow else {})
+        path = f"/{locale}/login?{urlencode(query)}"
+    else:
+        path = flow.next
+    response = RedirectResponse(
+        settings.web_base_url.rstrip("/") + path, status_code=status.HTTP_303_SEE_OTHER
+    )
+    if not isinstance(result, str):
+        _set_session_cookies(response, settings, result)
+    # One use only, whatever happened.
+    response.delete_cookie(GOOGLE_COOKIE, path=GOOGLE_PATH)
+    return response
 
 
 # --- Two-step sign-in (#149) --------------------------------------------------------

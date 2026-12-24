@@ -25,6 +25,7 @@ PROFILE_FIELDS = (
     "email_verified_at",
     "last_login_at",
     "mfa_enabled",
+    "google_sub",
 )
 SIGN_IN_FIELDS = ("created_at", "expires_at", "revoked_at", "user_agent", "ip_address", "country")
 

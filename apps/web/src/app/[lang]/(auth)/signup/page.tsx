@@ -1,15 +1,17 @@
 /**
  * Create an account (#88). Shows "check your email" after submitting.
+ * Offers Google sign-in when it is configured (#82).
  * The page shell is static; the form is a client component.
  */
 import { notFound } from "next/navigation";
 
 import { AuthCard } from "@/components/auth/auth-card";
+import { GoogleSignIn } from "@/components/auth/google-sign-in";
 import { SignupForm } from "@/components/auth/signup-form";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 
-export default async function Page({ params }: PageProps<"/[lang]/signup">) {
+export default async function Page({ params, searchParams }: PageProps<"/[lang]/signup">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   const t = await getDictionary(lang);
@@ -18,6 +20,7 @@ export default async function Page({ params }: PageProps<"/[lang]/signup">) {
 
   return (
     <AuthCard title={t.auth.signupTitle} sideTitle={t.auth.sideTitle} sideBody={t.auth.sideBody}>
+      <GoogleSignIn locale={lang} t={text} query={await searchParams} />
       <SignupForm locale={lang} t={text} />
     </AuthCard>
   );
