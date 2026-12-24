@@ -12,7 +12,7 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 
 ## Public interface
 - `service.py` (other modules may import only this): `get_courses(session, ids)` returns `CourseInfo` dataclasses.
-- `router.py`: HTTP endpoints (to be added).
+- `router.py`: admin endpoints for series (#324). Bodies are in `schemas.py`.
 - `events.py`: domain events published through the outbox (to be added).
 
 ## Connections
@@ -38,3 +38,4 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 - The public functions return a series only while every course in it is published. Archiving one course takes the full series off sale, so nobody pays for a course that is gone.
 - Changing the courses of a published series must keep it ready.
 - Leaving a series never changes a student's access: enrollments point at courses and groups, not at the series.
+- Admin endpoints: `GET/POST /admin/series`, `GET/PATCH /admin/series/{id}`, `PUT /admin/series/{id}/courses` (the full list in order, with level names). Every change is in the audit log under `series`.

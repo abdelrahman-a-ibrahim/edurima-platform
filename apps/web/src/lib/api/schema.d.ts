@@ -560,6 +560,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Series
+         * @description Every series, any status, newest first.
+         */
+        get: operations["admin_list_series_admin_series_get"];
+        put?: never;
+        /**
+         * Admin Create Series
+         * @description Create a draft series; audited with its prices.
+         */
+        post: operations["admin_create_series_admin_series_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/series/{series_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Get Series
+         * @description One series with its courses.
+         */
+        get: operations["admin_get_series_admin_series__series_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Series
+         * @description Edit, publish or archive a series; audited.
+         */
+        patch: operations["admin_update_series_admin_series__series_id__patch"];
+        trace?: never;
+    };
+    "/admin/series/{series_id}/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Set Series Courses
+         * @description Replace the courses, their order and level names; audited.
+         */
+        put: operations["admin_set_series_courses_admin_series__series_id__courses_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sessions/{session_id}": {
         parameters: {
             query?: never;
@@ -2422,6 +2490,159 @@ export interface components {
             url: string;
         };
         /**
+         * AdminSeriesCourseOut
+         * @description A course in a series, with its own price.
+         */
+        AdminSeriesCourseOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Kind */
+            kind: string;
+            /** Level Ar */
+            level_ar: string;
+            /** Level En */
+            level_en: string;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Status */
+            status: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSeriesCoursesIn
+         * @description All courses of the series, in order.
+         */
+        AdminSeriesCoursesIn: {
+            /** Courses */
+            courses: components["schemas"]["AdminSeriesPlaceIn"][];
+        };
+        /**
+         * AdminSeriesIn
+         * @description A new series (always a draft); prices in minor units (piasters / cents).
+         */
+        AdminSeriesIn: {
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en: string;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Summary Ar
+             * @default
+             */
+            summary_ar: string;
+            /**
+             * Summary En
+             * @default
+             */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSeriesOut
+         * @description A series with its courses in order.
+         */
+        AdminSeriesOut: {
+            /** Courses */
+            courses: components["schemas"]["AdminSeriesCourseOut"][];
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** On Sale */
+            on_sale: boolean;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Slug */
+            slug: string;
+            /** Status */
+            status: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSeriesPatch
+         * @description Changes to a series; omitted and null fields stay as they are.
+         */
+        AdminSeriesPatch: {
+            /** Description Ar */
+            description_ar?: string | null;
+            /** Description En */
+            description_en?: string | null;
+            /** Price Egp Minor */
+            price_egp_minor?: number | null;
+            /** Price Usd Minor */
+            price_usd_minor?: number | null;
+            /** Slug */
+            slug?: string | null;
+            /** Status */
+            status?: ("draft" | "published" | "archived") | null;
+            /** Summary Ar */
+            summary_ar?: string | null;
+            /** Summary En */
+            summary_en?: string | null;
+            /** Title Ar */
+            title_ar?: string | null;
+            /** Title En */
+            title_en?: string | null;
+        };
+        /**
+         * AdminSeriesPlaceIn
+         * @description A course to put in the series, with an optional level name.
+         */
+        AdminSeriesPlaceIn: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /**
+             * Level Ar
+             * @default
+             */
+            level_ar: string;
+            /**
+             * Level En
+             * @default
+             */
+            level_en: string;
+        };
+        /**
          * AdminSessionIn
          * @description A new lecture. ``starts_at`` must include its UTC offset.
          */
@@ -3663,7 +3884,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -4639,6 +4860,160 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProofViewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_series_admin_series_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSeriesOut"][];
+                };
+            };
+        };
+    };
+    admin_create_series_admin_series_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSeriesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_series_admin_series__series_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_series_admin_series__series_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSeriesPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_set_series_courses_admin_series__series_id__courses_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSeriesCoursesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSeriesOut"];
                 };
             };
             /** @description Validation Error */

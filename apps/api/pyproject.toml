@@ -158,6 +158,8 @@ ignore_imports = [
     "edurima.modules.admin.service -> edurima.modules.auth.service",
     "edurima.modules.billing.router -> edurima.modules.admin.service",
     "edurima.modules.cohorts.admin_router -> edurima.modules.admin.service",
+    # Series of courses (#324): admin changes are audited.
+    "edurima.modules.catalog.router -> edurima.modules.admin.service",
     # Requests from the "For teams" page (#32): status changes are audited, and
     # a person's requests are found by their account's email.
     "edurima.modules.leads.router -> edurima.modules.admin.service",

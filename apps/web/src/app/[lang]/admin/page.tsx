@@ -15,7 +15,14 @@ import { ADMIN_SECTIONS, type AdminSection } from "@/components/admin/sections";
 import { ArrowForwardIcon } from "@/components/icons";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
-import { listCohorts, listCoupons, listCourses, listLeads, listOrders } from "@/lib/admin";
+import {
+  listCohorts,
+  listCoupons,
+  listCourses,
+  listLeads,
+  listOrders,
+  listSeries,
+} from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): Promise<Metadata> {
@@ -27,12 +34,13 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): 
 /** One line of live status per section (null when unknown). */
 async function stats(locale: Locale, t: Dictionary): Promise<Record<string, string | null>> {
   await connection();
-  const [orders, courses, cohorts, coupons, leads] = await Promise.all([
+  const [orders, courses, cohorts, coupons, leads, series] = await Promise.all([
     listOrders("pending"),
     listCourses(),
     listCohorts(),
     listCoupons(),
     listLeads({ status: "new", limit: 100 }),
+    listSeries(),
   ]);
   const n = (count: number) => formatNumber(count, locale);
   return {
@@ -60,6 +68,9 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
       ? interpolate(t.admin.leadsStat, {
           n: leads.data.length >= 100 ? `${n(100)}+` : n(leads.data.length),
         })
+      : null,
+    series: series.ok
+      ? interpolate(t.admin.seriesStat, { n: n(series.data.filter((s) => s.on_sale).length) })
       : null,
     audit: t.admin.auditStat,
   };
