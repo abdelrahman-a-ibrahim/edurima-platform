@@ -22,14 +22,15 @@ export function BrandLockup({ locale, t }: { locale: Locale; t: Dictionary }) {
       dir="ltr"
       className="flex w-fit shrink-0 items-center gap-1.5 justify-self-start"
     >
-      {/* Logo mark; gets a light backing in dark mode so the navy stays visible. */}
+      {/* Logo mark; gets a light backing in dark mode so the navy stays visible.
+          The narrowest phones have room for the wordmark only. */}
       <Image
         src="/brand/logo.svg"
         alt=""
         width={39}
         height={46}
         priority
-        className="h-11 w-auto dark:rounded-lg dark:bg-white dark:p-1"
+        className="h-11 w-auto max-[359px]:hidden dark:rounded-lg dark:bg-white dark:p-1"
       />
       <span className="flex w-[130px] shrink-0 flex-col gap-1">
         {/* The wordmark is a dark SVG; render it white in dark mode. */}

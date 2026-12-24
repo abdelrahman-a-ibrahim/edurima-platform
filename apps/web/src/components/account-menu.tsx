@@ -61,7 +61,7 @@ export function AccountMenu({ name, email, isAdmin, locale, labels }: Props) {
   }, []);
 
   return (
-    <div className="ms-2 hidden items-center gap-2 md:flex">
+    <div className="ms-2 hidden items-center gap-2 lg:flex">
       {/* "My learning", highlighted while you're on it. */}
       <Link
         href={dashboard}
