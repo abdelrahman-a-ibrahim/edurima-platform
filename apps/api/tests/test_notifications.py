@@ -21,6 +21,17 @@ CONTEXTS: dict[str, dict[str, object]] = {
     "verify_email": {"name": "Ahmed", "link": "https://x/y", "expires_hours": 48},
     "reset_password": {"name": "Ahmed", "link": "https://x/y", "expires_minutes": 30},
     "password_changed": {"name": "Ahmed", "link": "https://x/y"},
+    "lead_received": {
+        "name": "Mona",
+        "from_email": "mona@company.com",
+        "company": "Company",
+        "phone": None,
+        "team_size": 12,
+        "message": "We need training.",
+        "kind_label": "team training",
+        "language": "English",
+        "link": "https://x/y",
+    },
     "session_reminder_24h": {
         "name": "Ahmed",
         "session_title": "Pods",

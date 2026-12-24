@@ -1,0 +1,19 @@
+وصل طلب جديد من صفحة «للشركات». ردّ على هذه الرسالة لتصل إلى صاحب الطلب مباشرة.
+
+الطلب: {{ kind_label }}
+الاسم: {{ name }}
+البريد: {{ from_email }}
+{% if company %}
+الشركة: {{ company }}
+{% endif %}
+{% if phone %}
+الهاتف: {{ phone }}
+{% endif %}
+{% if team_size %}
+عدد الفريق: {{ team_size }}
+{% endif %}
+اللغة: {{ language }}
+
+{{ message }}
+
+كل الطلبات: {{ link }}

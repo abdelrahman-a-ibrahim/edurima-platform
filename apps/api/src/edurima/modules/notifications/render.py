@@ -59,6 +59,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Reset your Edurima password",
         "ar": "إعادة تعيين كلمة مرور إديوريما",
     },
+    "lead_received": {
+        "en": "New request from {name}: {kind_label}",
+        "ar": "طلب جديد من {name}: {kind_label}",
+    },
     "password_changed": {
         "en": "Your Edurima password was changed",
         "ar": "تم تغيير كلمة مرور حسابك على إديوريما",

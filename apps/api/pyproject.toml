@@ -111,6 +111,7 @@ modules = [
     "edurima.modules.catalog",
     "edurima.modules.cohorts",
     "edurima.modules.billing",
+    "edurima.modules.leads",
     "edurima.modules.learning",
     "edurima.modules.media",
     "edurima.modules.notifications",
@@ -156,6 +157,10 @@ ignore_imports = [
     "edurima.modules.admin.service -> edurima.modules.auth.service",
     "edurima.modules.billing.router -> edurima.modules.admin.service",
     "edurima.modules.cohorts.admin_router -> edurima.modules.admin.service",
+    # Requests from the "For teams" page (#32): status changes are audited, and
+    # a person's requests are found by their account's email.
+    "edurima.modules.leads.router -> edurima.modules.admin.service",
+    "edurima.modules.leads.privacy -> edurima.modules.auth.service",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).
     "edurima.modules.*.router -> edurima.modules.auth.deps",
 ]

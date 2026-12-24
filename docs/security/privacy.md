@@ -19,19 +19,20 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Orders: item, amount, provider reference, transfer reference | `orders` (billing) | As long as tax and accounting law requires | Kept after deletion, but the account they point to is anonymised |
 | Enrollments | `enrollments` (learning) | Same as orders (they link to them) | Kept, anonymised through the account |
 | Waitlist places | `cohort_waitlist` (cohorts) | While the account is open | Deleted with the account; a held seat moves to the next person |
+| Consulting and training requests: name, email, company, phone, message | `leads` (leads) | 12 months | `leads.purge_old` (hourly); deleted at once with the account that uses the same email |
 | Sent events and emails (payload has email and name) | `outbox_events`, `jobs` (core) | 30 days after sending | `core.purge_old_queue_rows` (hourly); deleted at once with the account |
 | Admin audit log (admin email, IP) | `audit_log` (admin) | Kept (it can't be edited or deleted) | Staff data; staff accounts are not self-deleted |
 | Application logs (user id, IP) | Log backend | 30 days (set in the log stack) | Rotation |
 | Database backups | R2, encrypted | Must be 90 days at most (#6) | Rotation; deleted accounts leave backups within 90 days |
 
-Retention windows are settings: `RETENTION_SIGN_IN_DAYS` (365) and
-`RETENTION_QUEUE_DAYS` (30). The tax-law period for purchase records is to be
+Retention windows are settings: `RETENTION_SIGN_IN_DAYS` (365),
+`RETENTION_LEADS_DAYS` (365) and `RETENTION_QUEUE_DAYS` (30). The tax-law period for purchase records is to be
 confirmed by the lawyer; until then nothing purges orders.
 
 ## Export (right of access)
 - Settings, "Download my data", calls `GET /me/export`.
 - The file is JSON with one section per module: `account`, `sign_ins`,
-  `orders`, `enrollments`, `waitlist`, plus `exported_at`.
+  `orders`, `enrollments`, `waitlist`, `team_requests`, plus `exported_at`.
 - Each module registers its own exporter (`core/privacy.py`), so a new table
   with personal data adds a section in its module's `privacy.py`.
 - Never exported: password hash, MFA secret, token hashes.
@@ -41,7 +42,8 @@ confirmed by the lawyer; until then nothing purges orders.
 - Settings, "Delete my account", calls `POST /me/delete` with the password and a
   ticked confirmation. CSRF header required; 5 tries per 15 minutes.
 - Order of work:
-  1. Each module's eraser runs (today: leave waitlists, then delete them).
+  1. Each module's eraser runs (leave and delete waitlist places, delete
+     payment screenshots, delete consulting requests).
   2. Sign-in records, one-time links and recovery codes are deleted.
   3. Queued events and jobs that name the person are deleted.
   4. The account row is anonymised: `deleted-<id>@deleted.edurima.com`, empty
@@ -59,7 +61,7 @@ confirmed by the lawyer; until then nothing purges orders.
 | --- | --- | --- |
 | Lawful basis for each use (contract, legal duty, legitimate interest, consent) | Done | Privacy policy, "Why we use it" |
 | Tell people what we collect and why, before we collect it | Done | Privacy policy; sign-up links to it |
-| Collect only what we need | Done | No phone, address or ID number collected; country only from Cloudflare |
+| Collect only what we need | Done | No address or ID number collected; phone only if someone adds it to a consulting request; country only from Cloudflare |
 | Right of access and a copy | Done | `GET /me/export` |
 | Right to correction | Done | Name and language in Settings; email through support |
 | Right to erasure | Done | `POST /me/delete` |
