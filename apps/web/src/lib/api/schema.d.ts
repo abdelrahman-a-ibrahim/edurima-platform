@@ -2047,6 +2047,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/classes/{class_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Class Progress
+         * @description How a class is doing, for its teachers and the managers.
+         */
+        get: operations["class_progress_classes__class_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classes/{class_id}/progress.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Class Progress
+         * @description The same class as a CSV file.
+         */
+        get: operations["export_class_progress_classes__class_id__progress_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cohorts/{cohort_id}/waitlist": {
         parameters: {
             query?: never;
@@ -3472,6 +3512,46 @@ export interface paths {
          * @description A new password for an account the school made; teachers for their own classes.
          */
         post: operations["reset_password_organisations__organisation_id__members__member_id__password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Organisation Progress
+         * @description Each class in a few numbers; a teacher gets only their own classes.
+         */
+        get: operations["organisation_progress_organisations__organisation_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/progress.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Organisation Progress
+         * @description Every student of the classes the caller may see, as a CSV file.
+         */
+        get: operations["export_organisation_progress_organisations__organisation_id__progress_csv_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -5368,6 +5448,61 @@ export interface components {
             teachers: string[];
         };
         /**
+         * ClassProgressOut
+         * @description Everything about how a class is doing.
+         */
+        ClassProgressOut: {
+            /** Courses */
+            courses: components["schemas"]["ProgressCourseOut"][];
+            /** Exercises */
+            exercises: components["schemas"]["ExerciseProgressOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
+            /** Organisation Name */
+            organisation_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "upcoming" | "running" | "finished" | "ended";
+            /** Students */
+            students: components["schemas"]["StudentProgressOut"][];
+            summary: components["schemas"]["ClassSummaryOut"];
+        };
+        /**
+         * ClassSummaryOut
+         * @description A class in four numbers. Each is a percentage, or None when there is nothing to count.
+         */
+        ClassSummaryOut: {
+            /** Active */
+            active: number;
+            /** Attendance */
+            attendance: number | null;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Exercises */
+            exercises: number | null;
+            /** Lessons */
+            lessons: number | null;
+            /** Score */
+            score: number | null;
+            /** Students */
+            students: number;
+        };
+        /**
          * CohortDetailOut
          * @description Everything the cohort page shows.
          */
@@ -5554,6 +5689,29 @@ export interface components {
             version: string;
         };
         /**
+         * CourseNumbersOut
+         * @description What one student did in one course.
+         */
+        CourseNumbersOut: {
+            /** Asked */
+            asked: number;
+            /** Attended */
+            attended: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Exercises Done */
+            exercises_done: number;
+            /** Held */
+            held: number;
+            /** Lessons Done */
+            lessons_done: number;
+            /** Right */
+            right: number;
+        };
+        /**
          * CourseOut
          * @description A course of an agreement.
          */
@@ -5734,6 +5892,30 @@ export interface components {
             title_en: string;
             /** Tries Used */
             tries_used: number;
+        };
+        /**
+         * ExerciseProgressOut
+         * @description One exercise and how the class did in it.
+         */
+        ExerciseProgressOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Done By */
+            done_by: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Score */
+            score: number | null;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
         };
         /**
          * ExerciseReport
@@ -7272,6 +7454,30 @@ export interface components {
             locale: "en" | "ar";
         };
         /**
+         * ProgressCourseOut
+         * @description A course of a class and how much there is to do in it.
+         */
+        ProgressCourseOut: {
+            /** Exercises */
+            exercises: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "live" | "recorded";
+            /** Lessons */
+            lessons: number;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
          * ProgressIn
          * @description Where the student is, or an explicit "complete" / "not complete".
          */
@@ -7591,6 +7797,23 @@ export interface components {
             token: string;
         };
         /**
+         * ResultOut
+         * @description The best try of one student in one exercise.
+         */
+        ResultOut: {
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /** Right */
+            right: number;
+            /** Total */
+            total: number;
+            /** Tries */
+            tries: number;
+        };
+        /**
          * RulesOut
          * @description What the pages need to say about ages (public).
          */
@@ -7860,6 +8083,25 @@ export interface components {
         StatusOut: {
             /** Status */
             status: string;
+        };
+        /**
+         * StudentProgressOut
+         * @description One student of the class. Only the class's courses: the rest is their own business.
+         */
+        StudentProgressOut: {
+            /** Courses */
+            courses: components["schemas"]["CourseNumbersOut"][];
+            /** Full Name */
+            full_name: string;
+            /** Last Active */
+            last_active: string | null;
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Results */
+            results: components["schemas"]["ResultOut"][];
         };
         /**
          * StudentReport
@@ -11907,6 +12149,68 @@ export interface operations {
             };
         };
     };
+    class_progress_classes__class_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_class_progress_classes__class_id__progress_csv_get: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_waitlist_place_cohorts__cohort_id__waitlist_get: {
         parameters: {
             query?: {
@@ -14390,6 +14694,68 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["CredentialsOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    organisation_progress_organisations__organisation_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassSummaryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_organisation_progress_organisations__organisation_id__progress_csv_get: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -8,14 +8,17 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { share } from "@/components/organisations/class-progress";
 import { ClassForm } from "@/components/organisations/class-form";
 import { InvitationList } from "@/components/organisations/invitation-list";
 import { InviteForm } from "@/components/organisations/invite-form";
 import { PeopleTable } from "@/components/organisations/people-table";
+import { buttonClass } from "@/components/ui/button";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { formatDate, formatNumber, interpolate } from "@/lib/format";
-import { getOrganisationHome } from "@/lib/organisations";
+import { getClassSummaries, getOrganisationHome } from "@/lib/organisations";
+import { publicApiUrl } from "@/lib/runtime-config";
 import { requireUser } from "@/lib/session";
 
 type Params = PageProps<"/[lang]/organisations/[id]">["params"];
@@ -34,7 +37,13 @@ async function Home({ params }: { params: Params }) {
   if (!isLocale(lang)) notFound();
   const here = `/${lang}/organisations/${id}`;
   await requireUser(lang, here);
-  const [t, result] = await Promise.all([getDictionary(lang), getOrganisationHome(id)]);
+  const [t, result, progress] = await Promise.all([
+    getDictionary(lang),
+    getOrganisationHome(id),
+    getClassSummaries(id),
+  ]);
+  // Without the numbers the page still works, so an error there only hides them.
+  const numbers = new Map((progress.ok ? progress.data : []).map((s) => [s.class_id, s]));
   const o = t.organisation;
   if (!result.ok && result.reason === "missing") notFound();
   if (!result.ok) return <p className="text-ink-muted">{o.unavailable}</p>;
@@ -88,7 +97,17 @@ async function Home({ params }: { params: Params }) {
       )}
 
       <section>
-        <h2 className={heading}>{o.classes}</h2>
+        <div className="mb-4 flex flex-wrap items-center justify-between gap-3">
+          <h2 className="font-display text-2xl font-extrabold">{o.classes}</h2>
+          {[...numbers.values()].some((s) => s.students > 0) && (
+            <a
+              href={`${publicApiUrl()}/organisations/${id}/progress.csv?locale=${lang}`}
+              className={buttonClass("pill", "h-9 px-3 text-sm")}
+            >
+              {t.classProgress.exportAll}
+            </a>
+          )}
+        </div>
         {home.classes.length === 0 && <p className={empty}>{o.noClasses}</p>}
         <ul className="grid gap-4 sm:grid-cols-2">
           {home.classes.map((c) => (
@@ -103,6 +122,14 @@ async function Home({ params }: { params: Params }) {
                 <span className="text-ink-muted mt-1 block text-sm">
                   {interpolate(o.studentCount, { n: n(c.students) })} · {o.states[c.state]}
                 </span>
+                {c.students > 0 && numbers.has(c.id) && (
+                  <span className="mt-1 block text-sm">
+                    {interpolate(t.classProgress.classLine, {
+                      lessons: share(numbers.get(c.id)!.lessons, lang),
+                      exercises: share(numbers.get(c.id)!.exercises, lang),
+                    })}
+                  </span>
+                )}
                 {c.teachers.length > 0 && (
                   <span className="mt-1 block text-sm">
                     <bdi>{c.teachers.join(" · ")}</bdi>

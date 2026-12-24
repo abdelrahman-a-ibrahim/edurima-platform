@@ -128,6 +128,12 @@ export function AnswerInvitation({
               onChange={(e) => setBirthDate(e.target.value)}
             />
           )}
+          {/* Before they say yes: who will see what (#384). */}
+          {i.role === "student" && (
+            <p className="text-ink-muted text-sm">
+              {interpolate(j.sees, { name: i.organisation_name })}
+            </p>
+          )}
           {problem && (
             <Alert tone="error">{reasons[problem.reason ?? ""] ?? errorMessage(t, problem)}</Alert>
           )}

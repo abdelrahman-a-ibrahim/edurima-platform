@@ -297,56 +297,81 @@ def _state(lecture: CohortSession, joined: bool, window: str) -> LectureState:
 async def lectures_of(
     session: AsyncSession, settings: Settings, user_id: UUID, now: datetime | None = None
 ) -> list[StudentLecture]:
-    """Every lecture of the student's groups, by time.
+    """Every lecture of the student's groups, by time."""
+    places = {user_id: await list_enrollment_dates(session, user_id)}
+    return (await lectures_of_many(session, settings, places, now))[user_id]
 
-    Lectures that were over before the student got their place are left out: they
-    are not absences.
+
+async def lectures_of_many(
+    session: AsyncSession,
+    settings: Settings,
+    places: dict[UUID, dict[UUID, datetime]],
+    now: datetime | None = None,
+) -> dict[UUID, list[StudentLecture]]:
+    """The lectures of several students, by time, with two queries (#384).
+
+    ``places`` says since when each student is in which groups. Lectures that were
+    over before a student got their place are left out: they are not absences.
     """
     now = now or datetime.now(UTC)
-    enrolled = await list_enrollment_dates(session, user_id)
     lectures = list(
         await session.scalars(
             select(CohortSession)
             .where(
                 CohortSession.tenant_id == current_tenant(),
-                CohortSession.cohort_id.in_(enrolled),
+                CohortSession.cohort_id.in_({c for mine in places.values() for c in mine}),
             )
             .order_by(CohortSession.starts_at, CohortSession.position)
         )
     )
     rows = await session.execute(
         select(
-            SessionAttendance.session_id, SessionAttendance.joined_at, SessionAttendance.left_at
+            SessionAttendance.user_id,
+            SessionAttendance.session_id,
+            SessionAttendance.joined_at,
+            SessionAttendance.left_at,
         ).where(
             SessionAttendance.tenant_id == current_tenant(),
-            SessionAttendance.user_id == user_id,
+            SessionAttendance.user_id.in_(places),
             SessionAttendance.session_id.in_([x.id for x in lectures]),
         )
     )
-    stays: dict[UUID, list[tuple[datetime, datetime | None]]] = {}
-    for session_id, joined, left in rows:
-        stays.setdefault(session_id, []).append((joined, left))
+    stays: dict[tuple[UUID, UUID], list[tuple[datetime, datetime | None]]] = {}
+    for user_id, session_id, joined, left in rows:
+        stays.setdefault((user_id, session_id), []).append((joined, left))
+    return {
+        user_id: [
+            _student_lecture(lecture, stays.get((user_id, lecture.id)), settings, now)
+            for lecture in lectures
+            if lecture.cohort_id in since
+            and ((user_id, lecture.id) in stays or _planned_end(lecture) > since[lecture.cohort_id])
+        ]
+        for user_id, since in places.items()
+    }
 
-    found = []
-    for lecture in lectures:
-        mine = stays.get(lecture.id)
-        planned_end = lecture.starts_at + timedelta(minutes=lecture.duration_minutes)
-        if mine is None and planned_end <= enrolled[lecture.cohort_id]:
-            continue
-        window = join_window(lecture, settings, now).reason
-        # A lost leave event must not count for hours: stop at the end of the lecture.
-        open_until = lecture.ended_at or min(now, planned_end)
-        found.append(
-            StudentLecture(
-                id=lecture.id,
-                cohort_id=lecture.cohort_id,
-                position=lecture.position,
-                title_en=lecture.title_en,
-                title_ar=lecture.title_ar,
-                starts_at=lecture.starts_at,
-                duration_minutes=lecture.duration_minutes,
-                state=_state(lecture, mine is not None, window),
-                minutes=merge_stays(mine, open_until).minutes if mine else 0,
-            )
-        )
-    return found
+
+def _planned_end(lecture: CohortSession) -> datetime:
+    """When the lecture ends if nobody ends it."""
+    return lecture.starts_at + timedelta(minutes=lecture.duration_minutes)
+
+
+def _student_lecture(
+    lecture: CohortSession,
+    mine: list[tuple[datetime, datetime | None]] | None,
+    settings: Settings,
+    now: datetime,
+) -> StudentLecture:
+    """One lecture for a student who was in the room at these times."""
+    # A lost leave event must not count for hours: stop at the end of the lecture.
+    open_until = lecture.ended_at or min(now, _planned_end(lecture))
+    return StudentLecture(
+        id=lecture.id,
+        cohort_id=lecture.cohort_id,
+        position=lecture.position,
+        title_en=lecture.title_en,
+        title_ar=lecture.title_ar,
+        starts_at=lecture.starts_at,
+        duration_minutes=lecture.duration_minutes,
+        state=_state(lecture, mine is not None, join_window(lecture, settings, now).reason),
+        minutes=merge_stays(mine, open_until).minutes if mine else 0,
+    )

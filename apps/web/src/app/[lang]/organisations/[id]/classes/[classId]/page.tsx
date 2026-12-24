@@ -12,6 +12,7 @@ import { ClassForm } from "@/components/organisations/class-form";
 import { InvitationList } from "@/components/organisations/invitation-list";
 import { InviteForm } from "@/components/organisations/invite-form";
 import { PeopleTable } from "@/components/organisations/people-table";
+import { ButtonLink } from "@/components/ui/button";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { listCohorts } from "@/lib/admin";
@@ -86,6 +87,15 @@ async function OneClass({ params }: { params: Params }) {
               </li>
             ))}
           </ul>
+        )}
+        {found.students > 0 && (
+          <ButtonLink
+            href={`${up}/classes/${classId}/progress`}
+            variant="secondary"
+            className="mt-5"
+          >
+            {t.classProgress.open}
+          </ButtonLink>
         )}
       </header>
 

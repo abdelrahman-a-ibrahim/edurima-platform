@@ -2242,6 +2242,32 @@
       "choose_student": "This invitation is for a student. If it's for your child, choose them.",
       "stopped": "This child's account is stopped. Agree again on the Family page first.",
       "agreement_not_active": "This organisation's agreement is over, so nobody can join now."
-    }
+    },
+    "sees": "The managers and teachers of {name} can see the student's progress in the courses it opens, and nothing else."
+  },
+  "classProgress": {
+    "title": "Progress",
+    "export": "Download as CSV",
+    "exportAll": "Download everyone's progress (CSV)",
+    "noStudents": "There are no students in this class yet.",
+    "open": "See progress",
+    "active": "Active this week",
+    "lessons": "Lessons done",
+    "exercises": "Exercises done",
+    "score": "Right answers",
+    "attendance": "Attendance",
+    "students": "Students",
+    "student": "Student",
+    "lastActive": "Last activity",
+    "never": "Not started",
+    "outOf": "{n} of {all}",
+    "byExercise": "By exercise",
+    "exercise": "Exercise",
+    "course": "Course",
+    "doneBy": "Done by",
+    "notTried": "Not done yet",
+    "scoreHint": "Right answers come from each student's best try.",
+    "classLine": "Lessons {lessons} · Exercises {exercises}",
+    "nothingYet": "Nothing to count yet."
   }
 }
