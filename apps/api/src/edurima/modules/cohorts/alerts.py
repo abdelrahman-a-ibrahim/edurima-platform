@@ -42,10 +42,10 @@ async def turn_on(session: AsyncSession, course_id: UUID, user_id: UUID) -> None
     """Ask for one email when a group opens; asking twice changes nothing.
 
     Raises:
-        NotFoundError: No such published course.
+        NotFoundError: No such published course, or a recorded one: it has no groups.
     """
     course = (await get_courses(session, {course_id})).get(course_id)
-    if course is None or course.status != "published":
+    if course is None or course.status != "published" or course.kind == "recorded":
         raise NotFoundError("Course not found.")
     await session.execute(
         insert(CourseAlert)

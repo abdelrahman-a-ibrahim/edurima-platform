@@ -48,8 +48,16 @@ async def lesson_counts(session: AsyncSession, course_ids: set[UUID]) -> dict[UU
     return {course_id: count for course_id, count in rows}
 
 
+def has_prices(course: CourseInfo) -> bool:
+    """Whether the course has a price in both currencies."""
+    return course.price_egp_minor > 0 and course.price_usd_minor > 0
+
+
 async def get_course_on_sale(session: AsyncSession, course_id: UUID) -> CourseInfo:
     """A recorded course people can buy: published, with at least one lesson.
+
+    One for ages 9 to 17 also needs its prices, like a live group: its page is
+    shown before they are set, and nobody should get it free by accident (#403).
 
     Raises:
         NotFoundError: Anything else, told the same way.
@@ -59,6 +67,7 @@ async def get_course_on_sale(session: AsyncSession, course_id: UUID) -> CourseIn
         course is None
         or course.kind != "recorded"
         or course.status != "published"
+        or (course.audience == "young" and not has_prices(course))
         or not await lesson_counts(session, {course_id})
     ):
         raise NotFoundError("Course not found.")

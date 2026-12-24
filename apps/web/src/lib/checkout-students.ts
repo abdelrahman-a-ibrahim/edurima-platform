@@ -1,8 +1,11 @@
-/** Who a place in a course for ages 9 to 17 is for (#374). */
+/** Who a course for ages 9 to 17 is for: a place in a group, or a recorded course (#374, #403). */
 import type { components } from "./api/schema";
 
 export type CheckoutStudents = components["schemas"]["CheckoutStudentsOut"];
 export type CheckoutStudent = components["schemas"]["CheckoutStudentOut"];
+
+/** What is being bought. */
+export type PlaceItem = { cohort_id: string } | { course_id: string };
 
 /**
  * The people to show as possible students: the children, and the caller when

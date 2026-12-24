@@ -33,12 +33,15 @@ export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
   const links = MAIN_LINKS.map((l) => ({ href: `/${locale}${l.path}`, label: t.nav[l.label] }));
   return (
     <header className="border-stroke bg-page/85 sticky top-0 z-40 border-b backdrop-blur-md">
-      <div className="mx-auto grid max-w-6xl grid-cols-[auto_1fr] items-center gap-3 px-4 py-4 lg:grid-cols-[1fr_auto_1fr] lg:gap-6">
+      <div className="mx-auto grid max-w-6xl grid-cols-[auto_1fr] items-center gap-3 px-4 py-4 lg:grid-cols-[auto_1fr_auto] lg:gap-6">
         <BrandLockup locale={locale} t={t} />
 
-        {/* Main navigation, centred in the header (on phones and tablets it moves into the mobile menu,
+        {/* Main navigation, centred between the logo and the buttons, which differ in width (on phones and tablets it moves into the mobile menu,
             and the header becomes two columns: logo block, then actions). */}
-        <nav className="hidden items-center gap-2 text-sm lg:flex" aria-label="Main">
+        <nav
+          className="hidden items-center gap-2 justify-self-center text-sm lg:flex"
+          aria-label="Main"
+        >
           <Suspense fallback={<NavLinksView items={links} variant="desktop" />}>
             <NavLinks items={links} variant="desktop" />
           </Suspense>

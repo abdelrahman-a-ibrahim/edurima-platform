@@ -153,6 +153,7 @@ ignore_imports = [
     "edurima.modules.cohorts.admin_router -> edurima.modules.auth.service",
     "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.service",
     "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.admin",
+    "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.copies",
     "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.models",
     "edurima.modules.cohorts.admin_router -> edurima.modules.media.service",
     "edurima.modules.cohorts.student_router -> edurima.modules.media.service",
@@ -197,6 +198,9 @@ ignore_imports = [
     # Courses for ages 9 to 17 (#370): the pages show groups; admin changes are audited.
     "edurima.modules.cohorts.young_router -> edurima.modules.catalog.young",
     "edurima.modules.cohorts.young_router -> edurima.modules.learning.lessons",
+    # A recorded course shows its lessons before anyone buys it (#403).
+    "edurima.modules.cohorts.young_router -> edurima.modules.learning.outline",
+    "edurima.modules.cohorts.young_schemas -> edurima.modules.learning.outline",
     "edurima.modules.cohorts.young_router -> edurima.modules.auth.deps",
     "edurima.modules.cohorts.young_router -> edurima.modules.admin.service",
     # Requests from the "For teams" page (#32): status changes are audited, and
@@ -220,7 +224,8 @@ ignore_imports = [
     # A recorded course from a live group's recordings, and its public page (#30).
     "edurima.modules.learning.lessons -> edurima.modules.cohorts.service",
     "edurima.modules.learning.catalog_router -> edurima.modules.catalog.service",
-    "edurima.modules.learning.catalog_router -> edurima.modules.media.streams",
+    "edurima.modules.learning.outline -> edurima.modules.catalog.service",
+    "edurima.modules.learning.outline -> edurima.modules.media.streams",
     # The student's courses, progress and attachments (#15).
     "edurima.modules.learning.progress -> edurima.modules.catalog.service",
     "edurima.modules.learning.progress -> edurima.modules.media.streams",
@@ -279,6 +284,7 @@ ignore_imports = [
     "edurima.modules.billing.students -> edurima.modules.auth.service",
     "edurima.modules.billing.students -> edurima.modules.family.places",
     "edurima.modules.billing.students -> edurima.modules.family.service",
+    "edurima.modules.billing.students -> edurima.modules.learning.lessons",
     "edurima.modules.cohorts.student_router -> edurima.modules.auth.managed",
     "edurima.modules.cohorts.student_router -> edurima.modules.family.places",
     # Rules for students aged 9 to 17 (#375).

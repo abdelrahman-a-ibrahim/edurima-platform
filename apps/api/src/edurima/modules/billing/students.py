@@ -1,4 +1,4 @@
-"""Who a place in a group is for, and asking a guardian to buy it (#374).
+"""Who a group or recorded course is for, and asking a guardian to buy it (#374, #403).
 
 The rules are in ``family.places``; here they are turned into what the checkout
 page shows, and into the email a guardian gets when their child asks.
@@ -19,6 +19,22 @@ from edurima.modules.billing.schemas import CheckoutStudentOut, CheckoutStudents
 from edurima.modules.billing.service import AlreadyEnrolledError
 from edurima.modules.family.places import NotEligibleError, student_for
 from edurima.modules.family.service import today
+from edurima.modules.learning.lessons import get_course_on_sale
+
+
+async def line_for(
+    session: AsyncSession, cohort_id: UUID | None, course_id: UUID | None
+) -> items.Line:
+    """The one thing the request is about; the caller checked that one id is set.
+
+    Raises:
+        NotFoundError: A recorded course that isn't on sale.
+    """
+    if course_id is not None:
+        return items.Line("course", (await get_course_on_sale(session, course_id)).id)
+    if cohort_id is None:
+        raise NotFoundError()
+    return items.Line("cohort", cohort_id)
 
 
 async def _problem(
@@ -51,11 +67,10 @@ async def _contact(session: AsyncSession, user_id: UUID) -> UserContact:
 
 
 async def options(
-    session: AsyncSession, settings: Settings, user_id: UUID, cohort_id: UUID
+    session: AsyncSession, settings: Settings, user_id: UUID, line: items.Line
 ) -> CheckoutStudentsOut:
     """The caller and their children, each with the reason they can't take the place."""
     me = await _contact(session, user_id)
-    line = items.Line("cohort", cohort_id)
     young = await items.is_young(session, line)
     # Only a young course can be bought for somebody else.
     children = await list_children(session, user_id) if young else []
@@ -79,9 +94,9 @@ async def options(
 
 
 async def ask_guardian(
-    session: AsyncSession, settings: Settings, user_id: UUID, cohort_id: UUID
+    session: AsyncSession, settings: Settings, user_id: UUID, line: items.Line
 ) -> None:
-    """Email the guardian a link to buy this place for the child; once a day per group.
+    """Email the guardian a link to buy this for the child; once a day for each item.
 
     Raises:
         BadRequestError: The account has no guardian (``no_guardian``).
@@ -90,7 +105,6 @@ async def ask_guardian(
     child = await _contact(session, user_id)
     if child.guardian_id is None:
         raise BadRequestError("This account has no guardian.", reason="no_guardian")
-    line = items.Line("cohort", cohort_id)
     if not await items.plan(session, line.item_type, line.item_id, user_id, set()):
         raise AlreadyEnrolledError()
     [(course_id, starts_on)] = (await items.starts_on(session, [line])).items()
@@ -108,6 +122,8 @@ async def ask_guardian(
     if item is None:
         raise NotFoundError()
     ar = guardian.locale == "ar"
+    # A recorded course has its own checkout page: its slug isn't a group's.
+    page = f"course/{item.slug}" if line.item_type == "course" else item.slug
     await enqueue_job(
         session,
         "notifications.send_guardian_request",
@@ -117,12 +133,12 @@ async def ask_guardian(
             "locale": guardian.locale,
             "user_id": str(user_id),
             "student": child.full_name,
+            "item_type": line.item_type,
             "course_title": item.course_title_ar if ar else item.course_title_en,
             "cohort_name": item.name_ar if ar else item.name_en,
             "cohort_starts_on": item.starts_on.isoformat() if item.starts_on else "",
-            "link": f"{settings.web_base_url}/{guardian.locale}/checkout/{item.slug}"
-            f"?student={user_id}",
+            "link": f"{settings.web_base_url}/{guardian.locale}/checkout/{page}?student={user_id}",
         },
         tenant_id=current_tenant(),
-        dedupe_key=f"ask-guardian:{user_id}:{cohort_id}:{today()}",
+        dedupe_key=f"ask-guardian:{user_id}:{line.item_id}:{today()}",
     )

@@ -1,7 +1,8 @@
 /**
  * Page of a course for ages 9 to 17 (#371): the full curriculum, what is needed
  * and built, and the groups to book. Without an open group, visitors can ask to
- * be told when one opens. Request-time data, so it renders inside <Suspense>.
+ * be told when one opens. A recorded course shows its lessons and a buy button
+ * instead (#403). Request-time data, so it renders inside <Suspense>.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -10,15 +11,18 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CohortStatus } from "@/components/catalog/cohort-status";
+import { LessonOutline, totalSeconds } from "@/components/catalog/lesson-outline";
+import { ArrowForwardIcon } from "@/components/icons";
 import { agesText } from "@/components/nextgen/ages";
 import { GroupAlert } from "@/components/nextgen/group-alert";
 import { ButtonLink } from "@/components/ui/button";
+import { isAvailable } from "@/config/features";
 import { AGE_GROUPS, listedOn, SECONDARY } from "@/config/nextgen";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { bookingState } from "@/lib/booking";
 import { getYoungCourse, type YoungCourseDetail } from "@/lib/catalog";
-import { formatDate, formatMoney, formatNumber, interpolate } from "@/lib/format";
+import { formatDate, formatDuration, formatMoney, formatNumber, interpolate } from "@/lib/format";
 
 type Params = PageProps<"/[lang]/nextgen/courses/[slug]">["params"];
 
@@ -107,6 +111,9 @@ async function CourseView({ params }: { params: Params }) {
   const needs = ar ? c.needs_ar : c.needs_en;
   const project = ar ? c.project_ar : c.project_en;
   const language = { ar: t.cohort.langAr, en: t.cohort.langEn }[c.teaching_language];
+  const recorded = c.kind === "recorded";
+  const lessons = c.lessons ?? [];
+  const total = totalSeconds(lessons);
   // Back to the list this course is on.
   const list = AGE_GROUPS.find((g) => listedOn(c, g.slug))?.slug ?? SECONDARY;
 
@@ -118,7 +125,8 @@ async function CourseView({ params }: { params: Params }) {
             {n.backToCourses}
           </Link>
           <p className="text-teal-ink font-semibold">
-            {n[c.subject]} · {agesText(c.age_min, c.age_max, locale, t)}
+            {recorded ? n.recorded : n.live} · {n[c.subject]} ·{" "}
+            {agesText(c.age_min, c.age_max, locale, t)}
           </p>
           <h1 className="font-display text-4xl font-extrabold sm:text-5xl">
             {ar ? c.title_ar : c.title_en}
@@ -181,6 +189,14 @@ async function CourseView({ params }: { params: Params }) {
             ))}
           </ol>
         </section>
+
+        {/* What the buyer gets: the recorded lessons with their lengths. */}
+        {lessons.length > 0 && (
+          <section>
+            <h2 className="font-display text-2xl font-bold">{n.lessonsTitle}</h2>
+            <LessonOutline lessons={lessons} now={new Date().toISOString()} locale={locale} t={t} />
+          </section>
+        )}
       </div>
 
       {/* Side column: price and groups (sticky on large screens). */}
@@ -199,7 +215,7 @@ async function CourseView({ params }: { params: Params }) {
                 </p>
               </>
             ) : (
-              <p className="font-semibold">{n.priceLater}</p>
+              <p className="font-semibold">{recorded ? n.priceSoon : n.priceLater}</p>
             )}
           </div>
           <p className="text-sm">
@@ -207,7 +223,35 @@ async function CourseView({ params }: { params: Params }) {
             <span className="font-semibold">{language ?? t.cohort.langMixed}</span>
           </p>
           {c.groups.length > 0 && <Groups groups={c.groups} locale={locale} t={t} />}
-          {!c.available && (
+          {recorded && lessons.length > 0 && (
+            <p className="text-sm">
+              {interpolate(t.recordedCourse.lessons, { n: formatNumber(lessons.length, locale) })}
+              {total !== null && (
+                <>
+                  <br />
+                  {interpolate(t.recordedCourse.total, { time: formatDuration(total) })}
+                </>
+              )}
+            </p>
+          )}
+          {recorded && c.available && (
+            <>
+              <p className="text-ink-muted text-sm">{t.recordedCourse.anytime}</p>
+              {isAvailable("booking") && (
+                <ButtonLink href={`/${locale}/checkout/course/${c.slug}`}>
+                  {t.recordedCourse.buy}
+                  <ArrowForwardIcon />
+                </ButtonLink>
+              )}
+            </>
+          )}
+          {recorded && !c.available && (
+            <div>
+              <p className="font-display font-bold">{n.recordedSoonTitle}</p>
+              <p className="text-ink-muted mt-1 text-sm">{n.recordedSoonBody}</p>
+            </div>
+          )}
+          {!recorded && !c.available && (
             <GroupAlert
               courseId={c.id}
               path={`/${locale}/nextgen/courses/${c.slug}`}

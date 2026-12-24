@@ -1,6 +1,6 @@
 Hi {{ name }},
 
-{% if recorded %}We've received your payment. Your course is open: watch it whenever you like.{% elif contents %}We've received your payment. Everything in the series is yours: recorded courses are open now, and your seats in the groups are confirmed.{% else %}We've received your payment and your seat is confirmed.{% endif %}
+{% if recorded %}We've received your payment. {% if student %}The course is open now in {{ student }}'s account.{% else %}Your course is open: watch it whenever you like.{% endif %}{% elif contents %}We've received your payment. Everything in the series is yours: recorded courses are open now, and your seats in the groups are confirmed.{% else %}We've received your payment and your seat is confirmed.{% endif %}
 
 {% if contents %}Series{% else %}Course{% endif %}: {{ course_title }}
 {% for x in contents %}

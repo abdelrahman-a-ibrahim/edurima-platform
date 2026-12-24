@@ -81,6 +81,8 @@ class ItemInfo:
     # First day of the group, to tell groups apart in emails.
     starts_on: date | None = None
     timezone: str = "Africa/Cairo"
+    # For ages 9 to 17: its page is in Edurima NextGen (#403).
+    young: bool = False
     # The courses of a series order, in order.
     contents: list["ItemInfo"] = field(default_factory=list)
 
@@ -344,7 +346,8 @@ async def describe(session: AsyncSession, line: Line) -> ItemInfo | None:
         found = (await get_courses(session, {line.item_id})).get(line.item_id)
         if found is None:
             return None
-        return ItemInfo(found.slug, "", "", found.title_en, found.title_ar)
+        young = found.audience == "young"
+        return ItemInfo(found.slug, "", "", found.title_en, found.title_ar, young=young)
     try:
         cohort = await get_cohort(session, line.item_id)
     except NotFoundError:
@@ -360,6 +363,7 @@ async def describe(session: AsyncSession, line: Line) -> ItemInfo | None:
         course_title_ar=course.title_ar,
         starts_on=cohort.starts_on,
         timezone=cohort.timezone,
+        young=course.audience == "young",
     )
 
 

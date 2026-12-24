@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
 from edurima.core.db.deps import ReadSession, WriteSession
-from edurima.core.errors import UnauthorizedError
+from edurima.core.errors import BadRequestError, UnauthorizedError
 from edurima.core.logging import get_logger
 from edurima.core.storage import Storage
 from edurima.core.tenancy import current_tenant
@@ -143,13 +143,20 @@ async def checkout(
 
 @router.get("/checkout/students")
 async def checkout_students(
-    cohort_id: UUID, user: CurrentUser, session: ReadSession, settings: AppSettings
+    user: CurrentUser,
+    session: ReadSession,
+    settings: AppSettings,
+    cohort_id: UUID | None = None,
+    course_id: UUID | None = None,
 ) -> CheckoutStudentsOut:
-    """Who the caller could take a place in this group for, and why not (#374).
+    """Who the caller could buy this group or recorded course for, and why not (#374, #403).
 
-    For display: checkout checks again.
+    Takes exactly one of the two ids. For display: checkout checks again.
     """
-    return await students.options(session, settings, user.user_id, cohort_id)
+    if (cohort_id is None) == (course_id is None):
+        raise BadRequestError("Send cohort_id or course_id, not both.", reason="one_item")
+    line = await students.line_for(session, cohort_id, course_id)
+    return await students.options(session, settings, user.user_id, line)
 
 
 @router.post("/checkout/ask-guardian", status_code=202)
@@ -160,11 +167,12 @@ async def ask_guardian(
     session: WriteSession,
     settings: AppSettings,
 ) -> None:
-    """A child asks their guardian, by email, to buy a place (#374)."""
+    """A child asks their guardian, by email, to buy a place or a recorded course (#374)."""
     await enforce_rate_limit(
         request, f"ask-guardian:user:{user.user_id}", limit=10, window_seconds=86400
     )
-    await students.ask_guardian(session, settings, user.user_id, body.cohort_id)
+    line = await students.line_for(session, body.cohort_id, body.course_id)
+    await students.ask_guardian(session, settings, user.user_id, line)
 
 
 @router.get("/me/series/{series_id}/quote")

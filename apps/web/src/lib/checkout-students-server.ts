@@ -2,14 +2,12 @@
 import "server-only";
 
 import { userApi } from "./api/server";
-import type { CheckoutStudents } from "./checkout-students";
+import type { CheckoutStudents, PlaceItem } from "./checkout-students";
 
-/** Null when it can't be loaded. */
-export async function getCheckoutStudents(cohortId: string): Promise<CheckoutStudents | null> {
+/** For a group or a recorded course. Null when it can't be loaded. */
+export async function getCheckoutStudents(item: PlaceItem): Promise<CheckoutStudents | null> {
   try {
-    const { data } = await (
-      await userApi()
-    ).GET("/checkout/students", { params: { query: { cohort_id: cohortId } } });
+    const { data } = await (await userApi()).GET("/checkout/students", { params: { query: item } });
     return data ?? null;
   } catch {
     return null;

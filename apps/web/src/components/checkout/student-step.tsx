@@ -11,6 +11,7 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import {
   type CheckoutStudent,
   type CheckoutStudents,
+  type PlaceItem,
   possibleStudents,
 } from "@/lib/checkout-students";
 import { cn } from "@/lib/cn";
@@ -20,16 +21,17 @@ import { MyBirthDate } from "./my-birth-date";
 
 export function StudentStep({
   locale,
-  slug,
-  cohortId,
+  path,
+  item,
   options,
   chosen,
   today,
   t,
 }: {
   locale: Locale;
-  slug: string;
-  cohortId: string;
+  /** This checkout page, without the choice. */
+  path: string;
+  item: PlaceItem;
   options: CheckoutStudents;
   chosen: CheckoutStudent | null;
   /** Cairo's date, the latest birth date the field accepts. */
@@ -50,7 +52,7 @@ export function StudentStep({
             <li key={person.id}>
               {person.problem === null ? (
                 <Link
-                  href={`/${locale}/checkout/${slug}?student=${person.id}`}
+                  href={`${path}?student=${person.id}`}
                   aria-current={person.id === chosen?.id ? "true" : undefined}
                   scroll={false}
                   className={cn(
@@ -69,7 +71,9 @@ export function StudentStep({
                 <p className="border-stroke text-ink-muted rounded-2xl border-2 border-dashed p-4">
                   <bdi className="font-semibold">{person.full_name}</bdi>
                   <span className="mt-1 block text-sm">
-                    {s.problems[person.problem as keyof typeof s.problems] ?? s.problems.age}
+                    {person.problem === "enrolled" && "course_id" in item
+                      ? s.hasCourse
+                      : (s.problems[person.problem as keyof typeof s.problems] ?? s.problems.age)}
                   </span>
                 </p>
               )}
@@ -78,9 +82,7 @@ export function StudentStep({
         </ul>
       )}
 
-      {askable && (
-        <AskGuardian cohortId={cohortId} optional={options.me.problem === null} t={text} />
-      )}
+      {askable && <AskGuardian item={item} optional={options.me.problem === null} t={text} />}
 
       {/* A parent: add a child. Or a student of 15 to 17 with their own account. */}
       {parent && options.me.problem !== "age" && (
