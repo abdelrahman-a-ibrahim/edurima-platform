@@ -24,14 +24,15 @@ async function load<T>(
 ): Promise<Loaded<T>> {
   try {
     const { data, response } = await call(await userApi());
-    if (response.status === 404) return { ok: false, reason: "missing" };
+    // 403: the account belongs to someone under 18, who has no community (#375).
+    if (response.status === 404 || response.status === 403) return { ok: false, reason: "missing" };
     return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
   } catch {
     return { ok: false, reason: "unavailable" };
   }
 }
 
-/** The spaces the visitor sees. */
+/** The spaces the visitor sees; "missing" only when they are under 18 and have none (#375). */
 export function getSpaces(): Promise<Loaded<Space[]>> {
   return load((c) => c.GET("/community/spaces"));
 }

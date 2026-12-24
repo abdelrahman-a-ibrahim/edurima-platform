@@ -27,8 +27,9 @@ async function NewPost({ locale, searchParams }: { locale: Locale; searchParams:
   await requireUser(locale, `/${locale}/community/new`);
   const { space } = feedQuery(await searchParams);
   const [t, spaces, me] = await Promise.all([getDictionary(locale), getSpaces(), getMe()]);
-  // Suspended: the feed explains it.
-  if (me.ok && me.data.suspended) redirect(`/${locale}/community`);
+  // Suspended, or under 18 (#375): the feed explains it.
+  const closed = me.ok ? me.data.suspended : me.reason === "missing";
+  if (closed) redirect(`/${locale}/community`);
   if (!spaces.ok) return <p className="text-ink-muted">{t.community.unavailable}</p>;
   const open = spaces.data.filter((s) => s.can_post);
   if (open.length === 0) return <p className="text-ink-muted">{t.community.noSpace}</p>;

@@ -19,6 +19,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
 from edurima.core.errors import ConflictError, ForbiddenError, NotFoundError
+from edurima.core.names import short_name
 from edurima.core.tenancy import current_tenant
 from edurima.modules.cohorts.models import CohortSession
 
@@ -88,12 +89,21 @@ class JoinTicket:
 
 
 def issue_join_ticket(
-    settings: Settings, s: CohortSession, *, user_id: UUID, name: str, email: str, role: str
+    settings: Settings,
+    s: CohortSession,
+    *,
+    user_id: UUID,
+    name: str,
+    email: str,
+    role: str,
+    young: bool = False,
 ) -> JoinTicket:
     """Sign a Jitsi JWT for one person and one room.
 
     Staff (instructor/admin) join as moderators and may record; students can't.
     The display name is locked to the account name, so attendance is attributable.
+    A young student (``young``) appears as "Omar A.", and their guardian's email
+    stays out of the room (#375).
 
     Raises:
         ConflictError: The session isn't joinable right now (``reason`` says why).
@@ -104,6 +114,8 @@ def issue_join_ticket(
     if not window.open and not (is_staff and window.reason == "not_open_yet"):
         raise ConflictError("This session can't be joined right now.", reason=window.reason)
 
+    if young and not is_staff:
+        name, email = short_name(name), ""
     now = datetime.now(UTC)
     expires = now + JOIN_TOKEN_TTL
     claims = {

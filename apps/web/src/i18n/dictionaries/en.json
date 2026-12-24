@@ -73,7 +73,8 @@
     "account": "Your account",
     "legal": "Legal",
     "socialLabel": "{name} (opens in a new tab)",
-    "cookies": "Cookies"
+    "cookies": "Cookies",
+    "young": "Ages 9 to 17"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -139,7 +140,9 @@
     "not_eligible_guardian_buys": "Under 15, a parent or guardian creates the account and books.",
     "not_eligible_stopped": "This student's account is stopped. Give your agreement on the Family page first.",
     "not_eligible_adult_course": "This course isn't part of Edurima NextGen, so a student account can't book it.",
-    "conflict_birth_date_known": "We already have your date of birth. Write to us if it's wrong."
+    "conflict_birth_date_known": "We already have your date of birth. Write to us if it's wrong.",
+    "forbidden_young_account": "The community is for adult students.",
+    "conflict_young_course": "Courses for ages 9 to 17 have no community space."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -1376,7 +1379,8 @@
     "emailLabel": "Email me about comments, replies and accepted answers",
     "emailHint": "At most one email per discussion until you open it.",
     "emailSaved": "Saved.",
-    "fromDashboard": "Ask other members in the community"
+    "fromDashboard": "Ask other members in the community",
+    "adultsOnly": "The community is for adult students, so it isn't open to accounts of students under 18. Ask your teacher during the lecture, or write to us."
   },
   "adminCommunity": {
     "title": "Community",
@@ -1520,7 +1524,8 @@
     "priceLater": "Price announced with the group",
     "familyTitle": "For parents and guardians",
     "familyBody": "Create your child's account from yours. You choose the username and password, our emails come to you, and you can stop or delete the account at any time.",
-    "familyOpen": "Create an account for my child"
+    "familyOpen": "Create an account for my child",
+    "safetyLink": "Safety, privacy and AI rules for each age"
   },
   "family": {
     "title": "Family",
@@ -1583,7 +1588,8 @@
     "deleteBody": "This can't be undone. Your child loses access to every course. We keep purchase records because tax law requires it, without the child's name.",
     "newPassword": "New password",
     "yourPassword": "Your own password",
-    "download": "Download the data"
+    "download": "Download the data",
+    "safetyLink": "Read the safety and AI rules"
   },
   "adminFamily": {
     "title": "NextGen students",

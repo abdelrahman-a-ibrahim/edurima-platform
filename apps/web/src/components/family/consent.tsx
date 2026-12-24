@@ -29,7 +29,10 @@ export function Consent({
           <li key={item}>{item}</li>
         ))}
       </ul>
-      <p className="mt-3 text-sm">
+      <p className="mt-3 flex flex-wrap gap-x-5 gap-y-1 text-sm">
+        <Link href={`/${locale}/legal/young`} className="text-accent underline" target="_blank">
+          {t.family.safetyLink}
+        </Link>
         <Link href={`/${locale}/legal/privacy`} className="text-accent underline" target="_blank">
           {t.family.privacyLink}
         </Link>

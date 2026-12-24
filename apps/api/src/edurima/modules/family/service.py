@@ -283,6 +283,12 @@ async def ages_of(session: AsyncSession, user_ids: set[UUID]) -> dict[UUID, int]
     }
 
 
+async def is_young(session: AsyncSession, user_id: UUID) -> bool:
+    """Whether this is a student we know to be under 18 today."""
+    age = (await ages_of(session, {user_id})).get(user_id)
+    return age is not None and age <= OLDEST
+
+
 # --- Admin --------------------------------------------------------------------------------
 async def list_young(
     session: AsyncSession, *, limit: int, before_id: UUID | None

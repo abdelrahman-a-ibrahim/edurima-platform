@@ -1,6 +1,7 @@
 """Who may see which space (#356). Every community query starts here.
 
-- A general space is open to every account of the academy.
+- Students aged 9 to 17 have no community: it is written by and for adults (#375).
+- A general space is open to every other account of the academy.
 - A course space is open to people with an active enrollment in that course (any
   live group, or the recorded course), to instructors who teach one of its
   groups, and to admins. For everybody else it does not exist (404).
@@ -12,10 +13,11 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from edurima.core.errors import NotFoundError
+from edurima.core.errors import ForbiddenError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.cohorts.service import courses_of, taught_cohort_ids
 from edurima.modules.community.models import CommunitySpace
+from edurima.modules.family.service import is_young
 from edurima.modules.learning.service import list_user_cohorts, list_user_courses
 
 
@@ -49,7 +51,13 @@ class Member:
 
 
 async def get_member(session: AsyncSession, user_id: UUID, role: str) -> Member:
-    """Look up what the caller studies and teaches."""
+    """Look up what the caller studies and teaches.
+
+    Raises:
+        ForbiddenError: A young student (``young_account``).
+    """
+    if role == "student" and await is_young(session, user_id):
+        raise ForbiddenError("The community is for adults.", reason="young_account")
     studied = set(await list_user_cohorts(session, user_id))
     taught = set(await taught_cohort_ids(session, user_id)) if role == "instructor" else set()
     course_of = await courses_of(session, studied | taught)

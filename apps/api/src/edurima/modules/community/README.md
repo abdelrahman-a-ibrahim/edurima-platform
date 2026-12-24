@@ -60,6 +60,7 @@ Reasons in errors: `space_closed`, `staff_posts_only`, `not_author`, `not_a_ques
 - Members appear as "Mona A.", staff by full name with a badge. Emails and account ids never leave the API; `mine` tells the page which texts are the reader's own.
 - Limits per member and hour: 10 posts, 60 comments, 60 edits, 300 likes. Members without a course may add 2 links to one text.
 - Taken-down texts stay in the database for review until the account is deleted. Deleting an account empties its texts and removes its likes; replies by others stay.
+- The community is for adults: students known to be under 18 get 403 `young_account`, and a course for ages 9 to 17 can't have a space (#375).
 
 ## Files
 - `models.py`: the tables. `images.py`: uploads and clean copies. `handlers.py`: their jobs. `spaces.py`: admin side and the default spaces (created by `edurima.seed`).

@@ -4577,6 +4577,8 @@ export interface components {
             jwt: string;
             /** Room */
             room: string;
+            /** Young */
+            young: boolean;
         };
         /**
          * LeadIn

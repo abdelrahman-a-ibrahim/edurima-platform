@@ -360,4 +360,71 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
       },
     ],
   },
+
+  // ------------------------------------------------- Students aged 9 to 17
+  young: {
+    title: "Safety, privacy and AI for ages 9 to 17",
+    summary:
+      "What parents can expect from us, and how students of each age use artificial intelligence in our courses.",
+    sections: [
+      {
+        id: "account",
+        heading: "The account",
+        body: [
+          "Under 15, a parent or legal guardian creates the student's account from their own and agrees to it first. The account works only while that agreement is in force.",
+          "For an account created by a guardian we ask only for the student's name, date of birth and a username: no email address, phone number, photo, school or home address. Our messages go to the guardian.",
+        ],
+      },
+      {
+        id: "lectures",
+        heading: "In live lectures",
+        body: [
+          {
+            list: [
+              "Only the students of the group, their teacher and our team can enter the room.",
+              "Others see a short name: the first name and one letter. Nobody sees an email address.",
+              "The camera and microphone start switched off, and the student may keep the camera off for the whole course.",
+              "Only the teacher or our team can record. A recording is for the students of that group, and the student or guardian can ask us to remove a part they appear in.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "community",
+        heading: "No community with adults",
+        body: [
+          "Our community is for adult students. Accounts we know belong to someone under 18 can't open it, and the platform has no private messages between students.",
+        ],
+      },
+      {
+        id: "ai",
+        heading: "Artificial intelligence, by age",
+        body: [
+          "The platform has no chat assistant for students, and we don't send students' data to AI services. Tools used during a course follow these rules:",
+          {
+            list: [
+              "Ages 9 to 11: only the teacher uses a chat assistant, in front of the group. Students don't open accounts. They train small models with tools that need no account and no personal photos.",
+              "Ages 12 to 14: students write and train simple models themselves. We never require an account with an AI service; a tool that asks for one is used only within its own age rules and with the guardian's permission.",
+              "Ages 15 to 17: students may use AI tools for some tasks, within each tool's own age rules. They say where they used one, check its answer, and must be able to explain every part of their work.",
+              "At every age: no names, photos, addresses, passwords or school details go into an AI tool.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "guardian",
+        heading: "What a guardian can do",
+        body: [
+          "From the Family page you can correct the student's details, change the password, download the data, withdraw your agreement or delete the account. Deleting removes the student's personal details at once; we keep only the records the law asks us to keep.",
+        ],
+      },
+      {
+        id: "report",
+        heading: "If something worries you",
+        body: [
+          "Write to us at support@edurima.com and start the subject with the word Safety. Tell us the group and the day. We read these messages before all others.",
+        ],
+      },
+    ],
+  },
 };

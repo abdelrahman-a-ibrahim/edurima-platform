@@ -13,7 +13,7 @@ import { PostCard } from "@/components/community/post-card";
 import { SuspendedNote } from "@/components/community/suspended-note";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
-import { getDictionary } from "@/i18n/get-dictionary";
+import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
 import { getFeed, getMe, getSpaces } from "@/lib/community";
 import { feedHref, feedQuery, VIEWS } from "@/lib/community-view";
@@ -38,6 +38,17 @@ const chip = (on: boolean) =>
     on ? "border-ink bg-ink text-page" : "border-stroke hover:border-ink",
   );
 
+/** Shown instead of the community to an account that belongs to someone under 18. */
+function AdultsOnly({ locale, t }: { locale: Locale; t: Dictionary }) {
+  return (
+    <div className="border-ink bg-surface flex flex-col items-start gap-4 rounded-2xl border-2 p-6 shadow-[var(--shadow-chunky-sm)]">
+      <h1 className="font-display text-3xl font-extrabold">{t.community.title}</h1>
+      <p>{t.community.adultsOnly}</p>
+      <ButtonLink href={`/${locale}/dashboard`}>{t.nav.dashboard}</ButtonLink>
+    </div>
+  );
+}
+
 /** The visitor's community (request-time data). */
 async function Community({ locale, searchParams }: { locale: Locale; searchParams: Query }) {
   await connection();
@@ -50,6 +61,9 @@ async function Community({ locale, searchParams }: { locale: Locale; searchParam
     getMe(),
   ]);
   const t = dictionary.community;
+  // Under 18: say why, and where their courses are (#375).
+  if (!spaces.ok && spaces.reason === "missing")
+    return <AdultsOnly locale={locale} t={dictionary} />;
   // A space that is closed, or that belongs to a course they don't have.
   if (!feed.ok && feed.reason === "missing") notFound();
   if (!spaces.ok || !feed.ok) return <p className="text-ink-muted">{t.unavailable}</p>;

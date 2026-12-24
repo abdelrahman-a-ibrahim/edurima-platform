@@ -4170,11 +4170,16 @@
           "room": {
             "title": "Room",
             "type": "string"
+          },
+          "young": {
+            "title": "Young",
+            "type": "boolean"
           }
         },
         "required": [
           "domain",
           "room",
+          "young",
           "jwt",
           "expires_at"
         ],

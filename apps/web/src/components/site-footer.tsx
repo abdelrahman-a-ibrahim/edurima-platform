@@ -100,6 +100,7 @@ export function SiteFooter({ locale, t }: { locale: Locale; t: Dictionary }) {
             { href: at("/legal/privacy"), label: t.footer.privacy },
             { href: at("/legal/refunds"), label: t.footer.refunds },
             { href: at("/legal/cookies"), label: t.footer.cookies },
+            { href: at("/legal/young"), label: t.footer.young },
           ]}
         />
       </div>

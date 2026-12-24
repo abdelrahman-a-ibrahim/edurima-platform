@@ -74,7 +74,7 @@ export function AccountMenu({ name, login, isAdmin, locale, labels }: Props) {
         href={dashboard}
         aria-current={active === dashboard ? "page" : undefined}
         className={cn(
-          "rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold transition",
+          "rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition",
           active === dashboard
             ? "border-ink bg-surface text-accent -translate-y-0.5 shadow-[var(--shadow-chunky-sm)]"
             : "hover:bg-surface-2 hover:text-accent border-transparent",
