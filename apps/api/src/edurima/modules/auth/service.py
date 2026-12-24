@@ -1069,6 +1069,12 @@ async def get_user_contacts(session: AsyncSession, user_ids: set[UUID]) -> dict[
     return {u.id: UserContact(u.id, u.email, u.full_name, u.locale, u.phone) for u in rows}
 
 
+async def list_user_ids(session: AsyncSession) -> list[UUID]:
+    """Every account of the current tenant, deleted ones too (tracing a leak, #165)."""
+    rows = await session.scalars(select(User.id).where(User.tenant_id == current_tenant()))
+    return list(rows)
+
+
 # --- Privacy: export, deletion and retention (#159) ---------------------------------
 # The email a deleted account gets: unique per user, on a domain we own, never sent to.
 DELETED_EMAIL = "deleted-{hex}@deleted.edurima.com"

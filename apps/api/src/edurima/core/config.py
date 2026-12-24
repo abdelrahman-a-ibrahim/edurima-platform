@@ -194,6 +194,9 @@ class Settings(BaseSettings):
     # how many CPU threads it may use (0: ffmpeg decides).
     transcode_dir: str | None = None
     transcode_threads: int = Field(default=0, ge=0)
+    # Give every viewer their own invisible mix of segments (#165). Twice the
+    # encoding time and storage; only for videos processed while it is on.
+    watermark_enabled: bool = False
 
     # --- Payment proofs and antivirus (#152) ------------------------------------
     # Largest screenshot a student may upload, and how long it is kept.

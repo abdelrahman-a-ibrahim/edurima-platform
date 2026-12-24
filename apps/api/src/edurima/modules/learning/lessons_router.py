@@ -49,7 +49,7 @@ async def lesson_playlist(
     """
     lesson = await lessons.get_streamable(session, lesson_id, user_id=user.user_id, role=user.role)
     video = await streams.get_playable(session, lesson.video_id)
-    return await streams.playlist_response(storage, settings, video, playlist)
+    return await streams.playlist_response(storage, settings, video, playlist, viewer=user.user_id)
 
 
 # --- Admin -----------------------------------------------------------------------------------

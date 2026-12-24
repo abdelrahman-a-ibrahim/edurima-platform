@@ -25,6 +25,7 @@ from edurima.core.storage import ObjectStorage
 from edurima.core.tenancy import current_tenant
 from edurima.modules.media.models import Video
 from edurima.modules.media.transcoding import KEY_URI, PLAYLIST, POSTER
+from edurima.modules.media.watermark import A_NAME, B_NAME, variants
 
 PLAYLIST_TYPE = "application/vnd.apple.mpegurl"
 # Twelve hours of segments fit easily.
@@ -84,6 +85,19 @@ def _master(video: Video) -> str:
     return "\n".join(lines) + "\n"
 
 
+def personal(video: Video, stored: str, viewer: UUID) -> str:
+    """The playlist with this viewer's own mix of the two versions (#165)."""
+    if video.mark_key is None:
+        return stored
+    lines = stored.splitlines()
+    places = [i for i, line in enumerate(lines) if line and not line.startswith("#")]
+    mix = variants(video.mark_key, viewer, len(places))
+    for i, other in zip(places, mix, strict=True):
+        if other:
+            lines[i] = lines[i].replace(A_NAME, B_NAME)
+    return "\n".join(lines)
+
+
 def _sign(storage: ObjectStorage, folder: str, stored: str, expires_in: int) -> str:
     """Give the stored playlist real addresses: signed segments and the key's path."""
     lines = []
@@ -97,9 +111,9 @@ def _sign(storage: ObjectStorage, folder: str, stored: str, expires_in: int) -> 
 
 
 async def playlist_response(
-    storage: ObjectStorage, settings: Settings, video: Video, name: str
+    storage: ObjectStorage, settings: Settings, video: Video, name: str, *, viewer: UUID
 ) -> Response:
-    """``master`` or the playlist of one quality; the caller has checked access."""
+    """``master`` or the playlist of one quality; the caller has checked ``viewer``'s access."""
     if video.status != "ready":
         raise NotFoundError("This video is not ready.")
     if name == "master":
@@ -113,7 +127,11 @@ async def playlist_response(
         raise NotFoundError("This video is not ready.")
     # Signing a long lesson is hundreds of small computations: not on the event loop.
     text = await asyncio.to_thread(
-        _sign, storage, folder, stored.data.decode(), settings.media_url_ttl_seconds
+        _sign,
+        storage,
+        folder,
+        personal(video, stored.data.decode(), viewer),
+        settings.media_url_ttl_seconds,
     )
     return Response(text, media_type=PLAYLIST_TYPE, headers=_PRIVATE)
 

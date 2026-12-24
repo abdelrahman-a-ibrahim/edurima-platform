@@ -175,11 +175,11 @@ async def admin_stream_key(video_id: UUID, _: AdminUser, session: ReadSession) -
 async def admin_stream_playlist(
     video_id: UUID,
     playlist: str,
-    _: AdminUser,
+    admin: AdminUser,
     session: ReadSession,
     storage: Storage,
     settings: AppSettings,
 ) -> Response:
     """``master.m3u8`` lists the qualities; ``720p.m3u8`` lists signed segments."""
     video = await videos.get_video(session, video_id)
-    return await streams.playlist_response(storage, settings, video, playlist)
+    return await streams.playlist_response(storage, settings, video, playlist, viewer=admin.user_id)
