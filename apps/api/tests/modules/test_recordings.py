@@ -76,6 +76,16 @@ def test_admin_attaches_and_enrolled_student_streams(app_settings: Settings) -> 
         # Every call issues a fresh URL: replays are unlimited while enrolled.
         assert student.get(f"/sessions/{session_id}/recording").status_code == 200
 
+        # An app-only course hides its recordings from the web (#170); admins still preview.
+        course_id = admin.get(f"/admin/cohorts/{cohort_id}", headers=headers).json()["course_id"]
+        change = {"app_only": True, "summary_en": "K8s", "summary_ar": "K8s"}
+        r = admin.patch(f"/admin/courses/{course_id}", json=change, headers=headers)
+        assert r.json()["app_only"] is True
+        assert student.get("/me/cohorts").json()[0]["app_only"] is True
+        r = student.get(f"/sessions/{session_id}/recording")
+        assert (r.status_code, r.json()["reason"]) == (403, "app_only")
+        assert admin.get(f"/sessions/{session_id}/recording", headers=headers).status_code == 200
+
 
 @requires_db
 def test_not_enrolled_or_no_recording_is_404(app_settings: Settings) -> None:

@@ -128,6 +128,7 @@ async function CourseView({ params }: { params: Params }) {
                       : l.duration_seconds
                         ? formatDuration(l.duration_seconds)
                         : r.preparing}
+                    {l.app_only && ` · ${r.inApp}`}
                   </span>
                 </div>
               </li>

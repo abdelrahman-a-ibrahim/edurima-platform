@@ -11,7 +11,7 @@ from edurima.core.errors import BadRequestError, ConflictError, ForbiddenError, 
 from edurima.core.storage import ObjectStorage
 from edurima.core.tenancy import current_tenant
 from edurima.modules.catalog.service import CourseInfo, get_courses
-from edurima.modules.cohorts.service import list_recordings
+from edurima.modules.cohorts.service import get_cohort, list_recordings
 from edurima.modules.learning.models import Lesson
 from edurima.modules.learning.service import has_course_access
 from edurima.modules.media.service import lesson_prefix
@@ -22,6 +22,11 @@ from edurima.modules.media.videos import delete_files_later, from_stored_file
 def is_released(lesson: Lesson, now: datetime | None = None) -> bool:
     """Whether students can watch it already."""
     return lesson.release_at is None or lesson.release_at <= (now or datetime.now(UTC))
+
+
+def is_app_only(lesson: Lesson, course: CourseInfo) -> bool:
+    """Whether the lesson plays only in our apps: its own choice, or its course's (#170)."""
+    return lesson.app_only or course.app_only
 
 
 async def _check_course(session: AsyncSession, course_id: UUID) -> None:
@@ -111,6 +116,27 @@ async def get_watchable(
     return lesson
 
 
+async def get_streamable(
+    session: AsyncSession, lesson_id: UUID, *, user_id: UUID, role: str
+) -> Lesson:
+    """The lesson, if its video may play in this client (#170).
+
+    Asks everything ``get_watchable`` asks, and refuses app-only lessons. Admins
+    can still preview those.
+
+    Raises:
+        ForbiddenError: ``app_only``. No client passes yet: the apps (#162, #167)
+            will need a proof the server can check. A header or a user agent is not
+            one, because any browser can send it.
+    """
+    lesson = await get_watchable(session, lesson_id, user_id=user_id, role=role)
+    if role != "admin":
+        course = (await get_courses(session, {lesson.course_id}))[lesson.course_id]
+        if is_app_only(lesson, course):
+            raise ForbiddenError("This lesson plays only in the app.", reason="app_only")
+    return lesson
+
+
 # --- Admin ----------------------------------------------------------------------------------
 async def add_lesson(session: AsyncSession, course_id: UUID, fields: dict[str, Any]) -> Lesson:
     """Add a lesson at the end of the course."""
@@ -141,6 +167,9 @@ async def add_recordings(
         How many lessons were added.
     """
     await _check_course(session, course_id)
+    # An app-only live course keeps that protection in its recorded copy (#170).
+    group = await get_cohort(session, cohort_id)
+    source = (await get_courses(session, {group.course_id}))[group.course_id]
     recordings = await list_recordings(session, cohort_id)
     if not recordings:
         raise ConflictError("This group has no recordings yet.", reason="no_recordings")
@@ -153,13 +182,15 @@ async def add_recordings(
         if video is None or video.id in used:
             continue
         titles = {"title_en": recording.title_en, "title_ar": recording.title_ar}
-        await add_lesson(session, course_id, {**titles, "video_id": video.id})
+        await add_lesson(
+            session, course_id, {**titles, "video_id": video.id, "app_only": source.app_only}
+        )
         added += 1
     return added
 
 
 async def update_lesson(session: AsyncSession, lesson: Lesson, changes: dict[str, Any]) -> None:
-    """Change a lesson's texts, video or release date."""
+    """Change a lesson's texts, video, release date or app-only choice."""
     if "video_id" in changes:
         await _check_video(session, changes["video_id"])
     for key, value in changes.items():

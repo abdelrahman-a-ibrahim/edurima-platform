@@ -119,6 +119,8 @@ modules = [
 # Allowed cross-module calls: only into another module's public `service`.
 ignore_imports = [
     "edurima.modules.cohorts.router -> edurima.modules.catalog.service",
+    # "My cohorts" and recordings ask whether the course is app-only (#170).
+    "edurima.modules.cohorts.student_router -> edurima.modules.catalog.service",
     "edurima.modules.billing.items -> edurima.modules.catalog.service",
     "edurima.modules.billing.items -> edurima.modules.catalog.series",
     "edurima.modules.billing.items -> edurima.modules.cohorts.service",

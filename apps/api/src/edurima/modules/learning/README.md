@@ -8,7 +8,7 @@ Who may access what. An **enrollment** grants one user access to one cohort (liv
 ## Features
 - `models.py`: `Enrollment` (user, exactly one target cohort or course, status active/cancelled/refunded, source paid/manual/free, paying order).
 
-- `lessons.py`: lessons of recorded courses: order, video, release date, weekly release, and `get_watchable`, the one place that decides who may watch.
+- `lessons.py`: lessons of recorded courses: order, video, release date, weekly release, and `get_watchable`, the one place that decides who may watch. `get_streamable` adds the app-only rule for the video itself (#170).
 - `progress.py`: a student's recorded courses, where they stopped in each lesson, and what is complete.
 - `attachments_router.py`: files that come with a lesson.
 
@@ -30,6 +30,8 @@ Who may access what. An **enrollment** grants one user access to one cohort (liv
 | `PUT /admin/courses/{id}/lessons/release` | Admin | First lesson at a date, then one every N days; or all open now |
 
 Someone who is not enrolled gets `404`, like an unknown lesson. An enrolled student gets `403` with `reason: lesson_locked` and `release_at` before the lesson opens. Access is checked on every playlist and key request, so a refund stops playback within minutes. A video that a lesson uses can't be deleted.
+
+**App-only (#170).** A lesson, or its whole course, can be marked `app_only`. Its playlists and key then answer `403` with `reason: app_only` to every client except an admin's preview; its files and progress stay available. No client passes yet. The apps (#162, #167) must bring a proof the server can check, because any browser can copy a header or a user agent. Lessons made from an app-only live course are app-only too.
 
 ## Selling recorded courses (#30)
 | Endpoint | Who | What |
@@ -56,7 +58,7 @@ Personal data (#159): `privacy.py` exports the user's enrollments and progress f
 
 `enrollments`: a CHECK constraint requires exactly one of `cohort_id` / `course_id`; partial unique indexes allow only one **active** enrollment per user per cohort and per course. All rows carry `tenant_id`.
 
-`lessons`: course, position (unique per course, checked at commit so lessons can swap), titles, video, release date.
+`lessons`: course, position (unique per course, checked at commit so lessons can swap), titles, video, release date, app-only.
 
 `lesson_progress`: one row per user and lesson. `lesson_attachments`: name, storage key and size.
 

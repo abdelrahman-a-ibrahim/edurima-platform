@@ -156,6 +156,7 @@ def _course_detail(c: Course, cohorts: int) -> AdminCourseDetailOut:
         description_en=c.description_en,
         description_ar=c.description_ar,
         teaching_language=c.teaching_language,
+        app_only=c.app_only,
     )
 
 

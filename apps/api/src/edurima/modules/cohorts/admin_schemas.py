@@ -57,6 +57,8 @@ class AdminCourseIn(BaseModel):
     price_egp_minor: Money
     price_usd_minor: Money
     status: Literal["draft", "published", "archived"] = "draft"
+    # Its videos play only in our apps (#170).
+    app_only: bool = False
 
 
 class AdminCoursePatch(BaseModel):
@@ -74,6 +76,7 @@ class AdminCoursePatch(BaseModel):
     price_egp_minor: Money | None = None
     price_usd_minor: Money | None = None
     status: Literal["draft", "published", "archived"] | None = None
+    app_only: bool | None = None
 
 
 class AdminCourseDetailOut(AdminCourseOut):
@@ -84,6 +87,7 @@ class AdminCourseDetailOut(AdminCourseOut):
     description_en: str
     description_ar: str
     teaching_language: str
+    app_only: bool
 
 
 class AdminCohortIn(BaseModel):

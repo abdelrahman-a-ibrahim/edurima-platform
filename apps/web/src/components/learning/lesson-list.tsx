@@ -11,11 +11,12 @@ import type { MyLesson } from "@/lib/learning";
 /** Release dates are set, and shown, in Cairo time. */
 const TIME_ZONE = "Africa/Cairo";
 
-/** "Opens Sunday 24 January, 18:00", "Video coming soon" or the length. */
+/** "Watch in the app", "Opens Sunday 24 January, 18:00", "Video coming soon" or the length. */
 export function lessonNote(lesson: MyLesson, locale: Locale, t: Dictionary["learn"]): string {
   if (!lesson.released && lesson.release_at) {
     return interpolate(t.opensAt, { time: formatDateTime(lesson.release_at, locale, TIME_ZONE) });
   }
+  if (lesson.app_only) return t.inApp;
   if (!lesson.playable) return t.preparing;
   return lesson.duration_seconds ? formatDuration(lesson.duration_seconds) : "";
 }

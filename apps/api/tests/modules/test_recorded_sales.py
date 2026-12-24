@@ -12,7 +12,7 @@ from edurima.core.queue.models import Job
 from edurima.core.storage import MemoryStorage
 from edurima.modules.billing import service
 from edurima.modules.catalog.models import Course
-from edurima.modules.cohorts.models import CohortSession
+from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.media.models import Video
 from tests.conftest import requires_db
 from tests.modules.test_billing import _admin_headers, _db, app_settings, student  # noqa: F401
@@ -113,6 +113,7 @@ def test_catalog_shows_the_outline_but_no_ids(student: TestClient) -> None:  # n
         "title_ar",
         "duration_seconds",
         "release_at",
+        "app_only",
     }
     assert student.get(f"/catalog/recorded-courses/{_slug(empty)}").status_code == 404
 
@@ -147,8 +148,11 @@ def test_a_live_group_becomes_a_recorded_course(
             update(CohortSession).where(CohortSession.id == lecture).values(recording_key=key)
         )
     )
+    # The live course is app-only, so the copy of its recording is too (#170).
+    live = select(Cohort.course_id).where(Cohort.id == cohort_id).scalar_subquery()
+    _db(lambda s: s.execute(update(Course).where(Course.id == live).values(app_only=True)))
     [lesson] = student.post(url, json=body).json()
-    assert lesson["video_status"] == "uploaded"
+    assert lesson["video_status"] == "uploaded" and lesson["app_only"] is True
     # Repeating adds nothing.
     assert len(student.post(url, json=body).json()) == 1
 

@@ -878,6 +878,10 @@
       "AdminCourseDetailOut": {
         "description": "Everything about a course (the edit page).",
         "properties": {
+          "app_only": {
+            "title": "App Only",
+            "type": "boolean"
+          },
           "cohort_count": {
             "default": 0,
             "title": "Cohort Count",
@@ -950,7 +954,8 @@
           "summary_ar",
           "description_en",
           "description_ar",
-          "teaching_language"
+          "teaching_language",
+          "app_only"
         ],
         "title": "AdminCourseDetailOut",
         "type": "object"
@@ -958,6 +963,11 @@
       "AdminCourseIn": {
         "description": "A new course; prices in minor units (piasters / cents).",
         "properties": {
+          "app_only": {
+            "default": false,
+            "title": "App Only",
+            "type": "boolean"
+          },
           "description_ar": {
             "default": "",
             "maxLength": 20000,
@@ -1112,6 +1122,17 @@
       "AdminCoursePatch": {
         "description": "Changes to a course; omitted fields stay as they are.",
         "properties": {
+          "app_only": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "App Only"
+          },
           "description_ar": {
             "anyOf": [
               {
@@ -1374,6 +1395,11 @@
       "AdminLessonIn": {
         "description": "A new lesson.",
         "properties": {
+          "app_only": {
+            "default": false,
+            "title": "App Only",
+            "type": "boolean"
+          },
           "release_at": {
             "anyOf": [
               {
@@ -1423,6 +1449,10 @@
       "AdminLessonOut": {
         "description": "One lesson with the state of its video.",
         "properties": {
+          "app_only": {
+            "title": "App Only",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -1493,6 +1523,7 @@
           "title_en",
           "title_ar",
           "release_at",
+          "app_only",
           "video_id",
           "video_title",
           "video_status"
@@ -1503,6 +1534,11 @@
       "AdminLessonPatch": {
         "description": "Fields to change; the ones left out stay.",
         "properties": {
+          "app_only": {
+            "default": false,
+            "title": "App Only",
+            "type": "boolean"
+          },
           "release_at": {
             "anyOf": [
               {
@@ -3359,6 +3395,10 @@
       "MyCohortOut": {
         "description": "A cohort on the student's dashboard.",
         "properties": {
+          "app_only": {
+            "title": "App Only",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -3399,6 +3439,7 @@
           "name_ar",
           "status",
           "timezone",
+          "app_only",
           "sessions"
         ],
         "title": "MyCohortOut",
@@ -3531,6 +3572,10 @@
       "MyLessonOut": {
         "description": "One lesson in the course's list.",
         "properties": {
+          "app_only": {
+            "title": "App Only",
+            "type": "boolean"
+          },
           "completed": {
             "title": "Completed",
             "type": "boolean"
@@ -3596,6 +3641,7 @@
           "released",
           "release_at",
           "playable",
+          "app_only",
           "duration_seconds",
           "position_seconds",
           "completed"
@@ -3940,6 +3986,10 @@
       "OutlineLessonOut": {
         "description": "One line of the course outline.",
         "properties": {
+          "app_only": {
+            "title": "App Only",
+            "type": "boolean"
+          },
           "duration_seconds": {
             "anyOf": [
               {
@@ -3981,7 +4031,8 @@
           "title_en",
           "title_ar",
           "duration_seconds",
-          "release_at"
+          "release_at",
+          "app_only"
         ],
         "title": "OutlineLessonOut",
         "type": "object"
@@ -9921,7 +9972,7 @@
     },
     "/sessions/{session_id}/recording": {
       "get": {
-        "description": "A fresh streaming URL for a lecture recording (enrolled students and staff).\n\nWatching is unlimited while the enrollment lasts. Not enrolled, unknown\nlecture, or no recording yet all answer 404.",
+        "description": "A fresh streaming URL for a lecture recording (enrolled students and staff).\n\nWatching is unlimited while the enrollment lasts. Not enrolled, unknown\nlecture, or no recording yet all answer 404. Recordings of an app-only course\n(#170) are refused here, except to admins.",
         "operationId": "recording_url_sessions__session_id__recording_get",
         "parameters": [
           {

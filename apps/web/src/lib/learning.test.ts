@@ -48,6 +48,7 @@ describe("nextLecture", () => {
       name_ar: id,
       status: "running",
       timezone: "Africa/Cairo",
+      app_only: false,
       sessions,
     });
     const result = nextLecture(

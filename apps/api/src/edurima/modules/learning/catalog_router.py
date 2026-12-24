@@ -48,6 +48,8 @@ class OutlineLessonOut(BaseModel):
     duration_seconds: float | None
     # Null when it is open from the start.
     release_at: datetime | None
+    # Plays only in our apps, so people know before they buy (#170).
+    app_only: bool
 
 
 class RecordedCourseDetailOut(RecordedCourseOut):
@@ -103,6 +105,7 @@ async def get_recorded_course(slug: str, session: ReadSession) -> RecordedCourse
                 title_ar=lesson.title_ar,
                 duration_seconds=video.duration_seconds if video else None,
                 release_at=lesson.release_at,
+                app_only=lessons.is_app_only(lesson, course),
             )
         )
     return RecordedCourseDetailOut(

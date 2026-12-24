@@ -10,7 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.tenancy import current_tenant
 from edurima.modules.catalog.service import CourseInfo, get_courses
-from edurima.modules.learning.lessons import is_released, list_lessons
+from edurima.modules.learning.lessons import is_app_only, is_released, list_lessons
 from edurima.modules.learning.models import Lesson, LessonProgress
 from edurima.modules.learning.service import list_user_courses
 from edurima.modules.media.streams import get_summaries
@@ -25,8 +25,9 @@ class LessonView:
 
     lesson: Lesson
     released: bool
-    # The video can be played (it is processed and the lesson is open).
+    # The video can be played on the web (it is processed, open and not app-only).
     playable: bool
+    app_only: bool
     duration_seconds: float | None
     position_seconds: int
     completed: bool
@@ -74,11 +75,16 @@ async def course_view(session: AsyncSession, course: CourseInfo, user_id: UUID) 
         video = videos.get(lesson.video_id) if lesson.video_id else None
         row = progress.get(lesson.id)
         released = is_released(lesson, now)
+        app_only = is_app_only(lesson, course)
         views.append(
             LessonView(
                 lesson=lesson,
                 released=released,
-                playable=released and video is not None and video.status == "ready",
+                playable=released
+                and not app_only
+                and video is not None
+                and video.status == "ready",
+                app_only=app_only,
                 duration_seconds=video.duration_seconds if video else None,
                 position_seconds=row.position_seconds if row else 0,
                 completed=row is not None and row.completed_at is not None,
