@@ -105,7 +105,7 @@ export function MfaStep({
   const expired = problem?.code === "mfa_expired";
 
   return (
-    <form onSubmit={submit} className="flex flex-col gap-4" noValidate>
+    <form method="post" onSubmit={submit} className="flex flex-col gap-4" noValidate>
       <h2 className="text-lg font-bold">
         {mode === "setup" ? t.auth.mfaSetupTitle : t.auth.mfaVerifyTitle}
       </h2>

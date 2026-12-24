@@ -8,7 +8,6 @@
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -20,6 +19,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, withRefresh } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
+import { replaceWithFullLoad } from "@/lib/full-load";
 import { PASSWORD_MAX_LENGTH } from "@/lib/password";
 
 export function PrivacySection({
@@ -37,7 +37,6 @@ export function PrivacySection({
     confirm: z.literal(true, { message: t.settings.deleteConfirmRequired }),
   });
   type Values = z.infer<typeof schema>;
-  const router = useRouter();
   const [exporting, setExporting] = useState(false);
   const [exportFailed, setExportFailed] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
@@ -71,8 +70,7 @@ export function PrivacySection({
       api.POST("/me/delete", { body: { password: values.password } }),
     );
     if (response.ok) {
-      router.replace(`/${locale}`);
-      router.refresh();
+      replaceWithFullLoad(`/${locale}`);
     } else {
       setProblem((error as Problem) ?? {});
     }
@@ -102,6 +100,7 @@ export function PrivacySection({
 
       {/* Right of erasure: password plus an explicit tick, since it can't be undone. */}
       <form
+        method="post"
         onSubmit={handleSubmit(onDelete)}
         noValidate
         className="border-danger/40 flex flex-col gap-4 rounded-2xl border-2 p-4"

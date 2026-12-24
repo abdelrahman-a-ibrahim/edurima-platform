@@ -9,7 +9,7 @@
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -21,6 +21,7 @@ import type { Locale } from "@/i18n/config";
 import { api } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
 import { safeNext } from "@/lib/format";
+import { replaceWithFullLoad } from "@/lib/full-load";
 
 import { MfaStep } from "./mfa-step";
 import type { AuthText } from "./types";
@@ -32,7 +33,6 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
   });
   type Values = z.infer<typeof schema>;
 
-  const router = useRouter();
   const next = safeNext(useSearchParams().get("next"), locale, `/${locale}/dashboard`);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [resent, setResent] = useState(false);
@@ -41,10 +41,9 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
     resolver: zodResolver(schema),
   });
 
-  // Signed in: go to the next page and re-render server components with the session.
+  // Signed in: open the next page with the new session.
   function finish() {
-    router.replace(next);
-    router.refresh();
+    replaceWithFullLoad(next);
   }
 
   // Log in; the API sets HttpOnly session cookies, or asks for a second step.
@@ -83,6 +82,7 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
 
   return (
     <form
+      method="post"
       onSubmit={handleSubmit((values) => onSubmit(values))}
       className="flex flex-col gap-4"
       noValidate

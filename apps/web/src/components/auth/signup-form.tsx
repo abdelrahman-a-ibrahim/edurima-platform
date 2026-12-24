@@ -56,7 +56,12 @@ export function SignupForm({ locale, t }: { locale: Locale; t: AuthText }) {
   }
 
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form
+      method="post"
+      onSubmit={handleSubmit(onSubmit)}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       {problem && <Alert tone="error">{errorMessage(t, problem)}</Alert>}
       <Field
         label={t.auth.fullName}

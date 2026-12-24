@@ -57,6 +57,7 @@ export function PasswordForm({
 
   return (
     <form
+      method="post"
       onSubmit={handleSubmit(onSubmit)}
       noValidate
       className="border-stroke bg-surface flex flex-col gap-6 rounded-3xl border-2 p-6"
