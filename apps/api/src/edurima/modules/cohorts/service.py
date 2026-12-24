@@ -159,6 +159,18 @@ async def get_cohort(session: AsyncSession, cohort_id: UUID) -> CohortInfo:
     return _info(row[0], row[1])
 
 
+async def courses_of(session: AsyncSession, cohort_ids: set[UUID]) -> dict[UUID, UUID]:
+    """The course of each cohort (any status), keyed by cohort id."""
+    if not cohort_ids:
+        return {}
+    rows = await session.execute(
+        select(Cohort.id, Cohort.course_id).where(
+            Cohort.tenant_id == current_tenant(), Cohort.id.in_(cohort_ids)
+        )
+    )
+    return {cohort_id: course_id for cohort_id, course_id in rows}
+
+
 async def list_listed_cohorts(
     session: AsyncSession,
     *,

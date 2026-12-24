@@ -1,8 +1,12 @@
 أهلًا {{ name }}،
 
-{% if recorded %}وصلنا الدفع، ودورتك مفتوحة الآن: شاهدها في أي وقت.{% else %}وصلنا الدفع، ومكانك في المجموعة مؤكَّد.{% endif %}
+{% if recorded %}وصلنا الدفع، ودورتك مفتوحة الآن: شاهدها في أي وقت.{% elif contents %}وصلنا الدفع، والسلسلة كاملة لك: الدورات المسجّلة مفتوحة الآن، وأماكنك في المجموعات مؤكَّدة.{% else %}وصلنا الدفع، ومكانك في المجموعة مؤكَّد.{% endif %}
 
-الدورة: {{ course_title }}
+{% if contents %}السلسلة{% else %}الدورة{% endif %}: {{ course_title }}
+{% for x in contents %}
+- {{ x.course_title }}{% if x.cohort_name %} (المجموعة: {{ x.cohort_name }}){% endif %}
+
+{% endfor %}
 {% if cohort_name %}
 المجموعة: {{ cohort_name }}
 {% endif %}

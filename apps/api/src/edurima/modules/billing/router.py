@@ -71,8 +71,8 @@ def _payment(order: Order, settings: Settings) -> PaymentOut | None:
 
 
 async def _item_out(session: AsyncSession, order: Order) -> OrderItemOut | None:
-    """Describe what was bought (course title and group) for the order pages."""
-    item = await items.describe(session, order.item_type, order.item_id)
+    """Describe what was bought (titles and groups) for the order pages."""
+    item = (await items.describe_orders(session, [order])).get(order.id)
     return OrderItemOut(**asdict(item)) if item else None
 
 
@@ -106,7 +106,7 @@ async def checkout(
     settings: AppSettings,
     idempotency_key: Annotated[str, Header(min_length=8, max_length=80)],
 ) -> OrderOut:
-    """Order a seat or a recorded course; returns the pending order with payment instructions.
+    """Order a seat, a recorded course or a series; returns the order and how to pay it.
 
     Requires an ``Idempotency-Key`` header: retrying with the same key returns
     the same order instead of creating a second one.
@@ -123,6 +123,7 @@ async def checkout(
         buyer=service.Buyer(contact.user_id, contact.email, contact.full_name),
         item_type=body.item_type,
         item_id=body.item_id,
+        cohort_ids=set(body.cohort_ids),
         currency=body.currency,
         provider_name=body.provider,
         coupon_code=body.coupon_code,
@@ -215,7 +216,7 @@ def _admin_order_out(
 ) -> AdminOrderOut:
     """One row of the admin orders table."""
     contact = contacts.get(o.user_id)
-    item = names.get(o.item_id)
+    item = names.get(o.id)
     return AdminOrderOut(
         id=o.id,
         user_id=o.user_id,

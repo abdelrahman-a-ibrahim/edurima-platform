@@ -2481,7 +2481,7 @@
         "type": "object"
       },
       "CheckoutIn": {
-        "description": "Buy a seat in a group or a recorded course. The server computes the price.",
+        "description": "Buy a seat in a group, a recorded course or a full series.\n\nThe server computes the price.",
         "properties": {
           "cohort_id": {
             "anyOf": [
@@ -2494,6 +2494,16 @@
               }
             ],
             "title": "Cohort Id"
+          },
+          "cohort_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Cohort Ids",
+            "type": "array"
           },
           "coupon_code": {
             "anyOf": [
@@ -2533,6 +2543,18 @@
             "default": "instapay",
             "title": "Provider",
             "type": "string"
+          },
+          "series_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Series Id"
           }
         },
         "title": "CheckoutIn",
@@ -3600,6 +3622,14 @@
       "OrderItemOut": {
         "description": "What was bought, for display (checkout result and order pages).",
         "properties": {
+          "contents": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OrderItemOut"
+            },
+            "title": "Contents",
+            "type": "array"
+          },
           "course_title_ar": {
             "title": "Course Title Ar",
             "type": "string"
@@ -8502,7 +8532,7 @@
     },
     "/checkout": {
       "post": {
-        "description": "Order a seat or a recorded course; returns the pending order with payment instructions.\n\nRequires an ``Idempotency-Key`` header: retrying with the same key returns\nthe same order instead of creating a second one.",
+        "description": "Order a seat, a recorded course or a series; returns the order and how to pay it.\n\nRequires an ``Idempotency-Key`` header: retrying with the same key returns\nthe same order instead of creating a second one.",
         "operationId": "checkout_checkout_post",
         "parameters": [
           {

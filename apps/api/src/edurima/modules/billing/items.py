@@ -1,19 +1,29 @@
-"""What can be bought: a seat in a live group, or a recorded course (#30).
+"""What can be bought: a seat in a live group, a recorded course (#30), or a series (#326).
 
 The checkout code doesn't care which one it sells: everything that differs
-between the two (price source, seats, enrollment, texts) is here.
+between them (price source, seats, enrollment, texts) is here.
+
+An order is a list of **lines**: seats and recorded courses. A single item is one
+line. A series is one line per course the student doesn't have yet, saved with
+the order (``OrderItem``) so later changes to the series don't change it.
 """
 
-from dataclasses import dataclass
+from collections.abc import Iterable
+from dataclasses import dataclass, field
 from datetime import date, datetime
+from typing import NamedTuple
 from uuid import UUID
 
+from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from edurima.core.errors import NotFoundError
-from edurima.modules.billing.models import Order
+from edurima.core.errors import BadRequestError, NotFoundError
+from edurima.core.tenancy import current_tenant
+from edurima.modules.billing.models import Order, OrderItem
+from edurima.modules.catalog import series
 from edurima.modules.catalog.service import get_courses
 from edurima.modules.cohorts.service import (
+    courses_of,
     get_cohort,
     get_schedule,
     leave_waitlist,
@@ -26,7 +36,16 @@ from edurima.modules.learning.service import (
     grant_course_access,
     has_cohort_access,
     has_course_access,
+    list_user_cohorts,
+    list_user_courses,
 )
+
+
+class Line(NamedTuple):
+    """One thing an order gives: a "cohort" (seat) or a "course" (recorded)."""
+
+    item_type: str
+    item_id: UUID
 
 
 @dataclass(frozen=True)
@@ -38,6 +57,7 @@ class Item:
     price_egp_minor: int
     price_usd_minor: int
     # When a live group stops taking bookings; recorded courses never close.
+    # For a series: the first of its groups to close.
     closes_at: datetime | None = None
 
 
@@ -46,7 +66,7 @@ class ItemInfo:
     """Display details of what an order bought."""
 
     slug: str
-    # Name of the group; empty for a recorded course.
+    # Name of the group; empty for a recorded course and for a series.
     name_en: str
     name_ar: str
     course_title_en: str
@@ -54,17 +74,90 @@ class ItemInfo:
     # First day of the group, to tell groups apart in emails.
     starts_on: date | None = None
     timezone: str = "Africa/Cairo"
+    # The courses of a series order, in order.
+    contents: list["ItemInfo"] = field(default_factory=list)
 
 
-async def load(session: AsyncSession, item_type: str, item_id: UUID) -> Item:
+# --- Before the order ------------------------------------------------------------------------
+async def _on_sale(session: AsyncSession, series_id: UUID) -> series.SeriesInfo:
+    """A series people can buy (anything else looks like it doesn't exist)."""
+    info = await series.get_series(session, series_id)
+    if not info.on_sale:
+        raise NotFoundError("Series not found.")
+    return info
+
+
+async def owned_courses(session: AsyncSession, user_id: UUID) -> set[UUID]:
+    """Courses the student already has: recorded ones, and live ones in any group."""
+    cohorts = set(await list_user_cohorts(session, user_id))
+    return {
+        *await list_user_courses(session, user_id),
+        *(await courses_of(session, cohorts)).values(),
+    }
+
+
+async def plan(
+    session: AsyncSession, item_type: str, item_id: UUID, user_id: UUID, cohort_ids: set[UUID]
+) -> list[Line]:
+    """What this order will give the student; empty if they already have all of it.
+
+    For a series, ``cohort_ids`` must name one group for each live course and
+    workshop. Groups of courses the student already has are ignored.
+
+    Raises:
+        NotFoundError: A series that is not on sale, or a recorded course in it
+            without lessons.
+        BadRequestError: A group is missing, unknown, or named twice for a course.
+    """
+    if item_type != "series":
+        check = has_course_access if item_type == "course" else has_cohort_access
+        return [] if await check(session, user_id, item_id) else [Line(item_type, item_id)]
+
+    info = await _on_sale(session, item_id)
+    owned = await owned_courses(session, user_id)
+    course_of = await courses_of(session, cohort_ids)
+    in_series = {m.course.id for m in info.members}
+    if course_of.keys() != cohort_ids or not set(course_of.values()) <= in_series:
+        raise BadRequestError("A group is not part of this series.", reason="unknown_group")
+
+    lines = []
+    for member in info.members:
+        course = member.course
+        if course.id in owned:
+            continue
+        if course.kind == "recorded":
+            await get_course_on_sale(session, course.id)
+            lines.append(Line("course", course.id))
+            continue
+        chosen = [cohort for cohort, course_id in course_of.items() if course_id == course.id]
+        if len(chosen) != 1:
+            raise BadRequestError("Choose one group for each live course.", reason="choose_groups")
+        lines.append(Line("cohort", chosen[0]))
+    return lines
+
+
+async def load(session: AsyncSession, item_type: str, item_id: UUID, lines: list[Line]) -> Item:
     """The item with its current price.
 
     Raises:
-        NotFoundError: Unknown, or a recorded course that is not on sale.
+        NotFoundError: Unknown, or a recorded course or series that is not on sale.
     """
     if item_type == "course":
         course = await get_course_on_sale(session, item_id)
         return Item(course.title_en, course.price_egp_minor, course.price_usd_minor)
+    if item_type == "series":
+        info = await _on_sale(session, item_id)
+        closing = [
+            (await get_cohort(session, line.item_id)).booking_closes_at
+            for line in lines
+            if line.item_type == "cohort"
+        ]
+        return Item(
+            info.title_en,
+            info.price_egp_minor,
+            info.price_usd_minor,
+            min((c for c in closing if c is not None), default=None),
+        )
     # The group's own price wins over the course price.
     cohort = await get_cohort(session, item_id)
     course = (await get_courses(session, {cohort.course_id}))[cohort.course_id]
@@ -77,53 +170,86 @@ async def load(session: AsyncSession, item_type: str, item_id: UUID) -> Item:
     )
 
 
-async def has_access(session: AsyncSession, item_type: str, item_id: UUID, user_id: UUID) -> bool:
-    """Whether the student already has it."""
-    check = has_course_access if item_type == "course" else has_cohort_access
-    return await check(session, user_id, item_id)
+# --- The lines of an order -------------------------------------------------------------------
+async def remember(session: AsyncSession, order: Order, lines: list[Line]) -> None:
+    """Save what a series order contains."""
+    session.add_all(
+        OrderItem(
+            tenant_id=current_tenant(),
+            order_id=order.id,
+            position=position,
+            item_type=line.item_type,
+            item_id=line.item_id,
+        )
+        for position, line in enumerate(lines, start=1)
+    )
+    await session.flush()
+
+
+async def contents(session: AsyncSession, order: Order) -> list[Line]:
+    """What the order gives, in order."""
+    if order.item_type != "series":
+        return [Line(order.item_type, order.item_id)]
+    rows = await session.scalars(
+        select(OrderItem)
+        .where(OrderItem.tenant_id == current_tenant(), OrderItem.order_id == order.id)
+        .order_by(OrderItem.position)
+    )
+    return [Line(row.item_type, row.item_id) for row in rows]
+
+
+def _seats(lines: Iterable[Line]) -> list[UUID]:
+    """The groups in ``lines``, always in the same order.
+
+    Two checkouts that lock the same groups in opposite orders would wait for
+    each other forever (a deadlock).
+    """
+    return sorted(line.item_id for line in lines if line.item_type == "cohort")
 
 
 async def reserve(
-    session: AsyncSession, item_type: str, item_id: UUID, user_id: UUID, *, late: bool = False
+    session: AsyncSession, lines: list[Line], user_id: UUID, *, late: bool = False
 ) -> None:
-    """Hold a seat; ``late`` is a payment that came after its hold ended."""
-    if item_type == "cohort":
-        await reserve_seat(session, item_id, user_id=user_id, ignore_closing_time=late)
+    """Hold every seat; ``late`` is a payment that came after its hold ended.
+
+    Raises on the first group without a seat; the caller's transaction then
+    gives back the ones already taken.
+    """
+    for cohort_id in _seats(lines):
+        await reserve_seat(session, cohort_id, user_id=user_id, ignore_closing_time=late)
 
 
-async def release(session: AsyncSession, item_type: str, item_id: UUID) -> None:
-    """Give back the seat of an order that was never paid."""
-    if item_type == "cohort":
-        await release_seat(session, item_id)
+async def release(session: AsyncSession, lines: list[Line]) -> None:
+    """Give back the seats of an order that was never paid."""
+    for cohort_id in _seats(lines):
+        await release_seat(session, cohort_id)
 
 
 async def grant(session: AsyncSession, order: Order, *, source: str) -> None:
-    """Enroll the buyer of a paid order. Safe to repeat."""
-    if order.item_type == "course":
-        await grant_course_access(
-            session,
-            user_id=order.user_id,
-            course_id=order.item_id,
-            source=source,
-            order_id=order.id,
+    """Enroll the buyer of a paid order in everything it contains. Safe to repeat."""
+    for item_type, item_id in await contents(session, order):
+        if item_type == "course":
+            await grant_course_access(
+                session, user_id=order.user_id, course_id=item_id, source=source, order_id=order.id
+            )
+            continue
+        await grant_cohort_access(
+            session, user_id=order.user_id, cohort_id=item_id, source=source, order_id=order.id
         )
-        return
-    await grant_cohort_access(
-        session, user_id=order.user_id, cohort_id=order.item_id, source=source, order_id=order.id
-    )
-    # Enrolled now: off the waitlist (a seat held for them there goes to the next person).
-    await leave_waitlist(session, order.item_id, order.user_id)
+        # Enrolled now: off the waitlist (a seat held for them there goes to the next person).
+        await leave_waitlist(session, item_id, order.user_id)
 
 
-async def describe(session: AsyncSession, item_type: str, item_id: UUID) -> ItemInfo | None:
-    """Names for pages and emails; None if the item is gone."""
-    if item_type == "course":
-        found = (await get_courses(session, {item_id})).get(item_id)
+# --- Texts -----------------------------------------------------------------------------------
+async def _describe(session: AsyncSession, line: Line) -> ItemInfo | None:
+    """Names of one group or recorded course; None if it is gone."""
+    if line.item_type == "course":
+        found = (await get_courses(session, {line.item_id})).get(line.item_id)
         if found is None:
             return None
         return ItemInfo(found.slug, "", "", found.title_en, found.title_ar)
     try:
-        cohort = await get_cohort(session, item_id)
+        cohort = await get_cohort(session, line.item_id)
     except NotFoundError:
         return None
     course = (await get_courses(session, {cohort.course_id})).get(cohort.course_id)
@@ -141,22 +267,50 @@ async def describe(session: AsyncSession, item_type: str, item_id: UUID) -> Item
 
 
 async def describe_orders(session: AsyncSession, orders: list[Order]) -> dict[UUID, ItemInfo]:
-    """Describe the items of many orders (one lookup per distinct item), keyed by item id."""
+    """Names for pages and emails, keyed by order id; orders whose item is gone are missing."""
+    # One lookup per distinct group or course, however many orders share it.
+    known: dict[Line, ItemInfo | None] = {}
     out: dict[UUID, ItemInfo] = {}
     for order in orders:
-        if order.item_id not in out:
-            info = await describe(session, order.item_type, order.item_id)
-            if info is not None:
-                out[order.item_id] = info
+        parts = []
+        for line in await contents(session, order):
+            if line not in known:
+                known[line] = await _describe(session, line)
+            if (part := known[line]) is not None:
+                parts.append(part)
+        if order.item_type != "series":
+            if parts:
+                out[order.id] = parts[0]
+            continue
+        try:
+            info = await series.get_series(session, order.item_id)
+        except NotFoundError:
+            continue
+        # Times in emails use the zone of the first group.
+        zone = next((p.timezone for p in parts if p.starts_on), "Africa/Cairo")
+        out[order.id] = ItemInfo(
+            info.slug, "", "", info.title_en, info.title_ar, timezone=zone, contents=parts
+        )
     return out
 
 
-async def schedule(session: AsyncSession, item_type: str, item_id: UUID) -> list[dict[str, str]]:
-    """Lectures for the receipt email; empty for a recorded course."""
-    if item_type == "course":
-        return []
-    return [
-        {"title_en": lec.title_en, "title_ar": lec.title_ar, "starts_at": lec.starts_at.isoformat()}
-        for lec in await get_schedule(session, item_id)
-        if lec.status != "cancelled"
-    ]
+async def schedule(session: AsyncSession, order: Order) -> list[dict[str, str]]:
+    """Lectures for the receipt email, by date; empty for recorded courses."""
+    rows = []
+    for cohort_id in _seats(await contents(session, order)):
+        # A series has lectures of several courses, so each one names its course.
+        en = ar = ""
+        if order.item_type == "series" and (
+            info := await _describe(session, Line("cohort", cohort_id))
+        ):
+            en, ar = f"{info.course_title_en}: ", f"{info.course_title_ar}: "
+        rows += [
+            {
+                "title_en": en + lecture.title_en,
+                "title_ar": ar + lecture.title_ar,
+                "starts_at": lecture.starts_at.isoformat(),
+            }
+            for lecture in await get_schedule(session, cohort_id)
+            if lecture.status != "cancelled"
+        ]
+    return sorted(rows, key=lambda row: row["starts_at"])

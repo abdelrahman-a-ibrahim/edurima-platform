@@ -1369,7 +1369,7 @@ export interface paths {
         put?: never;
         /**
          * Checkout
-         * @description Order a seat or a recorded course; returns the pending order with payment instructions.
+         * @description Order a seat, a recorded course or a series; returns the order and how to pay it.
          *
          *     Requires an ``Idempotency-Key`` header: retrying with the same key returns
          *     the same order instead of creating a second one.
@@ -2849,11 +2849,18 @@ export interface components {
         };
         /**
          * CheckoutIn
-         * @description Buy a seat in a group or a recorded course. The server computes the price.
+         * @description Buy a seat in a group, a recorded course or a full series.
+         *
+         *     The server computes the price.
          */
         CheckoutIn: {
             /** Cohort Id */
             cohort_id?: string | null;
+            /**
+             * Cohort Ids
+             * @default []
+             */
+            cohort_ids: string[];
             /** Coupon Code */
             coupon_code?: string | null;
             /** Course Id */
@@ -2870,6 +2877,8 @@ export interface components {
              * @constant
              */
             provider: "instapay";
+            /** Series Id */
+            series_id?: string | null;
         };
         /**
          * CohortDetailOut
@@ -3358,6 +3367,11 @@ export interface components {
          * @description What was bought, for display (checkout result and order pages).
          */
         OrderItemOut: {
+            /**
+             * Contents
+             * @default []
+             */
+            contents: components["schemas"]["OrderItemOut"][];
             /** Course Title Ar */
             course_title_ar: string;
             /** Course Title En */

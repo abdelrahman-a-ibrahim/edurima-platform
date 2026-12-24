@@ -26,7 +26,9 @@ from edurima.core.db.types import CaseInsensitiveText, one_of
 
 ORDER_STATUSES = ("pending", "paid", "failed", "expired", "refunded")
 PAYMENT_PROVIDERS = ("instapay", "paymob", "paddle", "manual")
-ITEM_TYPES = ("cohort", "course")
+# "series" is several courses in one order (#326); the order's contents are in OrderItem.
+ITEM_TYPES = ("cohort", "course", "series")
+LINE_TYPES = ("cohort", "course")
 CURRENCIES = ("EGP", "USD")
 
 # What the antivirus job said about the payment screenshot (#152).
@@ -34,7 +36,7 @@ PROOF_STATUSES = ("scanning", "clean", "infected", "invalid")
 
 
 class Order(IdMixin, TimestampMixin, TenantMixin, Base):
-    """A purchase attempt for one cohort seat or one course."""
+    """A purchase attempt for one cohort seat, one course or a full series."""
 
     __tablename__ = "orders"
     __table_args__ = (
@@ -65,7 +67,7 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), index=True
     )
     item_type: Mapped[str] = mapped_column(String(16))
-    # Cohort or course id, depending on item_type.
+    # Cohort, course or series id, depending on item_type.
     item_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), index=True)
     currency: Mapped[str] = mapped_column(String(3))
     subtotal_minor: Mapped[int] = mapped_column(Integer)
@@ -90,6 +92,27 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     # Seat hold expiry for pending orders (e.g. 15 minutes after checkout).
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class OrderItem(IdMixin, TimestampMixin, TenantMixin, Base):
+    """One course of a series order: a seat in the chosen group, or a recorded course.
+
+    Written once at checkout, so changing the series later never changes what
+    earlier buyers got. Orders of a single item have no rows here.
+    """
+
+    __tablename__ = "order_items"
+    __table_args__ = (
+        one_of("item_type", LINE_TYPES, "item_type"),
+        UniqueConstraint("order_id", "item_id"),
+    )
+
+    order_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE")
+    )
+    position: Mapped[int] = mapped_column(Integer)
+    item_type: Mapped[str] = mapped_column(String(16))
+    item_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), index=True)
 
 
 class Coupon(IdMixin, TimestampMixin, TenantMixin, Base):

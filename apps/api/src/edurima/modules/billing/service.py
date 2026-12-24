@@ -1,6 +1,7 @@
 """Billing business logic: checkout, payment confirmation, expiry (#96-#100, #105, #107).
 
-Flow for a cohort seat (recorded courses are the same without seats, #30):
+Flow for a cohort seat (recorded courses are the same without seats, #30; a series
+holds a seat in every chosen group, #326):
 
 1. ``checkout``: price computed server-side, a seat is reserved (held), a
    pending order is created, and the provider says how to pay.
@@ -29,7 +30,7 @@ from edurima.core.queue.outbox import publish_event
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contact
 from edurima.modules.billing import items
-from edurima.modules.billing.models import Coupon, Order
+from edurima.modules.billing.models import Coupon, Order, OrderItem
 from edurima.modules.billing.ports import CheckoutRequest, CheckoutResult
 from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.providers.registry import get_provider
@@ -46,6 +47,13 @@ class AlreadyEnrolledError(ConflictError):
 
     code = "already_enrolled"
     title = "You're already enrolled"
+
+
+class UnpaidOrderError(ConflictError):
+    """Another unpaid order of the student already contains this course (#326)."""
+
+    code = "unpaid_order"
+    title = "You have an unpaid order for this course"
 
 
 @dataclass(frozen=True)
@@ -95,6 +103,29 @@ async def _pending_order_for(session: AsyncSession, user_id: UUID, item_id: UUID
     return order
 
 
+async def _refuse_overlap(session: AsyncSession, user_id: UUID, lines: list[items.Line]) -> None:
+    """Stop a student from holding, and then paying for, the same course twice.
+
+    Without this, a pending order for one course and one for its series could
+    both be paid.
+    """
+    ids = {line.item_id for line in lines}
+    clash = await session.scalar(
+        select(Order.id)
+        .outerjoin(OrderItem, OrderItem.order_id == Order.id)
+        .where(
+            Order.tenant_id == current_tenant(),
+            Order.user_id == user_id,
+            Order.status == "pending",
+            Order.expires_at > _now(),
+            or_(Order.item_id.in_(ids), OrderItem.item_id.in_(ids)),
+        )
+        .limit(1)
+    )
+    if clash is not None:
+        raise UnpaidOrderError(order_id=str(clash))
+
+
 async def checkout(
     session: AsyncSession,
     settings: Settings,
@@ -102,15 +133,18 @@ async def checkout(
     buyer: Buyer,
     item_type: str,
     item_id: UUID,
+    cohort_ids: set[UUID] | None = None,
     currency: str,
     provider_name: str,
     coupon_code: str | None,
     idempotency_key: str,
 ) -> CheckoutOutcome:
-    """Start buying a seat in a cohort, or a recorded course.
+    """Start buying a seat in a cohort, a recorded course or a full series.
+
+    ``cohort_ids`` are the groups chosen for the live courses of a series.
 
     Raises:
-        AlreadyEnrolledError, SoldOutError, BookingClosedError, CouponError,
+        AlreadyEnrolledError, UnpaidOrderError, SoldOutError, BookingClosedError, CouponError,
         BadRequestError, NotFoundError.
     """
     # 1. Same request retried (network glitch, double click): return the same order.
@@ -125,11 +159,13 @@ async def checkout(
         return CheckoutOutcome(existing, None)
 
     # 2. Bought once: refuse if already enrolled, reuse a live pending order.
-    if await items.has_access(session, item_type, item_id, buyer.user_id):
+    lines = await items.plan(session, item_type, item_id, buyer.user_id, cohort_ids or set())
+    if not lines:
         raise AlreadyEnrolledError()
     pending = await _pending_order_for(session, buyer.user_id, item_id)
     if pending is not None:
         return CheckoutOutcome(pending, None)
+    await _refuse_overlap(session, buyer.user_id, lines)
 
     provider = get_provider(provider_name, settings)
     if currency not in provider.currencies:
@@ -138,7 +174,7 @@ async def checkout(
         )
 
     # 3. Price from the database, never from the request.
-    item = await items.load(session, item_type, item_id)
+    item = await items.load(session, item_type, item_id, lines)
     base = item.price_egp_minor if currency == "EGP" else item.price_usd_minor
     q = await quote(
         session,
@@ -149,9 +185,10 @@ async def checkout(
         coupon_code=coupon_code,
     )
 
-    # 4. Hold a seat (refused when full or closed; a waitlist offer uses its held seat;
-    #    recorded courses have no seats) and create the pending order.
-    await items.reserve(session, item_type, item_id, buyer.user_id)
+    # 4. Hold the seats (refused when a group is full or closed; a waitlist offer uses its
+    #    held seat; recorded courses have no seats) and create the pending order.
+    #    One transaction: if one group of a series is full, no seat stays held.
+    await items.reserve(session, lines, buyer.user_id)
     order = Order(
         tenant_id=current_tenant(),
         user_id=buyer.user_id,
@@ -169,6 +206,8 @@ async def checkout(
     )
     session.add(order)
     await session.flush()
+    if item_type == "series":
+        await items.remember(session, order, lines)
 
     # 5. A fully discounted order needs no payment.
     if order.amount_minor == 0:
@@ -241,9 +280,10 @@ async def mark_paid(
     if not check_transition(order.status, "paid"):
         return False
 
-    # Late payment: the seat was released when the hold expired, so take it again.
+    # Late payment: the seats were released when the hold expired, so take them again
+    # (all of them, or the error undoes everything and the admin sees why).
     if order.status == "expired":
-        await items.reserve(session, order.item_type, order.item_id, order.user_id, late=True)
+        await items.reserve(session, await items.contents(session, order), order.user_id, late=True)
 
     order.status = "paid"
     order.paid_at = _now()
@@ -287,7 +327,7 @@ def order_number(order_id: UUID) -> str:
     return order_id.hex[-8:].upper()
 
 
-def _item_payload(order: Order, item: items.ItemInfo | None, locale: str) -> dict[str, str]:
+def _item_payload(order: Order, item: items.ItemInfo | None, locale: str) -> dict[str, Any]:
     """What was bought, for the emails; group details stay empty for a recorded course."""
     ar = locale == "ar"
     return {
@@ -296,6 +336,15 @@ def _item_payload(order: Order, item: items.ItemInfo | None, locale: str) -> dic
         "cohort_name": (item.name_ar if ar else item.name_en) if item else "",
         "cohort_starts_on": item.starts_on.isoformat() if item and item.starts_on else "",
         "timezone": item.timezone if item else "Africa/Cairo",
+        # The courses of a series, each with its group.
+        "contents": [
+            {
+                "course_title": x.course_title_ar if ar else x.course_title_en,
+                "cohort_name": x.name_ar if ar else x.name_en,
+                "cohort_starts_on": x.starts_on.isoformat() if x.starts_on else "",
+            }
+            for x in (item.contents if item else [])
+        ],
     }
 
 
@@ -310,7 +359,7 @@ async def _enqueue_receipt(session: AsyncSession, order: Order) -> None:
     contact = await get_user_contact(session, order.user_id)
     if contact is None:
         return
-    item = await items.describe(session, order.item_type, order.item_id)
+    item = (await items.describe_orders(session, [order])).get(order.id)
     await enqueue_job(
         session,
         "notifications.send_payment_receipt",
@@ -323,7 +372,7 @@ async def _enqueue_receipt(session: AsyncSession, order: Order) -> None:
             "amount_minor": order.amount_minor,
             "currency": order.currency,
             "paid_at": (order.paid_at or _now()).isoformat(),
-            "schedule": await items.schedule(session, order.item_type, order.item_id),
+            "schedule": await items.schedule(session, order),
         },
         tenant_id=current_tenant(),
         dedupe_key=f"receipt:{order.id}",
@@ -341,7 +390,7 @@ async def _enqueue_instapay_email(
     contact = await get_user_contact(session, buyer.user_id)
     if contact is None or order.expires_at is None:
         return
-    item = await items.describe(session, order.item_type, order.item_id)
+    item = (await items.describe_orders(session, [order])).get(order.id)
     await enqueue_job(
         session,
         "notifications.send_instapay_instructions",
@@ -405,5 +454,5 @@ async def expire_stale_orders(session: AsyncSession, *, limit: int = 200) -> int
     ).all()
     for order in stale:
         order.status = "expired"
-        await items.release(session, order.item_type, order.item_id)
+        await items.release(session, await items.contents(session, order))
     return len(stale)
