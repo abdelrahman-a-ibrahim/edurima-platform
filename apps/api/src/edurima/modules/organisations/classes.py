@@ -14,18 +14,20 @@ from edurima.core.errors import ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.managed import get_accounts
 from edurima.modules.catalog.service import get_courses
+from edurima.modules.cohorts.service import get_cohort
 from edurima.modules.organisations import seats
 from edurima.modules.organisations.agreements import (
     course_ids_of,
     get_agreement,
     list_agreements,
-    state_of,
 )
+from edurima.modules.organisations.dates import state_of
 from edurima.modules.organisations.models import (
     Agreement,
     AgreementCourse,
     ClassCourse,
     ClassMember,
+    Organisation,
     OrganisationClass,
     OrganisationInvitation,
     OrganisationMember,
@@ -34,10 +36,13 @@ from edurima.modules.organisations.permissions import Access, taught_by
 from edurima.modules.organisations.schemas import (
     AgreementSummaryOut,
     ClassDetailOut,
+    ClassGroupOut,
     ClassIn,
     ClassOut,
     CourseOut,
     InvitationOut,
+    MyClassCourseOut,
+    MyClassOut,
     OrganisationHomeOut,
     PersonOut,
 )
@@ -128,6 +133,35 @@ async def save_class(session: AsyncSession, found: OrganisationClass, body: Clas
     await _set_courses(session, found, body.course_ids)
 
 
+async def set_group(
+    session: AsyncSession, found: OrganisationClass, course_id: UUID, cohort_id: UUID | None
+) -> None:
+    """Choose the private group in which we teach this course to the class (#383).
+
+    Raises:
+        NotFoundError: The class doesn't study the course, or there is no such group.
+        ConflictError: The group isn't private, or teaches something else (``wrong_group``).
+    """
+    row = await session.scalar(
+        select(ClassCourse)
+        .join(AgreementCourse, AgreementCourse.id == ClassCourse.agreement_course_id)
+        .where(
+            ClassCourse.tenant_id == current_tenant(),
+            ClassCourse.class_id == found.id,
+            AgreementCourse.course_id == course_id,
+        )
+    )
+    if row is None:
+        raise NotFoundError()
+    if cohort_id is not None:
+        cohort = await get_cohort(session, cohort_id)
+        # A group on sale has paying students and counts its own seats.
+        if cohort.status != "private" or cohort.course_id != course_id:
+            raise ConflictError("Choose a private group of this course.", reason="wrong_group")
+    row.cohort_id = cohort_id
+    await session.flush()
+
+
 async def delete_class(session: AsyncSession, found: OrganisationClass) -> None:
     """Delete a class without students.
 
@@ -216,6 +250,24 @@ async def _class_course_ids(session: AsyncSession, class_ids: set[UUID]) -> dict
     return found
 
 
+async def _groups(session: AsyncSession, class_ids: set[UUID]) -> dict[UUID, dict[UUID, UUID]]:
+    """For each class: the group of each live course that we teach."""
+    rows = await session.execute(
+        select(ClassCourse.class_id, AgreementCourse.course_id, ClassCourse.cohort_id)
+        .join(AgreementCourse, AgreementCourse.id == ClassCourse.agreement_course_id)
+        .where(
+            ClassCourse.tenant_id == current_tenant(),
+            ClassCourse.class_id.in_(class_ids),
+            ClassCourse.cohort_id.is_not(None),
+        )
+    )
+    found: dict[UUID, dict[UUID, UUID]] = defaultdict(dict)
+    for class_id, course_id, cohort_id in rows:
+        if cohort_id is not None:
+            found[class_id][course_id] = cohort_id
+    return found
+
+
 async def _courses(session: AsyncSession, course_ids: set[UUID]) -> dict[UUID, CourseOut]:
     """Titles of courses."""
     return {
@@ -227,6 +279,49 @@ async def _courses(session: AsyncSession, course_ids: set[UUID]) -> dict[UUID, C
         )
         for c in (await get_courses(session, course_ids)).values()
     }
+
+
+async def my_classes(session: AsyncSession, user_id: UUID) -> list[MyClassOut]:
+    """The classes the person studies or teaches in, open now or later (#383)."""
+    rows = (
+        await session.execute(
+            select(OrganisationClass, Agreement, Organisation.name)
+            .join(Agreement, Agreement.id == OrganisationClass.agreement_id)
+            .join(Organisation, Organisation.id == OrganisationClass.organisation_id)
+            .join(ClassMember, ClassMember.class_id == OrganisationClass.id)
+            .join(OrganisationMember, OrganisationMember.id == ClassMember.member_id)
+            .where(
+                OrganisationMember.tenant_id == current_tenant(),
+                OrganisationMember.user_id == user_id,
+                Organisation.archived.is_(False),
+            )
+            .order_by(Agreement.starts_on, OrganisationClass.id)
+        )
+    ).unique()
+    mine = [
+        (c, agreement, name)
+        for c, agreement, name in rows
+        if state_of(agreement) in ("running", "upcoming")
+    ]
+    class_ids = {c.id for c, _, _ in mine}
+    course_ids = await _class_course_ids(session, class_ids)
+    groups = await _groups(session, class_ids)
+    courses = await _courses(session, {x for ids in course_ids.values() for x in ids})
+    return [
+        MyClassOut(
+            id=c.id,
+            name=c.name,
+            organisation_name=name,
+            open=state_of(agreement) == "running",
+            starts_on=agreement.starts_on,
+            ends_on=agreement.ends_on,
+            courses=[
+                MyClassCourseOut(**courses[x].model_dump(), cohort_id=groups[c.id].get(x))
+                for x in course_ids[c.id]
+            ],
+        )
+        for c, agreement, name in mine
+    ]
 
 
 async def home(session: AsyncSession, access: Access) -> OrganisationHomeOut:
@@ -307,6 +402,17 @@ async def detail(session: AsyncSession, access: Access, found: OrganisationClass
     people = await _people(session, list(members))
     course_ids = (await _class_course_ids(session, {found.id}))[found.id]
     courses = await _courses(session, set(course_ids))
+    groups = []
+    for course_id, cohort_id in (await _groups(session, {found.id}))[found.id].items():
+        cohort = await get_cohort(session, cohort_id)
+        groups.append(
+            ClassGroupOut(
+                course_id=course_id,
+                cohort_id=cohort_id,
+                name_en=cohort.name_en,
+                name_ar=cohort.name_ar,
+            )
+        )
     agreement = next(
         a for a in await list_agreements(session, {organisation.id}) if a.id == found.agreement_id
     )
@@ -322,7 +428,9 @@ async def detail(session: AsyncSession, access: Access, found: OrganisationClass
         organisation_name=organisation.name,
         org_type=organisation.org_type,
         manager=access.manager,
+        admin=access.admin,
         courses=[courses[c] for c in course_ids],
+        groups=groups,
         people=people,
         invitations=await _invitations(session, organisation.id, found.id)
         if access.manager

@@ -11,7 +11,7 @@ from sqlalchemy import select, update
 
 from edurima.core.config import Settings
 from edurima.modules.catalog.models import Course
-from edurima.modules.organisations import agreements
+from edurima.modules.organisations.dates import state_of, today
 from edurima.modules.organisations.models import Agreement
 from tests.conftest import requires_db
 from tests.modules.test_billing import _admin_headers, _db, app_settings  # noqa: F401
@@ -41,7 +41,7 @@ def new_organisation(admin: TestClient, **fields: Any) -> dict[str, Any]:
 
 def agreement_form(*course_ids: UUID, **fields: Any) -> dict[str, Any]:
     """An agreement that covers today, unless told otherwise."""
-    day = agreements.today()
+    day = today()
     return {
         "title": "Grades 7 to 9",
         "seats": 30,
@@ -78,7 +78,7 @@ def test_the_state_follows_the_dates() -> None:
     day = date(2027, 2, 1)
 
     def state(status: str, starts: int, ends: int) -> str:
-        return agreements.state_of(
+        return state_of(
             Agreement(
                 status=status,
                 starts_on=day + timedelta(days=starts),
@@ -132,7 +132,7 @@ def test_an_agreement_from_draft_to_its_end(admin: TestClient) -> None:
     assert detail["running"] == 1 and detail["agreements"][0]["course_ids"] == [str(course_id)]
 
     # Extended, with another course, while it runs.
-    later = (agreements.today() + timedelta(days=90)).isoformat()
+    later = (today() + timedelta(days=90)).isoformat()
     changed = admin.put(url, json=agreement_form(second, course_id, ends_on=later, seats=50))
     assert (changed.json()["seats"], changed.json()["ends_on"]) == (50, later)
     assert set(changed.json()["course_ids"]) == {str(course_id), str(second)}

@@ -9,6 +9,7 @@ type Schemas = components["schemas"];
 export type MyOrganisation = Schemas["MyOrganisationOut"];
 export type MyInvitation = Schemas["MyInvitationOut"];
 export type OrganisationHome = Schemas["OrganisationHomeOut"];
+export type MyClass = Schemas["MyClassOut"];
 export type ClassDetail = Schemas["ClassDetailOut"];
 
 type Client = Awaited<ReturnType<typeof userApi>>;
@@ -30,6 +31,11 @@ async function load<T>(
 /** Where the visitor manages or teaches. */
 export function getMyOrganisations(): Promise<Loaded<MyOrganisation[]>> {
   return load((c) => c.GET("/me/organisations"));
+}
+
+/** The classes the visitor studies or teaches in, open now or later (#383). */
+export function getMyClasses(): Promise<Loaded<MyClass[]>> {
+  return load((c) => c.GET("/me/classes"));
 }
 
 /** Invitations sent to the visitor's email. */

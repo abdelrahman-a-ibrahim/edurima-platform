@@ -34,10 +34,10 @@ from edurima.modules.learning.lessons import get_course_on_sale
 from edurima.modules.learning.service import (
     grant_cohort_access,
     grant_course_access,
-    has_cohort_access,
-    has_course_access,
-    list_user_cohorts,
-    list_user_courses,
+    list_own_cohorts,
+    list_own_courses,
+    owns_cohort,
+    owns_course,
 )
 
 
@@ -95,10 +95,13 @@ async def _on_sale(session: AsyncSession, series_id: UUID) -> series.SeriesInfo:
 
 
 async def owned_courses(session: AsyncSession, user_id: UUID) -> set[UUID]:
-    """Courses the student already has: recorded ones, and live ones in any group."""
-    cohorts = set(await list_user_cohorts(session, user_id))
+    """Courses the student already has: recorded ones, and live ones in any group.
+
+    Their own only: what a school lends them (#383) ends with its agreement.
+    """
+    cohorts = set(await list_own_cohorts(session, user_id))
     return {
-        *await list_user_courses(session, user_id),
+        *await list_own_courses(session, user_id),
         *(await courses_of(session, cohorts)).values(),
     }
 
@@ -165,7 +168,7 @@ async def plan(
         SeriesBoughtError: They bought the series before.
     """
     if item_type != "series":
-        check = has_course_access if item_type == "course" else has_cohort_access
+        check = owns_course if item_type == "course" else owns_cohort
         return [] if await check(session, user_id, item_id) else [Line(item_type, item_id)]
 
     info = await _on_sale(session, item_id)

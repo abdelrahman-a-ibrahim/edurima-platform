@@ -5,14 +5,21 @@ may do, on every request. Our admins use the same endpoints, and what they
 change is in the audit log.
 """
 
-from typing import Any
+from typing import Annotated, Any
 from uuid import UUID
 
-from fastapi import APIRouter, Request, status
+from fastapi import APIRouter, Depends, Request, status
 
 from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.modules.admin.service import record as audit
-from edurima.modules.auth.deps import AppSettings, CurrentUser, client_ip, enforce_rate_limit
+from edurima.modules.auth.deps import (
+    AppSettings,
+    CurrentUser,
+    Principal,
+    client_ip,
+    enforce_rate_limit,
+    require_role,
+)
 from edurima.modules.organisations import classes, people
 from edurima.modules.organisations.permissions import (
     Access,
@@ -25,8 +32,10 @@ from edurima.modules.organisations.schemas import (
     ClassDetailOut,
     ClassIn,
     CredentialsOut,
+    GroupIn,
     InviteIn,
     MembersIn,
+    MyClassOut,
     MyInvitationOut,
     MyOrganisationOut,
     NewAccountsIn,
@@ -65,6 +74,12 @@ async def _note(
 async def my_organisations(user: CurrentUser, session: ReadSession) -> list[MyOrganisationOut]:
     """Where the caller manages or teaches."""
     return await people.my_organisations(session, user.user_id)
+
+
+@router.get("/me/classes")
+async def my_classes(user: CurrentUser, session: ReadSession) -> list[MyClassOut]:
+    """The caller's classes with their courses, and until when they are open (#383)."""
+    return await classes.my_classes(session, user.user_id)
 
 
 @router.get("/me/invitations")
@@ -193,6 +208,34 @@ async def save_class(
     await classes.save_class(session, found, body)
     await _note(session, request, user, access, "save_class", name=body.name)
     return await classes.detail(session, access, found)
+
+
+@router.put(
+    "/admin/classes/{class_id}/courses/{course_id}/group",
+    status_code=NO_CONTENT,
+    tags=["admin"],
+)
+async def set_class_group(
+    class_id: UUID,
+    course_id: UUID,
+    body: GroupIn,
+    user: Annotated[Principal, Depends(require_role("admin"))],
+    request: Request,
+    session: WriteSession,
+) -> None:
+    """Choose the private group in which we teach a live course to a class (#383); audited."""
+    access, found = await class_access(session, user, class_id, manage=True)
+    await classes.set_group(session, found, course_id, body.cohort_id)
+    await _note(
+        session,
+        request,
+        user,
+        access,
+        "set_group",
+        name=found.name,
+        course_id=str(course_id),
+        cohort_id=str(body.cohort_id) if body.cohort_id else None,
+    )
 
 
 @router.delete("/classes/{class_id}", status_code=NO_CONTENT)

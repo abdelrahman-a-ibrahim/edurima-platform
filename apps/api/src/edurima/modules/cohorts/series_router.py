@@ -26,7 +26,7 @@ from edurima.modules.cohorts.schemas import (
 )
 from edurima.modules.learning.lessons import lesson_counts
 from edurima.modules.learning.progress import course_view
-from edurima.modules.learning.service import list_user_cohorts, list_user_courses
+from edurima.modules.learning.service import list_own_cohorts, list_own_courses
 
 router = APIRouter(prefix="/catalog/series", tags=["catalog"])
 my_router = APIRouter(tags=["live"])
@@ -179,11 +179,12 @@ async def my_series(user: CurrentUser, session: ReadSession) -> list[MySeriesOut
     """Series the student has a course of, with progress and what is missing.
 
     An archived series still groups the student's courses. Courses that are not
-    published are listed only if the student has them.
+    published are listed only if the student has them. Courses of a school's class
+    aren't theirs, so they don't count here (#383).
     """
-    recorded = set(await list_user_courses(session, user.user_id))
+    recorded = set(await list_own_courses(session, user.user_id))
     cohorts: dict[UUID, list[UUID]] = {}
-    mine = await service.courses_of(session, set(await list_user_cohorts(session, user.user_id)))
+    mine = await service.courses_of(session, set(await list_own_cohorts(session, user.user_id)))
     for cohort_id, course_id in sorted(mine.items()):
         cohorts.setdefault(course_id, []).append(cohort_id)
     owned = recorded | cohorts.keys()

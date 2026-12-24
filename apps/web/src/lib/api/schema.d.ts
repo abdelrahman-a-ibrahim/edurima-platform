@@ -164,6 +164,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/classes/{class_id}/courses/{course_id}/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Class Group
+         * @description Choose the private group in which we teach a live course to a class (#383); audited.
+         */
+        put: operations["set_class_group_admin_classes__class_id__courses__course_id__group_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/cohorts": {
         parameters: {
             query?: never;
@@ -2897,6 +2917,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Classes
+         * @description The caller's classes with their courses, and until when they are open (#383).
+         */
+        get: operations["my_classes_me_classes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/cohorts": {
         parameters: {
             query?: never;
@@ -3162,7 +3202,8 @@ export interface paths {
          * @description Series the student has a course of, with progress and what is missing.
          *
          *     An archived series still groups the student's courses. Courses that are not
-         *     published are listed only if the student has them.
+         *     published are listed only if the student has them. Courses of a school's class
+         *     aren't theirs, so they don't count here (#383).
          */
         get: operations["my_series_me_series_get"];
         put?: never;
@@ -5214,6 +5255,8 @@ export interface components {
          * @description One class with its people.
          */
         ClassDetailOut: {
+            /** Admin */
+            admin: boolean;
             /**
              * Agreement Id
              * Format: uuid
@@ -5225,6 +5268,8 @@ export interface components {
             course_ids: string[];
             /** Courses */
             courses: components["schemas"]["CourseOut"][];
+            /** Groups */
+            groups: components["schemas"]["ClassGroupOut"][];
             /**
              * Id
              * Format: uuid
@@ -5259,6 +5304,26 @@ export interface components {
             students: number;
             /** Teachers */
             teachers: string[];
+        };
+        /**
+         * ClassGroupOut
+         * @description The private group in which we teach a live course to a class (#383).
+         */
+        ClassGroupOut: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
         };
         /**
          * ClassIn
@@ -5772,6 +5837,14 @@ export interface components {
             cohort_id: string;
         };
         /**
+         * GroupIn
+         * @description The group for a live course of a class, or none.
+         */
+        GroupIn: {
+            /** Cohort Id */
+            cohort_id: string | null;
+        };
+        /**
          * GroupReport
          * @description A live course: attendance and every lecture.
          */
@@ -6240,6 +6313,57 @@ export interface components {
             new_nickname: boolean;
             /** On Board */
             on_board?: boolean | null;
+        };
+        /**
+         * MyClassCourseOut
+         * @description A course of my class. ``cohort_id``: the group with its lectures, if we teach it.
+         */
+        MyClassCourseOut: {
+            /** Cohort Id */
+            cohort_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "live" | "recorded";
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * MyClassOut
+         * @description A class the caller studies or teaches in, for their first page (#383).
+         */
+        MyClassOut: {
+            /** Courses */
+            courses: components["schemas"]["MyClassCourseOut"][];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Open */
+            open: boolean;
+            /** Organisation Name */
+            organisation_name: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
         };
         /**
          * MyCohortOut
@@ -8338,6 +8462,40 @@ export interface operations {
             cookie?: never;
         };
         requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_class_group_admin_classes__class_id__courses__course_id__group_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupIn"];
+            };
+        };
         responses: {
             /** @description Successful Response */
             204: {
@@ -13444,6 +13602,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_classes_me_classes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyClassOut"][];
                 };
             };
         };

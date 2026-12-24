@@ -163,8 +163,10 @@ async def list_for_student(session: AsyncSession, user_id: UUID) -> list[Exercis
     views = []
     for e in exercises:
         is_open, opens_at = True, None
-        if e.after_lecture is not None:
-            is_open, opens_at = _lecture_state(e.after_lecture, schedules.get(e.course_id, []), now)
+        # Without a group of ours there are no lectures to wait for: a school's own
+        # teacher gives the lessons, and says when to do which exercise (#383).
+        if e.after_lecture is not None and e.course_id in schedules:
+            is_open, opens_at = _lecture_state(e.after_lecture, schedules[e.course_id], now)
         elif e.lesson_id is not None:
             lesson = lessons[e.lesson_id]
             is_open, opens_at = is_released(lesson, now), lesson.release_at

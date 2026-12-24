@@ -4,7 +4,7 @@ Short sets of questions that the platform marks (#376). They belong to any cours
 
 ## What it does
 - Five kinds of question: choose one, choose every right option, put lines in order, write a number, write a short answer. `marking.py` marks them; digits, capital letters and extra spaces don't matter in written answers.
-- An exercise opens with a lesson (recorded), with a lecture number in each group (live), or at once. If that lecture is cancelled, the next one opens it.
+- An exercise opens with a lesson (recorded), with a lecture number in each group (live), or at once. If that lecture is cancelled, the next one opens it. A class of an organisation that has no group of ours has no lectures to wait for, so all of them are open (#383).
 - A student has a number of tries. After each one they see which questions are right. The right answers and explanations come only when nothing is left to try: all right, or the last try.
 - The admin writes exercises, publishes them and reads results. Once a student has tried one it can be hidden, not deleted.
 

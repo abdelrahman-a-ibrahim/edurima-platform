@@ -6,6 +6,8 @@ Rules that keep running cohorts safe:
 - A cohort with booked seats can't go back to draft, and its seat limit can't
   drop below the seats already taken. Opening a cohort with no seats left
   makes it "full".
+- A "private" group is for the classes of an organisation (#383): only a draft
+  can become one, it needs no price, and it never goes on sale afterwards.
 - Lectures are numbered by start time; numbers are recomputed after every
   change. Lectures that started can't be edited; lectures of a cohort with
   students are cancelled rather than deleted.
@@ -25,7 +27,7 @@ from edurima.modules.catalog.service import get_courses
 from edurima.modules.cohorts.models import Cohort, CohortInstructor, CohortSession
 
 # Statuses an admin may set by hand ("full" is automatic, see reserve_seat).
-ADMIN_STATUSES = ("draft", "open", "running", "completed", "cancelled")
+ADMIN_STATUSES = ("draft", "open", "running", "private", "completed", "cancelled")
 
 
 def _new_room_name() -> str:
@@ -141,6 +143,12 @@ async def update_cohort(
             f"{cohort.seats_taken} seats are already taken.", reason="below_seats_taken"
         )
 
+    # Classes of a school may already study in it, for this course.
+    if cohort.status == "private" and changes.get("course_id", cohort.course_id) != (
+        cohort.course_id
+    ):
+        raise ConflictError("A private group keeps its course.", reason="private_group")
+
     for key in (
         "course_id", "slug", "name_en", "name_ar", "starts_on", "timezone",
         "seat_limit", "price_egp_minor", "price_usd_minor",
@@ -164,6 +172,11 @@ async def _apply_status(
     """Move a cohort to ``target`` if the rules allow it."""
     if target not in ADMIN_STATUSES:
         raise BadRequestError("Unknown cohort status.", reason="bad_status")
+    # Private is a one-way street: nobody who paid gets in, and no class ends up on sale.
+    if (target == "private" and cohort.status != "draft") or (
+        cohort.status == "private" and target not in ("completed", "cancelled")
+    ):
+        raise ConflictError("A private group is never on sale.", reason="private_group")
     if target == "draft" and cohort.seats_taken > 0:
         raise ConflictError("Students already booked this cohort.", reason="has_students")
     if target == "open":
@@ -279,7 +292,8 @@ async def delete_session(session: AsyncSession, session_id: UUID) -> None:
     """Delete a lecture of a cohort nobody booked yet (otherwise cancel it)."""
     lecture = await get_session_row(session, session_id)
     cohort = await get_cohort_row(session, lecture.cohort_id)
-    if cohort.seats_taken > 0:
+    # A private group has no seats of its own to count, but classes study in it.
+    if cohort.seats_taken > 0 or cohort.status == "private":
         raise ConflictError(
             "Students are booked: cancel the lecture instead.", reason="has_students"
         )

@@ -13,11 +13,11 @@ Who may access what. An **enrollment** grants one user access to one cohort (liv
 - `attachments_router.py`: files that come with a lesson.
 
 ## Public interface
-- `service.py`: `has_cohort_access`, `has_course_access`, `grant_cohort_access`, `grant_course_access` (idempotent).
+- `service.py`: `has_cohort_access`, `has_course_access`, `list_user_*` (what somebody may open: their enrollments, and the classes of organisations whose agreement runs, #383), `owns_*`, `list_own_*` (their enrollments only; for selling), `grant_cohort_access`, `grant_course_access` (idempotent).
 - `lessons.py`: `get_course_on_sale` (published, with at least one lesson).
 
 ## Connections
-- Depends on: `edurima.core`.
+- Depends on: `edurima.core`, `organisations.access` (#383).
 - Used by: `billing` (creates an enrollment when an order is paid, via the outbox event `OrderPaid`), `cohorts` (join and recording access checks), `admin` (manual enrollments, audited).
 
 ## Lessons (#14)
