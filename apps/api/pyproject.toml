@@ -71,6 +71,7 @@ convention = "google"  # Google-style docstrings, as required by docs/standards/
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "D"]  # asserts are how pytest works; test docstrings optional
+"src/edurima/nextgen_content.py" = ["E501"]  # long texts in two languages
 "migrations/versions/**" = ["E501", "D415"]  # generated SQL constraint strings
 
 # --- Static typing (mypy) ----------------------------------------------------

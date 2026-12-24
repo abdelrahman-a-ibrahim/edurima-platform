@@ -55,6 +55,7 @@ uv run lint-imports                      # module boundary contracts
 uv run alembic upgrade head              # apply migrations to DATABASE_URL
 uv run python scripts/export_openapi.py  # refresh openapi.json after API changes
 uv run python -m edurima.seed            # dev/staging seed data (idempotent)
+uv run python -m edurima.nextgen         # first courses for ages 9 to 17, as drafts (#372); never changes existing ones
 ```
 Database tests commit rows and empty the job queue, so they never use the development database by default. Create theirs once; without it they are skipped:
 ```sh
