@@ -25,6 +25,7 @@ def register_privacy_modules() -> None:
     import edurima.modules.auth.privacy
     import edurima.modules.billing.privacy
     import edurima.modules.cohorts.privacy
+    import edurima.modules.community.privacy
     import edurima.modules.leads.privacy
     import edurima.modules.learning.privacy
     import edurima.modules.protection.privacy  # noqa: F401

@@ -870,6 +870,9 @@
       "video": "Videos",
       "lesson": "Lessons",
       "series": "Series",
+      "community_space": "Community spaces",
+      "community_post": "Community posts",
+      "community_comment": "Community comments",
       "user": "Accounts"
     },
     "actions": {
@@ -896,6 +899,11 @@
       "series_create": "Created a series",
       "series_update": "Changed a series",
       "series_courses": "Changed the courses of a series",
+      "community_space_create": "Created a community space",
+      "community_space_update": "Changed a community space",
+      "community_post_flags": "Pinned or locked a post",
+      "community_post_remove": "Took down a post",
+      "community_comment_remove": "Took down a comment",
       "capture_review": "Reviewed recording attempts"
     },
     "emptyValue": "(empty)"

@@ -255,6 +255,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/community/spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Spaces
+         * @description Every space, closed ones too.
+         */
+        get: operations["admin_list_spaces_admin_community_spaces_get"];
+        put?: never;
+        /**
+         * Admin Create Space
+         * @description Add a space, for everyone or for one course. Audited.
+         */
+        post: operations["admin_create_space_admin_community_spaces_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/community/spaces/{space_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Space
+         * @description Rename, move or close a space. Audited.
+         */
+        patch: operations["admin_update_space_admin_community_spaces__space_id__patch"];
+        trace?: never;
+    };
     "/admin/coupons": {
         parameters: {
             query?: never;
@@ -1444,6 +1488,210 @@ export interface paths {
          * @description Leave the waitlist; a seat held for the student moves to the next person.
          */
         delete: operations["leave_waitlist_cohorts__cohort_id__waitlist_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/comments/{comment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit Comment
+         * @description Change your own comment.
+         */
+        put: operations["edit_comment_community_comments__comment_id__put"];
+        post?: never;
+        /**
+         * Delete Comment
+         * @description Take down your own comment; staff can take down any comment of their space (audited).
+         */
+        delete: operations["delete_comment_community_comments__comment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/comments/{comment_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Like Comment
+         * @description Like a comment; safe to repeat.
+         */
+        put: operations["like_comment_community_comments__comment_id__like_put"];
+        post?: never;
+        /**
+         * Unlike Comment
+         * @description Take a like back; safe to repeat.
+         */
+        delete: operations["unlike_comment_community_comments__comment_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Posts
+         * @description Posts the caller may see, latest activity first.
+         */
+        get: operations["list_posts_community_posts_get"];
+        put?: never;
+        /**
+         * Create Post
+         * @description Publish a discussion or a question.
+         */
+        post: operations["create_post_community_posts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/posts/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Post
+         * @description One post with its comments.
+         */
+        get: operations["get_post_community_posts__post_id__get"];
+        /**
+         * Edit Post
+         * @description Change your own post.
+         */
+        put: operations["edit_post_community_posts__post_id__put"];
+        post?: never;
+        /**
+         * Delete Post
+         * @description Take down your own post; staff can take down any post of their space (audited).
+         */
+        delete: operations["delete_post_community_posts__post_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/posts/{post_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Answer
+         * @description Accept a comment as the answer to your question, or take it back.
+         */
+        put: operations["set_answer_community_posts__post_id__answer_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/posts/{post_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Comment
+         * @description Comment on a post, or reply to a comment.
+         */
+        post: operations["create_comment_community_posts__post_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/posts/{post_id}/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Flags
+         * @description Pin or lock a post; staff of its space (audited).
+         */
+        patch: operations["set_flags_community_posts__post_id__flags_patch"];
+        trace?: never;
+    };
+    "/community/posts/{post_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Like Post
+         * @description Like a post; safe to repeat.
+         */
+        put: operations["like_post_community_posts__post_id__like_put"];
+        post?: never;
+        /**
+         * Unlike Post
+         * @description Take a like back; safe to repeat.
+         */
+        delete: operations["unlike_post_community_posts__post_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Spaces
+         * @description The spaces the caller sees: the general ones, and those of their courses.
+         */
+        get: operations["list_spaces_community_spaces_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2921,6 +3169,120 @@ export interface components {
             title_en?: string | null;
         };
         /**
+         * AdminSpaceIn
+         * @description A new space.
+         */
+        AdminSpaceIn: {
+            /** Course Id */
+            course_id?: string | null;
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Staff Posts Only
+             * @default false
+             */
+            staff_posts_only: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSpaceOut
+         * @description A space in the admin list.
+         */
+        AdminSpaceOut: {
+            /** Archived */
+            archived: boolean;
+            /** Course Id */
+            course_id: string | null;
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Post Count */
+            post_count: number;
+            /** Slug */
+            slug: string;
+            /** Staff Posts Only */
+            staff_posts_only: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSpacePatch
+         * @description Fields to change; the ones left out stay.
+         */
+        AdminSpacePatch: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
+             * Staff Posts Only
+             * @default false
+             */
+            staff_posts_only: boolean;
+            /**
+             * Title Ar
+             * @default
+             */
+            title_ar: string;
+            /**
+             * Title En
+             * @default
+             */
+            title_en: string;
+        };
+        /**
+         * AnswerIn
+         * @description The accepted comment; null takes the answer back.
+         */
+        AnswerIn: {
+            /** Comment Id */
+            comment_id: string | null;
+        };
+        /**
          * AttachmentIn
          * @description A finished upload.
          */
@@ -3017,6 +3379,16 @@ export interface components {
             target_id: string;
             /** Target Type */
             target_type: string;
+        };
+        /**
+         * AuthorOut
+         * @description Who wrote it. Never an email, a phone or a student's full name.
+         */
+        AuthorOut: {
+            /** Name */
+            name: string;
+            /** Staff */
+            staff: boolean;
         };
         /**
          * CaptureIn
@@ -3201,6 +3573,70 @@ export interface components {
             timezone: string;
         };
         /**
+         * CommentEditIn
+         * @description The author's new text.
+         */
+        CommentEditIn: {
+            /** Body */
+            body: string;
+        };
+        /**
+         * CommentIn
+         * @description A new comment, or a reply when ``parent_id`` is set.
+         */
+        CommentIn: {
+            /** Body */
+            body: string;
+            /** Parent Id */
+            parent_id?: string | null;
+        };
+        /**
+         * CommentOut
+         * @description A comment, or the place of a removed one that still has replies.
+         */
+        CommentOut: {
+            author: components["schemas"]["AuthorOut"] | null;
+            /** Body */
+            body: string;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Answer */
+            is_answer: boolean;
+            /** Like Count */
+            like_count: number;
+            /** Liked */
+            liked: boolean;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Removed */
+            removed: boolean;
+        };
+        /**
+         * CreatedOut
+         * @description The id of what was written.
+         */
+        CreatedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
          * DownloadOut
          * @description An address that works for minutes.
          */
@@ -3233,6 +3669,18 @@ export interface components {
             email: string;
         };
         /**
+         * FeedOut
+         * @description One page of the feed.
+         */
+        FeedOut: {
+            /** Items */
+            items: components["schemas"]["PostSummaryOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Pinned */
+            pinned: components["schemas"]["PostSummaryOut"][];
+        };
+        /**
          * FlaggedAccountOut
          * @description An account that awaits a review.
          */
@@ -3260,6 +3708,16 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /**
+         * FlagsIn
+         * @description What staff change; the fields left out stay.
+         */
+        FlagsIn: {
+            /** Locked */
+            locked?: boolean | null;
+            /** Pinned */
+            pinned?: boolean | null;
         };
         /**
          * FromCohortIn
@@ -3393,6 +3851,14 @@ export interface components {
              * @constant
              */
             status: "received";
+        };
+        /**
+         * LikesOut
+         * @description The count after a like or unlike.
+         */
+        LikesOut: {
+            /** Like Count */
+            like_count: number;
         };
         /**
          * LoginIn
@@ -3807,6 +4273,146 @@ export interface components {
             reference: string;
         };
         /**
+         * PostEditIn
+         * @description The author's new text.
+         */
+        PostEditIn: {
+            /** Body */
+            body: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * PostIn
+         * @description A new post.
+         */
+        PostIn: {
+            /** Body */
+            body: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "discussion" | "question";
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * PostOut
+         * @description A post with its full text and what the caller may do.
+         */
+        PostOut: {
+            /** Answered */
+            answered: boolean;
+            author: components["schemas"]["AuthorOut"];
+            /** Body */
+            body: string;
+            /** Can Accept */
+            can_accept: boolean;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Moderate */
+            can_moderate: boolean;
+            /** Comment Count */
+            comment_count: number;
+            /** Comments */
+            comments: components["schemas"]["CommentOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "discussion" | "question";
+            /**
+             * Last Activity At
+             * Format: date-time
+             */
+            last_activity_at: string;
+            /** Like Count */
+            like_count: number;
+            /** Liked */
+            liked: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Pinned */
+            pinned: boolean;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * PostSummaryOut
+         * @description A post in the feed.
+         */
+        PostSummaryOut: {
+            /** Answered */
+            answered: boolean;
+            author: components["schemas"]["AuthorOut"];
+            /** Comment Count */
+            comment_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Excerpt */
+            excerpt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "discussion" | "question";
+            /**
+             * Last Activity At
+             * Format: date-time
+             */
+            last_activity_at: string;
+            /** Like Count */
+            like_count: number;
+            /** Liked */
+            liked: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Pinned */
+            pinned: boolean;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * ProfilePatch
          * @description Changes to the caller's own profile; omitted fields stay as they are.
          */
@@ -4198,6 +4804,31 @@ export interface components {
             locale: "en" | "ar";
             /** Password */
             password: string;
+        };
+        /**
+         * SpaceOut
+         * @description A space the caller sees.
+         */
+        SpaceOut: {
+            /** Can Post */
+            can_post: boolean;
+            /** Course Id */
+            course_id: string | null;
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
         };
         /**
          * StatusOut
@@ -4732,6 +5363,92 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminCohortDetailOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_spaces_admin_community_spaces_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSpaceOut"][];
+                };
+            };
+        };
+    };
+    admin_create_space_admin_community_spaces_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSpaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSpaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_space_admin_community_spaces__space_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSpacePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -6837,6 +7554,474 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_comment_community_comments__comment_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_comment_community_comments__comment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    like_comment_community_comments__comment_id__like_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlike_comment_community_comments__comment_id__like_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_posts_community_posts_get: {
+        parameters: {
+            query?: {
+                space_id?: string | null;
+                view?: "all" | "unanswered" | "mine";
+                q?: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_post_community_posts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_post_community_posts__post_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_post_community_posts__post_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_post_community_posts__post_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_answer_community_posts__post_id__answer_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_comment_community_posts__post_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_flags_community_posts__post_id__flags_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    like_post_community_posts__post_id__like_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlike_post_community_posts__post_id__like_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_spaces_community_spaces_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceOut"][];
                 };
             };
         };

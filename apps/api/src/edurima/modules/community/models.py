@@ -1,0 +1,143 @@
+"""Community tables (#356): spaces, posts, comments and likes."""
+
+from datetime import datetime
+from uuid import UUID
+
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
+from sqlalchemy.orm import Mapped, mapped_column
+
+from edurima.core.db.base import Base, IdMixin, TenantMixin, TimestampMixin
+from edurima.core.db.types import one_of
+
+POST_KINDS = ("discussion", "question")
+# Who took a post or comment down; the rows stay until the account is deleted.
+REMOVERS = ("author", "staff")
+
+# What the search looks through. "simple" splits words without a language, so it
+# works for Arabic and English alike. Written the way PostgreSQL prints it, so that
+# `alembic check` sees no difference. The query must use this same expression.
+SEARCH_VECTOR = "to_tsvector('simple'::regconfig, (title::text || ' '::text) || body)"
+
+
+class CommunitySpace(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A place for posts: open to every account, or only to people with one course."""
+
+    __tablename__ = "community_spaces"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "slug"),
+        # One space per course.
+        UniqueConstraint("tenant_id", "course_id"),
+    )
+
+    slug: Mapped[str] = mapped_column(String(80))
+    title_en: Mapped[str] = mapped_column(String(80))
+    title_ar: Mapped[str] = mapped_column(String(80))
+    description_en: Mapped[str] = mapped_column(String(300), default="")
+    description_ar: Mapped[str] = mapped_column(String(300), default="")
+    # Set: only people with this course (and staff) know the space exists.
+    course_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("courses.id", ondelete="RESTRICT")
+    )
+    # Announcements: staff write posts, members comment.
+    staff_posts_only: Mapped[bool] = mapped_column(default=False)
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    # Closed spaces disappear for members; nothing is deleted.
+    archived: Mapped[bool] = mapped_column(default=False)
+
+
+class CommunityPost(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A discussion or a question, in plain text."""
+
+    __tablename__ = "community_posts"
+    __table_args__ = (
+        one_of("kind", POST_KINDS, "kind"),
+        one_of("removed_by", REMOVERS, "removed_by"),
+        CheckConstraint("comment_count >= 0 AND like_count >= 0", name="counts_non_negative"),
+        # The feed of a space: latest activity first.
+        Index("ix_community_posts_feed", "space_id", "last_activity_at", "id"),
+        Index("ix_community_posts_search", text(SEARCH_VECTOR), postgresql_using="gin"),
+    )
+
+    space_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("community_spaces.id", ondelete="RESTRICT")
+    )
+    author_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    kind: Mapped[str] = mapped_column(String(16))
+    title: Mapped[str] = mapped_column(String(150))
+    body: Mapped[str] = mapped_column(Text)
+    # The accepted answer of a question. No foreign key (posts and comments would
+    # point at each other); removing the comment clears it.
+    answer_id: Mapped[UUID | None] = mapped_column(PG_UUID(as_uuid=True))
+    pinned: Mapped[bool] = mapped_column(default=False)
+    # Locked: readable, no new comments or edits.
+    locked: Mapped[bool] = mapped_column(default=False)
+    # Counted here, so the feed needs no counting query.
+    comment_count: Mapped[int] = mapped_column(Integer, default=0)
+    like_count: Mapped[int] = mapped_column(Integer, default=0)
+    last_activity_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_by: Mapped[str | None] = mapped_column(String(16))
+
+
+class CommunityComment(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A comment on a post, or a reply to a comment (one level)."""
+
+    __tablename__ = "community_comments"
+    __table_args__ = (
+        one_of("removed_by", REMOVERS, "removed_by"),
+        CheckConstraint("like_count >= 0", name="likes_non_negative"),
+        # A post's comments in time order (UUIDv7).
+        Index("ix_community_comments_post_id_id", "post_id", "id"),
+    )
+
+    post_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("community_posts.id", ondelete="CASCADE")
+    )
+    # The top-level comment this one replies to.
+    parent_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("community_comments.id", ondelete="CASCADE")
+    )
+    author_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    body: Mapped[str] = mapped_column(Text)
+    like_count: Mapped[int] = mapped_column(Integer, default=0)
+    edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    removed_by: Mapped[str | None] = mapped_column(String(16))
+
+
+class CommunityLike(IdMixin, TimestampMixin, TenantMixin, Base):
+    """One member's like of one post or one comment."""
+
+    __tablename__ = "community_likes"
+    __table_args__ = (
+        CheckConstraint("(post_id IS NULL) <> (comment_id IS NULL)", name="one_target"),
+        # NULLs are distinct in PostgreSQL, so each rule only sees its own kind.
+        UniqueConstraint("user_id", "post_id"),
+        UniqueConstraint("user_id", "comment_id"),
+    )
+
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    post_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("community_posts.id", ondelete="CASCADE"), index=True
+    )
+    comment_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("community_comments.id", ondelete="CASCADE"), index=True
+    )

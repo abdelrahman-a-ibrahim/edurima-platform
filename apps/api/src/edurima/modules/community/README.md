@@ -1,0 +1,46 @@
+# `community` module
+
+> Status: spaces, posts, comments, answers, likes and basic moderation (#356). Images (#357), reports (#358) and notifications (#359) follow in epic #355.
+
+## Purpose
+A place where members talk and help each other. Everything is behind login.
+
+## Features
+- **Spaces.** General ones for every account, and course spaces only for that course's students, its instructors and admins. For everyone else a course space does not exist: every route answers `404`. A refund closes it at once.
+- **Posts** are a discussion or a question. The asker, or staff, accepts one comment as the answer.
+- **Comments** with one level of replies.
+- **Feed**: latest activity first, unanswered questions, my posts, and search in Arabic and English.
+- **Moderation**: staff of a space pin (three at most), lock and take down. Instructors do this only in their own courses' spaces. Staff can never rewrite a member's words. Actions are in the audit log, without the text.
+
+## Endpoints
+| Endpoint | Who | What |
+| --- | --- | --- |
+| `GET /community/spaces` | Members | The spaces they see, and whether they may post |
+| `GET /community/posts` | Members | The feed: `space_id`, `view` (`all`, `unanswered`, `mine`), `q`, `cursor`, `limit` |
+| `POST /community/posts` | Members | Publish |
+| `GET` / `PUT` / `DELETE /community/posts/{id}` | Members; author; author or staff | Read, edit, take down |
+| `PUT /community/posts/{id}/answer` | Asker or staff | Accept a comment (`null` takes it back) |
+| `PATCH /community/posts/{id}/flags` | Staff | Pin, lock |
+| `POST /community/posts/{id}/comments` | Members | Comment or reply |
+| `PUT` / `DELETE /community/comments/{id}` | Author; author or staff | Edit, take down |
+| `PUT` / `DELETE .../like` | Members | Like, unlike (safe to repeat) |
+| `GET` / `POST /admin/community/spaces`, `PATCH .../{id}` | Admin | Manage spaces |
+
+Reasons in errors: `space_closed`, `staff_posts_only`, `not_author`, `not_a_question`, `too_many_pinned`, `too_many_comments`, `too_many_links`, `slug_taken`, `course_has_space`; code `post_locked`.
+
+## Rules worth knowing
+- `access.py` decides who sees a space. Every function starts there; never query posts around it.
+- Texts are plain text. The web app shows code blocks and links; the API never stores or returns HTML.
+- Members appear as "Mona A.", staff by full name with a badge. Emails and account ids never leave the API.
+- Limits per member and hour: 10 posts, 60 comments, 60 edits, 300 likes. Members without a course may add 2 links to one text.
+- Taken-down texts stay in the database for review until the account is deleted. Deleting an account empties its texts and removes its likes; replies by others stay.
+
+## Files
+- `models.py`: the four tables. `spaces.py`: admin side and the default spaces (created by `edurima.seed`).
+- `service.py`: posts, comments, answers, likes. `privacy.py`: export and erasure.
+
+## Connections
+- Depends on: `core`, `auth` (names), `cohorts` and `learning` (who studies and teaches what), `admin` (audit log).
+
+## Tests
+`tests/modules/test_community.py`

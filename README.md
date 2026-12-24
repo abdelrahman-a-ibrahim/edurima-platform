@@ -132,6 +132,7 @@ The FastAPI service that holds all business logic. It is a **modular monolith**:
 | `catalog` | Courses, pricing, publishing |
 | `cohorts` | Cohorts, sessions, seats, waitlist, join links |
 | `learning` | Enrollments, lesson access, weekly drip, progress (phase 2) |
+| `community` | Spaces, posts, questions and answers between members, moderation |
 | `billing` | Orders, coupons, the payment-provider adapters (Paymob, InstaPay, Paddle) |
 | `media` | Video upload, transcoding jobs, signed playback URLs |
 | `notifications` | Emails, calendar invites, session reminders (through the queue) |

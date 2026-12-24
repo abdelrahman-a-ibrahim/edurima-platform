@@ -22,6 +22,16 @@ The value in the first column of the table is `courses.kind` in the database (`m
 | session | Lecture (course), session (workshop) | محاضرة | One scheduled live meeting of a cohort. A workshop has exactly one. |
 | seats | Places | الأماكن | How many students a cohort takes (`seat_limit`). |
 
+## Community
+
+| Term (code) | English | Arabic | Meaning |
+|---|---|---|---|
+| community | Community | المجتمع | Where members talk and help each other. |
+| space | Space | مساحة | One area of the community: for everyone, or for one course. |
+| post | Post | منشور | A discussion (نقاش) or a question (سؤال). |
+| comment | Comment, reply | تعليق، رد | Text under a post; replies go one level deep. |
+| answer | Accepted answer | الإجابة المعتمدة | The one comment that solved the question. |
+
 ## Rules
 
 - Never write "دفعة" for a cohort; always use "مجموعة".

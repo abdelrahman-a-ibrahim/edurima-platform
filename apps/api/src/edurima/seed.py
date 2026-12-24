@@ -29,6 +29,7 @@ from edurima.modules.auth.models import User
 from edurima.modules.auth.passwords import hash_password
 from edurima.modules.catalog.models import Course
 from edurima.modules.cohorts.models import Cohort, CohortSession
+from edurima.modules.community.spaces import create_default_spaces
 
 # The six sessions of the first cohort, from the "Kubernetes with Abdelrahman" series.
 # Technical titles stay in English in both languages (owner decision, 2026-12-15).
@@ -150,6 +151,13 @@ async def seed(session: AsyncSession, admin_email: str, admin_password: str | No
                     room_name=f"edurima-{secrets.token_hex(16)}",
                 )
             )
+
+    # 4. The first community spaces (#356).
+    token = set_current_tenant(tenant.id)
+    try:
+        await create_default_spaces(session)
+    finally:
+        reset_current_tenant(token)
 
     await session.flush()
     return SeedResult(tenant_created, admin_created, course_created, generated)
