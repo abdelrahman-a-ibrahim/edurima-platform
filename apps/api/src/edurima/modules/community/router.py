@@ -3,6 +3,7 @@
 import base64
 import binascii
 from collections.abc import Iterable
+from dataclasses import dataclass
 from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
@@ -12,12 +13,24 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.errors import BadRequestError
+from edurima.core.storage import Storage
 from edurima.modules.admin.service import changed, snapshot
 from edurima.modules.admin.service import record as audit
-from edurima.modules.auth.deps import CurrentUser, Principal, enforce_rate_limit, require_role
+from edurima.modules.auth.deps import (
+    AppSettings,
+    CurrentUser,
+    Principal,
+    enforce_rate_limit,
+    require_role,
+)
 from edurima.modules.auth.service import UserContact, get_user_contacts
-from edurima.modules.community import access, service, spaces
-from edurima.modules.community.models import CommunityComment, CommunityPost, CommunitySpace
+from edurima.modules.community import access, images, service, spaces
+from edurima.modules.community.models import (
+    CommunityComment,
+    CommunityImage,
+    CommunityPost,
+    CommunitySpace,
+)
 from edurima.modules.community.schemas import (
     AdminSpaceIn,
     AdminSpaceOut,
@@ -30,6 +43,10 @@ from edurima.modules.community.schemas import (
     CreatedOut,
     FeedOut,
     FlagsIn,
+    ImageIn,
+    ImageOut,
+    ImageUploadIn,
+    ImageUploadOut,
     LikesOut,
     PostEditIn,
     PostIn,
@@ -37,6 +54,7 @@ from edurima.modules.community.schemas import (
     PostSummaryOut,
     SpaceOut,
 )
+from edurima.modules.media import service as media
 
 router = APIRouter(tags=["community"])
 AdminUser = Annotated[Principal, Depends(require_role("admin"))]
@@ -95,8 +113,41 @@ def _excerpt(body: str) -> str:
     return line if len(line) <= EXCERPT else line[:EXCERPT].rstrip() + "…"
 
 
+@dataclass(frozen=True)
+class _Files:
+    """Signs links to images."""
+
+    storage: Storage
+    settings: AppSettings
+
+    def show(self, rows: Iterable[CommunityImage], *, mine: bool) -> list[ImageOut]:
+        """Images that are ready; the author also sees what happened to the others."""
+        return [
+            ImageOut.model_validate(
+                {
+                    "id": image.id,
+                    "status": image.status,
+                    "url": media.image_url(self.storage, self.settings, images.clean_key(image))
+                    if image.status == "ready"
+                    else None,
+                    "alt": image.alt,
+                    "width": image.width,
+                    "height": image.height,
+                }
+            )
+            for image in rows
+            if mine or image.status == "ready"
+        ]
+
+
+Files = Annotated[_Files, Depends()]
+
+
 def _summary(
-    post: CommunityPost, people: dict[UUID, UserContact], liked: set[UUID]
+    post: CommunityPost,
+    people: dict[UUID, UserContact],
+    liked: set[UUID],
+    pictures: list[ImageOut],
 ) -> PostSummaryOut:
     """A post as the feed shows it."""
     return PostSummaryOut(
@@ -106,6 +157,7 @@ def _summary(
         title=post.title,
         excerpt=_excerpt(post.body),
         author=_author(people.get(post.author_id)),
+        images=pictures,
         answered=post.answer_id is not None,
         pinned=post.pinned,
         locked=post.locked,
@@ -118,13 +170,22 @@ def _summary(
 
 
 async def _summaries(
-    session: AsyncSession, member: access.Member, posts: Iterable[CommunityPost]
+    session: AsyncSession, member: access.Member, files: _Files, posts: Iterable[CommunityPost]
 ) -> list[PostSummaryOut]:
-    """Feed rows with names and likes, two queries for the whole page."""
+    """Feed rows with names, likes and images: three queries for the whole page."""
     rows = list(posts)
     people = await get_user_contacts(session, {post.author_id for post in rows})
     liked = await service.liked_ids(session, member.user_id, {post.id for post in rows})
-    return [_summary(post, people, liked) for post in rows]
+    pictures = await images.of_posts(session, {post.id for post in rows})
+    return [
+        _summary(
+            post,
+            people,
+            liked,
+            files.show(pictures.get(post.id, []), mine=post.author_id == member.user_id),
+        )
+        for post in rows
+    ]
 
 
 def _comment_out(
@@ -156,7 +217,11 @@ def _comment_out(
 
 
 async def _post_out(
-    session: AsyncSession, member: access.Member, post: CommunityPost, space: CommunitySpace
+    session: AsyncSession,
+    member: access.Member,
+    files: _Files,
+    post: CommunityPost,
+    space: CommunitySpace,
 ) -> PostOut:
     """A post with its comments and what the caller may do."""
     comments = await service.list_comments(session, post.id)
@@ -166,8 +231,9 @@ async def _post_out(
     liked = await service.liked_ids(session, member.user_id, {post.id, *(c.id for c in comments)})
     staff = member.is_staff_in(space)
     mine = post.author_id == member.user_id
+    pictures = (await images.of_posts(session, {post.id})).get(post.id, [])
     return PostOut(
-        **_summary(post, people, liked).model_dump(),
+        **_summary(post, people, liked, files.show(pictures, mine=mine)).model_dump(),
         body=post.body,
         edited_at=post.edited_at,
         can_edit=mine and not post.locked,
@@ -223,6 +289,7 @@ async def list_spaces(member: Reader, session: ReadSession) -> list[SpaceOut]:
 async def list_posts(
     member: Reader,
     session: ReadSession,
+    files: Files,
     space_id: UUID | None = None,
     view: Literal["all", "unanswered", "mine"] = "all",
     q: Annotated[str, Query(max_length=100)] = "",
@@ -241,37 +308,69 @@ async def list_posts(
         on_top = await service.pinned(session, member, space_id)
     top_ids = {post.id for post in on_top}
     return FeedOut(
-        pinned=await _summaries(session, member, on_top if after is None else []),
-        items=await _summaries(session, member, (p for p in page if p.id not in top_ids)),
+        pinned=await _summaries(session, member, files, on_top if after is None else []),
+        items=await _summaries(session, member, files, (p for p in page if p.id not in top_ids)),
         next_cursor=_encode(page[-1]) if len(rows) > limit else None,
     )
 
 
 @router.get("/community/posts/{post_id}")
-async def get_post(post_id: UUID, member: Reader, session: ReadSession) -> PostOut:
+async def get_post(post_id: UUID, member: Reader, session: ReadSession, files: Files) -> PostOut:
     """One post with its comments."""
     post, space = await service.get_post(session, member, post_id)
-    return await _post_out(session, member, post, space)
+    return await _post_out(session, member, files, post, space)
 
 
 # --- Writing ---------------------------------------------------------------------------------
+def _refs(pictures: list[ImageIn]) -> list[images.ImageRef]:
+    """The images as the service takes them."""
+    return [images.ImageRef(picture.id, picture.alt) for picture in pictures]
+
+
+@router.post("/community/images", status_code=status.HTTP_201_CREATED)
+async def start_image_upload(
+    body: ImageUploadIn, member: Writer, request: Request, session: WriteSession, files: Files
+) -> ImageUploadOut:
+    """Ask where to upload one image for a post."""
+    await _limit(request, member, "image", 40)
+    image, ticket = await images.start_upload(
+        session,
+        files.storage,
+        files.settings,
+        member,
+        content_type=body.content_type,
+        size=body.size,
+    )
+    return ImageUploadOut(
+        id=image.id, url=ticket.url, headers=ticket.headers, expires_at=ticket.expires_at
+    )
+
+
 @router.post("/community/posts", status_code=status.HTTP_201_CREATED)
 async def create_post(
-    body: PostIn, member: Writer, request: Request, session: WriteSession
+    body: PostIn, member: Writer, request: Request, session: WriteSession, files: Files
 ) -> CreatedOut:
     """Publish a discussion or a question."""
     await _limit(request, member, "post", 10)
-    post = await service.create_post(session, member, **body.model_dump())
+    post = await service.create_post(session, member, **body.model_dump(exclude={"images"}))
+    await images.set_images(session, files.storage, files.settings, post, _refs(body.images))
     return CreatedOut(id=post.id)
 
 
 @router.put("/community/posts/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def edit_post(
-    post_id: UUID, body: PostEditIn, member: Writer, request: Request, session: WriteSession
+    post_id: UUID,
+    body: PostEditIn,
+    member: Writer,
+    request: Request,
+    session: WriteSession,
+    files: Files,
 ) -> None:
     """Change your own post."""
     await _limit(request, member, "edit", 60)
-    await service.edit_post(session, member, post_id, title=body.title, body=body.body)
+    post = await service.edit_post(session, member, post_id, title=body.title, body=body.body)
+    if body.images is not None:
+        await images.set_images(session, files.storage, files.settings, post, _refs(body.images))
 
 
 @router.delete("/community/posts/{post_id}", status_code=status.HTTP_204_NO_CONTENT)

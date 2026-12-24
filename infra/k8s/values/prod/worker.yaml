@@ -67,3 +67,6 @@ envFromSecrets:
 resources:
   requests:
     cpu: 50m
+  # Drawing a clean copy of a large image takes about 300 MB for a moment (#357).
+  limits:
+    memory: 768Mi

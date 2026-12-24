@@ -203,6 +203,8 @@ class Settings(BaseSettings):
     # Largest screenshot a student may upload, and how long it is kept.
     payment_proof_max_bytes: int = 8 * 1024**2
     payment_proof_retention_days: int = Field(default=90, ge=1)
+    # Largest image in a community post (#357). ClamAV reads at most 10 MB.
+    community_image_max_bytes: int = Field(default=8 * 1024**2, le=10_000_000)
     # "clamd" asks a ClamAV service. "test-string" detects only the EICAR test
     # file: for development and tests, refused in production.
     antivirus_backend: Literal["clamd", "test-string"] = "test-string"

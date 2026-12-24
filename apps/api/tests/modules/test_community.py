@@ -36,7 +36,13 @@ Make = Callable[..., TestClient]
 def _clean() -> Iterator[None]:
     """Every test starts with a tenant and an empty community."""
     asyncio.run(_ensure_default_tenant())
-    for table in ("community_likes", "community_comments", "community_posts", "community_spaces"):
+    for table in (
+        "community_images",
+        "community_likes",
+        "community_comments",
+        "community_posts",
+        "community_spaces",
+    ):
         _db(lambda s, t=table: s.execute(text(f"DELETE FROM {t}")))  # noqa: S608
     yield
 

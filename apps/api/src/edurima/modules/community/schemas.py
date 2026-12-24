@@ -39,6 +39,18 @@ class AuthorOut(BaseModel):
     staff: bool
 
 
+class ImageOut(BaseModel):
+    """An image of a post. Others see it once it is ready; its author sees every state."""
+
+    id: UUID
+    status: Literal["processing", "ready", "rejected"]
+    # Works for a few minutes; only when ready.
+    url: str | None
+    alt: str
+    width: int | None
+    height: int | None
+
+
 class PostSummaryOut(BaseModel):
     """A post in the feed."""
 
@@ -49,6 +61,7 @@ class PostSummaryOut(BaseModel):
     # The start of the text.
     excerpt: str
     author: AuthorOut
+    images: list[ImageOut]
     answered: bool
     pinned: bool
     locked: bool
@@ -99,6 +112,29 @@ class PostOut(PostSummaryOut):
     comments: list[CommentOut]
 
 
+class ImageUploadIn(BaseModel):
+    """The file the browser is about to send."""
+
+    content_type: Annotated[str, Field(max_length=100)]
+    size: int = Field(ge=1)
+
+
+class ImageUploadOut(BaseModel):
+    """Where to ``PUT`` the file; the id then goes into the post."""
+
+    id: UUID
+    url: str
+    headers: dict[str, str]
+    expires_at: datetime
+
+
+class ImageIn(BaseModel):
+    """An uploaded image and what it shows."""
+
+    id: UUID
+    alt: Annotated[str, StringConstraints(strip_whitespace=True, max_length=200)] = ""
+
+
 class PostIn(BaseModel):
     """A new post."""
 
@@ -106,6 +142,7 @@ class PostIn(BaseModel):
     kind: PostKind
     title: Title
     body: PostBody
+    images: list[ImageIn] = Field(default_factory=list, max_length=4)
 
 
 class PostEditIn(BaseModel):
@@ -113,6 +150,8 @@ class PostEditIn(BaseModel):
 
     title: Title
     body: PostBody
+    # The full new list; left out, the images stay.
+    images: list[ImageIn] | None = Field(default=None, max_length=4)
 
 
 class CommentIn(BaseModel):

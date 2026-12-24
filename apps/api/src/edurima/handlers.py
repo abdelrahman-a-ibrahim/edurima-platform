@@ -14,6 +14,7 @@ def register_all_handlers() -> None:
     import edurima.modules.auth.handlers
     import edurima.modules.billing.handlers
     import edurima.modules.cohorts.handlers
+    import edurima.modules.community.handlers
     import edurima.modules.leads.handlers
     import edurima.modules.media.handlers
     import edurima.modules.notifications.handlers

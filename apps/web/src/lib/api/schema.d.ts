@@ -1541,6 +1541,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/community/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Image Upload
+         * @description Ask where to upload one image for a post.
+         */
+        post: operations["start_image_upload_community_images_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/community/posts": {
         parameters: {
             query?: never;
@@ -3736,6 +3756,78 @@ export interface components {
             detail?: components["schemas"]["ValidationError"][];
         };
         /**
+         * ImageIn
+         * @description An uploaded image and what it shows.
+         */
+        ImageIn: {
+            /**
+             * Alt
+             * @default
+             */
+            alt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * ImageOut
+         * @description An image of a post. Others see it once it is ready; its author sees every state.
+         */
+        ImageOut: {
+            /** Alt */
+            alt: string;
+            /** Height */
+            height: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "processing" | "ready" | "rejected";
+            /** Url */
+            url: string | null;
+            /** Width */
+            width: number | null;
+        };
+        /**
+         * ImageUploadIn
+         * @description The file the browser is about to send.
+         */
+        ImageUploadIn: {
+            /** Content Type */
+            content_type: string;
+            /** Size */
+            size: number;
+        };
+        /**
+         * ImageUploadOut
+         * @description Where to ``PUT`` the file; the id then goes into the post.
+         */
+        ImageUploadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+        };
+        /**
          * JoinOut
          * @description Everything the web page needs to open the Jitsi room.
          */
@@ -4279,6 +4371,8 @@ export interface components {
         PostEditIn: {
             /** Body */
             body: string;
+            /** Images */
+            images?: components["schemas"]["ImageIn"][] | null;
             /** Title */
             title: string;
         };
@@ -4289,6 +4383,8 @@ export interface components {
         PostIn: {
             /** Body */
             body: string;
+            /** Images */
+            images?: components["schemas"]["ImageIn"][];
             /**
              * Kind
              * @enum {string}
@@ -4338,6 +4434,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Images */
+            images: components["schemas"]["ImageOut"][];
             /**
              * Kind
              * @enum {string}
@@ -4386,6 +4484,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Images */
+            images: components["schemas"]["ImageOut"][];
             /**
              * Kind
              * @enum {string}
@@ -7669,6 +7769,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LikesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_image_upload_community_images_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageUploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageUploadOut"];
                 };
             };
             /** @description Validation Error */

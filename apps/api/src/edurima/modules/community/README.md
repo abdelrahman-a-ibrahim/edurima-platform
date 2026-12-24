@@ -1,6 +1,6 @@
 # `community` module
 
-> Status: spaces, posts, comments, answers, likes and basic moderation (#356). Images (#357), reports (#358) and notifications (#359) follow in epic #355.
+> Status: spaces, posts, comments, answers, likes and basic moderation (#356), images (#357). Reports (#358) and notifications (#359) follow in epic #355.
 
 ## Purpose
 A place where members talk and help each other. Everything is behind login.
@@ -12,12 +12,23 @@ A place where members talk and help each other. Everything is behind login.
 - **Feed**: latest activity first, unanswered questions, my posts, and search in Arabic and English.
 - **Moderation**: staff of a space pin (three at most), lock and take down. Instructors do this only in their own courses' spaces. Staff can never rewrite a member's words. Actions are in the audit log, without the text.
 
+- **Images**: up to 4 in a post, each with a description for people who can't see it.
+
+## Images (#357)
+1. `POST /community/images` returns a signed URL; the browser sends the file straight to private storage.
+2. The ids go into `images` of a new or edited post. Only the author's own finished uploads are accepted.
+3. The worker scans the file with ClamAV and draws a new WebP from its pixels (2000 px at most), so GPS position, camera and hidden data are gone. The original is always deleted.
+4. Readers get links that work for a few minutes. Until the copy is ready only the author sees the image, as `processing` or `rejected`.
+
+Images that no post uses are deleted within a day, and all of a member's images with their account.
+
 ## Endpoints
 | Endpoint | Who | What |
 | --- | --- | --- |
 | `GET /community/spaces` | Members | The spaces they see, and whether they may post |
 | `GET /community/posts` | Members | The feed: `space_id`, `view` (`all`, `unanswered`, `mine`), `q`, `cursor`, `limit` |
 | `POST /community/posts` | Members | Publish |
+| `POST /community/images` | Members | Where to upload one image (40 an hour) |
 | `GET` / `PUT` / `DELETE /community/posts/{id}` | Members; author; author or staff | Read, edit, take down |
 | `PUT /community/posts/{id}/answer` | Asker or staff | Accept a comment (`null` takes it back) |
 | `PATCH /community/posts/{id}/flags` | Staff | Pin, lock |
@@ -26,7 +37,7 @@ A place where members talk and help each other. Everything is behind login.
 | `PUT` / `DELETE .../like` | Members | Like, unlike (safe to repeat) |
 | `GET` / `POST /admin/community/spaces`, `PATCH .../{id}` | Admin | Manage spaces |
 
-Reasons in errors: `space_closed`, `staff_posts_only`, `not_author`, `not_a_question`, `too_many_pinned`, `too_many_comments`, `too_many_links`, `slug_taken`, `course_has_space`; code `post_locked`.
+Reasons in errors: `space_closed`, `staff_posts_only`, `not_author`, `not_a_question`, `too_many_pinned`, `too_many_comments`, `too_many_links`, `slug_taken`, `course_has_space`, `image_type`, `image_size`, `image_missing`, `too_many_images`; code `post_locked`.
 
 ## Rules worth knowing
 - `access.py` decides who sees a space. Every function starts there; never query posts around it.
@@ -36,11 +47,11 @@ Reasons in errors: `space_closed`, `staff_posts_only`, `not_author`, `not_a_ques
 - Taken-down texts stay in the database for review until the account is deleted. Deleting an account empties its texts and removes its likes; replies by others stay.
 
 ## Files
-- `models.py`: the four tables. `spaces.py`: admin side and the default spaces (created by `edurima.seed`).
+- `models.py`: the tables. `images.py`: uploads and clean copies. `handlers.py`: their jobs. `spaces.py`: admin side and the default spaces (created by `edurima.seed`).
 - `service.py`: posts, comments, answers, likes. `privacy.py`: export and erasure.
 
 ## Connections
-- Depends on: `core`, `auth` (names), `cohorts` and `learning` (who studies and teaches what), `admin` (audit log).
+- Depends on: `core`, `auth` (names), `cohorts` and `learning` (who studies and teaches what), `admin` (audit log), `media` (signed URLs, clean copies).
 
 ## Tests
-`tests/modules/test_community.py`
+`tests/modules/test_community.py`, `tests/modules/test_community_images.py`

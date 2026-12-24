@@ -1,4 +1,4 @@
-"""Community tables (#356): spaces, posts, comments and likes."""
+"""Community tables: spaces, posts, comments and likes (#356), images (#357)."""
 
 from datetime import datetime
 from uuid import UUID
@@ -23,6 +23,9 @@ from edurima.core.db.types import one_of
 POST_KINDS = ("discussion", "question")
 # Who took a post or comment down; the rows stay until the account is deleted.
 REMOVERS = ("author", "staff")
+# uploading: the browser has a ticket. processing: on a post, waits for the worker.
+# ready: a clean copy exists. rejected: infected or not an image; the file is gone.
+IMAGE_STATUSES = ("uploading", "processing", "ready", "rejected")
 
 # What the search looks through. "simple" splits words without a language, so it
 # works for Arabic and English alike. Written the way PostgreSQL prints it, so that
@@ -141,3 +144,29 @@ class CommunityLike(IdMixin, TimestampMixin, TenantMixin, Base):
     comment_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("community_comments.id", ondelete="CASCADE"), index=True
     )
+
+
+class CommunityImage(IdMixin, TimestampMixin, TenantMixin, Base):
+    """An image in a post. Only the clean copy made by the worker is ever shown."""
+
+    __tablename__ = "community_images"
+    __table_args__ = (
+        one_of("status", IMAGE_STATUSES, "status"),
+        # The hourly clean-up looks for images without a post.
+        Index("ix_community_images_unused", "updated_at", postgresql_where=text("post_id IS NULL")),
+    )
+
+    author_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    # Empty until the post is published, and again when an edit drops the image.
+    post_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("community_posts.id", ondelete="CASCADE"), index=True
+    )
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    status: Mapped[str] = mapped_column(String(16), default="uploading")
+    # What the image shows, for people who can't see it.
+    alt: Mapped[str] = mapped_column(String(200), default="")
+    # Of the clean copy, so the page keeps its place while loading.
+    width: Mapped[int | None] = mapped_column(Integer)
+    height: Mapped[int | None] = mapped_column(Integer)
