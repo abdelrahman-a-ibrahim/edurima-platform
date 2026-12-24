@@ -154,6 +154,16 @@ class Settings(BaseSettings):
     # Largest recording accepted (checked when the upload is confirmed).
     recording_max_bytes: int = 10 * 1024**3
 
+    # --- Payment proofs and antivirus (#152) ------------------------------------
+    # Largest screenshot a student may upload, and how long it is kept.
+    payment_proof_max_bytes: int = 8 * 1024**2
+    payment_proof_retention_days: int = Field(default=90, ge=1)
+    # "clamd" asks a ClamAV service. "test-string" detects only the EICAR test
+    # file: for development and tests, refused in production.
+    antivirus_backend: Literal["clamd", "test-string"] = "test-string"
+    clamd_host: str = "localhost"
+    clamd_port: int = 3310
+
     # --- Tenancy ----------------------------------------------------------------
     default_tenant_id: UUID = DEFAULT_TENANT_ID
 
@@ -185,6 +195,8 @@ class Settings(BaseSettings):
                 raise ValueError("JITSI_WEBHOOK_SECRET must be set in production")
             if self.storage_backend != "s3":
                 raise ValueError("STORAGE_BACKEND must be s3 in production")
+            if self.antivirus_backend != "clamd":
+                raise ValueError("ANTIVIRUS_BACKEND must be clamd in production")
             if self.s3_secret_access_key.get_secret_value().startswith("dev-only"):
                 raise ValueError("S3_SECRET_ACCESS_KEY must be set in production")
             if not self.cookie_secure:

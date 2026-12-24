@@ -63,6 +63,18 @@ jobs:
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
+      # Private object storage for the payment screenshot (#152). A plain
+      # container, because "services" cannot pass a command to the image.
+      - name: Start MinIO
+        run: |
+          docker run -d --name minio --network host \
+            -e MINIO_ROOT_USER=edurima -e MINIO_ROOT_PASSWORD=dev-only-minio-secret \
+            cgr.dev/chainguard/minio:latest@sha256:2ef0154c31a4a98c80a338a39776e8797c13068bcfd9313fa77b8de95584fae5 server /data
+          timeout 60 bash -c 'until curl -sf localhost:9000/minio/health/live; do sleep 1; done'
+          docker run --rm --network host -e MC_HOST_local=http://edurima:dev-only-minio-secret@localhost:9000 \
+            cgr.dev/chainguard/minio-client:latest@sha256:e235f05bdf576fe2baec83ab6d833a0acfe3bebf602d53bd2d445fec9c5b79d5 \
+            mb --ignore-existing local/edurima-private
+
       # A random admin password for this run only (the database is thrown away).
       - name: Admin password for this run
         run: |

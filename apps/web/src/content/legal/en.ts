@@ -195,7 +195,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         id: "retention",
         heading: "How long we keep it",
         body: [
-          "We keep account and learning data while your account is open. When you delete your account we anonymise it straight away, and remove it from backups within 90 days. Purchase records are the exception: we keep them, without your name or email, as long as tax and accounting law requires. Security logs (sign-ins) are kept for up to 12 months. Emails we've sent are logged for 30 days.",
+          "We keep account and learning data while your account is open. When you delete your account we anonymise it straight away, and remove it from backups within 90 days. Purchase records are the exception: we keep them, without your name or email, as long as tax and accounting law requires. Payment screenshots you send us are deleted after 90 days. Security logs (sign-ins) are kept for up to 12 months. Emails we've sent are logged for 30 days.",
         ],
       },
       {

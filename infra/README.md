@@ -22,6 +22,7 @@ infra/
     │   ├── logging/        Loki and Alloy: central logs, 14 days (#117)
     │   ├── uptime/         Public URL probes; alert routing to Telegram (#119)
     │   ├── jitsi/          Jitsi Meet for live lectures, token-only (#173)
+    │   ├── clamav/        Antivirus for uploaded files (#152)
     │   └── valkey/        Cache and rate-limit store per environment (#134)
     ├── scripts/           CI helpers: CD image pin (#62)
     ├── tests/lib-k3s.sh   Throwaway k3s for cluster tests
@@ -40,13 +41,14 @@ The launch node has 2 OCPU and 12 GB (`docs/runbooks/oracle-cloud-setup.md`). A 
 | Tier ([priority class](k8s/platform/namespaces/README.md)) | CPU requested | Main users |
 | --- | --- | --- |
 | Critical | ~650m | prod api and web (2 pods each, 100m), Postgres (2 x 100m), PgBouncer (2 x 25m) |
-| Platform (default) | ~830m | JVB 200m, other Jitsi 80m, Argo CD, Kyverno, Prometheus, Valkey, worker |
+| Platform (default) | ~850m | JVB 200m, other Jitsi 80m, Argo CD, Kyverno, Prometheus, Valkey, ClamAV 20m, worker |
 | Best effort | ~250m | staging, Loki, Alloy, Grafana, Trivy |
 | Kubernetes itself | ~200m | CoreDNS, metrics-server |
 
 - **Requests decide who gets CPU when it is busy**, in proportion. There are no CPU limits, so any pod may use idle CPU.
 - **Little room is left.** An extra api or web pod (autoscaler, rolling update) pushes out best-effort pods, staging first. They return when there is room.
 - **Requests cannot create CPU.** The JVB is guaranteed about 0.2 of a core. If a 50-student lecture needs more while the site is busy, video quality drops. The load test in #302 decides whether Jitsi needs its own server or a bigger node ("Plan B" in the Oracle runbook).
+- **ClamAV is the biggest single memory user** (about 1 GiB, all virus signatures live in memory), so staging and prod share one (#152).
 - Adding a component: give it requests, choose its class, and check the total in the root test log.
 
 ## Rules

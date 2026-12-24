@@ -75,7 +75,7 @@ jobs:
             done
           done > rendered.yaml
           # Platform manifests applied as plain YAML (Valkey #134, namespaces #55).
-          for f in infra/k8s/platform/valkey/valkey.yaml infra/k8s/platform/namespaces/*.yaml \
+          for f in infra/k8s/platform/valkey/valkey.yaml infra/k8s/platform/clamav/clamav.yaml infra/k8s/platform/namespaces/*.yaml \
             infra/k8s/platform/cloudnative-pg/namespace.yaml infra/k8s/platform/cloudnative-pg/network-policy.yaml \
             infra/k8s/platform/cert-manager/namespace.yaml \
             infra/k8s/platform/argocd/namespace.yaml \
@@ -184,6 +184,14 @@ jobs:
               /k/policies/require-requests-and-memory-limits.yaml \
               --resource "/r/$env-valkey.yaml" --values-file /k/tests/values.yaml
           done
+
+      # ClamAV (#152) scans files from strangers, so it must pass them too.
+      - name: ClamAV complies with the policies
+        run: |
+          docker run --rm -v "$PWD/infra/k8s/platform:/p" "$KYVERNO_IMAGE" \
+            apply /p/kyverno/policies/disallow-privileged-containers.yaml \
+            /p/kyverno/policies/require-requests-and-memory-limits.yaml \
+            --resource /p/clamav/clamav.yaml --values-file /p/kyverno/tests/values.yaml
 
   namespaces:
     runs-on: ubuntu-latest

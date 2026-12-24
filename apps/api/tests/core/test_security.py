@@ -85,6 +85,7 @@ def _prod(**overrides: object) -> Settings:
         "jitsi_app_secret": "y" * 48,
         "jitsi_webhook_secret": "w" * 48,
         "s3_secret_access_key": "z" * 40,
+        "antivirus_backend": "clamd",
         "mfa_encryption_key": "a" * 43,
         "cors_origins": ["https://www.edurima.com"],
     }

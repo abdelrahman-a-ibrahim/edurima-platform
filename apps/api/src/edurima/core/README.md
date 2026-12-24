@@ -28,6 +28,7 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `privacy.py` | Registry of personal-data exporters and erasers that modules plug into (`GET /me/export`, `POST /me/delete`, #159) |
 | `cache/` | Key-value store port (Valkey or memory), resilient Valkey wrapper and distributed rate limiter (see `cache/README.md`) |
 | `storage.py` | `ObjectStorage` port (presigned PUT/GET, `head`, `delete`) for private files; `MemoryStorage` for tests; `create_storage()` picks the S3 adapter (`edurima.adapters.s3`) or memory; FastAPI dependency `Storage` (#163) |
+| `antivirus.py` | `VirusScanner` port for uploaded files; `create_scanner()` picks ClamAV (`edurima.adapters.clamav`) or a test scanner that knows only the EICAR file (#152) |
 | `health.py` | `/healthz` (liveness) and `/readyz` (database reachable; Valkey reported, never decisive) |
 
 Production (`EDURIMA_ENV=prod`) turns off `/docs`, `/redoc` and `/openapi.json`; the web client is generated from the committed `openapi.json` instead.
@@ -67,6 +68,8 @@ Owns the `tenants` table. Every other table references it through `TenantMixin` 
 | `S3_PUBLIC_ENDPOINT_URL` | unset | Endpoint browsers use in signed URLs, when it differs from the internal one |
 | `S3_REGION` / `S3_BUCKET` | `us-east-1` / `edurima-private` | Region (`auto` for R2) and the private bucket |
 | `S3_ACCESS_KEY_ID` / `S3_SECRET_ACCESS_KEY` | dev values | Bucket credentials (production refuses the dev secret) |
+| `ANTIVIRUS_BACKEND` | `test-string` | `clamd` (required in production) or `test-string`, which flags only the EICAR test file (#152) |
+| `CLAMD_HOST` / `CLAMD_PORT` | `localhost` / `3310` | Where the worker reaches ClamAV |
 
 ## How to test
 `uv run pytest tests/core`. Database tests need `DATABASE_URL` pointing at a disposable PostgreSQL; they are skipped when none is reachable.

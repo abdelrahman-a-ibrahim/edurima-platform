@@ -16,6 +16,7 @@ Isolates the `staging` and `prod` environments on the shared k3s node (#55) and 
   | `allow-egress-internet` | api, worker, web: egress to public IPs on 443 and 587. Private ranges and `169.254.0.0/16` (cloud metadata) are excluded |
   | `allow-ingress-controller` | Traefik (kube-system) to api and web on `http` |
   | `allow-jitsi-events` | Prosody (jitsi, jitsi-staging) to api on `http`: attendance events (#302) |
+  | `allow-worker-to-clamav` | worker to ClamAV on 3310: scans of uploaded files (#152) |
   | `allow-web-to-api` | web to api on `http`, same namespace |
   | `valkey` (in its manifest) | api and worker to Valkey on 6379 |
 

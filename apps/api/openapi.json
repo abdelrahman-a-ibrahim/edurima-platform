@@ -1469,6 +1469,17 @@
             ],
             "title": "Paid At"
           },
+          "proof_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Status"
+          },
           "provider": {
             "title": "Provider",
             "type": "string"
@@ -2501,6 +2512,17 @@
               }
             ]
           },
+          "proof_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Proof Status"
+          },
           "provider": {
             "title": "Provider",
             "type": "string"
@@ -2616,6 +2638,100 @@
           }
         },
         "title": "ProfilePatch",
+        "type": "object"
+      },
+      "ProofConfirmIn": {
+        "description": "The ``key`` of a finished upload.",
+        "properties": {
+          "key": {
+            "maxLength": 300,
+            "minLength": 10,
+            "title": "Key",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key"
+        ],
+        "title": "ProofConfirmIn",
+        "type": "object"
+      },
+      "ProofUploadIn": {
+        "description": "The screenshot the student is about to upload (#152).",
+        "properties": {
+          "content_type": {
+            "enum": [
+              "image/jpeg",
+              "image/png",
+              "image/webp"
+            ],
+            "title": "Content Type",
+            "type": "string"
+          },
+          "size": {
+            "exclusiveMinimum": 0.0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content_type",
+          "size"
+        ],
+        "title": "ProofUploadIn",
+        "type": "object"
+      },
+      "ProofUploadOut": {
+        "description": "Where to ``PUT`` the file, with exactly these headers.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "url",
+          "headers",
+          "expires_at"
+        ],
+        "title": "ProofUploadOut",
+        "type": "object"
+      },
+      "ProofViewOut": {
+        "description": "A short-lived link to a scanned screenshot (admins).",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "expires_at"
+        ],
+        "title": "ProofViewOut",
         "type": "object"
       },
       "RecordingOut": {
@@ -3907,6 +4023,50 @@
           }
         },
         "summary": "Admin Mark Paid",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/orders/{order_id}/payment-proof": {
+      "get": {
+        "description": "Short-lived link to a screenshot that passed the antivirus scan.",
+        "operationId": "admin_payment_proof_admin_orders__order_id__payment_proof_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofViewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Payment Proof",
         "tags": [
           "billing"
         ]
@@ -5336,6 +5496,114 @@
           }
         },
         "summary": "Get Order",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/orders/{order_id}/payment-proof": {
+      "put": {
+        "description": "Attach a finished upload; it is scanned before an admin can open it.",
+        "operationId": "confirm_payment_proof_orders__order_id__payment_proof_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Payment Proof",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/orders/{order_id}/payment-proof/upload": {
+      "post": {
+        "description": "Signed URL to upload a screenshot of the transfer straight to private storage.",
+        "operationId": "start_payment_proof_upload_orders__order_id__payment_proof_upload_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProofUploadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ProofUploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Payment Proof Upload",
         "tags": [
           "billing"
         ]

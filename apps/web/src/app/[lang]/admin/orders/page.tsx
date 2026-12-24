@@ -5,7 +5,7 @@
  * the student, the course, the amount, the code the student wrote in the
  * transfer note and the transfer reference they sent, so the admin can match
  * it in the bank app and confirm. Expired orders can be confirmed too (money
- * that arrived late). Payment screenshots arrive with proof uploads (#152).
+ * that arrived late). A screenshot opens only after its antivirus scan (#152).
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,6 +14,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { ConfirmPayment } from "@/components/admin/confirm-payment";
+import { ViewProof } from "@/components/admin/view-proof";
 import { buttonClass } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
@@ -94,6 +95,16 @@ function OrderCard({ order, locale, t }: { order: AdminOrder; locale: Locale; t:
             ) : (
               t.adminOrders.noReference
             )}
+          </dd>
+        </div>
+        <div>
+          <dt className="text-ink-muted">{t.adminOrders.proof}</dt>
+          <dd>
+            <ViewProof
+              orderId={order.id}
+              status={order.proof_status ?? null}
+              t={{ adminOrders: t.adminOrders }}
+            />
           </dd>
         </div>
         <div>

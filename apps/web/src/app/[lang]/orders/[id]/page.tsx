@@ -136,6 +136,7 @@ async function OrderView({ params }: { params: Params }) {
           orderId={order.id}
           instructions={instructions}
           customerReference={order.customer_reference}
+          proofStatus={order.proof_status ?? null}
           t={t}
         />
       )}

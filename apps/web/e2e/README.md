@@ -10,8 +10,8 @@ Prove in a real browser that the money path works from start to finish (#123), s
 
 1. A new student signs up (English).
 2. The confirmation email arrives in Mailpit; the test opens its link.
-3. The student logs in, opens the seeded course from the catalogue and books a seat paying by **InstaPay**, then sends a transfer reference.
-4. An admin logs in, is made to set up two-step sign-in (#149: the test reads the key from the page and computes the code), finds the order by its number and confirms the payment.
+3. The student logs in, opens the seeded course from the catalogue and books a seat paying by **InstaPay**, then sends a transfer reference and a screenshot, which passes the scan (#152).
+4. An admin logs in, is made to set up two-step sign-in (#149: the test reads the key from the page and computes the code), finds the order by its number, opens the screenshot and confirms the payment.
 5. The student's dashboard shows the lecture with an enabled **Join now** button.
 
 Not yet covered: Paymob card payments (sandbox account pending, #18), reminders and the live room itself (Jitsi).
@@ -39,7 +39,7 @@ The API must run with `JOIN_OPENS_MINUTES_BEFORE=180` so joining is open two hou
 
 ## How to run locally
 
-With PostgreSQL and Mailpit up (`make dev` or docker compose), from `apps/api`:
+With PostgreSQL, Mailpit and MinIO up (`make dev` or docker compose), from `apps/api`:
 
 ```sh
 export E2E_ADMIN_EMAIL=e2e-admin@example.com SEED_ADMIN_PASSWORD='<any strong password>'
@@ -58,4 +58,4 @@ The login rate limit (5 a minute per email) can block quick reruns: wait a minut
 
 ## In CI
 
-`.github/workflows/e2e.yml` starts PostgreSQL and Mailpit as services, migrates and seeds, starts the API, the worker and the production web build, then runs the test. On failure the Playwright report (with traces) and the server logs are uploaded as the `e2e-report` artifact. Staging runs can reuse the spec by pointing `E2E_BASE_URL` and `E2E_MAILPIT_URL` at staging once it exists.
+`.github/workflows/e2e.yml` starts PostgreSQL and Mailpit as services and MinIO as a container, migrates and seeds, starts the API, the worker and the production web build, then runs the test. On failure the Playwright report (with traces) and the server logs are uploaded as the `e2e-report` artifact. Staging runs can reuse the spec by pointing `E2E_BASE_URL` and `E2E_MAILPIT_URL` at staging once it exists.

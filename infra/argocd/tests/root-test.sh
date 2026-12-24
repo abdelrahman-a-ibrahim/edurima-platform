@@ -518,6 +518,49 @@ k -n monitoring delete pod netpol-probe --wait=false >/dev/null
 pass "platform namespaces refuse pods from other namespaces; same-namespace traffic flows"
 
 # ---------------------------------------------------------------------------
+# 5g2. ClamAV (#152): a pod labelled as the staging worker sends the EICAR
+# test file (harmless, every scanner must flag it) and a clean text over
+# clamd's INSTREAM protocol. The same pod without the worker label is refused.
+# ---------------------------------------------------------------------------
+for who in worker other; do
+  cat <<YAML | k apply -f - >/dev/null
+apiVersion: v1
+kind: Pod
+metadata: {name: clamav-probe-$who, namespace: staging, labels: {app.kubernetes.io/name: $who}}
+spec:
+  automountServiceAccountToken: false
+  securityContext: {runAsNonRoot: true, runAsUser: 999, runAsGroup: 999, seccompProfile: {type: RuntimeDefault}}
+  containers:
+    - name: probe
+      image: $PROBE_IMAGE
+      command: ["sleep", "3600"]
+      securityContext: {allowPrivilegeEscalation: false, readOnlyRootFilesystem: true, capabilities: {drop: ["ALL"]}}
+      resources: {requests: {cpu: 5m, memory: 8Mi}, limits: {memory: 32Mi}}
+YAML
+  k -n staging wait --for=condition=Ready "pod/clamav-probe-$who" --timeout=120s >/dev/null || fail "ClamAV probe pod not ready"
+done
+# scan POD TEXT: clamd's answer. A chunk is a 4-byte length, then the bytes;
+# a zero length ends the file. The sleep keeps the connection open for the reply.
+scan() {
+  local size
+  size=$(printf '\\%03o' "${#2}")
+  k -n staging exec "$1" -- sh -c \
+    '{ printf "zINSTREAM\0\0\0\0$1"; printf %s "$2"; printf "\0\0\0\0"; sleep 3; } | timeout 10 nc clamav.clamav.svc.cluster.local 3310' \
+    sh "$size" "$2" 2>/dev/null | tr -d '\0' || true
+}
+# Written in two parts, so this file itself is not flagged by scanners.
+EICAR='X5O!P%@AP[4\PZX54(P^)7CC)7}$EICAR-STANDARD-''ANTIVIRUS-TEST-FILE!$H+H*'
+answer=""
+for _ in 1 2 3 4 5 6; do answer=$(scan clamav-probe-worker "$EICAR"); [[ -n $answer ]] && break; sleep 5; done
+[[ $answer == *FOUND* ]] || { k -n clamav get pods; k -n clamav logs deploy/clamav -c clamd --tail=20; fail "ClamAV did not flag the EICAR file: '$answer'"; }
+answer=$(scan clamav-probe-worker "a normal file")
+[[ $answer == "stream: OK" ]] || fail "ClamAV did not pass a clean file: '$answer'"
+answer=$(scan clamav-probe-other "a normal file")
+[[ -z $answer ]] || fail "a pod that is not a worker reached ClamAV: '$answer'"
+k -n staging delete pod clamav-probe-worker clamav-probe-other --wait=false >/dev/null
+pass "ClamAV flags the EICAR file, passes a clean one, and answers workers only"
+
+# ---------------------------------------------------------------------------
 # 5h. Priorities and CPU budget (#298): every pod has a priority class, the
 # tiers are as designed, and all CPU requests together fit the production
 # node (2 OCPU). Requests above that would leave pods Pending.

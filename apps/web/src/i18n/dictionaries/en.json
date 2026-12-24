@@ -336,7 +336,18 @@
     "refSentTitle": "Got it, we're checking your transfer",
     "refSentBody": "Reference {ref}. We usually confirm within a few hours and email you as soon as it's done.",
     "refEdit": "Wrong reference? Send it again",
-    "autoRefresh": "This page updates by itself once we confirm."
+    "autoRefresh": "This page updates by itself once we confirm.",
+    "proofLabel": "Screenshot of the transfer (optional)",
+    "proofHint": "Helps us confirm faster. JPEG, PNG or WebP, up to 8 MB. Only our team can see it, and we delete it after 90 days.",
+    "proofChoose": "Choose a screenshot",
+    "proofReplace": "Send a different one",
+    "proofUploading": "Uploading…",
+    "proofChecking": "Received. We're checking the file.",
+    "proofReceived": "Screenshot received",
+    "proofRejected": "We couldn't accept that file. Please send a normal screenshot.",
+    "proofBadType": "Choose a JPEG, PNG or WebP image.",
+    "proofTooBig": "That image is over 8 MB. Choose a smaller one.",
+    "proofFailed": "The upload didn't finish. Check your connection and try again."
   },
   "learning": {
     "title": "My learning",
@@ -446,7 +457,13 @@
     "unavailable": "Can't load orders right now. Refresh in a moment.",
     "search": "Order number",
     "searchHint": "8 characters, e.g. 4316162B",
-    "find": "Find"
+    "find": "Find",
+    "proof": "Screenshot",
+    "proofNone": "Not sent",
+    "proofScanning": "Being scanned",
+    "proofRejected": "Rejected by the scan and deleted",
+    "proofView": "Open screenshot",
+    "proofFailed": "Can't open it now. Refresh the page and try again."
   },
   "adminCohorts": {
     "title": "Cohorts",

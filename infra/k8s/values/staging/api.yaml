@@ -49,6 +49,8 @@ env:
   S3_REGION: auto
   S3_BUCKET: edurima-private-staging
   MEDIA_URL_TTL_SECONDS: "300"
+  # The worker does the scanning; production settings require clamd (#152).
+  ANTIVIRUS_BACKEND: clamd
 
 envFromSecrets:
   - edurima-api

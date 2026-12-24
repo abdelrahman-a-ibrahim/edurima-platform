@@ -94,6 +94,30 @@ spec:
         - port: 587
           protocol: TCP
 ---
+# The worker sends uploaded files to ClamAV for scanning (#152).
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: allow-worker-to-clamav
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector:
+    matchLabels:
+      app.kubernetes.io/name: worker
+  policyTypes: ["Egress"]
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: clamav
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: clamav
+      ports:
+        - port: clamd
+          protocol: TCP
+---
 # The ingress controller (Traefik in kube-system, built into k3s) may reach
 # the web and api pods on their http port. Public traffic enters only here.
 apiVersion: networking.k8s.io/v1

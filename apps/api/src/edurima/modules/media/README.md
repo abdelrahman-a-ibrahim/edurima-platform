@@ -9,6 +9,7 @@ Files and video: private uploads, short-lived signed URLs, and later the transco
 - Recording upload (#163): an admin asks for a presigned PUT URL and the browser uploads the MP4 straight to the private bucket, so large files never pass through the API. Each upload gets a fresh key under `tenants/{tenant_id}/recordings/{session_id}/`.
 - Verification: before a key is attached the service checks that it sits under the lecture's prefix (no `..`), that the file exists, that its type is `video/mp4` and that it is at most `RECORDING_MAX_BYTES`. A file that fails the type or size check is deleted.
 - Playback: a signed GET URL valid for `MEDIA_URL_TTL_SECONDS` (5 minutes by default) plus `renew_after` (60% of the lifetime). The web player fetches a fresh URL silently before the old one expires and after a playback error, keeping the position, so the URL lifetime is never tied to the video length.
+- Payment screenshots (#152): the same signed upload for images, under `tenants/{tenant_id}/payment-proofs/`, with the exact size signed as well. `image_type()` reads the real type from the first bytes. `billing` owns the scan and the deletion.
 - Deletion when a recording is replaced or removed, or its lecture is deleted.
 - The bucket stays private: there are no public URLs, and the signed URL is the only way to read a file.
 
