@@ -91,6 +91,13 @@ export const ReceiptIcon = (p: IconProps) => (
   </svg>
 );
 
+export const ChatIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M21 12a8 8 0 0 1-8 8H4l2.2-3A8 8 0 1 1 21 12Z" />
+    <path d="M9 11h8m-8 4h5" />
+  </svg>
+);
+
 export const BookIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z" />

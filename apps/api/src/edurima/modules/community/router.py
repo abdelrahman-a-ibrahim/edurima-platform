@@ -235,6 +235,7 @@ def _comment_out(
         liked=comment.id in liked,
         created_at=comment.created_at,
         edited_at=None if closed else comment.edited_at,
+        mine=mine,
         can_edit=mine and not removed and not post.locked,
         can_delete=(mine or staff) and not removed,
     )
@@ -260,6 +261,7 @@ async def _post_out(
         **_summary(post, people, liked, files.show(pictures, mine=mine)).model_dump(),
         body=post.body,
         edited_at=post.edited_at,
+        mine=mine,
         can_edit=mine and not post.locked,
         can_delete=mine or staff,
         can_accept=(mine or staff) and post.kind == "question",

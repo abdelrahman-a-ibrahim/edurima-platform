@@ -233,6 +233,7 @@ def test_names_are_short_and_contacts_never_leak(make: Make) -> None:
     _comment(admin, post)
     page = member.get(f"/community/posts/{post}")
     assert page.json()["author"] == {"name": "Mona H.", "staff": False}
+    assert (page.json()["mine"], page.json()["comments"][0]["mine"]) == (True, False)
     assert page.json()["comments"][0]["author"] == {"name": "Edurima Team", "staff": True}
     assert "example.com" not in page.text and "Hassan" not in page.text
     assert str(_id(member)) not in page.text

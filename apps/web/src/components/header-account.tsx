@@ -14,6 +14,7 @@ import { LogoutButton } from "@/components/logout-button";
 import { NavLinks } from "@/components/nav-links";
 import { SilentRefresh } from "@/components/session/silent-refresh";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
+import { isAvailable } from "@/config/features";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { getCurrentUser, hasRenewableSession } from "@/lib/session";
@@ -46,6 +47,7 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
       locale={locale}
       labels={{
         dashboard: t.nav.dashboard,
+        community: isAvailable("community") ? t.nav.community : null,
         admin: t.nav.admin,
         settings: t.nav.settings,
         logout: t.nav.logout,
@@ -76,6 +78,9 @@ export async function MobileAccount({ locale, t }: { locale: Locale; t: Dictiona
         variant="mobile"
         items={[
           { href: `/${locale}/dashboard`, label: t.nav.dashboard },
+          ...(isAvailable("community")
+            ? [{ href: `/${locale}/community`, label: t.nav.community }]
+            : []),
           ...(user.role === "admin" ? [{ href: `/${locale}/admin`, label: t.nav.admin }] : []),
           { href: `/${locale}/settings`, label: t.nav.settings },
         ]}

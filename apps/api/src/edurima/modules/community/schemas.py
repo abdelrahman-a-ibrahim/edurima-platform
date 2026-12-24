@@ -122,6 +122,8 @@ class CommentOut(BaseModel):
     liked: bool
     created_at: datetime
     edited_at: datetime | None
+    # The caller wrote it.
+    mine: bool
     can_edit: bool
     can_delete: bool
 
@@ -131,6 +133,8 @@ class PostOut(PostSummaryOut):
 
     body: str
     edited_at: datetime | None
+    # The caller wrote it.
+    mine: bool
     can_edit: bool
     can_delete: bool
     can_accept: bool

@@ -15,7 +15,7 @@ export type CspOptions = {
   apiOrigin: string;
   /** Jitsi meeting host, e.g. meet.edurima.com (live sessions run in its iframe). */
   jitsiDomain: string;
-  /** Private storage origin: recordings stream from it, admin uploads go to it (#163). */
+  /** Private storage origin: recordings and images come from it, uploads go to it (#163, #360). */
   storageOrigin: string;
   /** Development mode: React needs eval for debugging, HMR needs websockets. */
   isDev: boolean;
@@ -49,10 +49,11 @@ export function buildCsp({
     `script-src 'self' 'nonce-${nonce}' 'strict-dynamic'${isDev ? " 'unsafe-eval'" : ""}`,
     // React style={...} attributes need inline styles; styles can't run code.
     "style-src 'self' 'unsafe-inline'",
-    "img-src 'self' data: blob:",
+    // Images of community posts come from private storage with signed URLs (#360).
+    `img-src 'self' data: blob: ${storage}`,
     "font-src 'self'",
-    // Browser calls go to the API; Jitsi talks to its own host; admins upload
-    // recordings to storage; dev adds HMR sockets.
+    // Browser calls go to the API; Jitsi talks to its own host; people upload
+    // recordings and images to storage; dev adds HMR sockets.
     `connect-src 'self' ${api} ${jitsi} wss://${jitsiDomain} ${storage}${isDev ? " ws: http://localhost:*" : ""}`,
     // The live room is a Jitsi iframe; nothing else may be framed.
     `frame-src ${jitsi}`,

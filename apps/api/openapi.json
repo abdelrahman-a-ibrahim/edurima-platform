@@ -3284,6 +3284,10 @@
             "title": "Liked",
             "type": "boolean"
           },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
           "parent_id": {
             "anyOf": [
               {
@@ -3313,6 +3317,7 @@
           "liked",
           "created_at",
           "edited_at",
+          "mine",
           "can_edit",
           "can_delete"
         ],
@@ -5236,6 +5241,10 @@
             "title": "Locked",
             "type": "boolean"
           },
+          "mine": {
+            "title": "Mine",
+            "type": "boolean"
+          },
           "pinned": {
             "title": "Pinned",
             "type": "boolean"
@@ -5269,6 +5278,7 @@
           "last_activity_at",
           "body",
           "edited_at",
+          "mine",
           "can_edit",
           "can_delete",
           "can_accept",
