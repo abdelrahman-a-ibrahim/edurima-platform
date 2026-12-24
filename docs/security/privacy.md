@@ -32,6 +32,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Waitlist places | `cohort_waitlist` (cohorts) | While the account is open | Deleted with the account; a held seat moves to the next person |
 | Requests to hear when a group of a course opens | `course_alerts` (cohorts) | Until the email is sent, or the student cancels | Deleted at once with the account |
 | Consulting and training requests: name, email, company, phone, message | `leads` (leads) | 12 months | `leads.purge_old` (hourly); deleted at once with the account that uses the same email |
+| Contact person of an organisation: name, email, phone | `organisations` (organisations) | While we work with the organisation | By hand: an admin clears the fields when the person leaves or asks. The audit log only says that the contact changed, not who it is |
 | Attempts to record paid videos: screenshot or recording, platform, which lesson | `capture_events` (protection) | 12 months | `protection.purge_old` (hourly); deleted at once with the account. Only our apps report them, so nothing is collected until the apps exist |
 | Sent events and emails (payload has email and name) | `outbox_events`, `jobs` (core) | 30 days after sending | `core.purge_old_queue_rows` (hourly); deleted at once with the account |
 | Admin audit log (admin email, IP) | `audit_log` (admin) | Kept (it can't be edited or deleted) | Staff data; staff accounts are not self-deleted |
