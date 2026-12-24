@@ -16,6 +16,7 @@
     "logout": "Log out",
     "admin": "Admin",
     "language": "العربية",
+    "languageShort": "ع",
     "languageLabel": "Switch to Arabic",
     "themeLabel": "Toggle dark mode",
     "skipToContent": "Skip to content",

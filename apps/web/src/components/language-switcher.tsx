@@ -12,10 +12,13 @@ import { type Locale, LOCALE_COOKIE, switchLocalePath } from "@/i18n/config";
 export function LanguageSwitcher({
   target,
   text,
+  short,
   label,
 }: {
   target: Locale;
   text: string;
+  /** Name for phones, two letters at most. */
+  short: string;
   label: string;
 }) {
   const pathname = usePathname() ?? "/";
@@ -24,6 +27,7 @@ export function LanguageSwitcher({
       target={target}
       href={switchLocalePath(pathname, target)}
       text={text}
+      short={short}
       label={label}
     />
   );
@@ -34,11 +38,14 @@ export function LanguageSwitcherLink({
   target,
   href,
   text,
+  short,
   label,
 }: {
   target: Locale;
   href: string;
   text: string;
+  /** Name for phones, two letters at most. */
+  short: string;
   label: string;
 }) {
   // Remember the explicit choice for one year.
@@ -55,7 +62,9 @@ export function LanguageSwitcherLink({
       aria-label={label}
       className={buttonClass("pill", "h-10")}
     >
-      {text}
+      {/* Phones show the short name, or the logo would not fit beside it. */}
+      <span className="sm:hidden">{short}</span>
+      <span className="hidden sm:inline">{text}</span>
     </Link>
   );
 }

@@ -21,7 +21,7 @@ import { getCurrentUser, hasRenewableSession } from "@/lib/session";
 /** The logged-out state (also used as the Suspense fallback). */
 export function LoginButton({ locale, t }: { locale: Locale; t: Dictionary }) {
   return (
-    <ButtonLink href={`/${locale}/login`} className="ms-2 hidden md:inline-flex">
+    <ButtonLink href={`/${locale}/login`} className="ms-2 hidden lg:inline-flex">
       {t.nav.login}
     </ButtonLink>
   );
