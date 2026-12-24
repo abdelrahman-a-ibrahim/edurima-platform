@@ -98,6 +98,14 @@ export const BookIcon = (p: IconProps) => (
   </svg>
 );
 
+/** Stacked layers: a series of courses (#324). */
+export const LayersIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="m12 3 9 5-9 5-9-5Z" />
+    <path d="m3 12.5 9 5 9-5M3 17l9 5 9-5" />
+  </svg>
+);
+
 export const CalendarIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <rect x="3" y="5" width="18" height="16" rx="2" />

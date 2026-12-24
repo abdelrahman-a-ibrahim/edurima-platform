@@ -454,7 +454,10 @@
     "leadsBody": "Consultations, reviews and team training.",
     "leadsStat": "New: {n}",
     "videos": "Videos",
-    "videosBody": "Upload course videos and follow their processing."
+    "videosBody": "Upload course videos and follow their processing.",
+    "series": "Series",
+    "seriesBody": "Courses of one topic, sold one by one or together.",
+    "seriesStat": "On sale: {n}"
   },
   "adminOrders": {
     "title": "Orders",
@@ -710,6 +713,48 @@
     "newCourseLink": "New course",
     "titleArHint": "Leave empty to use the English title. Technical titles stay in English."
   },
+  "adminSeries": {
+    "title": "Series",
+    "body": "A series groups courses of one topic, in order. Students buy one course or the full series.",
+    "new": "New series",
+    "newTitle": "New series",
+    "empty": "No series yet.",
+    "back": "All series",
+    "unavailable": "Can't load the series right now. Refresh in a moment.",
+    "slugHint": "Lowercase letters, digits and dashes, e.g. kubernetes.",
+    "priceEgp": "Price of the full series in EGP",
+    "priceUsd": "Price of the full series in USD",
+    "create": "Create series",
+    "createHint": "You choose the courses in the next step.",
+    "count": "Courses: {n}",
+    "onSale": "On sale",
+    "hidden": "Not on sale: a course in it is not published",
+    "coursesTitle": "Courses in this series",
+    "coursesBody": "The order here is the order students see. Removing a course never takes it from students who already have it.",
+    "noCourses": "No courses yet. A series needs at least two.",
+    "add": "Add a course",
+    "choose": "Choose a course",
+    "addButton": "Add",
+    "noneLeft": "Every course is already in a series.",
+    "levelEn": "Level name (English, optional)",
+    "levelAr": "Level name (Arabic, optional)",
+    "moveUp": "Move up: {title}",
+    "moveDown": "Move down: {title}",
+    "remove": "Remove",
+    "removeLabel": "Remove: {title}",
+    "saveCourses": "Save courses",
+    "unsaved": "You have unsaved changes.",
+    "separate": "Bought one by one",
+    "together": "Full series",
+    "saving": "Students save",
+    "noSaving": "The full series costs the same as the single courses, or more.",
+    "priceNote": "Uses the prices saved on the courses. A group can have its own price.",
+    "errSlugTaken": "Another series already uses this web address.",
+    "errMissingSummary": "Add a summary in both languages before publishing.",
+    "errNotReady": "A published series needs at least two courses, all published.",
+    "errCourseTaken": "One of these courses is already in another series. Remove it there first.",
+    "errUnknownCourse": "One of these courses no longer exists. Refresh the page."
+  },
   "settings": {
     "title": "Settings",
     "body": "Your name, your password and the language we write to you in.",
@@ -768,7 +813,8 @@
       "session": "Lectures",
       "lead": "Team requests",
       "video": "Videos",
-      "lesson": "Lessons"
+      "lesson": "Lessons",
+      "series": "Series"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -790,7 +836,10 @@
       "lesson_release": "Changed lesson release dates",
       "lesson_attach": "Added a file to a lesson",
       "lesson_detach": "Removed a file from a lesson",
-      "lesson_import": "Added a group's recordings as lessons"
+      "lesson_import": "Added a group's recordings as lessons",
+      "series_create": "Created a series",
+      "series_update": "Changed a series",
+      "series_courses": "Changed the courses of a series"
     },
     "emptyValue": "(empty)"
   },

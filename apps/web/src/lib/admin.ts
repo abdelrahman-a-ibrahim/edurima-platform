@@ -138,6 +138,19 @@ export async function getCourse(id: string): Promise<Loaded<AdminCourseDetail>> 
   }
 }
 
+export type AdminSeries = components["schemas"]["AdminSeriesOut"];
+
+/** Every series of courses (#324), newest first. */
+export async function listSeries(): Promise<Loaded<AdminSeries[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/series");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type AdminLead = components["schemas"]["LeadOut"];
 
 /** Consulting and training requests (#32), newest first; `before` is the last id seen. */
@@ -196,6 +209,7 @@ export const AUDIT_TARGETS = [
   "lead",
   "video",
   "lesson",
+  "series",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 

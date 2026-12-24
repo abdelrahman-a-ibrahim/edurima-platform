@@ -1751,6 +1751,390 @@
         "title": "AdminRecordingUploadOut",
         "type": "object"
       },
+      "AdminSeriesCourseOut": {
+        "description": "A course in a series, with its own price.",
+        "properties": {
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "level_ar": {
+            "title": "Level Ar",
+            "type": "string"
+          },
+          "level_en": {
+            "title": "Level En",
+            "type": "string"
+          },
+          "price_egp_minor": {
+            "title": "Price Egp Minor",
+            "type": "integer"
+          },
+          "price_usd_minor": {
+            "title": "Price Usd Minor",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "course_id",
+          "kind",
+          "status",
+          "title_en",
+          "title_ar",
+          "price_egp_minor",
+          "price_usd_minor",
+          "level_en",
+          "level_ar"
+        ],
+        "title": "AdminSeriesCourseOut",
+        "type": "object"
+      },
+      "AdminSeriesCoursesIn": {
+        "description": "All courses of the series, in order.",
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSeriesPlaceIn"
+            },
+            "maxItems": 50,
+            "title": "Courses",
+            "type": "array"
+          }
+        },
+        "required": [
+          "courses"
+        ],
+        "title": "AdminSeriesCoursesIn",
+        "type": "object"
+      },
+      "AdminSeriesIn": {
+        "description": "A new series (always a draft); prices in minor units (piasters / cents).",
+        "properties": {
+          "description_ar": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "default": "",
+            "maxLength": 20000,
+            "title": "Description En",
+            "type": "string"
+          },
+          "price_egp_minor": {
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Price Egp Minor",
+            "type": "integer"
+          },
+          "price_usd_minor": {
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Price Usd Minor",
+            "type": "integer"
+          },
+          "slug": {
+            "maxLength": 80,
+            "minLength": 3,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "summary_ar": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Summary En",
+            "type": "string"
+          },
+          "title_ar": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title_en",
+          "title_ar",
+          "price_egp_minor",
+          "price_usd_minor"
+        ],
+        "title": "AdminSeriesIn",
+        "type": "object"
+      },
+      "AdminSeriesOut": {
+        "description": "A series with its courses in order.",
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/AdminSeriesCourseOut"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "on_sale": {
+            "title": "On Sale",
+            "type": "boolean"
+          },
+          "price_egp_minor": {
+            "title": "Price Egp Minor",
+            "type": "integer"
+          },
+          "price_usd_minor": {
+            "title": "Price Usd Minor",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "status",
+          "on_sale",
+          "title_en",
+          "title_ar",
+          "summary_en",
+          "summary_ar",
+          "description_en",
+          "description_ar",
+          "price_egp_minor",
+          "price_usd_minor",
+          "courses"
+        ],
+        "title": "AdminSeriesOut",
+        "type": "object"
+      },
+      "AdminSeriesPatch": {
+        "description": "Changes to a series; omitted and null fields stay as they are.",
+        "properties": {
+          "description_ar": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description Ar"
+          },
+          "description_en": {
+            "anyOf": [
+              {
+                "maxLength": 20000,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Description En"
+          },
+          "price_egp_minor": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Egp Minor"
+          },
+          "price_usd_minor": {
+            "anyOf": [
+              {
+                "maximum": 100000000.0,
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd Minor"
+          },
+          "slug": {
+            "anyOf": [
+              {
+                "maxLength": 80,
+                "minLength": 3,
+                "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Slug"
+          },
+          "status": {
+            "anyOf": [
+              {
+                "enum": [
+                  "draft",
+                  "published",
+                  "archived"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Status"
+          },
+          "summary_ar": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary Ar"
+          },
+          "summary_en": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Summary En"
+          },
+          "title_ar": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title Ar"
+          },
+          "title_en": {
+            "anyOf": [
+              {
+                "maxLength": 160,
+                "minLength": 1,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Title En"
+          }
+        },
+        "title": "AdminSeriesPatch",
+        "type": "object"
+      },
+      "AdminSeriesPlaceIn": {
+        "description": "A course to put in the series, with an optional level name.",
+        "properties": {
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "level_ar": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Level Ar",
+            "type": "string"
+          },
+          "level_en": {
+            "default": "",
+            "maxLength": 80,
+            "title": "Level En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "course_id"
+        ],
+        "title": "AdminSeriesPlaceIn",
+        "type": "object"
+      },
       "AdminSessionIn": {
         "description": "A new lecture. ``starts_at`` must include its UTC offset.",
         "properties": {
@@ -4406,7 +4790,8 @@
                     "session",
                     "lead",
                     "video",
-                    "lesson"
+                    "lesson",
+                    "series"
                   ],
                   "type": "string"
                 },
@@ -5965,6 +6350,222 @@
         "summary": "Admin Payment Proof",
         "tags": [
           "billing"
+        ]
+      }
+    },
+    "/admin/series": {
+      "get": {
+        "description": "Every series, any status, newest first.",
+        "operationId": "admin_list_series_admin_series_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminSeriesOut"
+                  },
+                  "title": "Response Admin List Series Admin Series Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin List Series",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Create a draft series; audited with its prices.",
+        "operationId": "admin_create_series_admin_series_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSeriesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSeriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Create Series",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/series/{series_id}": {
+      "get": {
+        "description": "One series with its courses.",
+        "operationId": "admin_get_series_admin_series__series_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Series Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSeriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Get Series",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Edit, publish or archive a series; audited.",
+        "operationId": "admin_update_series_admin_series__series_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Series Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSeriesPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSeriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Update Series",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/series/{series_id}/courses": {
+      "put": {
+        "description": "Replace the courses, their order and level names; audited.",
+        "operationId": "admin_set_series_courses_admin_series__series_id__courses_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Series Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminSeriesCoursesIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminSeriesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Set Series Courses",
+        "tags": [
+          "admin"
         ]
       }
     },
