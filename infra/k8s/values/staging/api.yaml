@@ -42,6 +42,9 @@ env:
   SMTP_PORT: "587"
   SMTP_STARTTLS: "true"
   # Own Jitsi identity (#301): production Jitsi refuses these tokens.
+  # Sign in with Google (#82): on once GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
+  # are in the sealed Secret.
+  GOOGLE_REDIRECT_URI: https://staging-api.edurima.com/auth/google/callback
   JITSI_DOMAIN: meet-staging.edurima.com
   JITSI_APP_ID: edurima-staging
   # Private recordings bucket on Cloudflare R2 (#163). The endpoint and keys are secrets.

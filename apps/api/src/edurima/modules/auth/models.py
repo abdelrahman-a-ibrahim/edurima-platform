@@ -26,6 +26,7 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
     __tablename__ = "users"
     __table_args__ = (
         UniqueConstraint("tenant_id", "email"),
+        UniqueConstraint("tenant_id", "google_sub"),
         one_of("role", ROLES, "role"),
         one_of("locale", ("en", "ar"), "locale"),
     )
@@ -33,6 +34,8 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
     email: Mapped[str] = mapped_column(CaseInsensitiveText)
     # argon2id hash; None for accounts that only use Google sign-in.
     password_hash: Mapped[str | None] = mapped_column(String(255))
+    # Google's permanent account id, set at the first sign-in with Google (#82).
+    google_sub: Mapped[str | None] = mapped_column(String(255))
     full_name: Mapped[str] = mapped_column(String(120))
     phone: Mapped[str | None] = mapped_column(String(32))
     locale: Mapped[str] = mapped_column(String(2), default="ar")

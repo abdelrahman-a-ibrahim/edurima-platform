@@ -11,6 +11,7 @@ import { Suspense } from "react";
 import { PasswordForm } from "@/components/settings/password-form";
 import { PrivacySection } from "@/components/settings/privacy-section";
 import { SettingsForm } from "@/components/settings/settings-form";
+import { ButtonLink } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { requireUser } from "@/lib/session";
@@ -24,6 +25,22 @@ export async function generateMetadata({
   return { title: (await getDictionary(lang)).settings.title, robots: { index: false } };
 }
 
+/**
+ * Instead of "change password" for accounts created with Google (#82): the
+ * first password is set through the emailed link, which proves the mailbox.
+ */
+function NoPassword({ locale, t }: { locale: Locale; t: Dictionary }) {
+  return (
+    <div className="border-stroke bg-surface flex flex-col items-start gap-4 rounded-3xl border-2 p-6">
+      <h2 className="font-display text-2xl font-extrabold">{t.settings.noPasswordTitle}</h2>
+      <p className="text-ink-muted text-sm">{t.settings.noPasswordBody}</p>
+      <ButtonLink href={`/${locale}/forgot-password`} variant="secondary">
+        {t.settings.noPasswordLink}
+      </ButtonLink>
+    </div>
+  );
+}
+
 /** The form with the visitor's own data (request-time). */
 async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
   await connection();
@@ -31,9 +48,14 @@ async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
   return (
     <div className="flex flex-col gap-8">
       <SettingsForm user={user} t={{ settings: t.settings, errors: t.errors }} />
-      <PasswordForm t={{ settings: t.settings, errors: t.errors, auth: t.auth }} />
+      {user.has_password ? (
+        <PasswordForm t={{ settings: t.settings, errors: t.errors, auth: t.auth }} />
+      ) : (
+        <NoPassword locale={locale} t={t} />
+      )}
       <PrivacySection
         locale={locale}
+        hasPassword={user.has_password}
         t={{ settings: t.settings, errors: t.errors, auth: t.auth }}
       />
     </div>

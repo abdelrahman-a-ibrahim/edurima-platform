@@ -501,6 +501,33 @@ async def login(
     )
 
 
+async def start_student_session(
+    session: AsyncSession,
+    settings: Settings,
+    user: User,
+    *,
+    user_agent: str | None,
+    ip: str | None,
+    country: str | None,
+    sign_out_oldest: bool,
+    current_refresh: str | None,
+) -> IssuedSession:
+    """Start a session for a student proven by another provider (#82).
+
+    The device limit applies as at a password login. The caller has already
+    refused disabled accounts and accounts that need a second factor.
+
+    Raises:
+        DeviceLimitError: at the limit and ``sign_out_oldest`` is False.
+    """
+    await _enforce_device_limit(
+        session, settings, user, sign_out_oldest=sign_out_oldest, current_refresh=current_refresh
+    )
+    return await _start_session(
+        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=False, country=country
+    )
+
+
 # --- Device limit and account sharing (#168) ------------------------------------------
 async def _active_sessions(session: AsyncSession, user_id: UUID) -> list[UUID]:
     """The user's live sessions (one per device), least recently used first.
@@ -1098,6 +1125,7 @@ async def delete_account(session: AsyncSession, *, user_id: UUID, password: str)
     user.full_name = ""
     user.phone = None
     user.password_hash = None
+    user.google_sub = None
     user.is_active = False
     user.email_verified_at = None
     user.last_login_at = None

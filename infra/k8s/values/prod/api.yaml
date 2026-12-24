@@ -46,6 +46,9 @@ env:
   SMTP_HOST: smtp-relay.brevo.com
   SMTP_PORT: "587"
   SMTP_STARTTLS: "true"
+  # Sign in with Google (#82): on once GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
+  # are in the sealed Secret.
+  GOOGLE_REDIRECT_URI: https://api.edurima.com/auth/google/callback
   JITSI_DOMAIN: meet.edurima.com
   # Private recordings bucket on Cloudflare R2 (#163). The endpoint and keys are secrets.
   STORAGE_BACKEND: s3

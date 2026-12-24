@@ -11,6 +11,7 @@ Who you are and what you may do: accounts, email verification, login sessions, p
 | Sign-up | Unverified account + verification email. Same `202` answer whether or not the email exists (no account enumeration). |
 | Email verification | Single-use token (random 256-bit, stored as SHA-256), valid 48 h; a new one invalidates older ones. Login is blocked until verified. |
 | Login | argon2id check; the same timing and error for unknown email and wrong password; hash upgraded automatically when parameters change. |
+| Sign in with Google | Optional (#82), on when a Google client is configured. Finds the account by Google's permanent id, links it by email, or creates a student. Students only: staff keep password plus authenticator. See below. |
 | Sessions | Short-lived JWT access token (15 min) + rotating opaque refresh token, both in HttpOnly cookies; refresh cookie only sent to `/auth`. Students: 30 days, renewed on every refresh. Admins and instructors: 12 hours from login, never extended, then log in again with MFA (ASVS 3.3.2, #252). |
 | Device limit | Students can be signed in on at most `MAX_DEVICES` (2) devices (#168). A third login is refused with `409 device_limit`; resending it with `sign_out_oldest: true` ends the least recently used session and continues. Signing in again on the same browser replaces that browser's session, and logging out frees the slot. Staff are exempt (MFA plus 12-hour sessions). See below. |
 | Account-sharing alert | At each student login, the distinct IP addresses and countries of the user's tokens in the last 24 hours are counted. At `SHARING_ALERT_IPS` or `SHARING_ALERT_COUNTRIES` the API logs `account_sharing_suspected` and increments `auth_account_sharing_suspected_total`. Nothing is blocked automatically. |
@@ -38,6 +39,9 @@ HTTP (see `/docs`):
 | `POST /auth/verify` | Confirm email with token |
 | `POST /auth/verify/resend` | Resend verification (202) |
 | `POST /auth/login` | Log in; sets cookies, or answers `{"mfa": "verify" \| "setup", "mfa_token"}` with no cookies when a second step is needed |
+| `GET /auth/methods` | Is Google sign-in on? |
+| `GET /auth/google/start` | Redirects the browser to Google (`locale`, `next`, `sign_out_oldest`) |
+| `GET /auth/google/callback` | Google returns here; sets cookies and redirects to `next`, or to `/login?google=<reason>` |
 | `POST /auth/mfa/setup` | New authenticator secret, `otpauth://` URI and QR code (SVG data URI) for an `mfa_token` |
 | `POST /auth/mfa/enable` | First code turns MFA on; returns 10 recovery codes (shown once) and sets cookies |
 | `POST /auth/mfa/verify` | Code or recovery code; sets cookies |
@@ -61,7 +65,7 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 ## Data
 | Table | Contents |
 | --- | --- |
-| `users` | Accounts: unique case-insensitive email per tenant, argon2id hash, role, locale, verification and MFA fields, `deleted_at` (account erased, #159) |
+| `users` | Accounts: unique case-insensitive email per tenant, argon2id hash (empty for Google-only accounts), `google_sub`, role, locale, verification and MFA fields, `deleted_at` (account erased, #159) |
 | `auth_one_time_tokens` | Hashed verification and reset tokens with expiry and `used_at` |
 | `auth_refresh_tokens` | Hashed refresh tokens, `family_id` (session), `replaced_at`, `revoked_at`, user agent, IP, `country` (from Cloudflare, #168), `mfa` (session passed the second step) |
 | `auth_mfa_recovery_codes` | SHA-256 of each one-time recovery code, `used_at` |
@@ -76,6 +80,8 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | `MAX_DEVICES` | `2` | Live sessions a student may have at once (#168) |
 | `SHARING_ALERT_IPS` | `6` | Distinct IPs in 24 hours that raise the account-sharing alert |
 | `SHARING_ALERT_COUNTRIES` | `3` | Distinct countries in 24 hours that raise the account-sharing alert |
+| `GOOGLE_CLIENT_ID` / `GOOGLE_CLIENT_SECRET` | unset | Google OAuth client; sign-in with Google is off while either is empty |
+| `GOOGLE_REDIRECT_URI` | `http://localhost:8000/auth/google/callback` | This API's callback, exactly as registered with Google; https in production |
 | `COOKIE_SECURE` | `true` | HTTPS-only cookies (must be true in production) |
 | `COOKIE_DOMAIN` | unset | e.g. `.edurima.com` to share cookies between learn. and api. |
 | `TRUST_PROXY_HEADERS` | `false` | Use `CF-Connecting-IP` and `CF-IPCountry` behind Cloudflare |
@@ -98,6 +104,19 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 - **Sessions:** the access token carries `mfa: true` and the refresh family remembers it. An admin or instructor token without it gets `401`, and refreshing an older session without it (say, a student promoted to admin) ends that session.
 - **Rate limits:** 20 attempts a minute per IP and 10 an hour per account on the MFA endpoints.
 - **Lost phone and codes:** after checking identity out of band, an operator runs `uv run python scripts/reset_mfa.py someone@example.com` (inside the API pod in production). MFA is turned off, the codes are deleted and every session ends; an admin or instructor sets it up again at the next login.
+
+## Sign in with Google (#82)
+Code in `google.py` (rules) and `edurima/adapters/google.py` (protocol). Authorization code flow with PKCE.
+
+- **State, nonce and PKCE verifier** are random and live for 10 minutes in a signed, HttpOnly cookie sent only to `/auth/google`. The callback works once and only in the browser that started it, so a prepared link cannot log someone into another account.
+- **ID token:** the signature (RS256, Google's published keys), issuer, audience, expiry and nonce are all checked.
+- **Linking by email** needs Google to run the mailbox: a `@gmail.com` address or a Workspace domain (`hd`). For any other address the person logs in with their password. This is Google's own guidance, because such an address may have changed hands.
+- **Unverified account with the same email:** the owner gets it, and the password set before is removed. Otherwise an attacker could sign up with someone's email, wait for them to use Google, and still log in.
+- **Staff** and anyone with two-step sign-in are refused (`google_staff`), so Google never replaces the second factor.
+- **No password yet:** `UserOut.has_password` is false. Settings offers to set one through the password reset email. Deleting the account needs it.
+- **Device limit** applies as at a password login.
+
+No OAuth library: the flow is two HTTP calls, and PyJWT was already a dependency. Setup steps are in `docs/runbooks/google-sign-in.md`.
 
 ## Device limit and account sharing (#168)
 - **What counts as a device:** a live session, that is a refresh-token family whose current token is neither revoked nor expired. Its "last use" is when its current token was issued (the last login or refresh), so the oldest one is the least recently used.

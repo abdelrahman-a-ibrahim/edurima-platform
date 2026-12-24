@@ -18,8 +18,10 @@ from edurima.core.config import Settings
 from edurima.core.ids import new_id
 from edurima.core.tenants.models import Tenant
 
+# Never the development database by default: tests commit rows and empty the job
+# queue. Without a reachable "edurima_test" the database tests are skipped.
 TEST_DATABASE_URL = os.environ.get(
-    "DATABASE_URL", "postgresql+asyncpg://edurima:edurima-dev-only@localhost:5432/edurima"
+    "DATABASE_URL", "postgresql+asyncpg://edurima:edurima-dev-only@localhost:5432/edurima_test"
 )
 
 

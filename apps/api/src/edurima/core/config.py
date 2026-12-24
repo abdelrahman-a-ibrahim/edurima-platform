@@ -108,6 +108,12 @@ class Settings(BaseSettings):
     # Reject passwords found in known breaches (Have I Been Pwned, k-anonymity).
     hibp_enabled: bool = True
 
+    # Sign in with Google (#82): on when both the id and the secret are set.
+    google_client_id: str | None = None
+    google_client_secret: SecretStr | None = None
+    # This API's own callback, registered letter for letter in the Google console.
+    google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
+
     # --- Billing -----------------------------------------------------------------
     # InstaPay address students transfer to (shown on the payment instructions).
     instapay_handle: str = "edurima@instapay"
@@ -201,6 +207,8 @@ class Settings(BaseSettings):
                 raise ValueError("S3_SECRET_ACCESS_KEY must be set in production")
             if not self.cookie_secure:
                 raise ValueError("COOKIE_SECURE must be true in production")
+            if self.google_enabled and not self.google_redirect_uri.startswith("https://"):
+                raise ValueError("GOOGLE_REDIRECT_URI must be https:// in production")
             # The CORS allow-list must name exact HTTPS origins, never a wildcard.
             if any(o == "*" or not o.startswith("https://") for o in self.cors_origins):
                 raise ValueError("CORS_ORIGINS must list exact https:// origins in production")
@@ -208,6 +216,15 @@ class Settings(BaseSettings):
         if self.edurima_env == "staging" and self.jitsi_app_id == "edurima":
             raise ValueError("JITSI_APP_ID must not be the production one in staging")
         return self
+
+    @property
+    def google_enabled(self) -> bool:
+        """True when sign-in with Google is configured (#82)."""
+        return bool(
+            self.google_client_id
+            and self.google_client_secret
+            and self.google_client_secret.get_secret_value()
+        )
 
     @property
     def is_production(self) -> bool:

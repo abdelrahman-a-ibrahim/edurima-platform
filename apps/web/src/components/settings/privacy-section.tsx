@@ -24,9 +24,12 @@ import { PASSWORD_MAX_LENGTH } from "@/lib/password";
 
 export function PrivacySection({
   locale,
+  hasPassword,
   t,
 }: {
   locale: Locale;
+  /** False for accounts created with Google: deleting needs a password first (#82). */
+  hasPassword: boolean;
   t: Pick<Dictionary, "settings" | "errors"> & { auth: Pick<Dictionary["auth"], "required"> };
 }) {
   const schema = z.object({
@@ -129,10 +132,11 @@ export function PrivacySection({
             <p className="text-danger text-sm">{formState.errors.confirm.message}</p>
           )}
         </div>
+        {!hasPassword && <Alert tone="error">{t.settings.noPasswordDelete}</Alert>}
         {problem && <Alert tone="error">{errorMessage(t, problem)}</Alert>}
         <Button
           type="submit"
-          disabled={formState.isSubmitting}
+          disabled={formState.isSubmitting || !hasPassword}
           className="bg-danger self-start text-white dark:text-white"
         >
           {t.settings.deleteButton}
