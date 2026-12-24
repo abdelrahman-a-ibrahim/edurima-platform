@@ -48,9 +48,9 @@ Memory fits with little headroom. **CPU is the risk**: Jitsi's video bridge duri
 | Risk | What happens | Handling |
 | --- | --- | --- |
 | Home region is permanent | Always Free resources exist only in the home region, chosen at sign-up | Pick it carefully (step 2) |
-| "Out of host capacity" | Creating the A1 VM fails in busy regions | Retry later, or upgrade to Pay As You Go (step 4), which usually unlocks capacity |
-| Idle reclamation | Oracle may reclaim Always Free VMs idle for 7 days (CPU p95, network and memory all under 20%) | Upgrade to Pay As You Go; Always Free resources stay free there |
-| Surprise bills after the upgrade | A paid shape or extra storage costs money | $1 budget with alerts (step 5); Terraform pins the free shape |
+| "Out of host capacity" | Creating the A1 VM fails in busy regions | Retry at other hours or with the retry script in [`infra/oci`](../../infra/oci/). If it never works: Plan B. The Pay As You Go upgrade (step 4) is said to help, but we found no Oracle page that promises it |
+| Idle reclamation | Oracle may reclaim Always Free VMs idle for 7 days (CPU p95, network and memory all under 20%) | Low risk: all three must be under 20%, and our memory use alone is far above that |
+| Surprise bills | Only possible after a Pay As You Go upgrade: a paid shape or extra storage is charged to the card | Stay on the free account (step 4) |
 
 ## Steps
 
@@ -76,15 +76,17 @@ Write down the region identifier; Terraform needs it.
 1. Profile > **My profile** > enable **multi-factor authentication** (an authenticator app).
 2. Do not create extra admin users yet. Terraform gets its own user in step 7.
 
-### 4. Upgrade to Pay As You Go
+### 4. Stay on the free account
 
-1. **Billing & Cost Management** > **Upgrade and Manage Payment** > **Pay As You Go**.
-2. Oracle may place another temporary card hold. Always Free resources stay free after the upgrade.
-3. Why: better A1 capacity, no idle reclamation, and the account does not stop if a free limit is crossed by mistake.
+**Do not upgrade to Pay As You Go** unless the account owner decides to. On the free account Oracle cannot charge the card: when the trial ends, paid resources stop and Always Free ones keep running.
 
-Wait for the email that confirms the upgrade (it can take hours).
+What the upgrade changes, if it is considered later:
 
-### 5. Create a budget alert
+- Always Free resources stay free, and idle servers are no longer reclaimed.
+- Anything outside the free limits, created by mistake or not, is charged to the card.
+- A budget does **not** stop spending. It only sends an email.
+
+### 5. Only after an upgrade: a budget alert
 
 1. **Billing & Cost Management** > **Budgets** > **Create Budget**.
 2. Name `edurima-zero-spend`, target the **root compartment**, monthly amount **$1**.
@@ -116,16 +118,13 @@ Do this early, so a capacity problem shows up weeks before launch, not on launch
 Tell the team (or Claude) only:
 
 - The home region identifier.
-- That MFA, Pay As You Go and the budget are done.
+- That MFA is on, and whether the account is still the free one.
 - Whether the capacity test passed.
 
 ## Plan B: Hetzner
 
 If A1 capacity never appears, or 2 OCPU is too little for live lectures:
 
-| Server | Spec | Price (approx.) |
-| --- | --- | --- |
-| Hetzner CAX21 (ARM) | 4 vCPU, 8 GB | ~€7 a month |
-| Hetzner CAX31 (ARM) | 8 vCPU, 16 GB | ~€13 a month |
+Choose at least **8 vCPU and 16 GB**: the pods' memory requests alone are about 6.4 GiB (measured December 2026), so an 8 GB server is too small. CAX31 (ARM) and CX43 (x86) have that size. Hetzner raised its prices in 2026, so read the current price on its site before deciding.
 
 Our images are multi-arch and the cluster is plain k3s, so the move is: create the VM, run the same bootstrap (#50), point Argo CD at it, restore Postgres from the R2 backup, switch the Cloudflare Tunnel. A cheaper middle step is moving only Jitsi to its own small server.

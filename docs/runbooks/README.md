@@ -6,7 +6,7 @@ Step-by-step plans for operating Edurima when something needs a human. Follow th
 | --- | --- |
 | [`incident-response.md`](incident-response.md) | Anything goes wrong: outage, security incident, data breach, leaked secret (#155). Severity levels, containment, secret rotation, restore, notifying users and the regulator, post-mortem template |
 | [`leaked-recording.md`](leaked-recording.md) | A recorded lesson shows up somewhere it should not be: tracing the copy to an account by its invisible watermark, and switching the watermark on (#165) |
-| [`oracle-cloud-setup.md`](oracle-cloud-setup.md) | Opening the Oracle Cloud account once: free limits, home region, MFA, Pay As You Go, $1 budget alert, A1 capacity test, Terraform access, Hetzner plan B (#2, #50) |
+| [`oracle-cloud-setup.md`](oracle-cloud-setup.md) | Opening the Oracle Cloud account once: free limits, home region, MFA, A1 capacity test, optional Pay As You Go upgrade, Terraform access, Hetzner plan B (#2, #50) |
 | [`live-session.md`](live-session.md) | Every live lecture: preparing, joining as moderator, starting, recording, ending, uploading the recording, and what to do when Jitsi fails (#133) |
 | [`production-cutover.md`](production-cutover.md) | Going live on 15 January: decisions, settings, automatic and manual checks, go or no-go, the first two days (#126) |
 
