@@ -1,5 +1,5 @@
 # -----------------------------------------------------------------------------
-# Container images (ticket #61): build the api and web images, scan them with
+# Container images (ticket #61): build the api, transcoder and web images, scan them with
 # Trivy, and on main push them to GHCR for linux/amd64 and linux/arm64.
 #
 # - Pull requests: build for amd64 and scan only. A vulnerable image fails the
@@ -74,9 +74,16 @@ jobs:
           - app: api
             context: apps/api
             file: apps/api/Dockerfile
+            target: prod
+          # The api with ffmpeg, for the video transcoder (#13).
+          - app: transcoder
+            context: apps/api
+            file: apps/api/Dockerfile
+            target: transcoder
           - app: web
             context: .
             file: apps/web/Dockerfile
+            target: prod
     steps:
       - uses: actions/checkout@11d5960a326750d5838078e36cf38b85af677262 # v4.4.0
 
@@ -98,7 +105,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
-          target: prod
+          target: ${{ matrix.target }}
           platforms: linux/amd64
           pull: true
           load: true
@@ -145,7 +152,7 @@ jobs:
         with:
           context: ${{ matrix.context }}
           file: ${{ matrix.file }}
-          target: prod
+          target: ${{ matrix.target }}
           platforms: linux/amd64,linux/arm64
           pull: true
           push: true

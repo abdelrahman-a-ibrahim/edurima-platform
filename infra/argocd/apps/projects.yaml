@@ -43,7 +43,7 @@ metadata:
   annotations:
     argocd.argoproj.io/sync-wave: "-1"
 spec:
-  description: Edurima api, worker and web in staging and prod
+  description: Edurima api, worker, transcoder and web in staging and prod
   sourceRepos:
     - git@github.com:abdelrahman-a-ibrahim/edurima-platform.git
   destinations:

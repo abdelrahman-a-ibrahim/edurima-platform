@@ -24,7 +24,7 @@ cp -R "$ROOT/infra/k8s/charts" "$ROOT/infra/k8s/values" "$WORK/"
 # ---------------------------------------------------------------------------
 # 1 and 2. Pin, compare, pin again.
 # ---------------------------------------------------------------------------
-for f in "$WORK"/values/*/{api,worker,web}.yaml; do
+for f in "$WORK"/values/*/{api,worker,transcoder,web}.yaml; do
   [[ $(python3 "$SCRIPT" "$f" "$SHA" "$DIGEST") == changed ]] || fail "$f not changed"
   rel=${f#"$WORK"/}
   # Only tag and digest lines may differ from the original.
@@ -33,7 +33,7 @@ for f in "$WORK"/values/*/{api,worker,web}.yaml; do
   grep -q "^  tag: $SHA$" "$f" && grep -q "^  digest: $DIGEST$" "$f" || fail "$rel not pinned"
   [[ $(python3 "$SCRIPT" "$f" "$SHA" "$DIGEST") == unchanged ]] || fail "$rel changed on rerun"
 done
-pass "all 6 values files pinned, only image lines changed, reruns are no-ops"
+pass "all 8 values files pinned, only image lines changed, reruns are no-ops"
 
 # ---------------------------------------------------------------------------
 # 3. Refusals.

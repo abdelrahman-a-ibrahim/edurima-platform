@@ -161,6 +161,8 @@ ignore_imports = [
     # a person's requests are found by their account's email.
     "edurima.modules.leads.router -> edurima.modules.admin.service",
     "edurima.modules.leads.privacy -> edurima.modules.auth.service",
+    # Course videos (#13): uploads and deletions are audited.
+    "edurima.modules.media.router -> edurima.modules.admin.service",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).
     "edurima.modules.*.router -> edurima.modules.auth.deps",
 ]

@@ -167,6 +167,16 @@ class Settings(BaseSettings):
     # Largest recording accepted (checked when the upload is confirmed).
     recording_max_bytes: int = 10 * 1024**3
 
+    # --- Course videos (#13) ------------------------------------------------------
+    # Largest source file; it is uploaded in parts of 64 MiB.
+    video_max_bytes: int = 20 * 1024**3
+    # An upload nobody finished is dropped after this many hours.
+    video_upload_expiry_hours: int = Field(default=48, ge=1)
+    # Where the transcoder keeps the source and its output while it works, and
+    # how many CPU threads it may use (0: ffmpeg decides).
+    transcode_dir: str | None = None
+    transcode_threads: int = Field(default=0, ge=0)
+
     # --- Payment proofs and antivirus (#152) ------------------------------------
     # Largest screenshot a student may upload, and how long it is kept.
     payment_proof_max_bytes: int = 8 * 1024**2

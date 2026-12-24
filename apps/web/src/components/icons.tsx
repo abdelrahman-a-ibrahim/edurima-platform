@@ -119,6 +119,13 @@ export const TicketIcon = (p: IconProps) => (
   </svg>
 );
 
+export const VideoIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M3 6h12v12H3Z" />
+    <path d="m15 11 6-4v10l-6-4" />
+  </svg>
+);
+
 export const MailIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M4 6h16v12H4Z" />
