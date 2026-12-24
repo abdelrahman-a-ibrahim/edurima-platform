@@ -125,6 +125,7 @@ modules = [
     "edurima.modules.learning",
     "edurima.modules.media",
     "edurima.modules.notifications",
+    "edurima.modules.organisations",
     "edurima.modules.points",
     "edurima.modules.protection",
     "edurima.modules.reports",
@@ -305,6 +306,10 @@ ignore_imports = [
     "edurima.modules.reports.weekly -> edurima.modules.exercises.service",
     "edurima.modules.reports.weekly -> edurima.modules.learning.progress",
     "edurima.modules.reports.weekly -> edurima.modules.points.service",
+    # Organisations and agreements (#381): the agreed courses, and audited admin changes.
+    "edurima.modules.organisations.agreements -> edurima.modules.catalog.service",
+    "edurima.modules.organisations.admin_router -> edurima.modules.admin.service",
+    "edurima.modules.organisations.admin_router -> edurima.modules.auth.deps",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).
     "edurima.modules.*.router -> edurima.modules.auth.deps",
 ]

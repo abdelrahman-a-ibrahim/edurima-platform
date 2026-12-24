@@ -244,6 +244,8 @@ export const AUDIT_TARGETS = [
   "community_comment",
   "exercise",
   "points",
+  "organisation",
+  "agreement",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 
@@ -350,6 +352,42 @@ export async function getExerciseResults(id: string): Promise<Loaded<ExerciseRes
       params: { path: { exercise_id: id } },
     });
     return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type AdminOrganisation = components["schemas"]["OrganisationOut"];
+export type AdminOrganisationDetail = components["schemas"]["OrganisationDetailOut"];
+export type AdminAgreement = components["schemas"]["AgreementOut"];
+
+/** Schools, universities and companies we have agreements with, newest first (#381). */
+export async function listOrganisations(query: {
+  archived?: boolean;
+  before?: string;
+  limit: number;
+}): Promise<Loaded<AdminOrganisation[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/organisations", { params: { query } });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** One organisation with its agreements (#381). */
+export async function getOrganisation(id: string): Promise<Loaded<AdminOrganisationDetail>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/organisations/{organisation_id}", {
+      params: { path: { organisation_id: id } },
+    });
+    if (response.ok && data) return { ok: true, data };
+    return {
+      ok: false,
+      reason: [404, 422].includes(response.status) ? "missing" : "unavailable",
+    };
   } catch {
     return { ok: false, reason: "unavailable" };
   }

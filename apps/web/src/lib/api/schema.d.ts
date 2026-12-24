@@ -24,6 +24,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/agreements/{agreement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Save Agreement
+         * @description Change seats, dates or courses, also while it runs; audited.
+         */
+        put: operations["admin_save_agreement_admin_agreements__agreement_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/agreements/{agreement_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Activate Agreement
+         * @description Both sides agreed: access opens on the first day. Audited.
+         */
+        post: operations["admin_activate_agreement_admin_agreements__agreement_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/agreements/{agreement_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin End Agreement
+         * @description Stop an agreement now; access closes at once. Audited.
+         */
+        post: operations["admin_end_agreement_admin_agreements__agreement_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/attachments/{attachment_id}": {
         parameters: {
             query?: never;
@@ -838,6 +898,74 @@ export interface paths {
         get: operations["admin_payment_proof_admin_orders__order_id__payment_proof_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/organisations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Organisations
+         * @description Organisations, newest first.
+         */
+        get: operations["admin_organisations_admin_organisations_get"];
+        put?: never;
+        /**
+         * Admin Add Organisation
+         * @description Add an organisation; audited.
+         */
+        post: operations["admin_add_organisation_admin_organisations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/organisations/{organisation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Organisation
+         * @description One organisation with its agreements.
+         */
+        get: operations["admin_organisation_admin_organisations__organisation_id__get"];
+        /**
+         * Admin Save Organisation
+         * @description Change an organisation, or archive it; audited.
+         */
+        put: operations["admin_save_organisation_admin_organisations__organisation_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/organisations/{organisation_id}/agreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Add Agreement
+         * @description Write a draft agreement; it gives no access yet. Audited.
+         */
+        post: operations["admin_add_agreement_admin_organisations__organisation_id__agreements_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4303,6 +4431,81 @@ export interface components {
             username: string | null;
         };
         /**
+         * AgreementIn
+         * @description The whole agreement form.
+         */
+        AgreementIn: {
+            /**
+             * Course Ids
+             * @default []
+             */
+            course_ids: string[];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Seats */
+            seats: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * AgreementOut
+         * @description An agreement and what it is today.
+         */
+        AgreementOut: {
+            /**
+             * Course Ids
+             * @default []
+             */
+            course_ids: string[];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
+            /** Seats */
+            seats: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "upcoming" | "running" | "finished" | "ended";
+            /** Title */
+            title: string;
+        };
+        /**
          * AlertOut
          * @description Whether the student is told when a group of the course opens (#371).
          */
@@ -5872,6 +6075,128 @@ export interface components {
             subtotal_minor: number;
         };
         /**
+         * OrganisationDetailOut
+         * @description One organisation with all its agreements, latest first.
+         */
+        OrganisationDetailOut: {
+            /** Agreements */
+            agreements: components["schemas"]["AgreementOut"][];
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Contact Email */
+            contact_email?: string | null;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+            /** Running */
+            running: number;
+        };
+        /**
+         * OrganisationIn
+         * @description The whole form.
+         */
+        OrganisationIn: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Contact Email */
+            contact_email?: string | null;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+        };
+        /**
+         * OrganisationOut
+         * @description An organisation, for the list.
+         */
+        OrganisationOut: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Contact Email */
+            contact_email?: string | null;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+            /** Running */
+            running: number;
+        };
+        /**
          * OutlineLessonOut
          * @description One line of the course outline.
          */
@@ -7131,6 +7456,103 @@ export interface operations {
             };
         };
     };
+    admin_save_agreement_admin_agreements__agreement_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_activate_agreement_admin_agreements__agreement_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_end_agreement_admin_agreements__agreement_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_delete_attachment_admin_attachments__attachment_id__delete: {
         parameters: {
             query?: never;
@@ -7167,7 +7589,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "points") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "points" | "organisation" | "agreement") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -8702,6 +9124,174 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProofViewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_organisations_admin_organisations_get: {
+        parameters: {
+            query?: {
+                archived?: boolean;
+                /** @description Last id of the previous page */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_organisation_admin_organisations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganisationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_organisation_admin_organisations__organisation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_organisation_admin_organisations__organisation_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganisationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_agreement_admin_organisations__organisation_id__agreements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
                 };
             };
             /** @description Validation Error */

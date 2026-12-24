@@ -151,7 +151,14 @@
     "conflict_no_lectures": "A recorded course has no lectures.",
     "bad_request_no_right_answer": "Every question needs a right answer.",
     "bad_request_too_few_options": "Every choice question needs at least two options.",
-    "bad_request_not_a_number": "The right answer must be a number."
+    "bad_request_not_a_number": "The right answer must be a number.",
+    "conflict_agreement_running": "End the agreement first, then archive the organisation.",
+    "conflict_courses_missing": "Choose at least one course first.",
+    "conflict_course_not_published": "One of these courses isn't published. Publish it first.",
+    "conflict_agreement_not_draft": "This agreement isn't a draft any more. Refresh the page.",
+    "conflict_organisation_archived": "This organisation is archived. Restore it first.",
+    "conflict_agreement_not_active": "This agreement isn't active. Refresh the page.",
+    "conflict_agreement_ended": "This agreement was ended and can't be changed. Write a new one."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -574,8 +581,8 @@
     "audit": "Audit log",
     "auditBody": "Who changed what, and when: payments, prices, cohorts and lectures.",
     "auditStat": "Every admin change, kept for good",
-    "leads": "Team requests",
-    "leadsBody": "Consultations, reviews and team training.",
+    "leads": "Requests from organisations",
+    "leadsBody": "What schools, universities and companies asked for.",
     "leadsStat": "New: {n}",
     "videos": "Videos",
     "videosBody": "Upload course videos and follow their processing.",
@@ -593,7 +600,10 @@
     "youngStat": "Accounts and guardians' agreement",
     "points": "Points and board",
     "pointsBody": "Point values and the weekly board of each age group.",
-    "pointsStat": "Values and weekly boards"
+    "pointsStat": "Values and weekly boards",
+    "organisations": "Organisations",
+    "organisationsBody": "Schools, universities and companies, and their agreements.",
+    "organisationsStat": "Agreements running now: {n}"
   },
   "adminOrders": {
     "title": "Orders",
@@ -1002,7 +1012,7 @@
       "course": "Courses",
       "cohort": "Cohorts",
       "session": "Lectures",
-      "lead": "Team requests",
+      "lead": "Requests from organisations",
       "video": "Videos",
       "lesson": "Lessons",
       "series": "Series",
@@ -1011,7 +1021,9 @@
       "community_comment": "Community comments",
       "user": "Accounts",
       "exercise": "Exercises",
-      "points": "Points"
+      "points": "Points",
+      "organisation": "Organisations",
+      "agreement": "Agreements"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -1024,7 +1036,7 @@
       "session_create": "Scheduled a lecture",
       "session_update": "Changed a lecture",
       "session_delete": "Removed a lecture",
-      "lead_update": "Moved a team request",
+      "lead_update": "Changed the status of a request",
       "video_create": "Started a video upload",
       "video_delete": "Deleted a video",
       "lesson_create": "Added a lesson",
@@ -1049,7 +1061,13 @@
       "exercise_create": "Wrote an exercise",
       "exercise_update": "Changed an exercise",
       "exercise_delete": "Deleted an exercise",
-      "points_update": "Changed the point values"
+      "points_update": "Changed the point values",
+      "organisation_create": "Added an organisation",
+      "organisation_update": "Changed an organisation",
+      "agreement_create": "Wrote an agreement",
+      "agreement_update": "Changed an agreement",
+      "agreement_activate": "Activated an agreement",
+      "agreement_end": "Ended an agreement"
     },
     "emptyValue": "(empty)"
   },
@@ -2007,5 +2025,74 @@
         ]
       }
     }
+  },
+  "adminOrganisations": {
+    "title": "Organisations",
+    "body": "Schools, universities and companies that bring their own students. Each has agreements: which courses, how many seats, and from when to when.",
+    "current": "Current",
+    "archivedTab": "Archived",
+    "new": "New organisation",
+    "empty": "No organisations yet.",
+    "emptyArchived": "Nothing is archived.",
+    "unavailable": "Can't load this now. Try again in a moment.",
+    "older": "Older ones",
+    "back": "All organisations",
+    "running": "Running agreements: {n}",
+    "noRunning": "No running agreement",
+    "type": "Type",
+    "types": {
+      "school": "School",
+      "university": "University",
+      "company": "Company"
+    },
+    "details": "Details",
+    "name": "Name",
+    "contactName": "Contact person",
+    "contactEmail": "Their email",
+    "contactPhone": "Their phone",
+    "contactHint": "Only for you. This gives no access to the platform.",
+    "notes": "Notes",
+    "notesHint": "Only admins see this.",
+    "save": "Save",
+    "saved": "Saved.",
+    "create": "Add organisation",
+    "archive": "Archive",
+    "restore": "Restore",
+    "archiveHint": "Archived organisations leave the list. Their history stays.",
+    "agreements": "Agreements",
+    "agreementsBody": "An active agreement gives access from its first day to its last. A draft gives no access.",
+    "noAgreements": "No agreements yet.",
+    "newAgreement": "New agreement",
+    "agreementTitle": "Title",
+    "agreementTitleHint": "For example: Grades 7 to 9, 2026/27.",
+    "seats": "Seats",
+    "seatsHint": "The most students at one time.",
+    "startsOn": "First day",
+    "endsOn": "Last day",
+    "datesHint": "Both days count, in Cairo time.",
+    "datesWrong": "The last day can't come before the first.",
+    "agreementNotes": "Notes",
+    "agreementNotesHint": "Price, payment dates and anything else you agreed. Only admins see this.",
+    "courses": "Courses",
+    "noCourses": "There are no courses yet.",
+    "notPublished": "not published",
+    "young": "ages 9 to 17",
+    "saveDraft": "Save as draft",
+    "cancel": "Cancel",
+    "edit": "Edit",
+    "activate": "Activate",
+    "activateConfirm": "Activate \"{title}\"? Access opens on its first day.",
+    "end": "End now",
+    "endConfirm": "End \"{title}\" now? Its students lose access at once, and this can't be undone.",
+    "states": {
+      "draft": "Draft",
+      "upcoming": "Starts later",
+      "running": "Running",
+      "finished": "Finished",
+      "ended": "Ended early"
+    },
+    "seatsCount": "Seats: {n}",
+    "dates": "{from} to {to}",
+    "coursesCount": "Courses: {n}"
   }
 }

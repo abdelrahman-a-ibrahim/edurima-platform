@@ -26,6 +26,12 @@ export const TrophyIcon = (p: IconProps) => (
   </svg>
 );
 
+export const BuildingIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M5 21V5l7-2 7 2v16M3 21h18M10 21v-4h4v4M9 8h.01M15 8h.01M9 12h.01M15 12h.01" />
+  </svg>
+);
+
 export const MoonIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M20.7 13.4A9 9 0 0 1 10.6 3.3a9 9 0 1 0 10.1 10.1Z" />

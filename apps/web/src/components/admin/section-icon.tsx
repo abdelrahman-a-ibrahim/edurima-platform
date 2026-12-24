@@ -1,6 +1,7 @@
 /** Icon for each admin section (#219), drawn on a coloured tile. */
 import {
   BookIcon,
+  BuildingIcon,
   CalendarIcon,
   ChatIcon,
   LayersIcon,
@@ -30,6 +31,7 @@ const ICONS = {
   protection: LockIcon,
   young: UsersIcon,
   points: TrophyIcon,
+  organisations: BuildingIcon,
   audit: ShieldIcon,
 } as const;
 
