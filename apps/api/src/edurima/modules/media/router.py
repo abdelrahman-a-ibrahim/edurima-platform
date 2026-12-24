@@ -4,14 +4,14 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Query, Request, status
+from fastapi import APIRouter, Depends, Query, Request, Response, status
 from pydantic import BaseModel, Field
 
 from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.storage import Storage
 from edurima.modules.admin.service import record as audit
 from edurima.modules.auth.deps import AppSettings, Principal, require_role
-from edurima.modules.media import videos
+from edurima.modules.media import streams, videos
 from edurima.modules.media.models import Video
 
 router = APIRouter(prefix="/admin/videos", tags=["admin"])
@@ -162,3 +162,24 @@ async def admin_delete_video(
         before={"title": video.title, "status": video.status},
     )
     await videos.delete_video(session, storage, video)
+
+
+# --- Preview (#14): the same stream students get, for checking a video before publishing -----
+@router.get("/{video_id}/stream/key", response_class=Response)
+async def admin_stream_key(video_id: UUID, _: AdminUser, session: ReadSession) -> Response:
+    """The key of the segments."""
+    return streams.key_response(await videos.get_video(session, video_id))
+
+
+@router.get("/{video_id}/stream/{playlist}.m3u8", response_class=Response)
+async def admin_stream_playlist(
+    video_id: UUID,
+    playlist: str,
+    _: AdminUser,
+    session: ReadSession,
+    storage: Storage,
+    settings: AppSettings,
+) -> Response:
+    """``master.m3u8`` lists the qualities; ``720p.m3u8`` lists signed segments."""
+    video = await videos.get_video(session, video_id)
+    return await streams.playlist_response(storage, settings, video, playlist)

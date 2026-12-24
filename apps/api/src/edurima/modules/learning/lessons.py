@@ -1,0 +1,139 @@
+"""Lessons of recorded courses (#14): order, release dates and who may watch."""
+
+from datetime import UTC, datetime, timedelta
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import func, select
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from edurima.core.errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
+from edurima.core.tenancy import current_tenant
+from edurima.modules.catalog.service import get_courses
+from edurima.modules.learning.models import Lesson
+from edurima.modules.learning.service import has_course_access
+from edurima.modules.media.streams import get_summaries
+
+
+def is_released(lesson: Lesson, now: datetime | None = None) -> bool:
+    """Whether students can watch it already."""
+    return lesson.release_at is None or lesson.release_at <= (now or datetime.now(UTC))
+
+
+async def _check_course(session: AsyncSession, course_id: UUID) -> None:
+    """Lessons belong to recorded courses only."""
+    course = (await get_courses(session, {course_id})).get(course_id)
+    if course is None:
+        raise NotFoundError("Course not found.")
+    if course.kind != "recorded":
+        raise ConflictError("Only recorded courses have lessons.", reason="not_recorded")
+
+
+async def _check_video(session: AsyncSession, video_id: UUID | None) -> None:
+    """The video must be in this tenant's library (it may still be processing)."""
+    if video_id is not None and not await get_summaries(session, {video_id}):
+        raise BadRequestError("Unknown video.", reason="unknown_video")
+
+
+async def list_lessons(session: AsyncSession, course_id: UUID) -> list[Lesson]:
+    """The course's lessons in order."""
+    rows = await session.scalars(
+        select(Lesson)
+        .where(Lesson.tenant_id == current_tenant(), Lesson.course_id == course_id)
+        .order_by(Lesson.position)
+    )
+    return list(rows)
+
+
+async def get_lesson(session: AsyncSession, lesson_id: UUID) -> Lesson:
+    """One lesson of the current tenant."""
+    lesson = await session.scalar(
+        select(Lesson).where(Lesson.tenant_id == current_tenant(), Lesson.id == lesson_id)
+    )
+    if lesson is None:
+        raise NotFoundError("Lesson not found.")
+    return lesson
+
+
+async def get_watchable(
+    session: AsyncSession, lesson_id: UUID, *, user_id: UUID, role: str
+) -> Lesson:
+    """The lesson, if this person may watch it now.
+
+    Raises:
+        NotFoundError: No such lesson, or not enrolled (told the same way, so
+            ids can't be probed).
+        ForbiddenError: Enrolled, but the lesson opens later.
+    """
+    lesson = await get_lesson(session, lesson_id)
+    if role == "admin":
+        return lesson
+    if not await has_course_access(session, user_id, lesson.course_id):
+        raise NotFoundError("Lesson not found.")
+    if not is_released(lesson):
+        assert lesson.release_at is not None  # noqa: S101 (is_released checked it)
+        raise ForbiddenError(
+            "This lesson opens later.",
+            reason="lesson_locked",
+            release_at=lesson.release_at.isoformat(),
+        )
+    return lesson
+
+
+# --- Admin ----------------------------------------------------------------------------------
+async def add_lesson(session: AsyncSession, course_id: UUID, fields: dict[str, Any]) -> Lesson:
+    """Add a lesson at the end of the course."""
+    await _check_course(session, course_id)
+    await _check_video(session, fields.get("video_id"))
+    last = await session.scalar(
+        select(func.max(Lesson.position)).where(
+            Lesson.tenant_id == current_tenant(), Lesson.course_id == course_id
+        )
+    )
+    lesson = Lesson(
+        tenant_id=current_tenant(), course_id=course_id, position=(last or 0) + 1, **fields
+    )
+    session.add(lesson)
+    await session.flush()
+    return lesson
+
+
+async def update_lesson(session: AsyncSession, lesson: Lesson, changes: dict[str, Any]) -> None:
+    """Change a lesson's texts, video or release date."""
+    if "video_id" in changes:
+        await _check_video(session, changes["video_id"])
+    for key, value in changes.items():
+        setattr(lesson, key, value)
+    await session.flush()
+
+
+async def reorder(session: AsyncSession, course_id: UUID, ids: list[UUID]) -> None:
+    """Put the lessons in this order; it must name each of them once."""
+    lessons = {lesson.id: lesson for lesson in await list_lessons(session, course_id)}
+    if len(ids) != len(lessons) or set(ids) != lessons.keys():
+        raise ConflictError("The lessons changed. Reload the page.", reason="lessons_changed")
+    for position, lesson_id in enumerate(ids, start=1):
+        lessons[lesson_id].position = position
+    await session.flush()
+
+
+async def delete_lesson(session: AsyncSession, lesson: Lesson) -> None:
+    """Remove a lesson and close the gap; its video stays in the library."""
+    await session.delete(lesson)
+    await session.flush()
+    for position, other in enumerate(await list_lessons(session, lesson.course_id), start=1):
+        other.position = position
+    await session.flush()
+
+
+async def set_drip(
+    session: AsyncSession, course_id: UUID, *, starts_at: datetime | None, every_days: int
+) -> None:
+    """Open the first lesson at ``starts_at`` and one more every ``every_days`` days.
+
+    Without a start, every lesson is open at once.
+    """
+    for lesson in await list_lessons(session, course_id):
+        wait = timedelta(days=every_days * (lesson.position - 1))
+        lesson.release_at = starts_at + wait if starts_at is not None else None
+    await session.flush()

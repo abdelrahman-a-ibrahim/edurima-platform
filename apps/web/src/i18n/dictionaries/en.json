@@ -754,7 +754,8 @@
       "cohort": "Cohorts",
       "session": "Lectures",
       "lead": "Team requests",
-      "video": "Videos"
+      "video": "Videos",
+      "lesson": "Lessons"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -769,7 +770,11 @@
       "session_delete": "Removed a lecture",
       "lead_update": "Moved a team request",
       "video_create": "Started a video upload",
-      "video_delete": "Deleted a video"
+      "video_delete": "Deleted a video",
+      "lesson_create": "Added a lesson",
+      "lesson_update": "Edited a lesson",
+      "lesson_delete": "Deleted a lesson",
+      "lesson_release": "Changed lesson release dates"
     },
     "emptyValue": "(empty)"
   },
@@ -825,7 +830,7 @@
   },
   "adminVideos": {
     "title": "Videos",
-    "body": "The library of recorded course videos. Each upload becomes an encrypted stream in several qualities; that takes about as long as the video itself.",
+    "body": "The library of recorded course videos. Each upload becomes an encrypted stream in several qualities; that can take up to twice as long as the video itself.",
     "name": "Video title",
     "file": "MP4 file",
     "fileHint": "Up to 20 GB. Keep this page open until the upload ends.",
@@ -858,6 +863,54 @@
     "no": "No",
     "empty": "No videos yet.",
     "older": "Older videos",
-    "unavailable": "Videos can't be loaded right now. Try again shortly."
+    "unavailable": "Videos can't be loaded right now. Try again shortly.",
+    "preview": "Preview",
+    "hidePreview": "Hide the preview",
+    "inUse": "A lesson uses this video. Remove it from the lesson first."
+  },
+  "player": {
+    "loading": "Loading the video…",
+    "noAccess": "This video isn't available to your account right now.",
+    "unavailable": "The video stopped loading. Check your connection and try again.",
+    "retry": "Try again",
+    "speed": "Speed",
+    "quality": "Quality",
+    "auto": "Automatic"
+  },
+  "adminLessons": {
+    "title": "Lessons",
+    "body": "Students watch them in this order. Upload the videos first, in Videos.",
+    "empty": "No lessons yet.",
+    "titleEn": "Lesson title (English)",
+    "titleAr": "Lesson title (Arabic, optional)",
+    "titleArHint": "Leave empty to use the English title.",
+    "video": "Video",
+    "noVideo": "No video yet",
+    "releaseDate": "Opens on (optional)",
+    "releaseTime": "Time",
+    "releaseHint": "Cairo time. Without a date the lesson is open at once.",
+    "add": "Add a lesson",
+    "save": "Save",
+    "close": "Close",
+    "edit": "Edit",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this lesson? Its video stays in Videos.",
+    "yes": "Yes, delete",
+    "no": "No",
+    "moveUp": "Move up: {title}",
+    "moveDown": "Move down: {title}",
+    "opensAt": "Opens {time}",
+    "openNow": "Open",
+    "dripTitle": "Open the lessons one by one",
+    "dripBody": "Sets the opening date of every lesson: the first on the start date, then one more each time. It replaces the dates above.",
+    "dripStart": "First lesson opens on",
+    "dripDays": "Days between lessons",
+    "dripApply": "Set the dates",
+    "dripNone": "Open them all now",
+    "problems": {
+      "unknown_video": "This video was deleted. Reload the page.",
+      "lessons_changed": "The lessons changed in another tab. Reload the page.",
+      "not_recorded": "Save the course as a recorded course first."
+    }
   }
 }

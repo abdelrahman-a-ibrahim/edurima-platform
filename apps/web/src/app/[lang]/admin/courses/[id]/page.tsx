@@ -1,4 +1,4 @@
-/** Edit a course (#213). */
+/** Edit a course (#213) and, for a recorded one, its lessons (#14). */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -6,9 +6,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CourseForm } from "@/components/admin/course-form";
+import { Lessons } from "@/components/admin/lessons";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { getCourse } from "@/lib/admin";
+import { getCourse, listLessons, listVideos } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
 
 type Params = PageProps<"/[lang]/admin/courses/[id]">["params"];
@@ -17,6 +18,27 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   const { lang } = await params;
   if (!isLocale(lang)) return {};
   return { title: (await getDictionary(lang)).adminCourses.edit };
+}
+
+/** The lessons of a recorded course, with the video library to pick from. */
+async function CourseLessons({ courseId, locale }: { courseId: string; locale: Locale }) {
+  const [t, lessons, videos] = await Promise.all([
+    getDictionary(locale),
+    listLessons(courseId),
+    listVideos({ limit: 200 }),
+  ]);
+  if (!lessons.ok || !videos.ok) {
+    return <p className="text-ink-muted mt-10">{t.adminCourses.unavailable}</p>;
+  }
+  return (
+    <Lessons
+      courseId={courseId}
+      initial={lessons.data}
+      videos={videos.data}
+      locale={locale}
+      t={{ adminLessons: t.adminLessons, adminVideos: t.adminVideos, errors: t.errors }}
+    />
+  );
 }
 
 /** The form for one course (request-time data). */
@@ -45,6 +67,7 @@ async function EditCourse({ params }: { params: Params }) {
         </Link>
       </p>
       <CourseForm locale={locale} course={course} t={{ adminCourses: c, errors: t.errors }} />
+      {course.kind === "recorded" && <CourseLessons courseId={course.id} locale={locale} />}
     </div>
   );
 }

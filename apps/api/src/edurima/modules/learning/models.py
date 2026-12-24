@@ -1,12 +1,21 @@
-"""Enrollments: a user's right to access a cohort (phase 1) or a course (phase 2).
+"""Enrollments (who may access what) and the lessons of recorded courses.
 
 Access rights come only from an active enrollment. Enrollments are created by
 the billing flow when an order is paid, or manually by an admin (audited).
 """
 
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
+from sqlalchemy import (
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -58,3 +67,27 @@ class Enrollment(IdMixin, TimestampMixin, TenantMixin, Base):
     order_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT")
     )
+
+
+class Lesson(IdMixin, TimestampMixin, TenantMixin, Base):
+    """One lesson of a recorded course (#14)."""
+
+    __tablename__ = "lessons"
+    __table_args__ = (
+        # Checked at commit, so lessons can swap places in one transaction.
+        UniqueConstraint("course_id", "position", deferrable=True, initially="DEFERRED"),
+    )
+
+    course_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("courses.id", ondelete="RESTRICT")
+    )
+    # 1, 2, 3 ... in the order students watch them.
+    position: Mapped[int]
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_ar: Mapped[str] = mapped_column(String(200))
+    # RESTRICT: a video that a lesson uses can't be deleted.
+    video_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("videos.id", ondelete="RESTRICT"), index=True
+    )
+    # Students can watch from this moment (weekly drip). Empty: at once.
+    release_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

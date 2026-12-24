@@ -17,6 +17,7 @@
   "dependencies": {
     "@hookform/resolvers": "^7.0.16",
     "clsx": "^2.1.1",
+    "hls.js": "^1.7.5",
     "next": "16.5.1",
     "openapi-fetch": "^0.17.0",
     "react": "19.3.1",

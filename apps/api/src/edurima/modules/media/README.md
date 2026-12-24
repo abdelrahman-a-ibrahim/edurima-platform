@@ -1,6 +1,6 @@
 # `media` module
 
-> Status: lecture recordings (#163), payment screenshots (#152) and the video pipeline (#13) are done. Lessons and playback of the streams come next (#14).
+> Status: lecture recordings (#163), payment screenshots (#152) and the video pipeline with protected playback (#13, #14) are done.
 
 ## Purpose
 Files and video: private uploads, short-lived signed URLs, and the pipeline that turns course videos into encrypted streams.
@@ -66,6 +66,17 @@ ffmpeg reads the upload only as an MP4 from a local file: a crafted file can't m
 The process is not a job of the queue: jobs hold a database transaction and a five-minute lease, and a video can take an hour. In Kubernetes a CronJob starts it every five minutes and it exits when nothing waits (`infra/k8s/values/*/transcoder.yaml`). It has its own image, because ffmpeg adds about 550 MB that the API doesn't need.
 
 Locally: `docker compose --profile video up -d transcoder`, or `uv run python -m edurima.transcoder --watch` with ffmpeg installed.
+
+## Playback (#14)
+`streams.py` serves a finished video to callers that already checked access (`learning` for students, `router.py` for the admin preview):
+
+| File | Content |
+| --- | --- |
+| `master.m3u8` | The qualities |
+| `720p.m3u8` | The stored playlist with every segment address signed for `MEDIA_URL_TTL_SECONDS`, the key's path, and `#EXT-X-EDURIMA-RENEW:<seconds>`, which tells our player when to ask again |
+| `key` | The 16-byte AES key |
+
+All answers are `private, no-store`. The web player (`apps/web/src/components/learning/stream-player.tsx`) takes each segment's address from a playlist that is still fresh, so a video paused overnight continues.
 
 ## How to test
 `uv run pytest tests/modules/test_videos.py` (the transcoding tests need ffmpeg and are skipped without it).
