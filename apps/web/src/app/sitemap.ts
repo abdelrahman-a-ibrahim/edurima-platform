@@ -7,7 +7,8 @@ import type { MetadataRoute } from "next";
 import { connection } from "next/server";
 
 import { locales } from "@/i18n/config";
-import { listCohorts } from "@/lib/catalog";
+import { isAvailable } from "@/config/features";
+import { listCohorts, listRecordedCourses } from "@/lib/catalog";
 import { siteUrl } from "@/lib/runtime-config";
 
 const STATIC_PATHS = [
@@ -41,5 +42,7 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const cohortPaths = lists
     .flatMap((l) => (l.ok ? l.data : []))
     .map((c) => `/courses/live/${c.slug}`);
-  return [...STATIC_PATHS, ...cohortPaths].map(entry);
+  const recorded = isAvailable("recordedCourses") ? await listRecordedCourses() : null;
+  const recordedPaths = recorded?.ok ? recorded.data.map((c) => `/courses/recorded/${c.slug}`) : [];
+  return [...STATIC_PATHS, ...cohortPaths, ...recordedPaths].map(entry);
 }

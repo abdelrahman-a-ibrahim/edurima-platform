@@ -24,4 +24,4 @@ The value in the first column is `courses.kind` in the database (`modules/catalo
 
 - Never write "دفعة" for a cohort; always use "مجموعة".
 - Course titles and technical terms (Kubernetes, DevOps, MCP) stay in English in both languages.
-- Live courses and workshops share one booking flow, and the URL `/courses/live/<cohort-slug>`. The catalog splits them into tabs: `/courses` and `/courses/workshops`.
+- Live courses and workshops share one booking flow, and the URL `/courses/live/<cohort-slug>`. The catalog splits them into tabs: `/courses` and `/courses/workshops`. Recorded courses have no group or seats: `/courses/recorded/<course-slug>`.

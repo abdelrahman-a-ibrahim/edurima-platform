@@ -8,13 +8,15 @@ from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
+from edurima.core.storage import ObjectStorage
 from edurima.core.tenancy import current_tenant
-from edurima.modules.catalog.service import get_courses
+from edurima.modules.catalog.service import CourseInfo, get_courses
+from edurima.modules.cohorts.service import list_recordings
 from edurima.modules.learning.models import Lesson
 from edurima.modules.learning.service import has_course_access
 from edurima.modules.media.service import lesson_prefix
 from edurima.modules.media.streams import get_summaries
-from edurima.modules.media.videos import delete_files_later
+from edurima.modules.media.videos import delete_files_later, from_stored_file
 
 
 def is_released(lesson: Lesson, now: datetime | None = None) -> bool:
@@ -29,6 +31,33 @@ async def _check_course(session: AsyncSession, course_id: UUID) -> None:
         raise NotFoundError("Course not found.")
     if course.kind != "recorded":
         raise ConflictError("Only recorded courses have lessons.", reason="not_recorded")
+
+
+async def lesson_counts(session: AsyncSession, course_ids: set[UUID]) -> dict[UUID, int]:
+    """How many lessons each course has; courses without any are missing."""
+    rows = await session.execute(
+        select(Lesson.course_id, func.count())
+        .where(Lesson.tenant_id == current_tenant(), Lesson.course_id.in_(course_ids))
+        .group_by(Lesson.course_id)
+    )
+    return {course_id: count for course_id, count in rows}
+
+
+async def get_course_on_sale(session: AsyncSession, course_id: UUID) -> CourseInfo:
+    """A recorded course people can buy: published, with at least one lesson.
+
+    Raises:
+        NotFoundError: Anything else, told the same way.
+    """
+    course = (await get_courses(session, {course_id})).get(course_id)
+    if (
+        course is None
+        or course.kind != "recorded"
+        or course.status != "published"
+        or not await lesson_counts(session, {course_id})
+    ):
+        raise NotFoundError("Course not found.")
+    return course
 
 
 async def _check_video(session: AsyncSession, video_id: UUID | None) -> None:
@@ -98,6 +127,35 @@ async def add_lesson(session: AsyncSession, course_id: UUID, fields: dict[str, A
     session.add(lesson)
     await session.flush()
     return lesson
+
+
+async def add_recordings(
+    session: AsyncSession, storage: ObjectStorage, course_id: UUID, cohort_id: UUID
+) -> int:
+    """Add every recorded lecture of a live group as a lesson (#30).
+
+    Safe to repeat: lectures whose recording is already in the course are
+    skipped, so later recordings can be added the same way.
+
+    Returns:
+        How many lessons were added.
+    """
+    await _check_course(session, course_id)
+    recordings = await list_recordings(session, cohort_id)
+    if not recordings:
+        raise ConflictError("This group has no recordings yet.", reason="no_recordings")
+    used = {lesson.video_id for lesson in await list_lessons(session, course_id)}
+    added = 0
+    for recording in recordings:
+        video = await from_stored_file(
+            session, storage, title=recording.title_en, key=recording.key
+        )
+        if video is None or video.id in used:
+            continue
+        titles = {"title_en": recording.title_en, "title_ar": recording.title_ar}
+        await add_lesson(session, course_id, {**titles, "video_id": video.id})
+        added += 1
+    return added
 
 
 async def update_lesson(session: AsyncSession, lesson: Lesson, changes: dict[str, Any]) -> None:

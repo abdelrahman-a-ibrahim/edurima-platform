@@ -119,9 +119,10 @@ modules = [
 # Allowed cross-module calls: only into another module's public `service`.
 ignore_imports = [
     "edurima.modules.cohorts.router -> edurima.modules.catalog.service",
-    "edurima.modules.billing.service -> edurima.modules.catalog.service",
-    "edurima.modules.billing.service -> edurima.modules.cohorts.service",
-    "edurima.modules.billing.service -> edurima.modules.learning.service",
+    "edurima.modules.billing.items -> edurima.modules.catalog.service",
+    "edurima.modules.billing.items -> edurima.modules.cohorts.service",
+    "edurima.modules.billing.items -> edurima.modules.learning.lessons",
+    "edurima.modules.billing.items -> edurima.modules.learning.service",
     "edurima.modules.billing.service -> edurima.modules.auth.service",
     "edurima.modules.billing.router -> edurima.modules.auth.service",
     # Payment screenshots (#152): upload checks and signed URLs live in media.
@@ -172,6 +173,10 @@ ignore_imports = [
     "edurima.modules.learning.lessons_router -> edurima.modules.media.streams",
     "edurima.modules.learning.lessons -> edurima.modules.media.service",
     "edurima.modules.learning.lessons -> edurima.modules.media.videos",
+    # A recorded course from a live group's recordings, and its public page (#30).
+    "edurima.modules.learning.lessons -> edurima.modules.cohorts.service",
+    "edurima.modules.learning.catalog_router -> edurima.modules.catalog.service",
+    "edurima.modules.learning.catalog_router -> edurima.modules.media.streams",
     # The student's courses, progress and attachments (#15).
     "edurima.modules.learning.progress -> edurima.modules.catalog.service",
     "edurima.modules.learning.progress -> edurima.modules.media.streams",

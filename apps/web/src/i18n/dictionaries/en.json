@@ -147,7 +147,9 @@
     "liveEmptyTitle": "The first live courses open very soon",
     "liveEmptyBody": "Sign up and you'll be the first to know when booking opens, with early-bird prices.",
     "workshopsEmptyTitle": "The first workshops open very soon",
-    "workshopsEmptyBody": "Short live sessions where you build one real thing in a few hours. Sign up to hear first when booking opens."
+    "workshopsEmptyBody": "Short live sessions where you build one real thing in a few hours. Sign up to hear first when booking opens.",
+    "recordedEmptyTitle": "The first recorded courses open very soon",
+    "recordedEmptyBody": "Watch at your own pace, whenever you like. Sign up to hear first when they open."
   },
   "hero": {
     "live": "LIVE",
@@ -326,7 +328,18 @@
     "unavailableTitle": "We can't load this order right now",
     "unavailableBody": "Please refresh in a moment.",
     "lectures": "Live lectures",
-    "heldNote": "This seat is held for you until {time}. Book before then to keep it."
+    "heldNote": "This seat is held for you until {time}. Book before then to keep it.",
+    "goToCourse": "Start watching",
+    "watchAnytime": "Watch at your own pace",
+    "recorded": {
+      "title": "Buy this course",
+      "pendingTitle": "One step left",
+      "pendingBody": "Complete the payment before {time} to open your course.",
+      "paidTitle": "Your course is ready!",
+      "paidBody": "Payment confirmed. Watch it whenever you like.",
+      "expiredTitle": "This order ended",
+      "expiredBody": "We didn't receive the payment in time. Already paid? Write to us with your order number and we'll sort it out. Otherwise, order again."
+    }
   },
   "instapay": {
     "stepsTitle": "Pay with InstaPay in 4 steps",
@@ -776,7 +789,8 @@
       "lesson_delete": "Deleted a lesson",
       "lesson_release": "Changed lesson release dates",
       "lesson_attach": "Added a file to a lesson",
-      "lesson_detach": "Removed a file from a lesson"
+      "lesson_detach": "Removed a file from a lesson",
+      "lesson_import": "Added a group's recordings as lessons"
     },
     "emptyValue": "(empty)"
   },
@@ -912,8 +926,14 @@
     "problems": {
       "unknown_video": "This video was deleted. Reload the page.",
       "lessons_changed": "The lessons changed in another tab. Reload the page.",
-      "not_recorded": "Save the course as a recorded course first."
-    }
+      "not_recorded": "Save the course as a recorded course first.",
+      "no_recordings": "This group has no recordings yet."
+    },
+    "importTitle": "Add a live group's recordings",
+    "importBody": "Every recorded lecture becomes a lesson, in lecture order. Lectures that are already here are skipped, and the videos are prepared in the background.",
+    "importGroup": "Group",
+    "importChoose": "Choose a group",
+    "importApply": "Add the recordings"
   },
   "learn": {
     "recorded": "Recorded courses",
@@ -952,5 +972,15 @@
       "attachment_size": "The file is larger than 100 MB.",
       "too_many_attachments": "A lesson can have 20 files at most."
     }
+  },
+  "recordedCourse": {
+    "badge": "Recorded course",
+    "lessons": "Lessons: {n}",
+    "total": "Total time: {time}",
+    "outline": "What's inside",
+    "opensAt": "Opens {time}",
+    "preparing": "Video coming soon",
+    "buy": "Buy the course",
+    "anytime": "Watch whenever you like, as often as you like."
   }
 }

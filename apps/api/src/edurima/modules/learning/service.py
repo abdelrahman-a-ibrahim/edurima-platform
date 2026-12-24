@@ -61,6 +61,26 @@ async def grant_cohort_access(
     return True
 
 
+async def grant_course_access(
+    session: AsyncSession, *, user_id: UUID, course_id: UUID, source: str, order_id: UUID | None
+) -> bool:
+    """Give the user access to a recorded course; return False if they already had it."""
+    if await has_course_access(session, user_id, course_id):
+        return False
+    session.add(
+        Enrollment(
+            tenant_id=current_tenant(),
+            user_id=user_id,
+            course_id=course_id,
+            status="active",
+            source=source,
+            order_id=order_id,
+        )
+    )
+    await session.flush()
+    return True
+
+
 async def list_cohort_members(session: AsyncSession, cohort_id: UUID) -> list[UUID]:
     """Return the user ids with an active enrollment in the cohort."""
     rows = await session.scalars(

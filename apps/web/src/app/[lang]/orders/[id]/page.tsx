@@ -44,11 +44,13 @@ function orderNumber(order: Order): string {
 
 /** Title, message and colour for each order status. */
 function statusView(order: Order, locale: Locale, t: Dictionary) {
+  // A recorded course has no seat or group to talk about (#30).
+  const recorded = order.item_type === "course";
   const views: Record<string, { title: string; body: string; tone: string; icon: ReactNode }> = {
     pending: {
-      title: t.checkout.pendingTitle,
+      title: recorded ? t.checkout.recorded.pendingTitle : t.checkout.pendingTitle,
       body: order.expires_at
-        ? interpolate(t.checkout.pendingBody, {
+        ? interpolate(recorded ? t.checkout.recorded.pendingBody : t.checkout.pendingBody, {
             time: formatDateTime(order.expires_at, locale, "Africa/Cairo"),
           })
         : "",
@@ -56,8 +58,8 @@ function statusView(order: Order, locale: Locale, t: Dictionary) {
       icon: "…",
     },
     paid: {
-      title: t.checkout.paidTitle,
-      body: t.checkout.paidBody,
+      title: recorded ? t.checkout.recorded.paidTitle : t.checkout.paidTitle,
+      body: recorded ? t.checkout.recorded.paidBody : t.checkout.paidBody,
       tone: "bg-success text-white",
       icon: <CheckIcon />,
     },
@@ -68,8 +70,8 @@ function statusView(order: Order, locale: Locale, t: Dictionary) {
       icon: "!",
     },
     expired: {
-      title: t.checkout.expiredTitle,
-      body: t.checkout.expiredBody,
+      title: recorded ? t.checkout.recorded.expiredTitle : t.checkout.expiredTitle,
+      body: recorded ? t.checkout.recorded.expiredBody : t.checkout.expiredBody,
       tone: "bg-coral text-white",
       icon: "!",
     },
@@ -105,8 +107,9 @@ async function OrderView({ params }: { params: Params }) {
   const order = result.data;
   const ar = locale === "ar";
   const view = statusView(order, locale, t);
+  const recorded = order.item_type === "course";
   const coursePath = order.item
-    ? `/${locale}/courses/live/${order.item.slug}`
+    ? `/${locale}/courses/${recorded ? "recorded" : "live"}/${order.item.slug}`
     : `/${locale}/courses`;
   const instructions = order.payment?.instructions as InstapayInstructions | undefined;
 
@@ -156,8 +159,13 @@ async function OrderView({ params }: { params: Params }) {
               <dd className="font-semibold">
                 {ar ? order.item.course_title_ar : order.item.course_title_en}
               </dd>
-              <dt className="text-ink-muted">{t.checkout.group}</dt>
-              <dd className="font-semibold">{ar ? order.item.name_ar : order.item.name_en}</dd>
+              {/* Recorded courses have no group. */}
+              {!recorded && (
+                <>
+                  <dt className="text-ink-muted">{t.checkout.group}</dt>
+                  <dd className="font-semibold">{ar ? order.item.name_ar : order.item.name_en}</dd>
+                </>
+              )}
             </>
           )}
           <dt className="text-ink-muted">{t.checkout.subtotal}</dt>
@@ -184,7 +192,11 @@ async function OrderView({ params }: { params: Params }) {
       {/* Next step for each status. */}
       <div className="flex flex-wrap gap-3">
         {order.status === "paid" && (
-          <ButtonLink href={`/${locale}/dashboard`}>{t.checkout.goToLearning}</ButtonLink>
+          <ButtonLink
+            href={recorded ? `/${locale}/learn/${order.item_id}` : `/${locale}/dashboard`}
+          >
+            {recorded ? t.checkout.goToCourse : t.checkout.goToLearning}
+          </ButtonLink>
         )}
         {(order.status === "failed" || order.status === "expired") && (
           <ButtonLink href={coursePath}>{t.checkout.tryAgain}</ButtonLink>

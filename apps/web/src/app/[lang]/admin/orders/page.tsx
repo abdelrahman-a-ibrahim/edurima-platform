@@ -64,7 +64,11 @@ function OrderCard({ order, locale, t }: { order: AdminOrder; locale: Locale; t:
           {order.item && (
             <p className="mt-1 text-sm">
               {ar ? order.item.course_title_ar : order.item.course_title_en} ·{" "}
-              {ar ? order.item.name_ar : order.item.name_en}
+              {order.item_type === "course"
+                ? t.adminCourses.kindRecorded
+                : ar
+                  ? order.item.name_ar
+                  : order.item.name_en}
             </p>
           )}
         </div>

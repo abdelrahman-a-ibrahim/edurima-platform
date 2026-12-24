@@ -39,6 +39,7 @@ from edurima.modules.cohorts.webhook_router import router as jitsi_events_router
 from edurima.modules.leads.router import router as leads_router
 from edurima.modules.learning.admin_router import router as enrollments_admin_router
 from edurima.modules.learning.attachments_router import router as attachments_router
+from edurima.modules.learning.catalog_router import router as recorded_catalog_router
 from edurima.modules.learning.lessons_router import router as lessons_router
 from edurima.modules.learning.router import router as my_courses_router
 from edurima.modules.media.router import router as videos_router
@@ -137,6 +138,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Business module routers (each module exposes one router).
     app.include_router(auth_router)
     app.include_router(catalog_router)
+    app.include_router(recorded_catalog_router)
     app.include_router(billing_router)
     app.include_router(live_router)
     app.include_router(jitsi_events_router)

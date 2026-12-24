@@ -13,7 +13,8 @@ Who may access what. An **enrollment** grants one user access to one cohort (liv
 - `attachments_router.py`: files that come with a lesson.
 
 ## Public interface
-- `service.py`: `has_cohort_access`, `grant_cohort_access` (idempotent).
+- `service.py`: `has_cohort_access`, `has_course_access`, `grant_cohort_access`, `grant_course_access` (idempotent).
+- `lessons.py`: `get_course_on_sale` (published, with at least one lesson).
 
 ## Connections
 - Depends on: `edurima.core`.
@@ -29,6 +30,14 @@ Who may access what. An **enrollment** grants one user access to one cohort (liv
 | `PUT /admin/courses/{id}/lessons/release` | Admin | First lesson at a date, then one every N days; or all open now |
 
 Someone who is not enrolled gets `404`, like an unknown lesson. An enrolled student gets `403` with `reason: lesson_locked` and `release_at` before the lesson opens. Access is checked on every playlist and key request, so a refund stops playback within minutes. A video that a lesson uses can't be deleted.
+
+## Selling recorded courses (#30)
+| Endpoint | Who | What |
+| --- | --- | --- |
+| `GET /catalog/recorded-courses`, `GET /catalog/recorded-courses/{slug}` | Everyone | Courses on sale; one course with its outline (titles, lengths, opening dates, no ids) |
+| `POST /admin/courses/{id}/lessons/from-cohort` | Admin | Turn a live group's recordings into lessons, in lecture order |
+
+Adding a group's recordings can be repeated: lectures that are already in the course are skipped. The files are not copied. The transcoder reads the lecture's own file, so keep the recording until its video is ready.
 
 ## Progress and attachments (#15)
 | Endpoint | Who | What |

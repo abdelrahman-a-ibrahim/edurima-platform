@@ -1,19 +1,40 @@
 """Request and response bodies for checkout and orders."""
 
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 
 class CheckoutIn(BaseModel):
-    """Buy a seat. Only *what* to buy; the server computes the price."""
+    """Buy a seat in a group or a recorded course. The server computes the price."""
 
-    cohort_id: UUID
+    # Exactly one of the two.
+    cohort_id: UUID | None = None
+    course_id: UUID | None = None
     currency: Literal["EGP", "USD"] = "EGP"
     provider: Literal["instapay"] = "instapay"
     coupon_code: str | None = Field(default=None, max_length=40)
+
+    @model_validator(mode="after")
+    def _one_item(self) -> Self:
+        """Refuse a request that names nothing, or both."""
+        if (self.cohort_id is None) == (self.course_id is None):
+            raise ValueError("Send either cohort_id or course_id.")
+        return self
+
+    @property
+    def item_type(self) -> str:
+        """What kind of item this is, as orders store it."""
+        return "course" if self.cohort_id is None else "cohort"
+
+    @property
+    def item_id(self) -> UUID:
+        """The id that was sent."""
+        item_id = self.cohort_id or self.course_id
+        assert item_id is not None  # noqa: S101 (the validator checked it)
+        return item_id
 
 
 class PaymentReferenceIn(BaseModel):
@@ -61,8 +82,9 @@ class PaymentOut(BaseModel):
 class OrderItemOut(BaseModel):
     """What was bought, for display (checkout result and order pages)."""
 
-    # Cohort slug, used to link back to its page.
+    # Slug of the cohort or the recorded course, used to link back to its page.
     slug: str
+    # The group; empty for a recorded course.
     name_en: str
     name_ar: str
     course_title_en: str
@@ -87,7 +109,7 @@ class OrderOut(BaseModel):
     expires_at: datetime | None
     paid_at: datetime | None
     payment: PaymentOut | None
-    # None only if the cohort no longer exists.
+    # None only if the item no longer exists.
     item: OrderItemOut | None = None
 
 
@@ -97,6 +119,7 @@ class AdminOrderOut(BaseModel):
     id: UUID
     user_id: UUID
     status: str
+    item_type: str
     item_id: UUID
     currency: str
     amount_minor: int

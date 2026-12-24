@@ -1,13 +1,15 @@
 /**
  * Courses page, "Recorded courses" and "Workshops" tabs. While a type is not
  * launched (see config/features.ts) it shows the under-construction view;
- * launched workshops list their open cohorts like the live-courses tab.
+ * launched workshops list their open cohorts like the live-courses tab, and
+ * launched recorded courses list the courses on sale (#30).
  */
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
 import { CohortList, CohortListSkeleton } from "@/components/catalog/cohort-list";
 import { CourseTabs, type CourseTab } from "@/components/catalog/course-tabs";
+import { RecordedList } from "@/components/catalog/recorded-list";
 import { UnderConstruction } from "@/components/catalog/under-construction";
 import { isAvailable } from "@/config/features";
 import { isLocale } from "@/i18n/config";
@@ -40,7 +42,11 @@ export default async function CourseTypePage({ params }: PageProps<"/[lang]/cour
             <CohortList kind="workshop" locale={lang} t={t} />
           </Suspense>
         )}
-        {/* Real listing replaces this when the type launches (recorded: phase 2). */}
+        {key === "recordedCourses" && isAvailable(key) && (
+          <Suspense fallback={<CohortListSkeleton />}>
+            <RecordedList locale={lang} t={t} />
+          </Suspense>
+        )}
         {!isAvailable(key) && (
           <UnderConstruction
             locale={lang}

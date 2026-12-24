@@ -1,6 +1,6 @@
 # `billing` module
 
-> Status: billing core, InstaPay and the admin payments queue are done (#96-#100, #105, #107). Coming: Paymob (#17), payment-proof uploads (#152), receipts (#110), Paddle (#31).
+> Status: billing core, InstaPay and the admin payments queue are done (#96-#100, #105, #107), for groups and recorded courses (#30). Coming: Paymob (#17), payment-proof uploads (#152), receipts (#110), Paddle (#31).
 
 ## Purpose
 Everything about money: what something costs, holding a seat while the student pays, confirming payment, and granting access once paid. Prices are always computed on the server.
@@ -11,7 +11,7 @@ Everything about money: what something costs, holding a seat while the student p
 | Provider port (#96) | `ports.PaymentProvider`: `create_checkout` returns a redirect URL or instructions plus a provider reference. Adapters live in `providers/`, selected by `providers/registry.py`. |
 | InstaPay (#105) | Zero fees. Instructions show the InstaPay address, the exact amount and a unique code like `EDU-7K3M9Q`; the student submits their transfer reference; an admin confirms. Holds the seat 48 h. |
 | State machine (#97) | `pending → paid / failed / expired`, `paid → refunded`, plus `expired → paid` for late payments. Transitions are idempotent (`state.py`). |
-| Checkout (#98) | Requires `Idempotency-Key`. Refuses if already enrolled; reuses a live pending order; computes the price from the database (cohort override, else course); applies a coupon; reserves the seat atomically; creates the pending order. |
+| Checkout (#98) | Requires `Idempotency-Key`. Refuses if already enrolled; reuses a live pending order; computes the price from the database (`items.py`: cohort override, else course; a recorded course has one price); applies a coupon; reserves the seat atomically; creates the pending order. |
 | Coupons (#99) | Percent or fixed, start and expiry, total uses, per-user limit, optional item restriction, case-insensitive codes; each failure has a precise `reason`. Total and per-user limits count paid orders plus unpaid orders still holding the coupon, under a row lock, so two buyers can't take its last use (#122). `used_count` goes up when paid; a late payment on a coupon used up meanwhile still enrolls and logs `coupon_over_limit_late_payment`. |
 | Payment screenshot (#152) | Optional image of the InstaPay transfer (`proofs.py`). The browser uploads it straight to private storage with a URL signed for its exact type and size; a job then checks the real file type and scans it. Only a `clean` file can be opened, by an admin, with a link that works for 5 minutes. A bad file is deleted and the student is asked for another. Deleted after 90 days, and at once when the student deletes their account. |
 | Paid → enrolled (#100) | `mark_paid` in one transaction: order paid, enrollment granted (idempotent), coupon use counted, `billing.order_paid` published. Late payments re-take a seat if one is free. |
@@ -45,3 +45,6 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 
 ## Coupons admin (#115)
 `GET/POST /admin/coupons`, `PATCH /admin/coupons/{id}` (`coupons_admin.py`). Percent 1-100 without currency; fixed > 0 with EGP/USD; end after start; codes unique per tenant, case-insensitive. Coupons are never deleted (switch off with `is_active: false`). Once used, `code`, `kind`, `value` and `currency` are locked (`coupon_in_use`), and `max_uses` can't go below `used_count`. Admin writes are logged with the admin's id.
+
+## Recorded courses (#30)
+`POST /checkout` takes `cohort_id` or `course_id`, exactly one. `items.py` holds everything that differs between the two: the price, seats (recorded courses have none), enrollment, and names for pages and emails. A recorded course can be bought when it is published and has at least one lesson. Orders, coupons, InstaPay and expiry are the same for both.

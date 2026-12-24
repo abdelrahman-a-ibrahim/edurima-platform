@@ -186,6 +186,32 @@ async def test_payment_receipt_in_both_languages(monkeypatch: pytest.MonkeyPatch
     assert "4,500 ج.م." in ar.text and "/ar/dashboard" in ar.text
 
 
+async def test_receipt_of_a_recorded_course_has_no_group(monkeypatch: pytest.MonkeyPatch) -> None:
+    mailer = MemoryMailer()
+    monkeypatch.setattr(handlers, "get_mailer", lambda: mailer)
+    ctx = JobContext(job_id=uuid4(), tenant_id=None, attempt=1, session=None)  # type: ignore[arg-type]
+    payload = {
+        "email": "a@x.com",
+        "name": "Mona",
+        "order_number": "4316162B",
+        "item_type": "course",
+        "course_title": "Kubernetes",
+        "cohort_name": "",
+        "cohort_starts_on": "",
+        "amount_minor": 150000,
+        "currency": "EGP",
+        "paid_at": "2026-12-15T10:00:00+00:00",
+        "schedule": [],
+    }
+    for locale in ("en", "ar"):
+        await handlers.send_payment_receipt(ctx, {**payload, "locale": locale})
+    en, ar = mailer.sent
+    assert en.subject == "Your course is ready to watch: payment receipt"
+    for words in ("seat", "Group", "schedule"):
+        assert words not in en.text + en.html
+    assert "المجموعة" not in ar.text + ar.html
+
+
 async def test_reminder_shows_a_written_date_in_each_language(
     monkeypatch: pytest.MonkeyPatch,
 ) -> None:

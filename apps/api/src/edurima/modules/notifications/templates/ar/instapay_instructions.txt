@@ -1,9 +1,11 @@
 أهلًا {{ name }}،
 
-حجزنا لك مكانًا حتى {{ hold_until }}.
+{% if recorded %}طلبك مفتوح حتى {{ hold_until }}.{% else %}حجزنا لك مكانًا حتى {{ hold_until }}.{% endif %}
 
 الدورة: {{ course_title }}
+{% if cohort_name %}
 المجموعة: {{ cohort_name }}
+{% endif %}
 {% if cohort_starts %}
 بداية المجموعة: {{ cohort_starts }}
 {% endif %}
