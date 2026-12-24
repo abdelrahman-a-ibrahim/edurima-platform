@@ -10,6 +10,8 @@ export type MyOrganisation = Schemas["MyOrganisationOut"];
 export type MyInvitation = Schemas["MyInvitationOut"];
 export type OrganisationHome = Schemas["OrganisationHomeOut"];
 export type MyClass = Schemas["MyClassOut"];
+export type ClassSummary = Schemas["ClassSummaryOut"];
+export type ClassProgress = Schemas["ClassProgressOut"];
 export type ClassDetail = Schemas["ClassDetailOut"];
 
 type Client = Awaited<ReturnType<typeof userApi>>;
@@ -53,4 +55,18 @@ export function getOrganisationHome(id: string): Promise<Loaded<OrganisationHome
 /** One class with its people. */
 export function getClass(id: string): Promise<Loaded<ClassDetail>> {
   return load((c) => c.GET("/classes/{class_id}", { params: { path: { class_id: id } } }));
+}
+
+/** Each class the visitor may see, in a few numbers (#384). */
+export function getClassSummaries(id: string): Promise<Loaded<ClassSummary[]>> {
+  return load((c) =>
+    c.GET("/organisations/{organisation_id}/progress", {
+      params: { path: { organisation_id: id } },
+    }),
+  );
+}
+
+/** Everything about how one class is doing (#384). */
+export function getClassProgress(id: string): Promise<Loaded<ClassProgress>> {
+  return load((c) => c.GET("/classes/{class_id}/progress", { params: { path: { class_id: id } } }));
 }

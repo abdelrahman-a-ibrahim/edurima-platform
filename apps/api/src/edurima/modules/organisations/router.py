@@ -5,10 +5,10 @@ may do, on every request. Our admins use the same endpoints, and what they
 change is in the audit log.
 """
 
-from typing import Annotated, Any
+from typing import Annotated, Any, Literal
 from uuid import UUID
 
-from fastapi import APIRouter, Depends, Request, status
+from fastapi import APIRouter, Depends, Request, Response, status
 
 from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.modules.admin.service import record as audit
@@ -20,7 +20,7 @@ from edurima.modules.auth.deps import (
     enforce_rate_limit,
     require_role,
 )
-from edurima.modules.organisations import classes, people
+from edurima.modules.organisations import classes, people, progress
 from edurima.modules.organisations.permissions import (
     Access,
     class_access,
@@ -31,6 +31,8 @@ from edurima.modules.organisations.schemas import (
     AcceptIn,
     ClassDetailOut,
     ClassIn,
+    ClassProgressOut,
+    ClassSummaryOut,
     CredentialsOut,
     GroupIn,
     InviteIn,
@@ -284,3 +286,59 @@ async def add_accounts(
     made = await people.add_accounts(session, access, found, body, client_ip(request, settings))
     await _note(session, request, user, access, "add_accounts", accounts=len(made))
     return made
+
+
+# --- Progress (#384) ------------------------------------------------------------------------------
+def _csv(rows: list[ClassProgressOut], locale: str) -> Response:
+    """The numbers as a download."""
+    return Response(
+        content=progress.to_csv(rows, locale),
+        media_type="text/csv; charset=utf-8",
+        headers={"Content-Disposition": 'attachment; filename="edurima-progress.csv"'},
+    )
+
+
+@router.get("/organisations/{organisation_id}/progress")
+async def organisation_progress(
+    organisation_id: UUID, user: CurrentUser, session: ReadSession, settings: AppSettings
+) -> list[ClassSummaryOut]:
+    """Each class in a few numbers; a teacher gets only their own classes."""
+    access = await organisation_access(session, user, organisation_id)
+    class_ids = await progress.visible_classes(session, access)
+    return [c.summary for c in await progress.progress_of(session, settings, class_ids)]
+
+
+@router.get("/organisations/{organisation_id}/progress.csv", response_class=Response)
+async def export_organisation_progress(
+    organisation_id: UUID,
+    user: CurrentUser,
+    session: ReadSession,
+    settings: AppSettings,
+    locale: Literal["ar", "en"] = "ar",
+) -> Response:
+    """Every student of the classes the caller may see, as a CSV file."""
+    access = await organisation_access(session, user, organisation_id)
+    class_ids = await progress.visible_classes(session, access)
+    return _csv(await progress.progress_of(session, settings, class_ids), locale)
+
+
+@router.get("/classes/{class_id}/progress")
+async def class_progress(
+    class_id: UUID, user: CurrentUser, session: ReadSession, settings: AppSettings
+) -> ClassProgressOut:
+    """How a class is doing, for its teachers and the managers."""
+    await class_access(session, user, class_id)
+    return (await progress.progress_of(session, settings, {class_id}))[0]
+
+
+@router.get("/classes/{class_id}/progress.csv", response_class=Response)
+async def export_class_progress(
+    class_id: UUID,
+    user: CurrentUser,
+    session: ReadSession,
+    settings: AppSettings,
+    locale: Literal["ar", "en"] = "ar",
+) -> Response:
+    """The same class as a CSV file."""
+    await class_access(session, user, class_id)
+    return _csv(await progress.progress_of(session, settings, {class_id}), locale)

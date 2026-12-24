@@ -1,6 +1,6 @@
 # `organisations` module
 
-> Status: in progress. Organisations and agreements (#381), their classes and people (#382) and access to the courses (#383) are done; the dashboard with progress is #384.
+> Status: in progress. Organisations and agreements (#381), their classes and people (#382) access to the courses (#383) and the dashboard with progress (#384) are done.
 
 ## Purpose
 Schools, universities and companies that bring their own students or staff, and what we agreed with each. An organisation is a customer inside our platform. It is not a tenant.
@@ -12,6 +12,7 @@ Schools, universities and companies that bring their own students or staff, and 
 - Joining by email invitation. For a young student the guardian can be invited, and chooses the child.
 - Accounts a school makes for students without an email, with passwords shown once.
 - The people of a class open its courses while the agreement runs.
+- Progress of each class and student, on the page and as a CSV file.
 - Private groups: we can teach a live course to a class ourselves.
 
 ## Who may do what
@@ -33,6 +34,8 @@ Managers and teachers have ordinary accounts (`users.role` is `student`). `permi
 | `GET /organisations/{id}` | Staff | Agreements with seats, classes, people (a teacher: own classes only) |
 | `POST /organisations/{id}/classes`, `PUT, DELETE /classes/{id}` | Manager | Classes; only an empty one can be deleted |
 | `GET /classes/{id}` | Its teachers, managers | A class with its people |
+| `GET /organisations/{id}/progress`, `.../progress.csv` | Staff | Each class in a few numbers; the file has every student (a teacher: own classes only) |
+| `GET /classes/{id}/progress`, `.../progress.csv` | Its teachers, managers | Lessons, exercises and attendance per student |
 | `POST /organisations/{id}/invitations`, `DELETE .../{id}` | Manager | Invite by email, take back |
 | `POST /classes/{id}/accounts` | Manager of a school | Up to 50 accounts, all or none |
 | `POST /classes/{id}/members`, `DELETE .../{member}` | Manager | Put members in a class, take them out |
@@ -78,6 +81,14 @@ A student of an agreement takes one seat, however many classes they are in. An i
 - **Not owned:** selling and series count only what the student has themselves (`owns_*`, `list_own_*`). They can buy a course their school lends them, and then it stays.
 - **Live courses:** without a group the organisation's own teacher gives the lessons, and all exercises of the course are open. When we teach, an admin makes a group *private* and links it to the class; the students get its lectures, recordings, reminders and calendar.
 
+## Progress (#384)
+`progress.py` collects lessons from `learning`, best tries from `exercises` and attendance from `cohorts`, with the same number of queries for one student or a thousand.
+
+- Only the courses of the class are shown. What a student learns on their own stays private.
+- The score counts each student's best try of the exercises they did. A percentage is empty when there is nothing to count.
+- Attendance exists only for our private groups, from the day the student got the group.
+- The numbers stay readable after the agreement ends, so the school can write its reports.
+
 ## Joining
 - An invitation has no secret link. Only an account that confirmed the invited address sees it, on `/join`.
 - At a school the page asks who the student is: the caller or one of their children (#373). Under the consent age only a guardian can accept. Universities and companies ask nobody's age.
@@ -103,7 +114,7 @@ A student of an agreement takes one seat, however many classes they are in. An i
 The contact person is personal data: see `docs/security/privacy.md`.
 
 ## Connections
-Reads courses through `catalog.service` and groups through `cohorts.service`; `learning.service` reads `access`; accounts through `auth.managed`; ages through `family`. Queues `notifications.send_organisation_invitation`. Screens: `/admin/organisations`, `/organisations` and `/join` in the web app.
+Reads courses through `catalog.service` and groups through `cohorts.service`; `learning.service` reads `access`; accounts through `auth.managed`; ages through `family`; progress through `learning`, `exercises` and `cohorts.attendance`. Queues `notifications.send_organisation_invitation`. Screens: `/admin/organisations`, `/organisations` and `/join` in the web app.
 
 ## Tests
-`tests/modules/test_organisations.py`, `tests/modules/test_organisation_people.py`, `tests/modules/test_organisation_access.py`
+`tests/modules/test_organisations.py`, `tests/modules/test_organisation_people.py`, `tests/modules/test_organisation_access.py`, `tests/modules/test_organisation_progress.py`

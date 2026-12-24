@@ -325,6 +325,13 @@ ignore_imports = [
     # the admin links a class to a private group.
     "edurima.modules.learning.service -> edurima.modules.organisations.access",
     "edurima.modules.organisations.classes -> edurima.modules.cohorts.service",
+    # The school's dashboard (#384) collects numbers from the modules that own them.
+    "edurima.modules.organisations.progress -> edurima.modules.auth.managed",
+    "edurima.modules.organisations.progress -> edurima.modules.catalog.service",
+    "edurima.modules.organisations.progress -> edurima.modules.cohorts.attendance",
+    "edurima.modules.organisations.progress -> edurima.modules.exercises.service",
+    "edurima.modules.organisations.progress -> edurima.modules.learning.lessons",
+    "edurima.modules.organisations.progress -> edurima.modules.learning.progress",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).
     "edurima.modules.*.router -> edurima.modules.auth.deps",
 ]

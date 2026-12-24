@@ -151,6 +151,87 @@ class GroupIn(BaseModel):
     cohort_id: UUID | None
 
 
+# --- Progress (#384) ---------------------------------------------------------------------------
+class ProgressCourseOut(CourseOut):
+    """A course of a class and how much there is to do in it."""
+
+    lessons: int
+    exercises: int
+
+
+class CourseNumbersOut(BaseModel):
+    """What one student did in one course."""
+
+    course_id: UUID
+    lessons_done: int
+    exercises_done: int
+    # Right answers and questions of the best try of each exercise they did.
+    right: int
+    asked: int
+    # Only when we teach the course: lectures that took place since they joined.
+    attended: int
+    held: int
+
+
+class ResultOut(BaseModel):
+    """The best try of one student in one exercise."""
+
+    exercise_id: UUID
+    right: int
+    total: int
+    tries: int
+
+
+class StudentProgressOut(BaseModel):
+    """One student of the class. Only the class's courses: the rest is their own business."""
+
+    member_id: UUID
+    full_name: str
+    # The last lesson or exercise; None if they did nothing yet.
+    last_active: datetime | None
+    courses: list[CourseNumbersOut]
+    results: list[ResultOut]
+
+
+class ExerciseProgressOut(BaseModel):
+    """One exercise and how the class did in it."""
+
+    id: UUID
+    course_id: UUID
+    title_en: str
+    title_ar: str
+    done_by: int
+    # Right answers out of 100, over those who did it.
+    score: int | None
+
+
+class ClassSummaryOut(BaseModel):
+    """A class in four numbers. Each is a percentage, or None when there is nothing to count."""
+
+    class_id: UUID
+    students: int
+    # Students who did a lesson or an exercise in the last seven days.
+    active: int
+    lessons: int | None
+    exercises: int | None
+    score: int | None
+    attendance: int | None
+
+
+class ClassProgressOut(BaseModel):
+    """Everything about how a class is doing."""
+
+    id: UUID
+    name: str
+    organisation_id: UUID
+    organisation_name: str
+    state: State
+    summary: ClassSummaryOut
+    courses: list[ProgressCourseOut]
+    exercises: list[ExerciseProgressOut]
+    students: list[StudentProgressOut]
+
+
 class ClassIn(BaseModel):
     """A class: its name and which of the agreed courses it studies."""
 

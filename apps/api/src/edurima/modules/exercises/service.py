@@ -117,23 +117,68 @@ async def progress_of(
     return found
 
 
+@dataclass(frozen=True)
+class Result:
+    """How one student did in one exercise: their best try (#384)."""
+
+    right: int
+    total: int
+    tries: int
+    last_at: datetime
+
+
+async def published_in(session: AsyncSession, course_ids: set[UUID]) -> list[Exercise]:
+    """The published exercises of these courses, in the order they open."""
+    rows = await session.scalars(
+        select(Exercise)
+        .where(
+            Exercise.tenant_id == current_tenant(),
+            Exercise.course_id.in_(course_ids),
+            Exercise.published.is_(True),
+        )
+        .order_by(Exercise.after_lecture.nulls_last(), Exercise.id)
+    )
+    return list(rows)
+
+
+async def results_by(
+    session: AsyncSession, user_ids: set[UUID], exercise_ids: set[UUID]
+) -> dict[tuple[UUID, UUID], Result]:
+    """(student, exercise): their best try. Exercises they never tried are missing."""
+    # Without the answers themselves, which can be long.
+    rows = await session.execute(
+        select(
+            ExerciseAttempt.user_id,
+            ExerciseAttempt.exercise_id,
+            ExerciseAttempt.right_count,
+            ExerciseAttempt.total,
+            ExerciseAttempt.created_at,
+        )
+        .where(
+            ExerciseAttempt.tenant_id == current_tenant(),
+            ExerciseAttempt.user_id.in_(user_ids),
+            ExerciseAttempt.exercise_id.in_(exercise_ids),
+        )
+        .order_by(ExerciseAttempt.number)
+    )
+    found: dict[tuple[UUID, UUID], Result] = {}
+    for user_id, exercise_id, right, total, at in rows:
+        old = found.get((user_id, exercise_id))
+        if old is None:
+            found[user_id, exercise_id] = Result(right, total, 1, at)
+        else:
+            best = max((old.right, old.total), (right, total), key=lambda x: x[0])
+            found[user_id, exercise_id] = Result(*best, old.tries + 1, at)
+    return found
+
+
 async def list_for_student(session: AsyncSession, user_id: UUID) -> list[ExerciseView]:
     """Every published exercise of the student's courses, in the order they open."""
     tenant, now = current_tenant(), datetime.now(UTC)
     cohorts = await courses_of(session, set(await list_user_cohorts(session, user_id)))
     owned = set(await list_user_courses(session, user_id))
     course_ids = owned | set(cohorts.values())
-    exercises = list(
-        await session.scalars(
-            select(Exercise)
-            .where(
-                Exercise.tenant_id == tenant,
-                Exercise.course_id.in_(course_ids),
-                Exercise.published.is_(True),
-            )
-            .order_by(Exercise.after_lecture.nulls_last(), Exercise.id)
-        )
-    )
+    exercises = await published_in(session, course_ids)
     if not exercises:
         return []
 

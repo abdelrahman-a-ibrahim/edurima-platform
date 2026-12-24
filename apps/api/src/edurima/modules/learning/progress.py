@@ -109,6 +109,31 @@ async def my_courses(session: AsyncSession, user_id: UUID) -> list[CourseView]:
     return [await course_view(session, course, user_id) for course in recorded]
 
 
+async def completed_by(
+    session: AsyncSession, user_ids: set[UUID], course_ids: set[UUID]
+) -> dict[tuple[UUID, UUID], tuple[int, datetime]]:
+    """(student, course): how many lessons are complete, and when they last watched (#384).
+
+    Students who never opened a lesson of the course are missing.
+    """
+    rows = await session.execute(
+        select(
+            LessonProgress.user_id,
+            Lesson.course_id,
+            func.count(LessonProgress.completed_at),
+            func.max(LessonProgress.updated_at),
+        )
+        .join(Lesson, Lesson.id == LessonProgress.lesson_id)
+        .where(
+            LessonProgress.tenant_id == current_tenant(),
+            LessonProgress.user_id.in_(user_ids),
+            Lesson.course_id.in_(course_ids),
+        )
+        .group_by(LessonProgress.user_id, Lesson.course_id)
+    )
+    return {(user_id, course_id): (done, last) for user_id, course_id, done, last in rows}
+
+
 async def save_progress(
     session: AsyncSession,
     lesson: Lesson,
