@@ -1,6 +1,6 @@
 # `billing` module
 
-> Status: billing core, InstaPay and the admin payments queue are done (#96-#100, #105, #107), for groups and recorded courses (#30). Coming: Paymob (#17), payment-proof uploads (#152), receipts (#110), Paddle (#31).
+> Status: billing core, InstaPay and the admin payments queue are done (#96-#100, #105, #107), for groups and recorded courses (#30). Paymob (#17) is built and waits for the merchant account. Coming: Paddle (#31).
 
 ## Purpose
 Everything about money: what something costs, holding a seat while the student pays, confirming payment, and granting access once paid. Prices are always computed on the server.
@@ -10,6 +10,7 @@ Everything about money: what something costs, holding a seat while the student p
 | --- | --- |
 | Provider port (#96) | `ports.PaymentProvider`: `create_checkout` returns a redirect URL or instructions plus a provider reference. Adapters live in `providers/`, selected by `providers/registry.py`. |
 | InstaPay (#105) | Zero fees. Instructions show the InstaPay address, the exact amount and a unique code like `EDU-7K3M9Q`; the student submits their transfer reference; an admin confirms. Holds the seat 48 h. |
+| Paymob (#101) | Cards, Meeza and wallets on Paymob's own page (`adapters/paymob.py`). Off until its keys are set. Checkout only holds the seat (15 min); `POST /orders/{id}/pay` then creates the payment and returns the page, so a slow gateway never keeps seats locked. The page is saved in `orders.checkout_url`: asking again returns the same one. If Paymob is down the order stays and the student can retry (`payment_unavailable`). |
 | State machine (#97) | `pending → paid / failed / expired`, `paid → refunded`, plus `expired → paid` for late payments. Transitions are idempotent (`state.py`). |
 | Checkout (#98) | Requires `Idempotency-Key`. Refuses if already enrolled; reuses a live pending order; computes the price from the database (`items.py`: cohort override, else course; a recorded course has one price); applies a coupon; reserves the seat atomically; creates the pending order. |
 | Coupons (#99) | Percent or fixed, start and expiry, total uses, per-user limit, optional item restriction, case-insensitive codes; each failure has a precise `reason`. Total and per-user limits count paid orders plus unpaid orders still holding the coupon, under a row lock, so two buyers can't take its last use (#122). `used_count` goes up when paid; a late payment on a coupon used up meanwhile still enrolls and logs `coupon_over_limit_late_payment`. |
@@ -19,7 +20,7 @@ Everything about money: what something costs, holding a seat while the student p
 | Admin queue (#107) | `GET /admin/orders?status=pending` and `POST /admin/orders/{id}/mark-paid` (admin role). |
 
 ## Public interface
-HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment-reference`, `GET /admin/orders`, `POST /admin/orders/{id}/mark-paid`. No Python interface for other modules yet; other modules react to `billing.order_paid`. `GET /admin/orders` rows include the student's name and email, the item and the short `order_number` (batched lookups, #114). Confirming a payment queues the receipt email (`notifications.send_payment_receipt`, dedupe key `receipt:{order_id}`, so one per order) in the same transaction, and logs the admin's id. Order responses include `item` (cohort slug and name, course title) so the web order pages can show what was bought without a second call (#104).
+HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/pay`, `POST /orders/{id}/payment-reference`, `GET /admin/orders`, `POST /admin/orders/{id}/mark-paid`. No Python interface for other modules yet; other modules react to `billing.order_paid`. `GET /admin/orders` rows include the student's name and email, the item and the short `order_number` (batched lookups, #114). Confirming a payment queues the receipt email (`notifications.send_payment_receipt`, dedupe key `receipt:{order_id}`, so one per order) in the same transaction, and logs the admin's id. Order responses include `item` (cohort slug and name, course title) so the web order pages can show what was bought without a second call (#104).
 
 ## Connections
 - **Calls:** `admin.service` (audit log of payment confirmations and coupon changes, #153), `cohorts.service` (get cohort, reserve and release seats), `catalog.service` (course prices), `learning.service` (enrollment checks and grants), `auth.service` (buyer contact), `auth.deps` (login, roles).
@@ -40,6 +41,9 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 | `INSTAPAY_HOLD_HOURS` | `48` | Seat hold for InstaPay orders |
 | `PAYMENT_PROOF_MAX_BYTES` | `8388608` | Largest screenshot accepted (8 MB) |
 | `PAYMENT_PROOF_RETENTION_DAYS` | `90` | Screenshots are deleted after this many days |
+| `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_INTEGRATION_IDS` | empty | The Paymob account; Paymob is off while any is missing. Ids are JSON: `[123,456]`. Production refuses test keys |
+| `PAYMOB_NOTIFICATION_URL` | local address | Our webhook, called by Paymob after a payment (#102) |
+| `PAYMOB_API_URL`, `PAYMOB_CHECKOUT_URL` | Egypt | Paymob's addresses, the same for test and live |
 | `CARD_HOLD_MINUTES` | `15` | Seat hold for card payments (Paymob) |
 
 ## How to test

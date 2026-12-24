@@ -21,6 +21,9 @@ class CheckoutRequest:
     customer_email: str
     customer_name: str
     description: str
+    customer_phone: str | None = None
+    # Page of ours the student comes back to after a hosted payment.
+    return_url: str = ""
 
 
 @dataclass(frozen=True)
@@ -36,6 +39,10 @@ class CheckoutResult:
     instructions: dict[str, Any] = field(default_factory=dict)
 
 
+class PaymentProviderError(Exception):
+    """The gateway is unreachable or refused; the message never holds personal data."""
+
+
 class PaymentProvider(Protocol):
     """A payment gateway adapter."""
 
@@ -45,7 +52,15 @@ class PaymentProvider(Protocol):
     currencies: frozenset[str]
     # How long a pending order from this provider holds a seat, in minutes.
     hold_minutes: int
+    # True when the student pays on the provider's own page. That needs a network
+    # call, so it happens after the order is saved (``service.start_payment``) and
+    # a slow gateway never keeps seats locked. False: checkout returns instructions.
+    hosted: bool
 
     async def create_checkout(self, request: CheckoutRequest) -> CheckoutResult:
-        """Start a payment and return how the student completes it."""
+        """Start a payment and return how the student completes it.
+
+        Raises:
+            PaymentProviderError: The gateway can't be used right now.
+        """
         ...

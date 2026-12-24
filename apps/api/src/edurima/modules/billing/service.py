@@ -23,7 +23,7 @@ from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
-from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
+from edurima.core.errors import AppError, BadRequestError, ConflictError, NotFoundError
 from edurima.core.logging import get_logger
 from edurima.core.queue.jobs import enqueue_job
 from edurima.core.queue.outbox import publish_event
@@ -31,7 +31,7 @@ from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contact
 from edurima.modules.billing import items
 from edurima.modules.billing.models import Coupon, Order, OrderItem
-from edurima.modules.billing.ports import CheckoutRequest, CheckoutResult
+from edurima.modules.billing.ports import CheckoutRequest, CheckoutResult, PaymentProviderError
 from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.providers.registry import get_provider
 from edurima.modules.billing.state import check_transition
@@ -54,6 +54,14 @@ class UnpaidOrderError(ConflictError):
 
     code = "unpaid_order"
     title = "You have an unpaid order for this course"
+
+
+class PaymentUnavailableError(AppError):
+    """The payment gateway can't be reached; the order stays and can be retried (#101)."""
+
+    status_code = 503
+    code = "payment_unavailable"
+    title = "The payment page can't be opened right now"
 
 
 @dataclass(frozen=True)
@@ -220,7 +228,11 @@ async def checkout(
         await mark_paid(session, order.id, provider_ref=None, source="free")
         return CheckoutOutcome(order, None)
 
-    # 6. Ask the provider how the student pays, and remember its reference.
+    # 6. A hosted payment starts in ``start_payment``, once this order is saved.
+    if provider.hosted:
+        return CheckoutOutcome(order, None)
+
+    # 7. Ask the provider how the student pays, and remember its reference.
     payment = await provider.create_checkout(
         CheckoutRequest(
             order.id,
@@ -235,6 +247,67 @@ async def checkout(
     if order.provider == "instapay":
         await _enqueue_instapay_email(session, order, buyer, payment.instructions or {})
     return CheckoutOutcome(order, payment)
+
+
+async def start_payment(
+    session: AsyncSession, settings: Settings, order_id: UUID, *, user_id: UUID, locale: str
+) -> str:
+    """Address of the page where the student pays their pending order (Paymob, #101).
+
+    The first call creates the payment at the provider, later calls return the
+    same page, so an order can't be paid twice through two pages.
+
+    Raises:
+        NotFoundError: Not the caller's order.
+        ConflictError: The order isn't waiting for a payment any more.
+        BadRequestError: The order isn't paid on a provider's page.
+        PaymentUnavailableError: The provider can't be used right now.
+    """
+    order = await get_order(session, order_id, user_id=user_id)
+    if order.status != "pending" or (order.expires_at is not None and order.expires_at <= _now()):
+        raise ConflictError("This order is no longer waiting for payment.", reason=order.status)
+    if order.checkout_url is not None:
+        return order.checkout_url
+    provider = get_provider(order.provider, settings)
+    if not provider.hosted:
+        raise BadRequestError("This order isn't paid online.", reason="not_hosted")
+
+    contact = await get_user_contact(session, user_id)
+    if contact is None:
+        raise NotFoundError("Order not found.")
+    item = (await items.describe_orders(session, [order])).get(order.id)
+    try:
+        payment = await provider.create_checkout(
+            CheckoutRequest(
+                order.id,
+                order.amount_minor,
+                order.currency,
+                contact.email,
+                contact.full_name,
+                item.course_title_en if item else order_number(order.id),
+                customer_phone=contact.phone,
+                return_url=f"{settings.web_base_url}/{locale}/orders/{order.id}",
+            )
+        )
+    except PaymentProviderError as exc:
+        log.warning(
+            "payment_start_failed",
+            order_id=str(order.id),
+            provider=order.provider,
+            error=str(exc),
+        )
+        raise PaymentUnavailableError() from exc
+
+    # Two clicks at once may both get here: the first one saved wins and both
+    # students' tabs open that page.
+    await session.execute(
+        update(Order)
+        .where(Order.id == order.id, Order.checkout_url.is_(None))
+        .values(checkout_url=payment.redirect_url, provider_ref=payment.provider_ref)
+        .execution_options(synchronize_session=False)
+    )
+    await session.refresh(order)
+    return order.checkout_url or ""
 
 
 async def get_order(session: AsyncSession, order_id: UUID, *, user_id: UUID | None) -> Order:

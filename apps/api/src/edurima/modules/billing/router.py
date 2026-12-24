@@ -40,6 +40,7 @@ from edurima.modules.billing.schemas import (
     MarkPaidOut,
     OrderItemOut,
     OrderOut,
+    PayIn,
     PaymentOut,
     PaymentReferenceIn,
     ProofConfirmIn,
@@ -175,6 +176,26 @@ async def get_order(
     """Return one of the caller's orders (others' orders look like 404)."""
     order = await service.get_order(session, order_id, user_id=user.user_id)
     return await _order_out(session, order, settings)
+
+
+@router.post("/orders/{order_id}/pay")
+async def start_payment(
+    order_id: UUID,
+    body: PayIn,
+    request: Request,
+    user: CurrentUser,
+    session: WriteSession,
+    settings: AppSettings,
+) -> PaymentOut:
+    """Open the hosted payment page of a pending order (Paymob, #101).
+
+    Safe to repeat: the same order always gets the same page.
+    """
+    await enforce_rate_limit(request, f"pay:user:{user.user_id}", limit=20, window_seconds=3600)
+    url = await service.start_payment(
+        session, settings, order_id, user_id=user.user_id, locale=body.locale
+    )
+    return PaymentOut(redirect_url=url)
 
 
 @router.post("/orders/{order_id}/payment-reference")

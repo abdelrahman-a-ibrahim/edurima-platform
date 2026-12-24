@@ -127,6 +127,16 @@ class Settings(BaseSettings):
     # How long a pending order holds a seat. InstaPay needs time for a manual check.
     instapay_hold_hours: int = 48
     card_hold_minutes: int = 15
+    # Paymob, cards and wallets (#101): on when the keys and at least one
+    # integration id are set. The test or live mode follows the keys.
+    paymob_secret_key: SecretStr | None = None
+    paymob_public_key: str | None = None
+    # Integration ids from the Paymob dashboard, as JSON: [123, 456].
+    paymob_integration_ids: list[int] = []
+    paymob_api_url: str = "https://accept.paymob.com"
+    paymob_checkout_url: str = "https://eg.checkout.paymob.com/"
+    # This API's webhook address, which Paymob calls after every payment (#102).
+    paymob_notification_url: str = "http://localhost:8000/webhooks/paymob"
     # How long a freed seat is held for the next student on a cohort's waitlist.
     waitlist_offer_hours: int = 24
 
@@ -228,6 +238,12 @@ class Settings(BaseSettings):
                 raise ValueError("COOKIE_SECURE must be true in production")
             if self.google_enabled and not self.google_redirect_uri.startswith("https://"):
                 raise ValueError("GOOGLE_REDIRECT_URI must be https:// in production")
+            if self.paymob_enabled and self.paymob_secret_key:
+                # A test key in production would hand out courses for test cards.
+                if "test" in self.paymob_secret_key.get_secret_value().lower():
+                    raise ValueError("PAYMOB_SECRET_KEY must be a live key in production")
+                if not self.paymob_notification_url.startswith("https://"):
+                    raise ValueError("PAYMOB_NOTIFICATION_URL must be https:// in production")
             # The CORS allow-list must name exact HTTPS origins, never a wildcard.
             if any(o == "*" or not o.startswith("https://") for o in self.cors_origins):
                 raise ValueError("CORS_ORIGINS must list exact https:// origins in production")
@@ -243,6 +259,16 @@ class Settings(BaseSettings):
             self.google_client_id
             and self.google_client_secret
             and self.google_client_secret.get_secret_value()
+        )
+
+    @property
+    def paymob_enabled(self) -> bool:
+        """True when payments through Paymob are configured (#101)."""
+        return bool(
+            self.paymob_secret_key
+            and self.paymob_secret_key.get_secret_value()
+            and self.paymob_public_key
+            and self.paymob_integration_ids
         )
 
     @property

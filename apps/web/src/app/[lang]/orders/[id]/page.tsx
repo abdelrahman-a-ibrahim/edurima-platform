@@ -3,7 +3,9 @@
  * come back to. Shows what was bought and, depending on the order status:
  *
  * - pending: the seat is held until a time; how to pay (InstaPay) or a
- *   button to continue on the payment provider's page (Paymob, later);
+ *   button to continue on the payment provider's page (Paymob, #101). Paymob
+ *   sends the student back here, often before it tells our API about the
+ *   payment, so the page says "confirming" until the API knows;
  * - paid: welcome, with a link to My learning;
  * - failed / expired: what happened and how to try again;
  * - refunded: a short note.
@@ -17,6 +19,8 @@ import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
 import { type InstapayInstructions, InstapayPanel } from "@/components/checkout/instapay-panel";
+import { PayButton } from "@/components/checkout/pay-button";
+import { Alert } from "@/components/forms/alert";
 import { CheckIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
 import { LEGAL_EMAIL } from "@/content/legal";
@@ -27,7 +31,8 @@ import { formatDateTime, formatMoney, interpolate } from "@/lib/format";
 import { type Order, getOrder } from "@/lib/orders";
 import { requireUser } from "@/lib/session";
 
-type Params = PageProps<"/[lang]/orders/[id]">["params"];
+type Props = PageProps<"/[lang]/orders/[id]">;
+type Params = Props["params"];
 
 /** Private page: never indexed. */
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -91,9 +96,10 @@ function statusView(order: Order, locale: Locale, t: Dictionary) {
 }
 
 /** The page body (the visitor's own order). */
-async function OrderView({ params }: { params: Params }) {
+async function OrderView({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   await connection();
   const { lang, id } = await params;
+  const { success } = await searchParams;
   if (!isLocale(lang)) notFound();
   const locale: Locale = lang;
   await requireUser(locale, `/${locale}/orders/${id}`);
@@ -111,7 +117,17 @@ async function OrderView({ params }: { params: Params }) {
 
   const order = result.data;
   const ar = locale === "ar";
-  const view = statusView(order, locale, t);
+  const hosted = order.status === "pending" && order.provider === "paymob";
+  // Only a hint from Paymob's redirect, which anyone can type: it hides the pay
+  // button for the moment. Access comes from the signed webhook (#102).
+  const confirming = hosted && success === "true";
+  const view = confirming
+    ? {
+        ...statusView(order, locale, t),
+        title: t.checkout.confirmingTitle,
+        body: t.checkout.confirmingBody,
+      }
+    : statusView(order, locale, t);
   const recorded = order.item_type === "course";
   const series = order.item_type === "series";
   const coursePath = order.item
@@ -149,10 +165,13 @@ async function OrderView({ params }: { params: Params }) {
           t={t}
         />
       )}
-      {/* Turn into "You're in!" by itself once an admin confirms the payment. */}
-      {order.status === "pending" && <AutoRefresh seconds={30} note={t.instapay.autoRefresh} />}
-      {order.status === "pending" && order.payment?.redirect_url && (
-        <ButtonLink href={order.payment.redirect_url}>{t.checkout.continuePayment}</ButtonLink>
+      {/* Paid on Paymob's page; a declined card can be tried again there. */}
+      {hosted && success === "false" && <Alert tone="error">{t.checkout.declined}</Alert>}
+      {hosted && !confirming && <PayButton locale={locale} orderId={order.id} t={t} />}
+      {/* Turn into "You're in!" by itself once the payment is confirmed: by an admin
+          (InstaPay) or, within seconds, by Paymob. */}
+      {order.status === "pending" && (
+        <AutoRefresh seconds={confirming ? 5 : 30} note={t.instapay.autoRefresh} />
       )}
 
       {/* What was bought and what it cost. */}
@@ -256,13 +275,13 @@ async function OrderView({ params }: { params: Params }) {
   );
 }
 
-export default function OrderPage({ params }: PageProps<"/[lang]/orders/[id]">) {
+export default function OrderPage({ params, searchParams }: Props) {
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-12">
       <Suspense
         fallback={<div className="bg-surface-2 mx-auto h-96 max-w-2xl animate-pulse rounded-3xl" />}
       >
-        <OrderView params={params} />
+        <OrderView params={params} searchParams={searchParams} />
       </Suspense>
     </section>
   );
