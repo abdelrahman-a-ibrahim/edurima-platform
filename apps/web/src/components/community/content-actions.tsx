@@ -11,7 +11,7 @@ import { useState } from "react";
 import { ActionButton } from "@/components/community/action-button";
 import { CommentForm } from "@/components/community/comment-form";
 import { ReportForm } from "@/components/community/report-form";
-import { useAction } from "@/components/community/use-action";
+import { useAction } from "@/components/forms/use-action";
 import { Alert } from "@/components/forms/alert";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api } from "@/lib/api/client";

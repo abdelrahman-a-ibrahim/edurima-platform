@@ -119,6 +119,7 @@ modules = [
     "edurima.modules.cohorts",
     "edurima.modules.community",
     "edurima.modules.billing",
+    "edurima.modules.family",
     "edurima.modules.leads",
     "edurima.modules.learning",
     "edurima.modules.media",
@@ -240,6 +241,12 @@ ignore_imports = [
     "edurima.modules.community.router -> edurima.modules.media.service",
     "edurima.modules.community.router -> edurima.modules.auth.service",
     "edurima.modules.community.router -> edurima.modules.admin.service",
+    # Children's accounts (#373): auth keeps the account, family the age and consent.
+    "edurima.modules.family.service -> edurima.modules.auth.managed",
+    "edurima.modules.family.service -> edurima.modules.auth.service",
+    "edurima.modules.family.privacy -> edurima.modules.auth.managed",
+    # Password and username rules are the same everywhere.
+    "edurima.modules.family.schemas -> edurima.modules.auth.schemas",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).
     "edurima.modules.*.router -> edurima.modules.auth.deps",
 ]

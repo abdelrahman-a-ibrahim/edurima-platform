@@ -7,7 +7,7 @@ import { Select } from "@/components/admin/select";
 import { ActionButton } from "@/components/community/action-button";
 import { CodeTextArea } from "@/components/community/code-textarea";
 import { ImagePicker, type Picked } from "@/components/community/image-picker";
-import { useAction } from "@/components/community/use-action";
+import { useAction } from "@/components/forms/use-action";
 import { Alert } from "@/components/forms/alert";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";

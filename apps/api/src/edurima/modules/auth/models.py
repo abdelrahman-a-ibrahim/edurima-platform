@@ -3,12 +3,24 @@
 A user belongs to one tenant; the same email can exist in two different
 academies. Emails are case-insensitive. Passwords are stored only as argon2id
 hashes (``password_hash`` is empty for Google-only accounts).
+
+A guardian can own the accounts of their children (#373): those have a username
+instead of an email, and everything we would email them goes to the guardian.
 """
 
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, String, UniqueConstraint, false
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    String,
+    UniqueConstraint,
+    false,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,11 +39,24 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "email"),
         UniqueConstraint("tenant_id", "google_sub"),
+        UniqueConstraint("tenant_id", "username"),
+        # Somebody can always be reached: the person, or their guardian.
+        CheckConstraint(
+            "email IS NOT NULL OR (username IS NOT NULL AND guardian_id IS NOT NULL)",
+            name="reachable",
+        ),
         one_of("role", ROLES, "role"),
         one_of("locale", ("en", "ar"), "locale"),
     )
 
-    email: Mapped[str] = mapped_column(CaseInsensitiveText)
+    # None for a child's account, which has a username and a guardian (#373).
+    email: Mapped[str | None] = mapped_column(CaseInsensitiveText)
+    username: Mapped[str | None] = mapped_column(CaseInsensitiveText)
+    guardian_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    # No login until the guardian agrees; set and cleared by the ``family`` module.
+    awaiting_consent: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # argon2id hash; None for accounts that only use Google sign-in.
     password_hash: Mapped[str | None] = mapped_column(String(255))
     # Google's permanent account id, set at the first sign-in with Google (#82).

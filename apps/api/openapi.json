@@ -2556,6 +2556,83 @@
         "title": "AdminYoungOut",
         "type": "object"
       },
+      "AdminYoungStudentOut": {
+        "description": "A row of the admin list.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "consent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent At"
+          },
+          "consent_version": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent Version"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "managed": {
+            "title": "Managed",
+            "type": "boolean"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "username",
+          "email",
+          "managed",
+          "age",
+          "active",
+          "consent_at",
+          "consent_version"
+        ],
+        "title": "AdminYoungStudentOut",
+        "type": "object"
+      },
       "AlertOut": {
         "description": "Whether the student is told when a group of the course opens (#371).",
         "properties": {
@@ -2942,6 +3019,157 @@
           }
         },
         "title": "CheckoutIn",
+        "type": "object"
+      },
+      "ChildDeleteIn": {
+        "description": "The guardian's own password: deleting can't be undone.",
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "ChildDeleteIn",
+        "type": "object"
+      },
+      "ChildIn": {
+        "description": "A new child.",
+        "properties": {
+          "birth_date": {
+            "format": "date",
+            "title": "Birth Date",
+            "type": "string"
+          },
+          "consent": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ConsentIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "full_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "Password",
+            "type": "string"
+          },
+          "username": {
+            "pattern": "^[a-z0-9][a-z0-9._-]{2,29}$",
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "full_name",
+          "birth_date",
+          "username",
+          "password"
+        ],
+        "title": "ChildIn",
+        "type": "object"
+      },
+      "ChildOut": {
+        "description": "A child, for their guardian.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "age": {
+            "title": "Age",
+            "type": "integer"
+          },
+          "birth_date": {
+            "format": "date",
+            "title": "Birth Date",
+            "type": "string"
+          },
+          "consent_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Consent At"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "username",
+          "birth_date",
+          "age",
+          "active",
+          "consent_at"
+        ],
+        "title": "ChildOut",
+        "type": "object"
+      },
+      "ChildPasswordIn": {
+        "description": "A new password for the child.",
+        "properties": {
+          "new_password": {
+            "maxLength": 128,
+            "minLength": 12,
+            "title": "New Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "new_password"
+        ],
+        "title": "ChildPasswordIn",
+        "type": "object"
+      },
+      "ChildPatch": {
+        "description": "Corrections; only what is sent changes.",
+        "properties": {
+          "birth_date": {
+            "default": "0001-01-01",
+            "format": "date",
+            "title": "Birth Date",
+            "type": "string"
+          },
+          "full_name": {
+            "default": "",
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          }
+        },
+        "title": "ChildPatch",
         "type": "object"
       },
       "CohortDetailOut": {
@@ -3384,6 +3612,30 @@
           "can_delete"
         ],
         "title": "CommentOut",
+        "type": "object"
+      },
+      "ConsentIn": {
+        "description": "The guardian ticked the consent text shown on the page.",
+        "properties": {
+          "locale": {
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 20,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "locale"
+        ],
+        "title": "ConsentIn",
         "type": "object"
       },
       "CreatedOut": {
@@ -4048,10 +4300,10 @@
         "type": "object"
       },
       "LoginIn": {
-        "description": "Email and password login.",
+        "description": "Password login with an email, or with a child's username (#373).",
         "properties": {
           "email": {
-            "format": "email",
+            "maxLength": 254,
             "title": "Email",
             "type": "string"
           },
@@ -5992,6 +6244,35 @@
         "title": "ResetConfirmIn",
         "type": "object"
       },
+      "RulesOut": {
+        "description": "What the pages need to say about ages (public).",
+        "properties": {
+          "consent_age": {
+            "title": "Consent Age",
+            "type": "integer"
+          },
+          "consent_version": {
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "oldest": {
+            "title": "Oldest",
+            "type": "integer"
+          },
+          "youngest": {
+            "title": "Youngest",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "consent_age",
+          "youngest",
+          "oldest",
+          "consent_version"
+        ],
+        "title": "RulesOut",
+        "type": "object"
+      },
       "SeriesBadgeOut": {
         "description": "Where a course sits in its series, e.g. \"Level 1\" of \"Kubernetes\" (#325).",
         "properties": {
@@ -6408,6 +6689,11 @@
             "title": "Locale",
             "type": "string"
           },
+          "old_enough": {
+            "const": true,
+            "title": "Old Enough",
+            "type": "boolean"
+          },
           "password": {
             "maxLength": 128,
             "minLength": 12,
@@ -6418,7 +6704,8 @@
         "required": [
           "email",
           "password",
-          "full_name"
+          "full_name",
+          "old_enough"
         ],
         "title": "SignupIn",
         "type": "object"
@@ -6669,8 +6956,15 @@
         "description": "The logged-in user's own profile.",
         "properties": {
           "email": {
-            "title": "Email",
-            "type": "string"
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
           },
           "email_verified": {
             "title": "Email Verified",
@@ -6693,6 +6987,10 @@
             "title": "Locale",
             "type": "string"
           },
+          "managed": {
+            "title": "Managed",
+            "type": "boolean"
+          },
           "mfa_enabled": {
             "title": "Mfa Enabled",
             "type": "boolean"
@@ -6700,11 +6998,24 @@
           "role": {
             "title": "Role",
             "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
           }
         },
         "required": [
           "id",
           "email",
+          "username",
+          "managed",
           "full_name",
           "locale",
           "role",
@@ -10313,6 +10624,75 @@
         ]
       }
     },
+    "/admin/young-students": {
+      "get": {
+        "description": "Young students, newest first, with their guardian and the agreement in force.",
+        "operationId": "admin_young_students_admin_young_students_get",
+        "parameters": [
+          {
+            "description": "Last id of the previous page",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last id of the previous page",
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminYoungStudentOut"
+                  },
+                  "title": "Response Admin Young Students Admin Young Students Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Young Students",
+        "tags": [
+          "family"
+        ]
+      }
+    },
     "/attachments/{attachment_id}/download": {
       "get": {
         "description": "A short-lived download address, for students who may watch the lesson.",
@@ -12533,6 +12913,384 @@
         "summary": "Turn Alert On",
         "tags": [
           "live sessions"
+        ]
+      }
+    },
+    "/family/children": {
+      "get": {
+        "description": "The caller's own children.",
+        "operationId": "my_children_family_children_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ChildOut"
+                  },
+                  "title": "Response My Children Family Children Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Children",
+        "tags": [
+          "family"
+        ]
+      },
+      "post": {
+        "description": "Create a child's account. Rate limited: the answer says if a username is taken.",
+        "operationId": "add_child_family_children_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChildIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Child",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/family/children/{child_id}": {
+      "patch": {
+        "description": "Correct the child's name or birth date.",
+        "operationId": "change_child_family_children__child_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "child_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Child Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChildPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Child",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/family/children/{child_id}/consent": {
+      "delete": {
+        "description": "The guardian takes it back: the child can't log in any more.",
+        "operationId": "withdraw_consent_family_children__child_id__consent_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "child_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Child Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Consent",
+        "tags": [
+          "family"
+        ]
+      },
+      "put": {
+        "description": "The guardian agrees to the text in force.",
+        "operationId": "give_consent_family_children__child_id__consent_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "child_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Child Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ConsentIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ChildOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Give Consent",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/family/children/{child_id}/delete": {
+      "post": {
+        "description": "Erase the child's account and data, with the guardian's own password.",
+        "operationId": "delete_child_family_children__child_id__delete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "child_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Child Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChildDeleteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Child",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/family/children/{child_id}/export": {
+      "get": {
+        "description": "Download everything we hold about the child, as a file.",
+        "operationId": "export_child_family_children__child_id__export_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "child_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Child Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "additionalProperties": true,
+                  "title": "Response Export Child Family Children  Child Id  Export Get",
+                  "type": "object"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Export Child",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/family/children/{child_id}/password": {
+      "put": {
+        "description": "Give the child a new password (for a forgotten one).",
+        "operationId": "set_child_password_family_children__child_id__password_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "child_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Child Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ChildPasswordIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Child Password",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/family/rules": {
+      "get": {
+        "description": "Ages and the consent text in force (public: sign-up shows them).",
+        "operationId": "family_rules_family_rules_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RulesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Family Rules",
+        "tags": [
+          "family"
         ]
       }
     },

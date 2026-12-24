@@ -1099,6 +1099,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/young-students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Young Students
+         * @description Young students, newest first, with their guardian and the agreement in force.
+         */
+        get: operations["admin_young_students_admin_young_students_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/attachments/{attachment_id}/download": {
         parameters: {
             query?: never;
@@ -1996,6 +2016,154 @@ export interface paths {
          * @description Take the request back.
          */
         delete: operations["turn_alert_off_courses__course_id__alert_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Children
+         * @description The caller's own children.
+         */
+        get: operations["my_children_family_children_get"];
+        put?: never;
+        /**
+         * Add Child
+         * @description Create a child's account. Rate limited: the answer says if a username is taken.
+         */
+        post: operations["add_child_family_children_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children/{child_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Child
+         * @description Correct the child's name or birth date.
+         */
+        patch: operations["change_child_family_children__child_id__patch"];
+        trace?: never;
+    };
+    "/family/children/{child_id}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give Consent
+         * @description The guardian agrees to the text in force.
+         */
+        put: operations["give_consent_family_children__child_id__consent_put"];
+        post?: never;
+        /**
+         * Withdraw Consent
+         * @description The guardian takes it back: the child can't log in any more.
+         */
+        delete: operations["withdraw_consent_family_children__child_id__consent_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children/{child_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Child
+         * @description Erase the child's account and data, with the guardian's own password.
+         */
+        post: operations["delete_child_family_children__child_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children/{child_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Child
+         * @description Download everything we hold about the child, as a file.
+         */
+        get: operations["export_child_family_children__child_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children/{child_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Child Password
+         * @description Give the child a new password (for a forgotten one).
+         */
+        put: operations["set_child_password_family_children__child_id__password_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Family Rules
+         * @description Ages and the consent text in force (public: sign-up shows them).
+         */
+        get: operations["family_rules_family_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3598,6 +3766,33 @@ export interface components {
             units: components["schemas"]["UnitBody"][];
         };
         /**
+         * AdminYoungStudentOut
+         * @description A row of the admin list.
+         */
+        AdminYoungStudentOut: {
+            /** Active */
+            active: boolean;
+            /** Age */
+            age: number;
+            /** Consent At */
+            consent_at: string | null;
+            /** Consent Version */
+            consent_version: string | null;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Managed */
+            managed: boolean;
+            /** Username */
+            username: string | null;
+        };
+        /**
          * AlertOut
          * @description Whether the student is told when a group of the course opens (#371).
          */
@@ -3792,6 +3987,83 @@ export interface components {
             series_id?: string | null;
         };
         /**
+         * ChildDeleteIn
+         * @description The guardian's own password: deleting can't be undone.
+         */
+        ChildDeleteIn: {
+            /** Password */
+            password: string;
+        };
+        /**
+         * ChildIn
+         * @description A new child.
+         */
+        ChildIn: {
+            /**
+             * Birth Date
+             * Format: date
+             */
+            birth_date: string;
+            consent?: components["schemas"]["ConsentIn"] | null;
+            /** Full Name */
+            full_name: string;
+            /** Password */
+            password: string;
+            /** Username */
+            username: string;
+        };
+        /**
+         * ChildOut
+         * @description A child, for their guardian.
+         */
+        ChildOut: {
+            /** Active */
+            active: boolean;
+            /** Age */
+            age: number;
+            /**
+             * Birth Date
+             * Format: date
+             */
+            birth_date: string;
+            /** Consent At */
+            consent_at: string | null;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Username */
+            username: string;
+        };
+        /**
+         * ChildPasswordIn
+         * @description A new password for the child.
+         */
+        ChildPasswordIn: {
+            /** New Password */
+            new_password: string;
+        };
+        /**
+         * ChildPatch
+         * @description Corrections; only what is sent changes.
+         */
+        ChildPatch: {
+            /**
+             * Birth Date
+             * Format: date
+             * @default 0001-01-01
+             */
+            birth_date: string;
+            /**
+             * Full Name
+             * @default
+             */
+            full_name: string;
+        };
+        /**
          * CohortDetailOut
          * @description Everything the cohort page shows.
          */
@@ -3963,6 +4235,19 @@ export interface components {
             parent_id: string | null;
             /** Removed */
             removed: boolean;
+        };
+        /**
+         * ConsentIn
+         * @description The guardian ticked the consent text shown on the page.
+         */
+        ConsentIn: {
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+            /** Version */
+            version: string;
         };
         /**
          * CreatedOut
@@ -4285,13 +4570,10 @@ export interface components {
         };
         /**
          * LoginIn
-         * @description Email and password login.
+         * @description Password login with an email, or with a child's username (#373).
          */
         LoginIn: {
-            /**
-             * Email
-             * Format: email
-             */
+            /** Email */
             email: string;
             /** Password */
             password: string;
@@ -5180,6 +5462,20 @@ export interface components {
             token: string;
         };
         /**
+         * RulesOut
+         * @description What the pages need to say about ages (public).
+         */
+        RulesOut: {
+            /** Consent Age */
+            consent_age: number;
+            /** Consent Version */
+            consent_version: string;
+            /** Oldest */
+            oldest: number;
+            /** Youngest */
+            youngest: number;
+        };
+        /**
          * SeriesBadgeOut
          * @description Where a course sits in its series, e.g. "Level 1" of "Kubernetes" (#325).
          */
@@ -5382,6 +5678,11 @@ export interface components {
              * @enum {string}
              */
             locale: "en" | "ar";
+            /**
+             * Old Enough
+             * @constant
+             */
+            old_enough: true;
             /** Password */
             password: string;
         };
@@ -5508,7 +5809,7 @@ export interface components {
          */
         UserOut: {
             /** Email */
-            email: string;
+            email: string | null;
             /** Email Verified */
             email_verified: boolean;
             /** Full Name */
@@ -5522,10 +5823,14 @@ export interface components {
             id: string;
             /** Locale */
             locale: string;
+            /** Managed */
+            managed: boolean;
             /** Mfa Enabled */
             mfa_enabled: boolean;
             /** Role */
             role: string;
+            /** Username */
+            username: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -7818,6 +8123,39 @@ export interface operations {
             };
         };
     };
+    admin_young_students_admin_young_students_get: {
+        parameters: {
+            query?: {
+                /** @description Last id of the previous page */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminYoungStudentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     download_attachment_attachments__attachment_id__download_get: {
         parameters: {
             query?: never;
@@ -9383,6 +9721,279 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_children_family_children_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildOut"][];
+                };
+            };
+        };
+    };
+    add_child_family_children_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_child_family_children__child_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_consent_family_children__child_id__consent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_consent_family_children__child_id__consent_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_child_family_children__child_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildDeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_child_family_children__child_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_child_password_family_children__child_id__password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildPasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_rules_family_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesOut"];
                 };
             };
         };

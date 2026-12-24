@@ -3,7 +3,7 @@
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
-import { useAction } from "@/components/community/use-action";
+import { useAction } from "@/components/forms/use-action";
 import { Alert } from "@/components/forms/alert";
 import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/i18n/get-dictionary";

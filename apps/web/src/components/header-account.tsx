@@ -42,7 +42,7 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
   return (
     <AccountMenu
       name={user.full_name}
-      email={user.email}
+      login={user.email ?? user.username ?? ""}
       isAdmin={user.role === "admin"}
       locale={locale}
       labels={{

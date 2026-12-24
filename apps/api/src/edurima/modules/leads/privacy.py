@@ -32,7 +32,8 @@ FIELDS = (
 async def export_leads(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
     """Every request sent with the user's email, oldest first."""
     contact = await get_user_contact(session, user_id)
-    if contact is None:
+    # A child's contact is the guardian's email, whose requests aren't the child's (#373).
+    if contact is None or contact.guardian_id is not None:
         return []
     rows = await session.scalars(
         select(Lead)
@@ -46,7 +47,7 @@ async def export_leads(session: AsyncSession, user_id: UUID) -> list[dict[str, A
 async def erase_leads(session: AsyncSession, user_id: UUID) -> None:
     """Delete every request sent with the user's email."""
     contact = await get_user_contact(session, user_id)
-    if contact is not None:
+    if contact is not None and contact.guardian_id is None:
         await session.execute(
             delete(Lead).where(Lead.tenant_id == current_tenant(), Lead.email == contact.email)
         )

@@ -49,6 +49,7 @@ It holds **no business logic or data**: every decision (prices, access, enrollme
 - **Admin community (#361):** `/admin/community`: reported posts and comments (keep, take down, suspend the writer), suspended members, and the spaces (add, edit, order, close; one per course). The overview card shows how many reports wait. Every action is in the audit log.
 - **Admin NextGen courses (#370):** the course page has a section for ages 9 to 17: subject, ages, secondary track, what is needed and built, and the curriculum (add, order, remove units; saved as a whole list).
 - **Edurima NextGen (#371):** `/nextgen` (choose an age, or the secondary school track), `/nextgen/9-11`, `/12-14`, `/15-17` and `/secondary` (programming and AI courses), `/nextgen/courses/[slug]` (curriculum, project, groups). Age groups are in `src/config/nextgen.ts`; a course shows on every page its ages touch. Booking uses the usual group page, `/courses/live/[slug]`. Without an open group, the page offers an email when one opens (needs an account). Recorded courses for this section can't be bought on the website yet.
+- **Family (#373):** `/family` is where a guardian adds children and manages their accounts, passwords and the agreement (`src/components/family`). Its text is legal: change `CONSENT_VERSION` in the API with `family.consentItems`. A child logs in with a username on the usual login page. `/admin/young-students` lists them for the admin.
 
 ## Layout
 

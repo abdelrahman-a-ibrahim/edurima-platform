@@ -21,6 +21,7 @@ from uuid import UUID
 
 from sqlalchemy import delete, distinct, func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from edurima.core.config import Settings
 from edurima.core.errors import AppError, UnauthorizedError
@@ -126,6 +127,22 @@ class StaffAccountError(AppError):
     title = "Staff accounts are closed by an administrator"
 
 
+class ManagedAccountError(AppError):
+    """Only the guardian can do this to a child's account (#373)."""
+
+    status_code = 409
+    code = "managed_account"
+    title = "Ask your parent or guardian"
+
+
+class ConsentNeededError(AppError):
+    """The guardian hasn't agreed to this account, or took it back (#373)."""
+
+    status_code = 403
+    code = "consent_needed"
+    title = "Your guardian needs to agree first"
+
+
 class DeviceLimitError(AppError):
     """A student is already signed in on the maximum number of devices (#168).
 
@@ -175,8 +192,22 @@ async def _user_by_email(session: AsyncSession, email: str) -> User | None:
     return result
 
 
+async def _user_by_login(session: AsyncSession, login: str) -> User | None:
+    """Find a user by what they type to log in: an email, or a child's username (#373)."""
+    if "@" in login:
+        return await _user_by_email(session, login)
+    return await session.scalar(
+        select(User).where(User.tenant_id == current_tenant(), User.username == login)
+    )
+
+
+def _login_of(user: User) -> str:
+    """The email or username a password must not contain."""
+    return user.email or user.username or ""
+
+
 async def validate_password(settings: Settings, password: str, email: str) -> None:
-    """Reject passwords that contain the email name or appear in known breaches.
+    """Reject passwords that contain the email name (or username) or appear in known breaches.
 
     Raises:
         WeakPasswordError: With ``reason`` "similar_to_email" or "breached".
@@ -468,7 +499,7 @@ async def login(
         InvalidCredentialsError, AccountDisabledError, EmailNotVerifiedError,
         DeviceLimitError.
     """
-    user = await _user_by_email(session, email)
+    user = await _user_by_login(session, email)
     # Always run one hash verification so timing doesn't reveal whether the email exists.
     if user is None or user.password_hash is None:
         verify_password(_DUMMY_HASH, password)
@@ -479,7 +510,10 @@ async def login(
         raise InvalidCredentialsError()
     if not user.is_active:
         raise AccountDisabledError()
-    if user.email_verified_at is None:
+    if user.awaiting_consent:
+        raise ConsentNeededError()
+    # A child's account has no email to confirm: a guardian made it.
+    if user.guardian_id is None and user.email_verified_at is None:
         raise EmailNotVerifiedError()
 
     # Upgrade the stored hash if hashing parameters were strengthened since.
@@ -707,7 +741,7 @@ async def mfa_setup(session: AsyncSession, settings: Settings, *, mfa_token: str
     user.mfa_secret_encrypted = mfa.encrypt_secret(
         secret, user_id=user.id, encryption_key=settings.mfa_encryption_key.get_secret_value()
     )
-    uri = mfa.otpauth_uri(secret, user.email)
+    uri = mfa.otpauth_uri(secret, _login_of(user))
     return MfaSetup(secret, uri, mfa.qr_svg_data_uri(uri))
 
 
@@ -873,7 +907,7 @@ async def refresh(
         return None
 
     user = await session.get(User, record.user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.awaiting_consent:
         await revoke_family(session, record.family_id)
         return None
     # A session that skipped MFA can't continue once the account is an admin or
@@ -950,7 +984,7 @@ async def confirm_password_reset(
 ) -> None:
     """Set a new password and sign the user out everywhere."""
     user = await _consume_one_time_token(session, token, "reset_password")
-    await validate_password(settings, new_password, user.email)
+    await validate_password(settings, new_password, _login_of(user))
     user.password_hash = hash_password(new_password)
     # Receiving the email proves ownership of the address.
     user.email_verified_at = user.email_verified_at or _now()
@@ -964,12 +998,14 @@ async def _announce_password_changed(session: AsyncSession, user: User) -> None:
 
     If someone else changed it, this email is how the owner finds out.
     """
+    contact = await get_user_contact(session, user.id)
     await publish_event(
         session,
         "auth.password_changed",
         {
             "user_id": str(user.id),
-            "email": user.email,
+            # A child's guardian gets it (#373).
+            "email": contact.email if contact else "",
             "name": user.full_name,
             "locale": user.locale,
         },
@@ -1001,7 +1037,7 @@ async def change_password(
     # Accounts without a password (none today) can't prove the current one.
     if user.password_hash is None or not verify_password(user.password_hash, current_password):
         raise WrongPasswordError()
-    await validate_password(settings, new_password, user.email)
+    await validate_password(settings, new_password, _login_of(user))
     user.password_hash = hash_password(new_password)
     # End every other session; this device stays logged in.
     await session.execute(
@@ -1020,7 +1056,11 @@ async def change_password(
 # --- Public helpers for other modules -----------------------------------------------
 @dataclass(frozen=True)
 class UserContact:
-    """Name and email of a user, for receipts and payment providers."""
+    """Name of a user and the email to write to, for receipts and payment providers.
+
+    For a child's account ``email`` is the guardian's (#373): messages about a
+    child always go to the adult.
+    """
 
     user_id: UUID
     email: str
@@ -1029,16 +1069,13 @@ class UserContact:
     # As the user typed it in their profile; None when they gave none.
     phone: str | None = None
     role: str = "student"
+    # Set for a child's account.
+    guardian_id: UUID | None = None
 
 
 async def get_user_contact(session: AsyncSession, user_id: UUID) -> UserContact | None:
     """Return a user's contact details in the current tenant (None if unknown)."""
-    user = await session.scalar(
-        select(User).where(User.tenant_id == current_tenant(), User.id == user_id)
-    )
-    if user is None:
-        return None
-    return UserContact(user.id, user.email, user.full_name, user.locale, user.phone, user.role)
+    return (await get_user_contacts(session, {user_id})).get(user_id)
 
 
 @dataclass(frozen=True)
@@ -1057,17 +1094,31 @@ async def find_user_by_email(session: AsyncSession, email: str) -> UserAccount |
     user = await _user_by_email(session, email.strip().lower())
     if user is None:
         return None
-    return UserAccount(user.id, user.email, user.full_name, user.role, user.is_active)
+    return UserAccount(user.id, user.email or "", user.full_name, user.role, user.is_active)
 
 
 async def get_user_contacts(session: AsyncSession, user_ids: set[UUID]) -> dict[UUID, UserContact]:
     """Contact details for many users in one query (admin lists), keyed by id."""
     if not user_ids:
         return {}
-    rows = await session.scalars(
-        select(User).where(User.tenant_id == current_tenant(), User.id.in_(user_ids))
+    guardian = aliased(User)
+    rows = await session.execute(
+        select(User, guardian.email)
+        .outerjoin(guardian, guardian.id == User.guardian_id)
+        .where(User.tenant_id == current_tenant(), User.id.in_(user_ids))
     )
-    return {u.id: UserContact(u.id, u.email, u.full_name, u.locale, u.phone, u.role) for u in rows}
+    return {
+        u.id: UserContact(
+            u.id,
+            u.email or guardian_email or "",
+            u.full_name,
+            u.locale,
+            u.phone,
+            u.role,
+            u.guardian_id,
+        )
+        for u, guardian_email in rows
+    }
 
 
 async def list_user_ids(session: AsyncSession) -> list[UUID]:
@@ -1105,6 +1156,7 @@ async def delete_account(session: AsyncSession, *, user_id: UUID, password: str)
     Raises:
         UnauthorizedError: The account is gone or disabled.
         StaffAccountError: Admins and instructors are closed by an operator.
+        ManagedAccountError: A child's account is deleted by the guardian (#373).
         WrongPasswordError: ``password`` is wrong.
     """
     user = await session.get(User, user_id)
@@ -1112,9 +1164,18 @@ async def delete_account(session: AsyncSession, *, user_id: UUID, password: str)
         raise UnauthorizedError()
     if user.role in PRIVILEGED_ROLES:
         raise StaffAccountError()
+    if user.guardian_id is not None:
+        raise ManagedAccountError()
     if user.password_hash is None or not verify_password(user.password_hash, password):
         raise WrongPasswordError()
+    await erase_account(session, user)
 
+
+async def erase_account(session: AsyncSession, user: User) -> None:
+    """Erase every module's data about ``user``, then anonymise the account.
+
+    The caller has already checked who is asking.
+    """
     # Lock the row so a parallel request can't act on a half-deleted account.
     await session.execute(select(User.id).where(User.id == user.id).with_for_update())
     original_email = user.email
@@ -1127,10 +1188,14 @@ async def delete_account(session: AsyncSession, *, user_id: UUID, password: str)
         await session.execute(
             delete(model).where(model.tenant_id == current_tenant(), model.user_id == user.id)
         )
+    # Messages about a child went to the guardian's address: only the id finds them,
+    # or the guardian's own messages would go too.
     await purge_queue_rows_for(session, original_email, user.id)
 
     # Anonymise the account: nothing left identifies the person, and no one can log in.
     user.email = DELETED_EMAIL.format(hex=user.id.hex)
+    user.username = None
+    user.guardian_id = None
     user.full_name = ""
     user.phone = None
     user.password_hash = None

@@ -14,6 +14,7 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, withRefresh } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
+import type { CurrentUser } from "@/lib/session";
 
 type Language = "ar" | "en";
 
@@ -21,7 +22,7 @@ export function SettingsForm({
   user,
   t,
 }: {
-  user: { full_name: string; email: string; locale: string };
+  user: Pick<CurrentUser, "full_name" | "email" | "username" | "managed" | "locale">;
   t: Pick<Dictionary, "settings" | "errors">;
 }) {
   const router = useRouter();
@@ -38,7 +39,9 @@ export function SettingsForm({
     setSaved(false);
     setProblem(null);
     const { response, error } = await withRefresh(() =>
-      api.PATCH("/me", { body: { full_name: name.trim(), locale: language } }),
+      api.PATCH("/me", {
+        body: { full_name: name.trim(), locale: language },
+      }),
     );
     setBusy(false);
     if (response.ok) {
@@ -59,13 +62,16 @@ export function SettingsForm({
         autoComplete="name"
         maxLength={120}
         value={name}
+        // A child's name is the guardian's to change (#373).
+        disabled={user.managed}
+        hint={user.managed ? t.settings.managedName : undefined}
         onChange={(e) => setName(e.target.value)}
       />
       <Field
-        label={t.settings.email}
-        hint={t.settings.emailHint}
+        label={user.managed ? t.settings.username : t.settings.email}
+        hint={user.managed ? undefined : t.settings.emailHint}
         dir="ltr"
-        value={user.email}
+        value={user.email ?? user.username ?? ""}
         disabled
       />
 
