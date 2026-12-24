@@ -10,7 +10,9 @@ The words Edurima uses for its products, in code, the UI and docs. Use them the 
 | `workshop` | Live workshop | ورشة عمل مباشرة | A one-time short live event with a single session, e.g. a 2-hour "Build an MCP server". Sold as cohorts. |
 | `recorded` | Recorded course | دورة مسجّلة | Self-paced videos (phase 2). |
 
-The value in the first column is `courses.kind` in the database (`modules/catalog/models.py`).
+**Series** (سلسلة, `series` in code): courses of one topic in order, such as "Kubernetes" with Level 1 and Level 2. A series can mix the three kinds above. Students buy one course or the full series; a course belongs to one series at most.
+
+The value in the first column of the table is `courses.kind` in the database (`modules/catalog/models.py`).
 
 ## Running a product
 

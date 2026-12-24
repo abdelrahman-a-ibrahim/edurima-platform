@@ -8,6 +8,8 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 ## Features
 - `models.py`: `Course` (bilingual title, summary and description; kind live/workshop/recorded (see `docs/glossary.md`); status; prices in EGP and USD minor units).
 
+- `series.py`: series of courses (#323): rules, publishing, and what other modules read.
+
 ## Public interface
 - `service.py` (other modules may import only this): `get_courses(session, ids)` returns `CourseInfo` dataclasses.
 - `router.py`: HTTP endpoints (to be added).
@@ -20,6 +22,8 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 ## Data
 `courses`: unique `(tenant_id, slug)`; prices are non-negative integers (minor units). All tables carry `tenant_id`.
 
+`series`: the same texts, status and prices as a course; the price is for the full series. `series_courses`: course, position (unique per series, checked at commit so courses can swap) and an optional level name. A course is in one series at most.
+
 ## Configuration
 (none yet)
 
@@ -28,3 +32,9 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 
 ## Admin management (#213)
 `admin.py` holds the rules; the endpoints live in `cohorts/admin_router.py` (they need cohort counts): `GET/POST /admin/courses`, `GET/PATCH /admin/courses/{id}`. Courses start as drafts; publishing needs summaries in both languages (`missing_summary`); addresses are unique per tenant (`slug_taken`); a course with cohorts can't change kind (`has_cohorts`). `published_course_ids(kind)` gives the public catalog its kind filter and is archived, never deleted. Edits clear the cached catalog pages of the course's cohorts. Admin writes are logged.
+
+## Series (#323)
+- Publishing needs summaries in both languages and at least two courses, all published (`missing_summary`, `series_not_ready`).
+- The public functions return a series only while every course in it is published. Archiving one course takes the full series off sale, so nobody pays for a course that is gone.
+- Changing the courses of a published series must keep it ready.
+- Leaving a series never changes a student's access: enrollments point at courses and groups, not at the series.
