@@ -45,6 +45,12 @@ env:
   SMTP_PORT: "587"
   SMTP_STARTTLS: "true"
   JITSI_DOMAIN: meet.edurima.com
+  # Unused here, but the production settings check runs in every process, and the
+  # shared Secret can switch on Google and Paymob
+  # (apps/api/tests/core/test_production_values.py).
+  CORS_ORIGINS: '["https://www.edurima.com"]'
+  GOOGLE_REDIRECT_URI: https://api.edurima.com/auth/google/callback
+  PAYMOB_NOTIFICATION_URL: https://api.edurima.com/webhooks/paymob
 
   # Private bucket, as in the api: the worker reads and deletes uploads (#152).
   STORAGE_BACKEND: s3

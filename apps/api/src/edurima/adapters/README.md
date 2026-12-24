@@ -8,7 +8,7 @@ The only place where a vendor SDK may be imported. Each adapter implements a por
 | --- | --- | --- |
 | `clamav.py` | `core.antivirus.VirusScanner` | ClamAV over TCP (`INSTREAM`), no SDK needed (#152) |
 | `google.py` | `core.identity.IdentityProvider` | Google sign-in over plain HTTP; verifies the ID token with PyJWT (#82) |
-| `paymob.py` | `modules.billing.ports.PaymentProvider` | Paymob Intention API over plain HTTP, no SDK (#101); webhook signature and translation (#102) |
+| `paymob.py` | `modules.billing.ports.PaymentProvider` | Paymob Intention API over plain HTTP, no SDK (#101); webhook signature and translation (#102), inquiry (#103) |
 | `s3.py` | `core.storage.ObjectStorage` | Any S3-compatible store through boto3: MinIO locally, Cloudflare R2 in production, AWS S3 later (#163) |
 
 `S3Storage` signs URLs with SigV4 and path-style addressing. It uses two clients: one for the API's own calls (`S3_ENDPOINT_URL`) and one that signs browser URLs against `S3_PUBLIC_ENDPOINT_URL` when set. Timeouts are short (3 s connect, 10 s read) with adaptive retries (3 attempts). Blocking calls (`head`, `delete`) run in a worker thread so they never block the event loop. Presigning is local and makes no network call.

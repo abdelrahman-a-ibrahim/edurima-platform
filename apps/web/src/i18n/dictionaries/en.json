@@ -321,6 +321,7 @@
     "continuePayment": "Continue to payment",
     "confirmingTitle": "We're confirming your payment",
     "confirmingBody": "This usually takes less than a minute. Please don't pay again.",
+    "confirmingLate": "It's taking longer than usual, up to 30 minutes. You'll get a receipt by email. Please don't pay again; if nothing arrives, write to us with your order number.",
     "declined": "The payment didn't go through. You can try again, or use another card or wallet.",
     "paidTitle": "You're in!",
     "paidBody": "Payment confirmed. Your group and lecture schedule are waiting in My learning.",

@@ -65,6 +65,7 @@ class PaymobProvider:
         self,
         *,
         secret_key: SecretStr,
+        api_key: SecretStr,
         public_key: str,
         integration_ids: list[int],
         notification_url: str,
@@ -76,6 +77,7 @@ class PaymobProvider:
         """Remember the account; ``transport`` replaces the network in tests."""
         self.hold_minutes = hold_minutes
         self._secret_key = secret_key
+        self._api_key = api_key
         self._public_key = public_key
         self._integration_ids = integration_ids
         self._notification_url = notification_url
@@ -110,6 +112,39 @@ class PaymobProvider:
             raise PaymentProviderError(type(exc).__name__) from exc
         query = urlencode({"publicKey": self._public_key, "clientSecret": client_secret})
         return CheckoutResult(provider_ref=reference, redirect_url=f"{self._checkout_url}?{query}")
+
+    async def find_payment(self, provider_ref: str) -> PaymentResult | None:
+        """Ask for the order's transaction (#103); see the port.
+
+        A fresh token each time: checks are rare, and a kept token would expire.
+        """
+        try:
+            async with httpx.AsyncClient(timeout=10, transport=self._transport) as http:
+                response = await http.post(
+                    f"{self._api_url}/api/auth/tokens",
+                    json={"api_key": self._api_key.get_secret_value()},
+                )
+                response.raise_for_status()
+                response = await http.post(
+                    f"{self._api_url}/api/ecommerce/orders/transaction_inquiry",
+                    json={"auth_token": response.json()["token"], "order_id": provider_ref},
+                )
+                # Nobody tried to pay this order.
+                if response.status_code == 404:
+                    return None
+                response.raise_for_status()
+                transaction = response.json()
+            if not isinstance(transaction, dict):
+                raise TypeError("transaction")
+        except httpx.HTTPStatusError as exc:
+            raise PaymentProviderError(f"HTTP {exc.response.status_code}") from exc
+        except (httpx.HTTPError, KeyError, TypeError, ValueError) as exc:
+            raise PaymentProviderError(type(exc).__name__) from exc
+        result = read_transaction(transaction, self._integration_ids)
+        # Never apply an answer about another order.
+        if result is not None and result.provider_ref != provider_ref:
+            raise PaymentProviderError("another order")
+        return result
 
     def _intention(self, request: CheckoutRequest) -> dict[str, Any]:
         """Map our order to Paymob's request body."""

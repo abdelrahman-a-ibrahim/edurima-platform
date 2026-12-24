@@ -10,7 +10,7 @@ from edurima.core.antivirus import create_scanner
 from edurima.core.config import get_settings
 from edurima.core.queue.registry import JobContext, job_handler, periodic_task
 from edurima.core.storage import create_storage
-from edurima.modules.billing import proofs, settlement
+from edurima.modules.billing import proofs, reconciliation, settlement
 from edurima.modules.billing.ports import PaymentResult
 from edurima.modules.billing.service import count_orders, expire_stale_orders
 
@@ -46,6 +46,25 @@ async def sample_order_metrics(session: AsyncSession) -> int:
 async def settle_payment(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Apply a payment result reported by the provider's webhook."""
     await settlement.settle(ctx.session, PaymentResult(**payload))
+
+
+@periodic_task("billing.queue_payment_checks", every_seconds=300)
+async def queue_payment_checks(session: AsyncSession) -> int:
+    """Queue a question for each unpaid online order, in case its webhook was lost (#103)."""
+    if not get_settings().paymob_enabled:
+        return 0
+    return await reconciliation.queue_checks(session)
+
+
+@job_handler(reconciliation.CHECK_JOB)
+async def check_payment(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Ask the provider about one order and apply the answer."""
+    await reconciliation.check_payment(
+        ctx.session,
+        get_settings(),
+        provider_name=payload["provider"],
+        provider_ref=payload["provider_ref"],
+    )
 
 
 # --- Payment proofs (#152) ----------------------------------------------------------
