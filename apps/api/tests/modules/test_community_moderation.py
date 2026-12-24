@@ -196,7 +196,8 @@ def test_a_suspension_ends_by_itself(make: Make) -> None:  # noqa: F811
     admin, member = make("Admin", "admin"), make()
     url = f"/admin/community/members/{_id(member)}/suspension"
     admin.put(url, json={"days": None})
-    assert member.get("/community/me").json() == {"suspended": True, "suspended_until": None}
+    me = member.get("/community/me").json()
+    assert (me["suspended"], me["suspended_until"]) == (True, None)
     admin.put(url, json={"days": 1})  # replaces the first one
     past = datetime.now(UTC) - timedelta(minutes=1)
     _db(lambda s: s.execute(update(CommunitySuspension).values(until=past)))

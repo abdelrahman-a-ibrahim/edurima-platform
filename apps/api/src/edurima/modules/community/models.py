@@ -1,6 +1,7 @@
 """Community tables.
 
-Spaces, posts, comments and likes (#356), images (#357), reports and suspensions (#358).
+Spaces, posts, comments and likes (#356), images (#357), reports and suspensions (#358),
+notices (#359).
 """
 
 from datetime import datetime
@@ -26,6 +27,8 @@ from edurima.core.db.types import one_of
 POST_KINDS = ("discussion", "question")
 # Who took a post or comment down; the rows stay until the account is deleted.
 REMOVERS = ("author", "staff")
+# comment: on your post. reply: to your comment. answer: your comment was accepted.
+NOTICE_KINDS = ("comment", "reply", "answer")
 REPORT_REASONS = ("spam", "abuse", "off_topic", "other")
 # uploading: the browser has a ticket. processing: on a post, waits for the worker.
 # ready: a clean copy exists. rejected: infected or not an image; the file is gone.
@@ -222,3 +225,47 @@ class CommunitySuspension(IdMixin, TimestampMixin, TenantMixin, Base):
     until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # For admins; the member never sees it.
     reason: Mapped[str] = mapped_column(String(300), default="")
+
+
+class CommunityNotice(IdMixin, TimestampMixin, TenantMixin, Base):
+    """Something that happened to a member's post or comment."""
+
+    __tablename__ = "community_notices"
+    __table_args__ = (
+        one_of("kind", NOTICE_KINDS, "kind"),
+        # Accepting, undoing and accepting again tells the author once.
+        UniqueConstraint("user_id", "comment_id", "kind"),
+        # The member's list, latest first.
+        Index("ix_community_notices_user_id_id", "user_id", "id"),
+    )
+
+    # Who is told.
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    kind: Mapped[str] = mapped_column(String(16))
+    post_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("community_posts.id", ondelete="CASCADE"), index=True
+    )
+    # The new comment, or the accepted one.
+    comment_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("community_comments.id", ondelete="CASCADE"), index=True
+    )
+    # Who did it.
+    actor_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    read_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    emailed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CommunityPreference(IdMixin, TimestampMixin, TenantMixin, Base):
+    """What a member chose; no row means the defaults."""
+
+    __tablename__ = "community_preferences"
+    __table_args__ = (UniqueConstraint("tenant_id", "user_id"),)
+
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    email_notices: Mapped[bool] = mapped_column(default=True)

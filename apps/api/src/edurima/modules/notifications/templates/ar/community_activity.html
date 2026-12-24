@@ -1,0 +1,10 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}{{ headline }}{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>لديك جديد في المجتمع.</p>
+{{ facts([("المنشور", post_title)]) }}
+{{ button(link, "افتح النقاش") }}
+<p>نرسل لك رسالة واحدة عن كل نقاش حتى تفتحه. <a href="{{ settings_link }}" style="color:#0b3a63;">أوقف هذه الرسائل</a></p>
+{% endblock %}

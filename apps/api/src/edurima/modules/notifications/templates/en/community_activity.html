@@ -1,0 +1,10 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}{{ headline }}{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>There is something new for you in the community.</p>
+{{ facts([("Post", post_title)]) }}
+{{ button(link, "Open the discussion") }}
+<p>You get at most one email per discussion until you open it. <a href="{{ settings_link }}" style="color:#0b3a63;">Turn these emails off</a></p>
+{% endblock %}

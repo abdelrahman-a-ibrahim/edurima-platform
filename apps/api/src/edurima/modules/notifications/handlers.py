@@ -191,6 +191,38 @@ async def send_waitlist_offer(ctx: JobContext, payload: dict[str, Any]) -> None:
     )
 
 
+# The first line of a community email, also its subject. "{actor}" is a short name.
+COMMUNITY_HEADLINES = {
+    "comment": {
+        "en": "New comment from {actor} on your post",
+        "ar": "تعليق جديد من {actor} على منشورك",
+    },
+    "reply": {
+        "en": "New reply from {actor} to your comment",
+        "ar": "رد جديد من {actor} على تعليقك",
+    },
+    "answer": {"en": "Your answer was accepted", "ar": "اعتُمدت إجابتك"},
+}
+
+
+@job_handler("notifications.send_community_activity")
+async def send_community_activity(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email a comment, reply or accepted answer (enqueued by community, #359).
+
+    The text of the comment stays in the platform: an email can't be taken down.
+    """
+    locale = "en" if payload.get("locale") == "en" else "ar"
+    headline = COMMUNITY_HEADLINES[payload["kind"]][locale].format(actor=payload["actor"])
+    await _send(
+        "community_activity",
+        payload,
+        {
+            "headline": headline,
+            **{k: payload[k] for k in ("name", "post_title", "link", "settings_link")},
+        },
+    )
+
+
 # How each kind of request is named in the email to the team.
 LEAD_KINDS = {
     "consultation": {"en": "consultation", "ar": "استشارة"},

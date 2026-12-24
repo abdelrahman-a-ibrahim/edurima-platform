@@ -4026,9 +4026,27 @@
         "title": "MarkPaidOut",
         "type": "object"
       },
+      "MeIn": {
+        "description": "The caller's settings.",
+        "properties": {
+          "email_notices": {
+            "title": "Email Notices",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "email_notices"
+        ],
+        "title": "MeIn",
+        "type": "object"
+      },
       "MeOut": {
         "description": "What the caller may do in the community.",
         "properties": {
+          "email_notices": {
+            "title": "Email Notices",
+            "type": "boolean"
+          },
           "suspended": {
             "title": "Suspended",
             "type": "boolean"
@@ -4044,11 +4062,17 @@
               }
             ],
             "title": "Suspended Until"
+          },
+          "unread": {
+            "title": "Unread",
+            "type": "integer"
           }
         },
         "required": [
           "suspended",
-          "suspended_until"
+          "suspended_until",
+          "unread",
+          "email_notices"
         ],
         "title": "MeOut",
         "type": "object"
@@ -4576,6 +4600,82 @@
           "courses"
         ],
         "title": "MySeriesOut",
+        "type": "object"
+      },
+      "NoticeOut": {
+        "description": "Something that happened to the caller's post or comment.",
+        "properties": {
+          "actor": {
+            "$ref": "#/components/schemas/AuthorOut"
+          },
+          "comment_id": {
+            "format": "uuid",
+            "title": "Comment Id",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "comment",
+              "reply",
+              "answer"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "post_id": {
+            "format": "uuid",
+            "title": "Post Id",
+            "type": "string"
+          },
+          "post_title": {
+            "title": "Post Title",
+            "type": "string"
+          },
+          "read": {
+            "title": "Read",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "post_id",
+          "post_title",
+          "comment_id",
+          "actor",
+          "read",
+          "created_at"
+        ],
+        "title": "NoticeOut",
+        "type": "object"
+      },
+      "NoticesReadIn": {
+        "description": "Which notices were read; without a post, all of them.",
+        "properties": {
+          "post_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Id"
+          }
+        },
+        "title": "NoticesReadIn",
         "type": "object"
       },
       "OrderIn": {
@@ -10957,7 +11057,7 @@
     },
     "/community/me": {
       "get": {
-        "description": "Whether the caller is suspended.",
+        "description": "The caller's own state: suspension, unread notices and settings.",
         "operationId": "get_me_community_me_get",
         "responses": {
           "200": {
@@ -10972,6 +11072,100 @@
           }
         },
         "summary": "Get Me",
+        "tags": [
+          "community"
+        ]
+      },
+      "put": {
+        "description": "Switch emails about the community on or off.",
+        "operationId": "update_me_community_me_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Update Me",
+        "tags": [
+          "community"
+        ]
+      }
+    },
+    "/community/notices": {
+      "get": {
+        "description": "The latest comments, replies and accepted answers for the caller.",
+        "operationId": "list_notices_community_notices_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/NoticeOut"
+                  },
+                  "title": "Response List Notices Community Notices Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Notices",
+        "tags": [
+          "community"
+        ]
+      }
+    },
+    "/community/notices/read": {
+      "post": {
+        "description": "Mark notices as read: all, or those about one post.",
+        "operationId": "read_notices_community_notices_read_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NoticesReadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Read Notices",
         "tags": [
           "community"
         ]

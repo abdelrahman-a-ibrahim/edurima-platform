@@ -24,13 +24,14 @@ from edurima.modules.auth.deps import (
     require_role,
 )
 from edurima.modules.auth.service import UserContact, get_user_contacts
-from edurima.modules.community import access, images, moderation, service, spaces
+from edurima.modules.community import access, images, moderation, notices, service, spaces
 from edurima.modules.community.models import (
     CommunityComment,
     CommunityImage,
     CommunityPost,
     CommunitySpace,
 )
+from edurima.modules.community.names import display_name
 from edurima.modules.community.schemas import (
     AdminSpaceIn,
     AdminSpaceOut,
@@ -49,7 +50,10 @@ from edurima.modules.community.schemas import (
     ImageUploadIn,
     ImageUploadOut,
     LikesOut,
+    MeIn,
     MeOut,
+    NoticeOut,
+    NoticesReadIn,
     PostEditIn,
     PostIn,
     PostOut,
@@ -115,13 +119,11 @@ async def _limit(request: Request, member: access.Member, action: str, per_hour:
 
 # --- Building answers ------------------------------------------------------------------------
 def _author(person: UserContact | None) -> AuthorOut:
-    """The public name: students by first name and initial, staff in full."""
-    if person is None or not person.full_name:
-        return AuthorOut(name="", staff=False)
-    if person.role != "student":
-        return AuthorOut(name=person.full_name, staff=True)
-    first, *rest = person.full_name.split()
-    return AuthorOut(name=f"{first} {rest[-1][0]}." if rest else first, staff=False)
+    """The public name, and whether they are staff."""
+    name = display_name(person)
+    return AuthorOut(
+        name=name, staff=bool(name) and person is not None and person.role != "student"
+    )
 
 
 def _excerpt(body: str) -> str:
@@ -289,10 +291,50 @@ def _decode(cursor: str) -> service.FeedCursor:
 
 # --- Reading ---------------------------------------------------------------------------------
 @router.get("/community/me")
-async def get_me(user: CurrentUser, session: ReadSession) -> MeOut:
-    """Whether the caller is suspended."""
-    row = await moderation.get_suspension(session, user.user_id)
-    return MeOut(suspended=row is not None, suspended_until=row.until if row else None)
+async def get_me(member: Reader, session: ReadSession) -> MeOut:
+    """The caller's own state: suspension, unread notices and settings."""
+    row = await moderation.get_suspension(session, member.user_id)
+    found = await notices.list_notices(session, member)
+    return MeOut(
+        suspended=row is not None,
+        suspended_until=row.until if row else None,
+        unread=sum(notice.read_at is None for notice, _ in found),
+        email_notices=await notices.wants_email(session, member.user_id),
+    )
+
+
+@router.put("/community/me", status_code=status.HTTP_204_NO_CONTENT)
+async def update_me(body: MeIn, user: CurrentUser, session: WriteSession) -> None:
+    """Switch emails about the community on or off."""
+    await notices.set_wants_email(session, user.user_id, body.email_notices)
+
+
+@router.get("/community/notices")
+async def list_notices(member: Reader, session: ReadSession) -> list[NoticeOut]:
+    """The latest comments, replies and accepted answers for the caller."""
+    rows = await notices.list_notices(session, member)
+    people = await get_user_contacts(session, {notice.actor_id for notice, _ in rows})
+    return [
+        NoticeOut.model_validate(
+            {
+                "id": notice.id,
+                "kind": notice.kind,
+                "post_id": post.id,
+                "post_title": post.title,
+                "comment_id": notice.comment_id,
+                "actor": _author(people.get(notice.actor_id)),
+                "read": notice.read_at is not None,
+                "created_at": notice.created_at,
+            }
+        )
+        for notice, post in rows
+    ]
+
+
+@router.post("/community/notices/read", status_code=status.HTTP_204_NO_CONTENT)
+async def read_notices(body: NoticesReadIn, member: Remover, session: WriteSession) -> None:
+    """Mark notices as read: all, or those about one post."""
+    await notices.mark_read(session, member, body.post_id)
 
 
 @router.get("/community/spaces")
@@ -426,9 +468,10 @@ async def create_comment(
 ) -> CreatedOut:
     """Comment on a post, or reply to a comment."""
     await _limit(request, member, "comment", 60)
-    comment = await service.add_comment(
+    comment, people = await service.add_comment(
         session, member, post_id, body=body.body, parent_id=body.parent_id
     )
+    await notices.tell(session, member, comment, people)
     return CreatedOut(id=comment.id)
 
 
@@ -463,7 +506,9 @@ async def delete_comment(
 @router.put("/community/posts/{post_id}/answer", status_code=status.HTTP_204_NO_CONTENT)
 async def set_answer(post_id: UUID, body: AnswerIn, member: Writer, session: WriteSession) -> None:
     """Accept a comment as the answer to your question, or take it back."""
-    await service.set_answer(session, member, post_id, body.comment_id)
+    accepted = await service.set_answer(session, member, post_id, body.comment_id)
+    if accepted is not None:
+        await notices.tell(session, member, accepted, {accepted.author_id: "answer"})
 
 
 @router.patch("/community/posts/{post_id}/flags", status_code=status.HTTP_204_NO_CONTENT)

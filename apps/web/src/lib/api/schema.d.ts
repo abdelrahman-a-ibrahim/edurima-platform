@@ -1654,11 +1654,55 @@ export interface paths {
         };
         /**
          * Get Me
-         * @description Whether the caller is suspended.
+         * @description The caller's own state: suspension, unread notices and settings.
          */
         get: operations["get_me_community_me_get"];
+        /**
+         * Update Me
+         * @description Switch emails about the community on or off.
+         */
+        put: operations["update_me_community_me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notices
+         * @description The latest comments, replies and accepted answers for the caller.
+         */
+        get: operations["list_notices_community_notices_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/notices/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Notices
+         * @description Mark notices as read: all, or those about one post.
+         */
+        post: operations["read_notices_community_notices_read_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4119,14 +4163,26 @@ export interface components {
             status: string;
         };
         /**
+         * MeIn
+         * @description The caller's settings.
+         */
+        MeIn: {
+            /** Email Notices */
+            email_notices: boolean;
+        };
+        /**
          * MeOut
          * @description What the caller may do in the community.
          */
         MeOut: {
+            /** Email Notices */
+            email_notices: boolean;
             /** Suspended */
             suspended: boolean;
             /** Suspended Until */
             suspended_until: string | null;
+            /** Unread */
+            unread: number;
         };
         /**
          * MfaChallengeOut
@@ -4358,6 +4414,50 @@ export interface components {
             title_ar: string;
             /** Title En */
             title_en: string;
+        };
+        /**
+         * NoticeOut
+         * @description Something that happened to the caller's post or comment.
+         */
+        NoticeOut: {
+            actor: components["schemas"]["AuthorOut"];
+            /**
+             * Comment Id
+             * Format: uuid
+             */
+            comment_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "comment" | "reply" | "answer";
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+            /** Post Title */
+            post_title: string;
+            /** Read */
+            read: boolean;
+        };
+        /**
+         * NoticesReadIn
+         * @description Which notices were read; without a post, all of them.
+         */
+        NoticesReadIn: {
+            /** Post Id */
+            post_id?: string | null;
         };
         /**
          * OrderIn
@@ -8230,6 +8330,88 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    update_me_community_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notices_community_notices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeOut"][];
+                };
+            };
+        };
+    };
+    read_notices_community_notices_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticesReadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
