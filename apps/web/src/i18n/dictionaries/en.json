@@ -502,7 +502,10 @@
     "videosBody": "Upload course videos and follow their processing.",
     "series": "Series",
     "seriesBody": "Courses of one topic, sold one by one or together.",
-    "seriesStat": "On sale: {n}"
+    "seriesStat": "On sale: {n}",
+    "protection": "Recording attempts",
+    "protectionBody": "Accounts that tried to record videos several times.",
+    "protectionStat": "To review: {n}"
   },
   "adminOrders": {
     "title": "Orders",
@@ -861,7 +864,8 @@
       "lead": "Team requests",
       "video": "Videos",
       "lesson": "Lessons",
-      "series": "Series"
+      "series": "Series",
+      "user": "Accounts"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -886,7 +890,8 @@
       "lesson_import": "Added a group's recordings as lessons",
       "series_create": "Created a series",
       "series_update": "Changed a series",
-      "series_courses": "Changed the courses of a series"
+      "series_courses": "Changed the courses of a series",
+      "capture_review": "Reviewed recording attempts"
     },
     "emptyValue": "(empty)"
   },
@@ -939,6 +944,15 @@
     "empty": "No requests here.",
     "unavailable": "Can't load the requests now. Try again in a moment.",
     "older": "Older requests"
+  },
+  "adminProtection": {
+    "title": "Recording attempts",
+    "body": "Our apps report when a student records or photographs a video. Accounts with several attempts in a month appear here. Nothing is blocked automatically: look at the account, then decide.",
+    "attempts": "Attempts: {n}",
+    "between": "From {first} to {last}",
+    "done": "Reviewed",
+    "empty": "No accounts to review.",
+    "unavailable": "We couldn't load the list. Refresh in a moment."
   },
   "adminVideos": {
     "title": "Videos",

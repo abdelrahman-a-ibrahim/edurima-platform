@@ -13,9 +13,11 @@ import { Suspense } from "react";
 import { SectionIcon } from "@/components/admin/section-icon";
 import { ADMIN_SECTIONS, type AdminSection } from "@/components/admin/sections";
 import { ArrowForwardIcon } from "@/components/icons";
+import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import {
+  listCaptureReviews,
   listCohorts,
   listCoupons,
   listCourses,
@@ -34,13 +36,15 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): 
 /** One line of live status per section (null when unknown). */
 async function stats(locale: Locale, t: Dictionary): Promise<Record<string, string | null>> {
   await connection();
-  const [orders, courses, cohorts, coupons, leads, series] = await Promise.all([
+  const [orders, courses, cohorts, coupons, leads, series, captures] = await Promise.all([
     listOrders("pending"),
     listCourses(),
     listCohorts(),
     listCoupons(),
     listLeads({ status: "new", limit: 100 }),
     listSeries(),
+    // Its card shows once the apps exist (#169).
+    isAvailable("apps") ? listCaptureReviews() : null,
   ]);
   const n = (count: number) => formatNumber(count, locale);
   return {
@@ -71,6 +75,9 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
       : null,
     series: series.ok
       ? interpolate(t.admin.seriesStat, { n: n(series.data.filter((s) => s.on_sale).length) })
+      : null,
+    protection: captures?.ok
+      ? interpolate(t.admin.protectionStat, { n: n(captures.data.length) })
       : null,
     audit: t.admin.auditStat,
   };

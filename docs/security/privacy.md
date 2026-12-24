@@ -22,13 +22,14 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Lesson progress: where the student stopped, what is complete | `lesson_progress` (learning) | While the account is open | Deleted at once with the account |
 | Waitlist places | `cohort_waitlist` (cohorts) | While the account is open | Deleted with the account; a held seat moves to the next person |
 | Consulting and training requests: name, email, company, phone, message | `leads` (leads) | 12 months | `leads.purge_old` (hourly); deleted at once with the account that uses the same email |
+| Attempts to record paid videos: screenshot or recording, platform, which lesson | `capture_events` (protection) | 12 months | `protection.purge_old` (hourly); deleted at once with the account. Only our apps report them, so nothing is collected until the apps exist |
 | Sent events and emails (payload has email and name) | `outbox_events`, `jobs` (core) | 30 days after sending | `core.purge_old_queue_rows` (hourly); deleted at once with the account |
 | Admin audit log (admin email, IP) | `audit_log` (admin) | Kept (it can't be edited or deleted) | Staff data; staff accounts are not self-deleted |
 | Application logs (user id, IP) | Log backend | 30 days (set in the log stack) | Rotation |
 | Database backups | R2, encrypted | Must be 90 days at most (#6) | Rotation; deleted accounts leave backups within 90 days |
 
 Retention windows are settings: `RETENTION_SIGN_IN_DAYS` (365),
-`RETENTION_LEADS_DAYS` (365) and `RETENTION_QUEUE_DAYS` (30). The tax-law period for purchase records is to be
+`RETENTION_LEADS_DAYS` (365), `RETENTION_CAPTURE_DAYS` (365) and `RETENTION_QUEUE_DAYS` (30). The tax-law period for purchase records is to be
 confirmed by the lawyer; until then nothing purges orders.
 
 ## Export (right of access)

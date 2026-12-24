@@ -105,6 +105,8 @@ class Settings(BaseSettings):
     retention_sign_in_days: int = 365
     # Consulting and training requests (#32): kept one year.
     retention_leads_days: int = 365
+    # Attempts to record paid videos (#169): kept one year.
+    retention_capture_days: int = 365
     # Sent events and finished jobs carry email addresses: kept 30 days.
     retention_queue_days: int = 30
     # Cookies are Secure (HTTPS-only) everywhere except local/test over plain HTTP.

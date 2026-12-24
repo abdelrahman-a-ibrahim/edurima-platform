@@ -64,6 +64,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/capture-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Capture Reviews
+         * @description Accounts with repeated attempts, the latest first.
+         */
+        get: operations["admin_capture_reviews_admin_capture_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/capture-reviews/{user_id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Capture Reviewed
+         * @description Take an account off the list; new attempts start counting from zero. Audited.
+         */
+        post: operations["admin_capture_reviewed_admin_capture_reviews__user_id__done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/cohorts": {
         parameters: {
             query?: never;
@@ -1595,6 +1635,28 @@ export interface paths {
         patch: operations["update_me_me_patch"];
         trace?: never;
     };
+    "/me/capture-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Capture
+         * @description Our apps call this when the student records or photographs the screen.
+         *
+         *     People can only report themselves, so nobody can frame another account.
+         */
+        post: operations["report_capture_me_capture_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/cohorts": {
         parameters: {
             query?: never;
@@ -2937,6 +2999,43 @@ export interface components {
             target_type: string;
         };
         /**
+         * CaptureIn
+         * @description What the app noticed.
+         */
+        CaptureIn: {
+            /**
+             * Content Id
+             * Format: uuid
+             */
+            content_id: string;
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "lesson" | "lecture";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "screenshot" | "recording";
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "ios" | "android" | "windows" | "macos";
+        };
+        /**
+         * CaptureOut
+         * @description What the app should tell the student.
+         */
+        CaptureOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "warn" | "review";
+        };
+        /**
          * CheckoutIn
          * @description Buy a seat in a group, a recorded course or a full series.
          *
@@ -3112,6 +3211,35 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /**
+         * FlaggedAccountOut
+         * @description An account that awaits a review.
+         */
+        FlaggedAccountOut: {
+            /** Attempts */
+            attempts: number;
+            /** Email */
+            email: string;
+            /**
+             * First At
+             * Format: date-time
+             */
+            first_at: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Name */
+            name: string;
+            /** Platforms */
+            platforms: string[];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /**
          * FromCohortIn
@@ -4234,7 +4362,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -4252,6 +4380,55 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AuditEntryOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_capture_reviews_admin_capture_reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlaggedAccountOut"][];
+                };
+            };
+        };
+    };
+    admin_capture_reviewed_admin_capture_reviews__user_id__done_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -6920,6 +7097,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["UserOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_capture_me_capture_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureOut"];
                 };
             };
             /** @description Validation Error */

@@ -34,6 +34,7 @@ TARGET_TYPES = (
     "video",
     "lesson",
     "series",
+    "user",
 )
 
 # Long texts (course descriptions) are cut to this many characters in the log:

@@ -43,7 +43,16 @@ async def admin_audit_log(
     session: ReadSession,
     before: Annotated[UUID | None, Query(description="Last id of the previous page")] = None,
     target_type: Literal[
-        "order", "coupon", "course", "cohort", "session", "lead", "video", "lesson", "series"
+        "order",
+        "coupon",
+        "course",
+        "cohort",
+        "session",
+        "lead",
+        "video",
+        "lesson",
+        "series",
+        "user",
     ]
     | None = None,
     target_id: UUID | None = None,
