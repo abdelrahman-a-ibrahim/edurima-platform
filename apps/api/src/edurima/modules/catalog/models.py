@@ -4,11 +4,17 @@ Kinds (see ``docs/glossary.md``): ``live`` courses with several lectures, ``work
 for a one-time short live event, and ``recorded`` self-paced courses (phase 2).
 Live courses and workshops are sold as cohorts.
 
+A ``Series`` groups courses of one topic, of any kind ("Kubernetes", levels 1 and 2).
+Each course can still be bought alone; the full series has its own price (#323).
+
 All student-facing text is stored in English and Arabic. Prices are integers in
 minor units (piasters for EGP, cents for USD): never floats, so money is exact.
 """
 
-from sqlalchemy import CheckConstraint, Integer, String, Text, UniqueConstraint
+from uuid import UUID
+
+from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
 from edurima.core.db.base import Base, IdMixin, TenantMixin, TimestampMixin
@@ -49,3 +55,50 @@ class Course(IdMixin, TimestampMixin, TenantMixin, Base):
     price_usd_minor: Mapped[int] = mapped_column(Integer, default=0)
     # Object-storage key of the cover image (served through signed/CDN URLs).
     cover_image_key: Mapped[str | None] = mapped_column(String(300))
+
+
+class Series(IdMixin, TimestampMixin, TenantMixin, Base):
+    """Courses of one topic, sold one by one or together (#323)."""
+
+    __tablename__ = "series"
+    __table_args__ = (
+        UniqueConstraint("tenant_id", "slug"),
+        one_of("status", COURSE_STATUSES, "status"),
+        CheckConstraint("price_egp_minor >= 0 AND price_usd_minor >= 0", name="price_non_negative"),
+    )
+
+    slug: Mapped[str] = mapped_column(String(80))
+    status: Mapped[str] = mapped_column(String(16), default="draft")
+    title_en: Mapped[str] = mapped_column(String(160))
+    title_ar: Mapped[str] = mapped_column(String(160))
+    summary_en: Mapped[str] = mapped_column(String(300), default="")
+    summary_ar: Mapped[str] = mapped_column(String(300), default="")
+    description_en: Mapped[str] = mapped_column(Text, default="")
+    description_ar: Mapped[str] = mapped_column(Text, default="")
+    # Price of the full series; every course keeps its own price.
+    price_egp_minor: Mapped[int] = mapped_column(Integer, default=0)
+    price_usd_minor: Mapped[int] = mapped_column(Integer, default=0)
+
+
+class SeriesCourse(IdMixin, TimestampMixin, TenantMixin, Base):
+    """One course's place in its series."""
+
+    __tablename__ = "series_courses"
+    __table_args__ = (
+        # A course belongs to one series at most.
+        UniqueConstraint("course_id"),
+        # Checked at commit, so courses can swap places.
+        UniqueConstraint("series_id", "position", deferrable=True, initially="DEFERRED"),
+        CheckConstraint("position >= 1", name="position_positive"),
+    )
+
+    series_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("series.id", ondelete="CASCADE")
+    )
+    course_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("courses.id", ondelete="RESTRICT")
+    )
+    position: Mapped[int] = mapped_column(Integer)
+    # "Level 1"; empty when the order says enough.
+    level_en: Mapped[str] = mapped_column(String(80), default="")
+    level_ar: Mapped[str] = mapped_column(String(80), default="")
