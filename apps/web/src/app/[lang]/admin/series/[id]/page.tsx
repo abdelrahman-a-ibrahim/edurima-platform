@@ -37,7 +37,7 @@ async function EditSeries({ params }: { params: Params }) {
     all.data.filter((x) => x.id !== id).flatMap((x) => x.courses.map((c) => c.course_id)),
   );
   const free = courses.data
-    .filter((c) => c.status !== "archived" && !elsewhere.has(c.id))
+    .filter((c) => c.status !== "archived" && c.audience === "adult" && !elsewhere.has(c.id))
     .map(({ id: course_id, kind, status, title_en, title_ar, ...c }) => ({
       course_id,
       kind,

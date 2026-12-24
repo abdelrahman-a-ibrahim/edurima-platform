@@ -231,8 +231,12 @@ async def set_courses(
     """
     row = await _row(session, series_id, lock=True)
     ids = {place.course_id for place in places}
-    if len(ids) != len(places) or (await get_courses(session, ids)).keys() != ids:
+    courses = await get_courses(session, ids)
+    if len(ids) != len(places) or courses.keys() != ids:
         raise BadRequestError("Unknown or repeated course.", reason="unknown_course")
+    # A series is sold to adults as a whole (#370).
+    if any(course.audience == "young" for course in courses.values()):
+        raise ConflictError("Courses for ages 9 to 17 can't be in a series.", reason="young_course")
     taken = await session.scalar(
         select(SeriesCourse.id)
         .where(SeriesCourse.course_id.in_(ids), SeriesCourse.series_id != series_id)

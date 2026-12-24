@@ -882,6 +882,11 @@
             "title": "App Only",
             "type": "boolean"
           },
+          "audience": {
+            "default": "adult",
+            "title": "Audience",
+            "type": "string"
+          },
           "cohort_count": {
             "default": 0,
             "title": "Cohort Count",
@@ -1067,6 +1072,11 @@
       "AdminCourseOut": {
         "description": "A course row (cohort picker and the courses list).",
         "properties": {
+          "audience": {
+            "default": "adult",
+            "title": "Audience",
+            "type": "string"
+          },
           "cohort_count": {
             "default": 0,
             "title": "Cohort Count",
@@ -2518,6 +2528,34 @@
         "title": "AdminSpacePatch",
         "type": "object"
       },
+      "AdminYoungOut": {
+        "description": "A course's young side in the admin panel.",
+        "properties": {
+          "profile": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/YoungProfileBody"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitBody"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "profile",
+          "units"
+        ],
+        "title": "AdminYoungOut",
+        "type": "object"
+      },
       "AnswerIn": {
         "description": "The accepted comment; null takes the answer back.",
         "properties": {
@@ -2895,6 +2933,10 @@
       "CohortDetailOut": {
         "description": "Everything the cohort page shows.",
         "properties": {
+          "audience": {
+            "title": "Audience",
+            "type": "string"
+          },
           "booking_closes_at": {
             "anyOf": [
               {
@@ -3011,6 +3053,7 @@
           "course_title_en",
           "course_title_ar",
           "kind",
+          "audience",
           "summary_en",
           "summary_ar",
           "teaching_language",
@@ -3061,6 +3104,10 @@
       "CohortSummaryOut": {
         "description": "One cohort card in the catalog.",
         "properties": {
+          "audience": {
+            "title": "Audience",
+            "type": "string"
+          },
           "booking_closes_at": {
             "anyOf": [
               {
@@ -3162,6 +3209,7 @@
           "course_title_en",
           "course_title_ar",
           "kind",
+          "audience",
           "summary_en",
           "summary_ar",
           "teaching_language",
@@ -6527,6 +6575,59 @@
         "title": "TokenIn",
         "type": "object"
       },
+      "UnitBody": {
+        "description": "One unit of the curriculum.",
+        "properties": {
+          "body_ar": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Body Ar",
+            "type": "string"
+          },
+          "body_en": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Body En",
+            "type": "string"
+          },
+          "title_ar": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_en",
+          "title_ar"
+        ],
+        "title": "UnitBody",
+        "type": "object"
+      },
+      "UnitsIn": {
+        "description": "The whole curriculum, in order.",
+        "properties": {
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitBody"
+            },
+            "maxItems": 60,
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "units"
+        ],
+        "title": "UnitsIn",
+        "type": "object"
+      },
       "UploadOut": {
         "description": "How to cut the file: every part has ``part_bytes``, except the last.",
         "properties": {
@@ -6776,6 +6877,296 @@
         ],
         "title": "WaitlistOut",
         "type": "object"
+      },
+      "YoungCourseDetailOut": {
+        "description": "The course page: everything a parent asks before buying.",
+        "properties": {
+          "age_max": {
+            "title": "Age Max",
+            "type": "integer"
+          },
+          "age_min": {
+            "title": "Age Min",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/CohortSummaryOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "needs_ar": {
+            "title": "Needs Ar",
+            "type": "string"
+          },
+          "needs_en": {
+            "title": "Needs En",
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "project_ar": {
+            "title": "Project Ar",
+            "type": "string"
+          },
+          "project_en": {
+            "title": "Project En",
+            "type": "string"
+          },
+          "secondary": {
+            "title": "Secondary",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "subject": {
+            "enum": [
+              "programming",
+              "ai"
+            ],
+            "title": "Subject",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "teaching_language": {
+            "title": "Teaching Language",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          },
+          "unit_count": {
+            "title": "Unit Count",
+            "type": "integer"
+          },
+          "units": {
+            "items": {
+              "$ref": "#/components/schemas/UnitBody"
+            },
+            "title": "Units",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "kind",
+          "subject",
+          "age_min",
+          "age_max",
+          "secondary",
+          "title_en",
+          "title_ar",
+          "summary_en",
+          "summary_ar",
+          "teaching_language",
+          "unit_count",
+          "price",
+          "available",
+          "description_en",
+          "description_ar",
+          "needs_en",
+          "needs_ar",
+          "project_en",
+          "project_ar",
+          "units",
+          "groups"
+        ],
+        "title": "YoungCourseDetailOut",
+        "type": "object"
+      },
+      "YoungCourseOut": {
+        "description": "A course card in Edurima NextGen.",
+        "properties": {
+          "age_max": {
+            "title": "Age Max",
+            "type": "integer"
+          },
+          "age_min": {
+            "title": "Age Min",
+            "type": "integer"
+          },
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "secondary": {
+            "title": "Secondary",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "subject": {
+            "enum": [
+              "programming",
+              "ai"
+            ],
+            "title": "Subject",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "teaching_language": {
+            "title": "Teaching Language",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          },
+          "unit_count": {
+            "title": "Unit Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "kind",
+          "subject",
+          "age_min",
+          "age_max",
+          "secondary",
+          "title_en",
+          "title_ar",
+          "summary_en",
+          "summary_ar",
+          "teaching_language",
+          "unit_count",
+          "price",
+          "available"
+        ],
+        "title": "YoungCourseOut",
+        "type": "object"
+      },
+      "YoungProfileBody": {
+        "description": "Who the course is for, and what the student needs and builds.",
+        "properties": {
+          "age_max": {
+            "maximum": 17.0,
+            "minimum": 9.0,
+            "title": "Age Max",
+            "type": "integer"
+          },
+          "age_min": {
+            "maximum": 17.0,
+            "minimum": 9.0,
+            "title": "Age Min",
+            "type": "integer"
+          },
+          "needs_ar": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Needs Ar",
+            "type": "string"
+          },
+          "needs_en": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Needs En",
+            "type": "string"
+          },
+          "position": {
+            "default": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Position",
+            "type": "integer"
+          },
+          "project_ar": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Project Ar",
+            "type": "string"
+          },
+          "project_en": {
+            "default": "",
+            "maxLength": 500,
+            "title": "Project En",
+            "type": "string"
+          },
+          "secondary": {
+            "default": false,
+            "title": "Secondary",
+            "type": "boolean"
+          },
+          "subject": {
+            "enum": [
+              "programming",
+              "ai"
+            ],
+            "title": "Subject",
+            "type": "string"
+          }
+        },
+        "required": [
+          "subject",
+          "age_min",
+          "age_max"
+        ],
+        "title": "YoungProfileBody",
+        "type": "object"
       }
     }
   },
@@ -6901,7 +7292,10 @@
                     "video",
                     "lesson",
                     "series",
-                    "user"
+                    "user",
+                    "community_space",
+                    "community_post",
+                    "community_comment"
                   ],
                   "type": "string"
                 },
@@ -8283,6 +8677,191 @@
           }
         },
         "summary": "Admin Release Lessons",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/courses/{course_id}/units": {
+      "put": {
+        "description": "Replace the course's curriculum. Audited by unit titles.",
+        "operationId": "admin_save_units_admin_courses__course_id__units_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UnitsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminYoungOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Save Units",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/courses/{course_id}/young": {
+      "delete": {
+        "description": "Move the course back to the adults' catalog, as a draft. Audited.",
+        "operationId": "admin_drop_young_admin_courses__course_id__young_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Drop Young",
+        "tags": [
+          "admin"
+        ]
+      },
+      "get": {
+        "description": "The course's age profile, if any, and its curriculum.",
+        "operationId": "admin_get_young_admin_courses__course_id__young_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminYoungOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Get Young",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Sell the course in Edurima NextGen, or change its profile. Audited.",
+        "operationId": "admin_save_young_admin_courses__course_id__young_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/YoungProfileBody"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminYoungOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Save Young",
         "tags": [
           "admin"
         ]
@@ -10666,6 +11245,75 @@
           }
         },
         "summary": "Get Series",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/catalog/young-courses": {
+      "get": {
+        "description": "Courses for ages 9 to 17; the page groups them by age and subject.",
+        "operationId": "list_young_courses_catalog_young_courses_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/YoungCourseOut"
+                  },
+                  "title": "Response List Young Courses Catalog Young Courses Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Young Courses",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/catalog/young-courses/{slug}": {
+      "get": {
+        "description": "One course with its curriculum and groups.",
+        "operationId": "get_young_course_catalog_young_courses__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/YoungCourseDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Young Course",
         "tags": [
           "catalog"
         ]

@@ -185,6 +185,11 @@ ignore_imports = [
     "edurima.modules.learning.catalog_router -> edurima.modules.catalog.schemas",
     "edurima.modules.learning.catalog_router -> edurima.modules.catalog.series",
     "edurima.modules.catalog.router -> edurima.modules.admin.service",
+    # Courses for ages 9 to 17 (#370): the pages show groups; admin changes are audited.
+    "edurima.modules.cohorts.young_router -> edurima.modules.catalog.young",
+    "edurima.modules.cohorts.young_router -> edurima.modules.learning.lessons",
+    "edurima.modules.cohorts.young_router -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.young_router -> edurima.modules.admin.service",
     # Requests from the "For teams" page (#32): status changes are audited, and
     # a person's requests are found by their account's email.
     "edurima.modules.leads.router -> edurima.modules.admin.service",

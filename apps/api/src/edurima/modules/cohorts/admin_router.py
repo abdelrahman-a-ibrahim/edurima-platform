@@ -144,6 +144,7 @@ def _course_row(c: Course, cohorts: int) -> AdminCourseOut:
         price_egp_minor=c.price_egp_minor,
         price_usd_minor=c.price_usd_minor,
         cohort_count=cohorts,
+        audience=c.audience,
     )
 
 

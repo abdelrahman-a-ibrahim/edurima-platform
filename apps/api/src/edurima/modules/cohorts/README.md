@@ -23,6 +23,7 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 ## Public interface
 - `service.py` (other modules may import only this): `get_cohort`, `list_listed_cohorts`, `get_listed_cohort_by_slug`, `get_schedule`, `reserve_seat`, `release_seat`, `join_waitlist`, `leave_waitlist`, `get_waitlist_status`, `expire_waitlist_offers`, `offer_free_seats`, `is_cohort_instructor`, `taught_cohort_ids`, `SoldOutError`, `BookingClosedError`, `WaitlistUnavailableError`, `AlreadyInCohortError`; returns dataclasses, never ORM objects.
 - `router.py`: the public `/catalog` endpoints.
+- `young_router.py`: public list and pages of courses for ages 9 to 17, and their admin endpoints (#370). Rules are in `catalog/young.py`.
 - `student_router.py`: `GET/POST/DELETE /cohorts/{id}/waitlist` (logged-in students): place, join, leave; `GET /sessions/{id}/recording` (signed playback URL, #163).
 - `webhook_router.py`: `POST /integrations/jitsi/events/occupant/joined`, `/occupant/left`, `/room/created`, `/room/destroyed` (#176). Called by Prosody, not browsers: bearer `JITSI_WEBHOOK_SECRET`, compared in constant time; 401 otherwise. Hidden from OpenAPI. Every accepted call returns 204, also for ignored events (unknown room, guest, unknown user), so Prosody never retries them.
 - `events.py`: domain events published through the outbox (to be added).

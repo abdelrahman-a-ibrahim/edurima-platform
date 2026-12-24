@@ -45,6 +45,7 @@ def cohort_summary(
         course_title_en=course.title_en,
         course_title_ar=course.title_ar,
         kind=course.kind,
+        audience=course.audience,
         summary_en=course.summary_en,
         summary_ar=course.summary_ar,
         teaching_language=course.teaching_language,
@@ -110,7 +111,10 @@ async def list_cohorts(
     items = [
         cohort_summary(c, courses[c.course_id], in_series.get(c.course_id))
         for c in page
-        if c.course_id in courses and courses[c.course_id].status == "published"
+        if c.course_id in courses
+        and courses[c.course_id].status == "published"
+        # Courses for ages 9 to 17 have their own section (#370).
+        and courses[c.course_id].audience == "adult"
     ]
     result = CohortPageOut(
         items=items, next_cursor=encode_cursor(page[-1].id) if has_more and page else None

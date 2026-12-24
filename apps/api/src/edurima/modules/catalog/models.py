@@ -32,6 +32,11 @@ COURSE_KINDS = ("live", "recorded", "workshop")
 # Kinds that run as cohorts with scheduled live lectures.
 LIVE_KINDS = ("live", "workshop")
 COURSE_STATUSES = ("draft", "published", "archived")
+# "young": sold in Edurima NextGen, for ages 9 to 17 (#369); never in the adults' catalog.
+AUDIENCES = ("adult", "young")
+# What a young course teaches; the pages list them apart.
+YOUNG_SUBJECTS = ("programming", "ai")
+YOUNGEST, OLDEST = 9, 17
 
 
 class Course(IdMixin, TimestampMixin, TenantMixin, Base):
@@ -42,6 +47,7 @@ class Course(IdMixin, TimestampMixin, TenantMixin, Base):
         UniqueConstraint("tenant_id", "slug"),
         one_of("kind", COURSE_KINDS, "kind"),
         one_of("status", COURSE_STATUSES, "status"),
+        one_of("audience", AUDIENCES, "audience"),
         one_of("teaching_language", ("en", "ar", "mixed"), "teaching_language"),
         CheckConstraint("price_egp_minor >= 0 AND price_usd_minor >= 0", name="price_non_negative"),
     )
@@ -63,8 +69,61 @@ class Course(IdMixin, TimestampMixin, TenantMixin, Base):
     price_usd_minor: Mapped[int] = mapped_column(Integer, default=0)
     # Its videos play only in our apps, where recording is blocked (#170).
     app_only: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+    # Follows the course's young profile: "young" exactly while it has one (#370).
+    audience: Mapped[str] = mapped_column(String(8), default="adult", server_default="adult")
     # Object-storage key of the cover image (served through signed/CDN URLs).
     cover_image_key: Mapped[str | None] = mapped_column(String(300))
+
+
+class YoungProfile(IdMixin, TimestampMixin, TenantMixin, Base):
+    """What parents and students ask about a course for ages 9 to 17 (#370)."""
+
+    __tablename__ = "course_young_profiles"
+    __table_args__ = (
+        UniqueConstraint("course_id"),
+        one_of("subject", YOUNG_SUBJECTS, "subject"),
+        CheckConstraint(
+            f"age_min >= {YOUNGEST} AND age_max <= {OLDEST} AND age_min <= age_max", name="ages"
+        ),
+    )
+
+    course_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE")
+    )
+    subject: Mapped[str] = mapped_column(String(16))
+    # Both ages are included.
+    age_min: Mapped[int] = mapped_column(Integer)
+    age_max: Mapped[int] = mapped_column(Integer)
+    # Also listed in the secondary school track.
+    secondary: Mapped[bool] = mapped_column(default=False)
+    # Place in the lists: lowest first.
+    position: Mapped[int] = mapped_column(Integer, default=0)
+    # What the student must know or have before the course.
+    needs_en: Mapped[str] = mapped_column(String(500), default="")
+    needs_ar: Mapped[str] = mapped_column(String(500), default="")
+    # What the student has built by the end.
+    project_en: Mapped[str] = mapped_column(String(500), default="")
+    project_ar: Mapped[str] = mapped_column(String(500), default="")
+
+
+class CourseUnit(IdMixin, TimestampMixin, TenantMixin, Base):
+    """One unit of a course's curriculum, shown on its page before anyone buys (#370)."""
+
+    __tablename__ = "course_units"
+    __table_args__ = (
+        UniqueConstraint("course_id", "position"),
+        CheckConstraint("position >= 1", name="position_positive"),
+    )
+
+    course_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE")
+    )
+    position: Mapped[int] = mapped_column(Integer)
+    title_en: Mapped[str] = mapped_column(String(160))
+    title_ar: Mapped[str] = mapped_column(String(160))
+    # What the student learns, in a few sentences.
+    body_en: Mapped[str] = mapped_column(Text, default="")
+    body_ar: Mapped[str] = mapped_column(Text, default="")
 
 
 class Series(IdMixin, TimestampMixin, TenantMixin, Base):

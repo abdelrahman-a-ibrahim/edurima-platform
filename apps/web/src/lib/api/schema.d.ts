@@ -561,6 +561,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/courses/{course_id}/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Save Units
+         * @description Replace the course's curriculum. Audited by unit titles.
+         */
+        put: operations["admin_save_units_admin_courses__course_id__units_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}/young": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Get Young
+         * @description The course's age profile, if any, and its curriculum.
+         */
+        get: operations["admin_get_young_admin_courses__course_id__young_get"];
+        /**
+         * Admin Save Young
+         * @description Sell the course in Edurima NextGen, or change its profile. Audited.
+         */
+        put: operations["admin_save_young_admin_courses__course_id__young_put"];
+        post?: never;
+        /**
+         * Admin Drop Young
+         * @description Move the course back to the adults' catalog, as a draft. Audited.
+         */
+        delete: operations["admin_drop_young_admin_courses__course_id__young_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/leads": {
         parameters: {
             query?: never;
@@ -1518,6 +1566,46 @@ export interface paths {
          * @description One series with its courses and their open groups.
          */
         get: operations["get_series_catalog_series__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/young-courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Young Courses
+         * @description Courses for ages 9 to 17; the page groups them by age and subject.
+         */
+        get: operations["list_young_courses_catalog_young_courses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/young-courses/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Young Course
+         * @description One course with its curriculum and groups.
+         */
+        get: operations["get_young_course_catalog_young_courses__slug__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2766,6 +2854,11 @@ export interface components {
             /** App Only */
             app_only: boolean;
             /**
+             * Audience
+             * @default adult
+             */
+            audience: string;
+            /**
              * Cohort Count
              * @default 0
              */
@@ -2867,6 +2960,11 @@ export interface components {
          * @description A course row (cohort picker and the courses list).
          */
         AdminCourseOut: {
+            /**
+             * Audience
+             * @default adult
+             */
+            audience: string;
             /**
              * Cohort Count
              * @default 0
@@ -3463,6 +3561,15 @@ export interface components {
             title_en: string;
         };
         /**
+         * AdminYoungOut
+         * @description A course's young side in the admin panel.
+         */
+        AdminYoungOut: {
+            profile: components["schemas"]["YoungProfileBody"] | null;
+            /** Units */
+            units: components["schemas"]["UnitBody"][];
+        };
+        /**
          * AnswerIn
          * @description The accepted comment; null takes the answer back.
          */
@@ -3653,6 +3760,8 @@ export interface components {
          * @description Everything the cohort page shows.
          */
         CohortDetailOut: {
+            /** Audience */
+            audience: string;
             /** Booking Closes At */
             booking_closes_at: string | null;
             /** Course Slug */
@@ -3717,6 +3826,8 @@ export interface components {
          * @description One cohort card in the catalog.
          */
         CohortSummaryOut: {
+            /** Audience */
+            audience: string;
             /** Booking Closes At */
             booking_closes_at: string | null;
             /** Course Slug */
@@ -5317,6 +5428,34 @@ export interface components {
             token: string;
         };
         /**
+         * UnitBody
+         * @description One unit of the curriculum.
+         */
+        UnitBody: {
+            /**
+             * Body Ar
+             * @default
+             */
+            body_ar: string;
+            /**
+             * Body En
+             * @default
+             */
+            body_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * UnitsIn
+         * @description The whole curriculum, in order.
+         */
+        UnitsIn: {
+            /** Units */
+            units: components["schemas"]["UnitBody"][];
+        };
+        /**
          * UploadOut
          * @description How to cut the file: every part has ``part_bytes``, except the last.
          */
@@ -5418,6 +5557,149 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * YoungCourseDetailOut
+         * @description The course page: everything a parent asks before buying.
+         */
+        YoungCourseDetailOut: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /** Available */
+            available: boolean;
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /** Groups */
+            groups: components["schemas"]["CohortSummaryOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Needs Ar */
+            needs_ar: string;
+            /** Needs En */
+            needs_en: string;
+            price: components["schemas"]["Money"];
+            /** Project Ar */
+            project_ar: string;
+            /** Project En */
+            project_en: string;
+            /** Secondary */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Teaching Language */
+            teaching_language: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Unit Count */
+            unit_count: number;
+            /** Units */
+            units: components["schemas"]["UnitBody"][];
+        };
+        /**
+         * YoungCourseOut
+         * @description A course card in Edurima NextGen.
+         */
+        YoungCourseOut: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /** Available */
+            available: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            price: components["schemas"]["Money"];
+            /** Secondary */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Teaching Language */
+            teaching_language: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Unit Count */
+            unit_count: number;
+        };
+        /**
+         * YoungProfileBody
+         * @description Who the course is for, and what the student needs and builds.
+         */
+        YoungProfileBody: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /**
+             * Needs Ar
+             * @default
+             */
+            needs_ar: string;
+            /**
+             * Needs En
+             * @default
+             */
+            needs_en: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
+             * Project Ar
+             * @default
+             */
+            project_ar: string;
+            /**
+             * Project En
+             * @default
+             */
+            project_en: string;
+            /**
+             * Secondary
+             * @default false
+             */
+            secondary: boolean;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+        };
     };
     responses: never;
     parameters: never;
@@ -5485,7 +5767,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -6430,6 +6712,136 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminLessonOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_units_admin_courses__course_id__units_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminYoungOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_young_admin_courses__course_id__young_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminYoungOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_young_admin_courses__course_id__young_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YoungProfileBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminYoungOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_drop_young_admin_courses__course_id__young_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -8022,6 +8434,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SeriesDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_young_courses_catalog_young_courses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YoungCourseOut"][];
+                };
+            };
+        };
+    };
+    get_young_course_catalog_young_courses__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YoungCourseDetailOut"];
                 };
             };
             /** @description Validation Error */

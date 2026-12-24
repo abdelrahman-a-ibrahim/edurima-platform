@@ -1,4 +1,4 @@
-/** Edit a course (#213) and, for a recorded one, its lessons (#14). */
+/** Edit a course (#213), its lessons if recorded (#14), and its NextGen side (#370). */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
@@ -7,9 +7,10 @@ import { Suspense } from "react";
 
 import { CourseForm } from "@/components/admin/course-form";
 import { Lessons } from "@/components/admin/lessons";
+import { YoungCourse } from "@/components/admin/young-course";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { getCourse, listCohorts, listLessons, listVideos } from "@/lib/admin";
+import { getCourse, getYoung, listCohorts, listLessons, listVideos } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
 
 type Params = PageProps<"/[lang]/admin/courses/[id]">["params"];
@@ -57,7 +58,11 @@ async function EditCourse({ params }: { params: Params }) {
   const { lang, id } = await params;
   if (!isLocale(lang)) notFound();
   const locale: Locale = lang;
-  const [t, result] = await Promise.all([getDictionary(locale), getCourse(id)]);
+  const [t, result, young] = await Promise.all([
+    getDictionary(locale),
+    getCourse(id),
+    getYoung(id),
+  ]);
   const c = t.adminCourses;
   if (!result.ok && result.reason === "missing") notFound();
   if (!result.ok) return <p className="text-ink-muted">{c.unavailable}</p>;
@@ -76,8 +81,24 @@ async function EditCourse({ params }: { params: Params }) {
           {c.manageCohorts}
         </Link>
       </p>
-      <CourseForm locale={locale} course={course} t={{ adminCourses: c, errors: t.errors }} />
+      {/* Changing section makes the course a draft, so the form starts again. */}
+      <CourseForm
+        key={course.audience}
+        locale={locale}
+        course={course}
+        t={{ adminCourses: c, errors: t.errors }}
+      />
       {course.kind === "recorded" && <CourseLessons courseId={course.id} locale={locale} />}
+      {young.ok ? (
+        <YoungCourse
+          courseId={course.id}
+          young={young.data}
+          locale={locale}
+          t={{ adminYoung: t.adminYoung, adminCourses: c, errors: t.errors }}
+        />
+      ) : (
+        <p className="text-ink-muted mt-10">{c.unavailable}</p>
+      )}
     </div>
   );
 }
