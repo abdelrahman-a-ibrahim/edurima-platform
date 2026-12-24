@@ -94,11 +94,11 @@ def check_settings(settings: Settings) -> list[Finding]:
             f"EDURIMA_ENV is {settings.edurima_env}",
             otherwise="warn",
         ),
-        # The built-in address is an example: students would send money to it.
+        # The built-in address is an example, so production doesn't sell with it.
         expect(
-            "instapay_handle" in settings.model_fields_set,
+            "instapay_handle" in settings.model_fields_set and settings.instapay_enabled,
             f"students transfer to {settings.instapay_handle}",
-            f"INSTAPAY_HANDLE is not set, students would transfer to {settings.instapay_handle}",
+            "INSTAPAY_HANDLE is not set: production refuses InstaPay orders",
         ),
         expect(
             settings.paymob_enabled,

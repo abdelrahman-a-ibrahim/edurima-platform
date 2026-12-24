@@ -16,7 +16,7 @@ These wait for other companies, so they come first. Nothing here can be hurried 
 - [ ] The first group has its final price, dates, seats and early-bird coupon in the admin panel (#26)
 
 ## 2. Production settings (by 10 January)
-- [ ] `INSTAPAY_HANDLE` in `infra/k8s/values/prod/api.yaml` is **our** address. Without it students see an example address. Send a small amount to it from another phone and see it arrive
+- [ ] `INSTAPAY_HANDLE` in `infra/k8s/values/prod/api.yaml` is **our** address. Without it production refuses InstaPay orders. Send a small amount to it from another phone and see it arrive
 - [ ] `STORAGE_ORIGIN` in `infra/k8s/values/prod/web.yaml` is the bucket's address. Without it browsers refuse to play recordings
 - [ ] `TEAM_EMAIL` is set, or it is decided to read team requests in the admin panel only
 - [ ] The Secret `edurima-api` is sealed for `prod` with new values, none copied from staging ([sealed-secrets](../../infra/k8s/platform/sealed-secrets/README.md))

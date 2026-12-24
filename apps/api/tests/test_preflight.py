@@ -9,6 +9,8 @@ from sqlalchemy.ext.asyncio import async_sessionmaker, create_async_engine
 
 from edurima import preflight
 from edurima.core.config import Settings
+from edurima.core.errors import BadRequestError
+from edurima.modules.billing.providers.registry import get_provider
 from edurima.preflight import Finding, Status
 from tests.conftest import _ADMIN_URL, TEST_DATABASE_URL, requires_db
 
@@ -22,8 +24,24 @@ def by_status(findings: list[Finding], status: Status) -> str:
 
 def test_the_example_instapay_address_stops_the_launch() -> None:
     assert "INSTAPAY_HANDLE" in by_status(preflight.check_settings(Settings()), "fail")
+    empty = preflight.check_settings(Settings(instapay_handle=" "))
+    assert "INSTAPAY_HANDLE" in by_status(empty, "fail")
     ours = preflight.check_settings(Settings(instapay_handle="academy@instapay"))
     assert not by_status(ours, "fail")
+
+
+def test_production_never_shows_the_example_instapay_address(
+    monkeypatch: pytest.MonkeyPatch,
+) -> None:
+    monkeypatch.delenv("INSTAPAY_HANDLE", raising=False)
+    # model_copy skips the other production checks, which are not the subject here.
+    prod = Settings().model_copy(update={"edurima_env": "prod"})
+    with pytest.raises(BadRequestError):
+        get_provider("instapay", prod)
+    ours = prod.model_copy(update={"instapay_handle": "academy@instapay"})
+    assert get_provider("instapay", ours).name == "instapay"
+    # Local development keeps working with the example.
+    assert get_provider("instapay", Settings()).name == "instapay"
 
 
 async def test_a_broken_service_fails_without_hiding_the_others(
