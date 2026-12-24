@@ -7,6 +7,9 @@ Hi {{ name }},
 - {{ x.course_title }}{% if x.cohort_name %} (Group: {{ x.cohort_name }}){% endif %}
 
 {% endfor %}
+{% if student %}
+Student: {{ student }}
+{% endif %}
 {% if cohort_name %}
 Group: {{ cohort_name }}
 {% endif %}

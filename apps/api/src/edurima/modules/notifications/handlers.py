@@ -42,6 +42,8 @@ def _group(payload: dict[str, Any], locale: str) -> dict[str, Any]:
         "course_title": payload["course_title"],
         "cohort_name": payload["cohort_name"],
         "cohort_starts": format_date(payload.get("cohort_starts_on", ""), locale),
+        # The child it is for, when a guardian buys (#374).
+        "student": payload.get("student", ""),
         # Recorded courses have no group, seat or schedule (#30).
         "recorded": payload.get("item_type") == "course",
         # A series lists its courses, each with its group (#326).
@@ -186,6 +188,20 @@ async def send_waitlist_offer(ctx: JobContext, payload: dict[str, Any]) -> None:
             "hold_until": format_when(
                 payload["offer_expires_at"], payload.get("timezone", "Africa/Cairo"), locale
             ),
+            "link": payload["link"],
+        },
+    )
+
+
+@job_handler("notifications.send_guardian_request")
+async def send_guardian_request(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email a guardian that their child asks for a course (enqueued by billing, #374)."""
+    await _send(
+        "guardian_request",
+        payload,
+        {
+            "name": payload["name"],
+            **_group(payload, payload.get("locale", "ar")),
             "link": payload["link"],
         },
     )

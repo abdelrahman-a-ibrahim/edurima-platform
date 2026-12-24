@@ -91,6 +91,9 @@ CONTEXTS["community_activity"] = {
     "link": "https://x/y",
     "settings_link": "https://x/settings",
 }
+# Only a guardian's order names a student (#374).
+CONTEXTS["payment_receipt"]["student"] = CONTEXTS["instapay_instructions"]["student"] = ""
+CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}
 CONTEXTS["group_open"] = CONTEXTS["recording_available"]
 CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]
 

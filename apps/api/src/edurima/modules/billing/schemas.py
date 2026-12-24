@@ -22,6 +22,8 @@ class CheckoutIn(BaseModel):
     currency: Literal["EGP", "USD"] = "EGP"
     provider: Literal["instapay", "paymob"] = "instapay"
     coupon_code: str | None = Field(default=None, max_length=40)
+    # The caller's child who gets the course (#374); empty: the caller does.
+    student_id: UUID | None = None
 
     @model_validator(mode="after")
     def _one_item(self) -> Self:
@@ -148,6 +150,35 @@ class OrderOut(BaseModel):
     payment: PaymentOut | None
     # None only if the item no longer exists.
     item: OrderItemOut | None = None
+    # The child it is for; null when the payer is the student.
+    student_name: str | None = None
+
+
+class CheckoutStudentOut(BaseModel):
+    """Somebody the caller could buy this place for."""
+
+    id: UUID
+    full_name: str
+    # Null when they can; else the reason of ``not_eligible``, or ``enrolled``.
+    problem: str | None
+
+
+class CheckoutStudentsOut(BaseModel):
+    """Who a place in this group can be for (#374), so the page can ask."""
+
+    # For ages 9 to 17: the page asks who the student is.
+    young: bool
+    # The caller themselves.
+    me: CheckoutStudentOut
+    # The caller's account belongs to a guardian, who can be asked to buy.
+    has_guardian: bool
+    children: list[CheckoutStudentOut]
+
+
+class AskGuardianIn(BaseModel):
+    """The group the student would like to join."""
+
+    cohort_id: UUID
 
 
 class AdminOrderOut(BaseModel):
@@ -171,6 +202,8 @@ class AdminOrderOut(BaseModel):
     order_number: str = ""
     customer_name: str | None = None
     customer_email: str | None = None
+    # The child it is for; null when the payer is the student.
+    student_name: str | None = None
     item: OrderItemOut | None = None
 
 

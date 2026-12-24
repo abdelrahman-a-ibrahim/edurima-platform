@@ -243,6 +243,17 @@ ignore_imports = [
     "edurima.modules.community.router -> edurima.modules.admin.service",
     # Children's accounts (#373): auth keeps the account, family the age and consent.
     "edurima.modules.family.service -> edurima.modules.auth.managed",
+    # Who a place may be for (#374): the course's ages against the student's.
+    "edurima.modules.family.places -> edurima.modules.auth.managed",
+    "edurima.modules.family.places -> edurima.modules.catalog.young",
+    "edurima.modules.billing.service -> edurima.modules.auth.managed",
+    "edurima.modules.billing.service -> edurima.modules.family.places",
+    "edurima.modules.billing.students -> edurima.modules.auth.managed",
+    "edurima.modules.billing.students -> edurima.modules.auth.service",
+    "edurima.modules.billing.students -> edurima.modules.family.places",
+    "edurima.modules.billing.students -> edurima.modules.family.service",
+    "edurima.modules.cohorts.student_router -> edurima.modules.auth.managed",
+    "edurima.modules.cohorts.student_router -> edurima.modules.family.places",
     "edurima.modules.family.service -> edurima.modules.auth.service",
     "edurima.modules.family.privacy -> edurima.modules.auth.managed",
     # Password and username rules are the same everywhere.

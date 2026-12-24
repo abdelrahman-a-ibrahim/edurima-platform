@@ -11,12 +11,15 @@ import { userApi } from "./api/server";
 
 export type WaitlistPlace = components["schemas"]["WaitlistOut"];
 
-/** The visitor's place, or null when they aren't on the list (or it can't be loaded). */
-export async function getWaitlistPlace(cohortId: string): Promise<WaitlistPlace | null> {
+/** The place of the visitor (or of their child), or null when they aren't on the list (or it can't be loaded). */
+export async function getWaitlistPlace(
+  cohortId: string,
+  studentId?: string,
+): Promise<WaitlistPlace | null> {
   try {
     const client = await userApi();
     const { data, response } = await client.GET("/cohorts/{cohort_id}/waitlist", {
-      params: { path: { cohort_id: cohortId } },
+      params: { path: { cohort_id: cohortId }, query: { student_id: studentId } },
     });
     return response.ok && data ? data : null;
   } catch {

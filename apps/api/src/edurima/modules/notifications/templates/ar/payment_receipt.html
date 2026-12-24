@@ -4,7 +4,7 @@
 {% block content %}
 <p>أهلًا {{ name }}،</p>
 <p>{% if recorded %}وصلنا الدفع، ودورتك مفتوحة الآن: شاهدها في أي وقت.{% elif contents %}وصلنا الدفع، والسلسلة كاملة لك: الدورات المسجّلة مفتوحة الآن، وأماكنك في المجموعات مؤكَّدة.{% else %}وصلنا الدفع، ومكانك في المجموعة مؤكَّد.{% endif %}</p>
-{{ facts([("السلسلة" if contents else "الدورة", course_title), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts), ("رقم الطلب", order_number), ("مدفوع سابقًا لدوراتك", credit), ("المبلغ المدفوع", amount), ("تاريخ الدفع", paid_on)]) }}
+{{ facts([("السلسلة" if contents else "الدورة", course_title), ("الطالب", student), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts), ("رقم الطلب", order_number), ("مدفوع سابقًا لدوراتك", credit), ("المبلغ المدفوع", amount), ("تاريخ الدفع", paid_on)]) }}
 {{ bought(contents, "محتوى السلسلة", "المجموعة", "بداية المجموعة") }}
 {% if schedule %}
 <p style="margin:24px 0 8px;font-weight:700;">مواعيد محاضراتك (بتوقيت {{ timezone }})</p>

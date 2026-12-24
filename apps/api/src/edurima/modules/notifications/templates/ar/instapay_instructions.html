@@ -4,7 +4,7 @@
 {% block content %}
 <p>أهلًا {{ name }}،</p>
 <p>{% if recorded or contents %}طلبك مفتوح حتى{% else %}حجزنا لك مكانًا حتى{% endif %} <strong>{{ hold_until }}</strong>.</p>
-{{ facts([("السلسلة" if contents else "الدورة", course_title), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts)]) }}
+{{ facts([("السلسلة" if contents else "الدورة", course_title), ("الطالب", student), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts)]) }}
 {{ bought(contents, "محتوى السلسلة", "المجموعة", "بداية المجموعة") }}
 <p>ادفع عبر إنستاباي في 3 خطوات:</p>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:16px 0;background:#f5f8fc;border-radius:12px;">

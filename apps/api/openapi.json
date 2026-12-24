@@ -1725,6 +1725,17 @@
             "title": "Status",
             "type": "string"
           },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
+          },
           "user_id": {
             "format": "uuid",
             "title": "User Id",
@@ -2669,6 +2680,21 @@
         "title": "AnswerIn",
         "type": "object"
       },
+      "AskGuardianIn": {
+        "description": "The group the student would like to join.",
+        "properties": {
+          "cohort_id": {
+            "format": "uuid",
+            "title": "Cohort Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cohort_id"
+        ],
+        "title": "AskGuardianIn",
+        "type": "object"
+      },
       "AttachmentIn": {
         "description": "A finished upload.",
         "properties": {
@@ -2876,6 +2902,21 @@
         "title": "AuthorOut",
         "type": "object"
       },
+      "BirthDateIn": {
+        "description": "The caller's own date of birth.",
+        "properties": {
+          "birth_date": {
+            "format": "date",
+            "title": "Birth Date",
+            "type": "string"
+          }
+        },
+        "required": [
+          "birth_date"
+        ],
+        "title": "BirthDateIn",
+        "type": "object"
+      },
       "CaptureIn": {
         "description": "What the app noticed.",
         "properties": {
@@ -3016,9 +3057,84 @@
               }
             ],
             "title": "Series Id"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
           }
         },
         "title": "CheckoutIn",
+        "type": "object"
+      },
+      "CheckoutStudentOut": {
+        "description": "Somebody the caller could buy this place for.",
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "problem": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Problem"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "problem"
+        ],
+        "title": "CheckoutStudentOut",
+        "type": "object"
+      },
+      "CheckoutStudentsOut": {
+        "description": "Who a place in this group can be for (#374), so the page can ask.",
+        "properties": {
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/CheckoutStudentOut"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "has_guardian": {
+            "title": "Has Guardian",
+            "type": "boolean"
+          },
+          "me": {
+            "$ref": "#/components/schemas/CheckoutStudentOut"
+          },
+          "young": {
+            "title": "Young",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "young",
+          "me",
+          "has_guardian",
+          "children"
+        ],
+        "title": "CheckoutStudentsOut",
         "type": "object"
       },
       "ChildDeleteIn": {
@@ -5168,6 +5284,17 @@
           "status": {
             "title": "Status",
             "type": "string"
+          },
+          "student_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Name"
           },
           "subtotal_minor": {
             "title": "Subtotal Minor",
@@ -11768,6 +11895,90 @@
         ]
       }
     },
+    "/checkout/ask-guardian": {
+      "post": {
+        "description": "A child asks their guardian, by email, to buy a place (#374).",
+        "operationId": "ask_guardian_checkout_ask_guardian_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskGuardianIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {}
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask Guardian",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/checkout/students": {
+      "get": {
+        "description": "Who the caller could take a place in this group for, and why not (#374).\n\nFor display: checkout checks again.",
+        "operationId": "checkout_students_checkout_students_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CheckoutStudentsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Checkout Students",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
     "/cohorts/{cohort_id}/waitlist": {
       "delete": {
         "description": "Leave the waitlist; a seat held for the student moves to the next person.",
@@ -11781,6 +11992,23 @@
               "format": "uuid",
               "title": "Cohort Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
             }
           }
         ],
@@ -11805,7 +12033,7 @@
         ]
       },
       "get": {
-        "description": "The student's place on this cohort's waitlist (null = not on it).",
+        "description": "The place of the caller, or of their child, on this cohort's waitlist (null = not on it).",
         "operationId": "my_waitlist_place_cohorts__cohort_id__waitlist_get",
         "parameters": [
           {
@@ -11816,6 +12044,23 @@
               "format": "uuid",
               "title": "Cohort Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
             }
           }
         ],
@@ -11855,7 +12100,7 @@
         ]
       },
       "post": {
-        "description": "Join a full cohort's waitlist (calling again returns the same place).",
+        "description": "Join a full cohort's waitlist (calling again returns the same place).\n\nA guardian names the child (``student_id``) for a course for ages 9 to 17 (#374).",
         "operationId": "join_waitlist_cohorts__cohort_id__waitlist_post",
         "parameters": [
           {
@@ -11866,6 +12111,23 @@
               "format": "uuid",
               "title": "Cohort Id",
               "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "student_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Student Id"
             }
           }
         ],
@@ -13680,6 +13942,41 @@
         "summary": "Update Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/me/birth-date": {
+      "put": {
+        "description": "A student with their own account tells their age, before a course for ages 9 to 17.",
+        "operationId": "set_my_birth_date_me_birth_date_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/BirthDateIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set My Birth Date",
+        "tags": [
+          "family"
         ]
       }
     },

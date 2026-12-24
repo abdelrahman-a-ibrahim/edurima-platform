@@ -306,6 +306,7 @@ def test_a_coupon_can_be_limited_to_a_series(student: TestClient) -> None:  # no
 def test_emails_list_the_courses(locale: str, template: str) -> None:
     context = {
         "name": "Mona",
+        "student": "",
         "course_title": "Kubernetes path",
         "cohort_name": "",
         "cohort_starts": "",

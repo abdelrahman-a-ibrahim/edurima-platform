@@ -127,14 +127,7 @@ def _check_version(consent: ConsentIn) -> None:
 async def _out(session: AsyncSession, children: list[managed.Account]) -> list[ChildOut]:
     """Children as their guardian sees them."""
     ids = {c.id for c in children}
-    births = {
-        row.user_id: row.birth_date
-        for row in await session.scalars(
-            select(YoungStudent).where(
-                YoungStudent.tenant_id == current_tenant(), YoungStudent.user_id.in_(ids)
-            )
-        )
-    }
+    births = await birth_dates(session, ids)
     consents = await _last_consents(session, ids)
     day = today()
     result = []
@@ -272,15 +265,22 @@ async def export_child(
 
 
 # --- Other modules ------------------------------------------------------------------------
-async def ages_of(session: AsyncSession, user_ids: set[UUID]) -> dict[UUID, int]:
-    """Today's age of each student whose birth date we know."""
+async def birth_dates(session: AsyncSession, user_ids: set[UUID]) -> dict[UUID, date]:
+    """The birth date of each student we know it for."""
     rows = await session.scalars(
         select(YoungStudent).where(
             YoungStudent.tenant_id == current_tenant(), YoungStudent.user_id.in_(user_ids)
         )
     )
+    return {row.user_id: row.birth_date for row in rows}
+
+
+async def ages_of(session: AsyncSession, user_ids: set[UUID]) -> dict[UUID, int]:
+    """Today's age of each student whose birth date we know."""
     day = today()
-    return {row.user_id: age_on(row.birth_date, day) for row in rows}
+    return {
+        user: age_on(born, day) for user, born in (await birth_dates(session, user_ids)).items()
+    }
 
 
 # --- Admin --------------------------------------------------------------------------------

@@ -28,8 +28,11 @@ type Method = "instapay" | "paymob";
 
 type Props = {
   locale: Locale;
-  /** A seat in a group, a recorded course (#30), or a series with the chosen groups (#326). */
-  item: { cohort_id: string } | { course_id: string } | { series_id: string; cohort_ids: string[] };
+  /** A seat in a group (for the visitor's child, #374), a recorded course (#30), or a series with the chosen groups (#326). */
+  item:
+    | { cohort_id: string; student_id?: string }
+    | { course_id: string }
+    | { series_id: string; cohort_ids: string[] };
   /** Why the form can't be sent yet (e.g. a group is not chosen); shown by the button. */
   blocked?: string;
   /** Whether Paymob (cards, wallets) is switched on (config/features.ts). */

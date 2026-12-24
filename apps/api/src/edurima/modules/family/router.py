@@ -15,9 +15,10 @@ from edurima.modules.auth.deps import (
     enforce_rate_limit,
     require_role,
 )
-from edurima.modules.family import service
+from edurima.modules.family import places, service
 from edurima.modules.family.schemas import (
     AdminYoungStudentOut,
+    BirthDateIn,
     ChildDeleteIn,
     ChildIn,
     ChildOut,
@@ -46,6 +47,14 @@ async def family_rules(settings: AppSettings) -> RulesOut:
         oldest=service.OLDEST,
         consent_version=service.CONSENT_VERSION,
     )
+
+
+@router.put("/me/birth-date", status_code=status.HTTP_204_NO_CONTENT)
+async def set_my_birth_date(
+    body: BirthDateIn, user: CurrentUser, session: WriteSession, settings: AppSettings
+) -> None:
+    """A student with their own account tells their age, before a course for ages 9 to 17."""
+    await places.set_own_birth_date(session, settings, user.user_id, body.birth_date)
 
 
 @router.get("/family/children")
