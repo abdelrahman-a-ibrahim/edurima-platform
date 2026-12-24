@@ -86,6 +86,21 @@ async def list_user_cohorts(session: AsyncSession, user_id: UUID) -> list[UUID]:
     return [r for r in rows if r is not None]
 
 
+async def list_user_courses(session: AsyncSession, user_id: UUID) -> list[UUID]:
+    """Return the recorded courses the user is actively enrolled in, newest first."""
+    rows = await session.scalars(
+        select(Enrollment.course_id)
+        .where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.user_id == user_id,
+            Enrollment.status == "active",
+            Enrollment.course_id.is_not(None),
+        )
+        .order_by(Enrollment.id.desc())
+    )
+    return [r for r in rows if r is not None]
+
+
 @dataclass(frozen=True)
 class EnrollmentRow:
     """One enrollment for the admin list and CSV export (#115)."""

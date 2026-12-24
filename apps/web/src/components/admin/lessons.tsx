@@ -18,6 +18,7 @@ import { errorMessage, type Problem } from "@/lib/api/errors";
 import type { components } from "@/lib/api/schema";
 import { formatDateTime, formatNumber, interpolate, utcToZoned, zonedToUtcIso } from "@/lib/format";
 
+import { LessonFiles } from "./lesson-files";
 import { Select } from "./select";
 
 type Lesson = components["schemas"]["AdminLessonOut"];
@@ -28,7 +29,7 @@ type Fields = {
   video_id: string | null;
   release_at: string | null;
 };
-type Text = Pick<Dictionary, "adminLessons" | "adminVideos" | "errors">;
+type Text = Pick<Dictionary, "adminLessons" | "adminVideos" | "adminFiles" | "errors">;
 
 const TIME_ZONE = "Africa/Cairo";
 
@@ -207,20 +208,23 @@ export function Lessons({
         {lessons.map((l, i) => (
           <li key={l.id} className="border-stroke bg-surface rounded-2xl border-2 p-4">
             {editing === l.id ? (
-              <LessonForm
-                lesson={l}
-                videos={videos}
-                t={t}
-                onClose={() => setEditing(null)}
-                onSave={async (body) => {
-                  await run(() =>
-                    api.PATCH("/admin/lessons/{lesson_id}", {
-                      params: { path: { lesson_id: l.id } },
-                      body,
-                    }),
-                  );
-                }}
-              />
+              <>
+                <LessonForm
+                  lesson={l}
+                  videos={videos}
+                  t={t}
+                  onClose={() => setEditing(null)}
+                  onSave={async (body) => {
+                    await run(() =>
+                      api.PATCH("/admin/lessons/{lesson_id}", {
+                        params: { path: { lesson_id: l.id } },
+                        body,
+                      }),
+                    );
+                  }}
+                />
+                <LessonFiles lessonId={l.id} locale={locale} t={t} />
+              </>
             ) : (
               <div className="flex flex-wrap items-center justify-between gap-3">
                 <div className="flex items-center gap-3">

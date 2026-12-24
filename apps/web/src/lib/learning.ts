@@ -22,6 +22,50 @@ export async function getMyCohorts(): Promise<Loaded<MyCohort[]>> {
   }
 }
 
+export type MyCourse = components["schemas"]["MyCourseOut"];
+export type MyCourseDetail = components["schemas"]["MyCourseDetailOut"];
+export type MyLesson = components["schemas"]["MyLessonOut"];
+
+/** The visitor's recorded courses with their progress (#15). */
+export async function getMyCourses(): Promise<Loaded<MyCourse[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/me/courses");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** One recorded course with its lessons; "missing" when it isn't the visitor's. */
+export async function getMyCourse(id: string): Promise<Loaded<MyCourseDetail>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/me/courses/{course_id}", {
+      params: { path: { course_id: id } },
+    });
+    if (response.status === 404 || response.status === 422) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** The files of a lesson; empty when they can't be loaded (the video matters more). */
+export async function getAttachments(
+  lessonId: string,
+): Promise<components["schemas"]["AttachmentOut"][]> {
+  try {
+    const client = await userApi();
+    const { data } = await client.GET("/lessons/{lesson_id}/attachments", {
+      params: { path: { lesson_id: lessonId } },
+    });
+    return data ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /**
  * The time this request is rendered at. Server Components render once per
  * request (after `connection()`), so reading the clock here is safe.

@@ -170,6 +170,8 @@ class Settings(BaseSettings):
     # --- Course videos (#13) ------------------------------------------------------
     # Largest source file; it is uploaded in parts of 64 MiB.
     video_max_bytes: int = 20 * 1024**3
+    # Largest file attached to a lesson (slides, code) (#15).
+    attachment_max_bytes: int = 100 * 1024**2
     # An upload nobody finished is dropped after this many hours.
     video_upload_expiry_hours: int = Field(default=48, ge=1)
     # Where the transcoder keeps the source and its output while it works, and

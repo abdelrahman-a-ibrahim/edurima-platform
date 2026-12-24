@@ -24,6 +24,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/attachments/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Admin Delete Attachment
+         * @description Remove a file from its lesson and from storage; audited.
+         */
+        delete: operations["admin_delete_attachment_admin_attachments__attachment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/audit-log": {
         parameters: {
             query?: never;
@@ -417,6 +437,46 @@ export interface paths {
         patch: operations["admin_update_lesson_admin_lessons__lesson_id__patch"];
         trace?: never;
     };
+    "/admin/lessons/{lesson_id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Add Attachment
+         * @description Attach a finished upload; audited.
+         */
+        post: operations["admin_add_attachment_admin_lessons__lesson_id__attachments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/lessons/{lesson_id}/attachments/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Start Attachment
+         * @description A signed upload address for one file.
+         */
+        post: operations["admin_start_attachment_admin_lessons__lesson_id__attachments_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/orders": {
         parameters: {
             query?: never;
@@ -727,6 +787,26 @@ export interface paths {
          * @description ``master.m3u8`` lists the qualities; ``720p.m3u8`` lists signed segments.
          */
         get: operations["admin_stream_playlist_admin_videos__video_id__stream__playlist__m3u8_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{attachment_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Attachment
+         * @description A short-lived download address, for students who may watch the lesson.
+         */
+        get: operations["download_attachment_attachments__attachment_id__download_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1241,6 +1321,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/lessons/{lesson_id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lesson Attachments
+         * @description Files of a lesson the student may watch.
+         */
+        get: operations["lesson_attachments_lessons__lesson_id__attachments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lessons/{lesson_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Lesson Progress
+         * @description Save the position (the player sends it while playing) or mark the lesson.
+         */
+        put: operations["save_lesson_progress_lessons__lesson_id__progress_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/lessons/{lesson_id}/stream/key": {
         parameters: {
             query?: never;
@@ -1342,6 +1462,46 @@ export interface paths {
          * @description Download the cohort schedule for Google Calendar, Outlook or Apple Calendar.
          */
         get: operations["cohort_calendar_me_cohorts__cohort_id__calendar_ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Courses
+         * @description The student's recorded courses with their progress.
+         */
+        get: operations["my_courses_me_courses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/courses/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Course
+         * @description One course with its lessons. Admins see any course, as a student would.
+         */
+        get: operations["my_course_me_courses__course_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -2267,6 +2427,60 @@ export interface components {
             title_en?: string | null;
         };
         /**
+         * AttachmentIn
+         * @description A finished upload.
+         */
+        AttachmentIn: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * AttachmentOut
+         * @description One file; ask for its download address when it is clicked.
+         */
+        AttachmentOut: {
+            /** Bytes */
+            bytes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * AttachmentUploadIn
+         * @description The file an admin is about to upload.
+         */
+        AttachmentUploadIn: {
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+        };
+        /**
+         * AttachmentUploadOut
+         * @description Where to ``PUT`` the file, and with which headers.
+         */
+        AttachmentUploadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
+        };
+        /**
          * AuditEntryOut
          * @description One audit entry for the admin page.
          */
@@ -2444,6 +2658,14 @@ export interface components {
             teaching_language: string;
             /** Timezone */
             timezone: string;
+        };
+        /**
+         * DownloadOut
+         * @description An address that works for minutes.
+         */
+        DownloadOut: {
+            /** Url */
+            url: string;
         };
         /**
          * DripIn
@@ -2708,6 +2930,87 @@ export interface components {
             timezone: string;
         };
         /**
+         * MyCourseDetailOut
+         * @description The course page: every lesson, locked ones included.
+         */
+        MyCourseDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lessons */
+            lessons: components["schemas"]["MyLessonOut"][];
+            /** Lessons Done */
+            lessons_done: number;
+            /** Lessons Total */
+            lessons_total: number;
+            /** Next Lesson Id */
+            next_lesson_id: string | null;
+            /** Percent */
+            percent: number;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * MyCourseOut
+         * @description A course on the student's dashboard.
+         */
+        MyCourseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lessons Done */
+            lessons_done: number;
+            /** Lessons Total */
+            lessons_total: number;
+            /** Next Lesson Id */
+            next_lesson_id: string | null;
+            /** Percent */
+            percent: number;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * MyLessonOut
+         * @description One lesson in the course's list.
+         */
+        MyLessonOut: {
+            /** Completed */
+            completed: boolean;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Playable */
+            playable: boolean;
+            /** Position */
+            position: number;
+            /** Position Seconds */
+            position_seconds: number;
+            /** Release At */
+            release_at: string | null;
+            /** Released */
+            released: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
          * OrderIn
          * @description Every lesson of the course, in the new order.
          */
@@ -2838,6 +3141,26 @@ export interface components {
              * @enum {string}
              */
             locale: "en" | "ar";
+        };
+        /**
+         * ProgressIn
+         * @description Where the student is, or an explicit "complete" / "not complete".
+         */
+        ProgressIn: {
+            /** Completed */
+            completed?: boolean | null;
+            /** Position Seconds */
+            position_seconds?: number | null;
+        };
+        /**
+         * ProgressOut
+         * @description What is stored now.
+         */
+        ProgressOut: {
+            /** Completed */
+            completed: boolean;
+            /** Position Seconds */
+            position_seconds: number;
         };
         /**
          * ProofConfirmIn
@@ -3148,6 +3471,37 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    admin_delete_attachment_admin_attachments__attachment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -3946,6 +4300,76 @@ export interface operations {
             };
         };
     };
+    admin_add_attachment_admin_lessons__lesson_id__attachments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_start_attachment_admin_lessons__lesson_id__attachments_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentUploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_list_orders_admin_orders_get: {
         parameters: {
             query?: {
@@ -4503,6 +4927,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_attachment_attachments__attachment_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -5286,6 +5741,72 @@ export interface operations {
             };
         };
     };
+    lesson_attachments_lessons__lesson_id__attachments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_lesson_progress_lessons__lesson_id__progress_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     lesson_key_lessons__lesson_id__stream_key_get: {
         parameters: {
             query?: never;
@@ -5436,6 +5957,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_courses_me_courses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCourseOut"][];
+                };
+            };
+        };
+    };
+    my_course_me_courses__course_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCourseDetailOut"];
                 };
             };
             /** @description Validation Error */

@@ -133,11 +133,20 @@ def retry(video: Video) -> None:
     video.status, video.error, video.attempts = "uploaded", None, 0
 
 
+async def delete_files_later(session: AsyncSession, prefix: str) -> None:
+    """Delete a folder in the background, if this transaction commits.
+
+    It happens twice, an hour apart: an upload that was still running (a
+    transcoder, a browser) may have finished after the first time.
+    """
+    for delay in (timedelta(), timedelta(hours=1)):
+        await enqueue_job(session, DELETE_JOB, {"prefix": prefix}, run_at=datetime.now(UTC) + delay)
+
+
 async def delete_video(session: AsyncSession, storage: ObjectStorage, video: Video) -> None:
     """Delete the video; its files follow in the background.
 
-    The files are deleted by a job in the same transaction. It is repeated after
-    an hour: a transcoder that was still running may have uploaded in between.
+    A transcoder that is still running loses its claim and stops.
     """
     prefix = video_prefix(video.tenant_id, video.id)
     source_key, upload_id = video.source_key, video.upload_id
@@ -149,8 +158,7 @@ async def delete_video(session: AsyncSession, storage: ObjectStorage, video: Vid
         raise ConflictError("A lesson uses this video.", reason="video_in_use") from error
     if upload_id is not None:
         await storage.abort_multipart(source_key, upload_id)
-    for delay in (timedelta(), timedelta(hours=1)):
-        await enqueue_job(session, DELETE_JOB, {"prefix": prefix}, run_at=datetime.now(UTC) + delay)
+    await delete_files_later(session, prefix)
 
 
 async def drop_abandoned_uploads(

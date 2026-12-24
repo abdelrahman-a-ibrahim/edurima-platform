@@ -36,7 +36,12 @@ async function CourseLessons({ courseId, locale }: { courseId: string; locale: L
       initial={lessons.data}
       videos={videos.data}
       locale={locale}
-      t={{ adminLessons: t.adminLessons, adminVideos: t.adminVideos, errors: t.errors }}
+      t={{
+        adminLessons: t.adminLessons,
+        adminVideos: t.adminVideos,
+        adminFiles: t.adminFiles,
+        errors: t.errors,
+      }}
     />
   );
 }

@@ -10,6 +10,7 @@ call).
 import asyncio
 from pathlib import Path
 from typing import TYPE_CHECKING
+from urllib.parse import quote
 
 import boto3
 from botocore.config import Config
@@ -71,10 +72,16 @@ class S3Storage:
             "put_object", Params=params, ExpiresIn=expires_in
         )
 
-    def presign_get(self, key: str, *, expires_in: int) -> str:
+    def presign_get(self, key: str, *, expires_in: int, filename: str | None = None) -> str:
         """Download URL, valid for ``expires_in`` seconds."""
+        params = {"Bucket": self._bucket, "Key": key}
+        if filename is not None:
+            # RFC 6266: the encoded form carries Arabic names and can't break the header.
+            params["ResponseContentDisposition"] = (
+                f"attachment; filename*=UTF-8''{quote(filename, safe='')}"
+            )
         return self._signer.generate_presigned_url(
-            "get_object", Params={"Bucket": self._bucket, "Key": key}, ExpiresIn=expires_in
+            "get_object", Params=params, ExpiresIn=expires_in
         )
 
     async def head(self, key: str) -> ObjectInfo | None:

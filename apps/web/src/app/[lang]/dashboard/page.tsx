@@ -6,6 +6,7 @@
  * - One card per group: upcoming lectures (date, time, Join), past lectures
  *   (with a "Watch recording" link once the recording is uploaded, #163), and an
  *   "Add to calendar" (.ics) link.
+ * - One card per recorded course, with the progress and "Continue" (#15).
  * - Empty state with a way to the catalog.
  *
  * Everything is per-visitor, so it renders inside <Suspense>. While a lecture
@@ -18,6 +19,7 @@ import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
 import { StatusBadge } from "@/components/catalog/status-badge";
+import { CourseCard } from "@/components/learning/course-progress";
 import { Countdown } from "@/components/learning/countdown";
 import { JoinButton } from "@/components/learning/join-button";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
@@ -26,7 +28,7 @@ import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
 import { formatDate, formatNumber, formatTime, interpolate } from "@/lib/format";
 import { endsAt, type MyCohort, nextLecture, upcoming } from "@/lib/learning";
-import { getMyCohorts, requestTime } from "@/lib/learning";
+import { getMyCohorts, getMyCourses, requestTime } from "@/lib/learning";
 import { requireUser } from "@/lib/session";
 import { publicApiUrl } from "@/lib/runtime-config";
 
@@ -155,7 +157,11 @@ function CohortCard({
 async function Dashboard({ locale }: { locale: Locale }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/dashboard`);
-  const [t, result] = await Promise.all([getDictionary(locale), getMyCohorts()]);
+  const [t, result, recorded] = await Promise.all([
+    getDictionary(locale),
+    getMyCohorts(),
+    getMyCourses(),
+  ]);
   const firstName = user.full_name.split(" ")[0] ?? user.full_name;
   const now = requestTime();
 
@@ -166,7 +172,7 @@ async function Dashboard({ locale }: { locale: Locale }) {
     </header>
   );
 
-  if (!result.ok) {
+  if (!result.ok || !recorded.ok) {
     return (
       <div className="flex flex-col gap-8">
         {heading}
@@ -179,9 +185,10 @@ async function Dashboard({ locale }: { locale: Locale }) {
   }
 
   const cohorts = result.data;
+  const courses = recorded.data;
 
   // Nothing booked yet: point to the catalog.
-  if (cohorts.length === 0) {
+  if (cohorts.length === 0 && courses.length === 0) {
     return (
       <div className="flex flex-col gap-8">
         {heading}
@@ -232,7 +239,7 @@ async function Dashboard({ locale }: { locale: Locale }) {
           </div>
         </section>
       ) : (
-        <p className="text-ink-muted">{t.learning.noNext}</p>
+        cohorts.length > 0 && <p className="text-ink-muted">{t.learning.noNext}</p>
       )}
       {soon && <AutoRefresh seconds={30} />}
 
@@ -242,6 +249,18 @@ async function Dashboard({ locale }: { locale: Locale }) {
           <CohortCard key={c.id} cohort={c} now={now} locale={locale} t={t} />
         ))}
       </div>
+
+      {/* Recorded courses: watch at any time, continue where you stopped (#15). */}
+      {courses.length > 0 && (
+        <section>
+          <h2 className="font-display text-2xl font-extrabold">{t.learn.recorded}</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {courses.map((c) => (
+              <CourseCard key={c.id} course={c} locale={locale} t={t.learn} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
