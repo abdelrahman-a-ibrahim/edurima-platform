@@ -243,6 +243,7 @@ export const AUDIT_TARGETS = [
   "community_post",
   "community_comment",
   "exercise",
+  "points",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 

@@ -12,6 +12,7 @@ from edurima.modules.auth.deps import CurrentUser
 from edurima.modules.catalog.service import get_courses
 from edurima.modules.learning import lessons, progress
 from edurima.modules.learning.service import has_course_access
+from edurima.modules.points.service import award
 
 router = APIRouter(tags=["lessons"])
 
@@ -132,6 +133,9 @@ async def save_lesson_progress(
         position_seconds=body.position_seconds,
         completed=body.completed,
     )
+    # Both are this moment's time only when the lesson was completed just now (#377).
+    if row.completed_at is not None and row.completed_at == row.updated_at:
+        await award(session, user.user_id, "lesson", lesson.id)
     return ProgressOut(
         position_seconds=row.position_seconds, completed=row.completed_at is not None
     )

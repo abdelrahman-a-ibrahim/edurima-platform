@@ -26,6 +26,7 @@ import { StatusBadge } from "@/components/catalog/status-badge";
 import { CourseCard } from "@/components/learning/course-progress";
 import { Countdown } from "@/components/learning/countdown";
 import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
+import { TrophyIcon } from "@/components/icons";
 import { JoinButton } from "@/components/learning/join-button";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
@@ -36,6 +37,7 @@ import { formatDate, formatNumber, formatTime, interpolate } from "@/lib/format"
 import { endsAt, type MyCohort, nextLecture, upcoming } from "@/lib/learning";
 import { getMyCohorts, getMyCourses, getMySeries, requestTime } from "@/lib/learning";
 import { getMyExercises } from "@/lib/exercises";
+import { getMyPoints } from "@/lib/points";
 import { requireUser } from "@/lib/session";
 import { publicApiUrl } from "@/lib/runtime-config";
 
@@ -167,12 +169,13 @@ function CohortCard({
 async function Dashboard({ locale }: { locale: Locale }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/dashboard`);
-  const [t, result, recorded, series, exercises] = await Promise.all([
+  const [t, result, recorded, series, exercises, points] = await Promise.all([
     getDictionary(locale),
     getMyCohorts(),
     getMyCourses(),
     getMySeries(),
     getMyExercises(),
+    getMyPoints(),
   ]);
   const firstName = user.full_name.split(" ")[0] ?? user.full_name;
   const now = requestTime();
@@ -267,6 +270,24 @@ async function Dashboard({ locale }: { locale: Locale }) {
         cohorts.length > 0 && <p className="text-ink-muted">{t.learning.noNext}</p>
       )}
       {soon && <AutoRefresh seconds={30} />}
+
+      {/* Points of students aged 9 to 17 (#377). */}
+      {points && (
+        <Link
+          href={`/${locale}/points`}
+          className="border-ink bg-surface flex items-center gap-4 rounded-2xl border-2 p-4 shadow-[var(--shadow-chunky-sm)] transition hover:-translate-y-0.5"
+        >
+          <span className="border-ink bg-sun grid size-11 shrink-0 place-items-center rounded-lg border-2 text-[#00132f]">
+            <TrophyIcon />
+          </span>
+          <span className="flex flex-col">
+            <span className="font-display text-lg font-bold">
+              {interpolate(t.points.card, { n: formatNumber(points.this_week, locale) })}
+            </span>
+            <span className="text-ink-muted text-sm">{t.points.cardBody}</span>
+          </span>
+        </Link>
+      )}
 
       {/* Exercises to do now; the rest are one click away (#376). */}
       {exercises && exercises.length > 0 && (

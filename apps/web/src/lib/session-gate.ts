@@ -20,6 +20,7 @@ const PRIVATE = new Set([
   "learn",
   "live",
   "orders",
+  "points",
   "recordings",
   "settings",
 ]);

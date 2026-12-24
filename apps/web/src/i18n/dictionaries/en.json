@@ -590,7 +590,10 @@
     "communityStat": "Reports to review: {n}",
     "young": "NextGen students",
     "youngBody": "Students aged 9 to 17, their guardians and their agreement.",
-    "youngStat": "Accounts and guardians' agreement"
+    "youngStat": "Accounts and guardians' agreement",
+    "points": "Points and board",
+    "pointsBody": "Point values and the weekly board of each age group.",
+    "pointsStat": "Values and weekly boards"
   },
   "adminOrders": {
     "title": "Orders",
@@ -1007,7 +1010,8 @@
       "community_post": "Community posts",
       "community_comment": "Community comments",
       "user": "Accounts",
-      "exercise": "Exercises"
+      "exercise": "Exercises",
+      "points": "Points"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -1044,7 +1048,8 @@
       "capture_review": "Reviewed recording attempts",
       "exercise_create": "Wrote an exercise",
       "exercise_update": "Changed an exercise",
-      "exercise_delete": "Deleted an exercise"
+      "exercise_delete": "Deleted an exercise",
+      "points_update": "Changed the point values"
     },
     "emptyValue": "(empty)"
   },
@@ -1566,6 +1571,7 @@
     "consentItems": [
       "We keep your child's name, date of birth, username, courses, attendance, progress and exercise answers, to teach the course and show you how they are doing.",
       "Lectures are live and may be recorded for the students of the same group. Your child can keep the camera off.",
+      "Your child earns points and can appear on a weekly board with students of the same age. It shows a made-up nickname, never the name, and you can switch it off from this page.",
       "We never sell this data, never use it for advertising, and share it only with the providers who run the platform.",
       "You can download the data, withdraw this agreement or delete the account from this page at any time. If you withdraw it, your child can't log in."
     ],
@@ -1721,5 +1727,55 @@
     "outOf": "{n} of {total}",
     "byQuestion": "Right in the first try",
     "rightFirst": "{n} of {total}"
+  },
+  "points": {
+    "title": "My points",
+    "notForYou": "Points are for students aged 9 to 17.",
+    "thisWeek": "This week",
+    "total": "Altogether",
+    "yourNickname": "Your nickname on the board",
+    "boardTitle": "The board, ages {min} to {max}",
+    "boardBody": "A new board starts every Saturday. Others see nicknames only, never names.",
+    "weeks": "Weeks",
+    "weekThis": "This week",
+    "weekLast": "Last week",
+    "emptyBoard": "Nobody is on this board yet. The first points can be yours.",
+    "place": "Place",
+    "nickname": "Nickname",
+    "pointsHead": "Points",
+    "you": "You",
+    "guardianStopped": "Your parent or guardian chose that you don't appear on the board. Your points still count.",
+    "youLeft": "You left the board. Your points still count.",
+    "newNickname": "Give me another nickname",
+    "leave": "Leave the board",
+    "join": "Come back to the board",
+    "howTitle": "How you earn points",
+    "forLecture": "for attending at least half of a live lecture",
+    "forExercise": "for an exercise with every answer right; part of them for part of the answers",
+    "forLesson": "for finishing a recorded lesson",
+    "howNote": "Each lecture, exercise and lesson counts once.",
+    "card": "Your points this week: {n}",
+    "cardBody": "See the board of your age group",
+    "guardianAllow": "Show on the weekly board",
+    "guardianAllowHint": "Students of the same age see a nickname and points, never the name."
+  },
+  "adminPoints": {
+    "title": "Points and board",
+    "body": "Students aged 9 to 17 earn points and see a weekly board of their age group.",
+    "unavailable": "The points couldn't load. Try again in a moment.",
+    "enabled": "Points and board are on",
+    "enabledHint": "Off: nobody earns points, and students don't see the page.",
+    "lecture": "A lecture",
+    "lectureHint": "For attending at least half of it.",
+    "exercise": "An exercise",
+    "exerciseHint": "For every answer right; a part for some.",
+    "lesson": "A recorded lesson",
+    "lessonHint": "For finishing it. 0 gives nothing.",
+    "save": "Save the values",
+    "saved": "Saved. New values count from now on.",
+    "boardTitle": "Boards",
+    "boardBody": "Students see nicknames only; the names here are for you. Students who left the board, or whose guardian chose that, aren't listed.",
+    "empty": "No points in this week yet.",
+    "student": "Student"
   }
 }

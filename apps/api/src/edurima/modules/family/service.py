@@ -11,7 +11,7 @@ from datetime import date, datetime
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
-from sqlalchemy import select
+from sqlalchemy import Select, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
@@ -26,7 +26,7 @@ from edurima.modules.family.schemas import AdminYoungStudentOut, ChildIn, ChildO
 YOUNGEST, OLDEST = 9, 17
 # Change it together with the text in the web dictionaries (``family.consentItems``).
 # Records keep the version they were given for; the old text stays in git history.
-CONSENT_VERSION = "2026-12-24"
+CONSENT_VERSION = "2026-12-24.2"
 MAX_CHILDREN = 10
 CAIRO = ZoneInfo("Africa/Cairo")
 
@@ -281,6 +281,16 @@ async def ages_of(session: AsyncSession, user_ids: set[UUID]) -> dict[UUID, int]
     return {
         user: age_on(born, day) for user, born in (await birth_dates(session, user_ids)).items()
     }
+
+
+def aged(youngest: int, oldest: int) -> Select[UUID]:
+    """Ids of the students who are ``youngest`` to ``oldest`` today, as a query to join."""
+    day = today()
+    # Compared in SQL with whole years, so 29 February works like ``age_on``.
+    age = func.date_part("year", func.age(day, YoungStudent.birth_date))
+    return select(YoungStudent.user_id).where(
+        YoungStudent.tenant_id == current_tenant(), age.between(youngest, oldest)
+    )
 
 
 async def is_young(session: AsyncSession, user_id: UUID) -> bool:

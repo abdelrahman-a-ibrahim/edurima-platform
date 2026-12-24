@@ -6,6 +6,7 @@
 import { useRouter } from "next/navigation";
 import { useState } from "react";
 
+import { GuardianSwitch } from "@/components/points/guardian-switch";
 import { Alert } from "@/components/forms/alert";
 import { Field } from "@/components/forms/field";
 import { useAction } from "@/components/forms/use-action";
@@ -29,12 +30,15 @@ export function ChildCard({
   locale,
   rules,
   today,
+  onBoard,
   t,
 }: {
   child: Child;
   locale: Locale;
   rules: FamilyRules;
   today: string;
+  /** Whether the guardian lets the child be on the weekly board; null while points are off. */
+  onBoard: boolean | null;
   t: FamilyText;
 }) {
   const router = useRouter();
@@ -137,6 +141,8 @@ export function ChildCard({
             ? f.noConsentNeeded
             : f.waiting}
       </p>
+
+      {onBoard !== null && <GuardianSwitch childId={child.id} initial={onBoard} t={t} />}
 
       <div className="flex flex-wrap gap-2">
         {tasks.map((item) => (

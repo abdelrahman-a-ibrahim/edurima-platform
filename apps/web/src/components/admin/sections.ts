@@ -25,6 +25,7 @@ export type AdminSection = {
     | "community"
     | "protection"
     | "young"
+    | "points"
     | "audit";
   tone: string;
 };
@@ -85,6 +86,14 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ready: true,
     icon: "young",
     tone: "bg-teal",
+  },
+  {
+    path: "/points",
+    label: "points",
+    body: "pointsBody",
+    ready: true,
+    icon: "points",
+    tone: "bg-sun",
   },
   {
     path: "/coupons",

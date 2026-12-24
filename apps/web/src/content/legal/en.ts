@@ -397,6 +397,14 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         ],
       },
       {
+        id: "points",
+        heading: "Points and the weekly board",
+        body: [
+          "Students earn points for lectures, exercises and lessons, and see a weekly board of their own age group. It shows a nickname that we make up, the place and the points: never a name, a photo or a school.",
+          "The student can leave the board at any time. The guardian can switch it off from the Family page, and only the guardian can switch it on again. Leaving it changes nothing in the course.",
+        ],
+      },
+      {
         id: "ai",
         heading: "Artificial intelligence, by age",
         body: [

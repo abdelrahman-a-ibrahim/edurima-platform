@@ -60,6 +60,7 @@ The API enforces them; `service.is_young` answers "do we know this student is un
 | No community: every `/community` endpoint answers 403 `young_account` | `community/access.py` |
 | A course for these ages gets no community space (409 `young_course`) | `community/spaces.py` |
 | Live rooms show a first name and one letter, and no email; the join answer says `young`, so the room opens with camera and microphone off | `cohorts/student_router.py`, `cohorts/live.py` |
+| The weekly board shows a made-up nickname; the guardian can switch it off | `points` module |
 | Only a name, a date of birth and a username are stored; extra fields are refused or ignored | `schemas.py` |
 | The guardian exports and erases the data | `privacy.py` |
 

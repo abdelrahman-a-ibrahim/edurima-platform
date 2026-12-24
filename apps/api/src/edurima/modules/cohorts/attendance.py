@@ -30,6 +30,7 @@ from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contacts
 from edurima.modules.cohorts.models import CohortSession, SessionAttendance
 from edurima.modules.learning.service import list_cohort_members
+from edurima.modules.points.service import award
 
 # A reconnect can show the new stay a little before Jitsi drops the old one.
 # Overlaps shorter than this are reconnects, not a second device.
@@ -94,7 +95,24 @@ async def record_stay(
         },
     )
     await session.execute(stmt)
+    if left_at is not None:
+        await _award_if_attended(session, lecture, user_id)
     return True
+
+
+async def _award_if_attended(session: AsyncSession, lecture: CohortSession, user_id: UUID) -> None:
+    """Points for a lecture (#377) once the closed stays add up to half its planned length."""
+    rows = await session.execute(
+        select(SessionAttendance.joined_at, SessionAttendance.left_at).where(
+            SessionAttendance.tenant_id == current_tenant(),
+            SessionAttendance.session_id == lecture.id,
+            SessionAttendance.user_id == user_id,
+            SessionAttendance.left_at.is_not(None),
+        )
+    )
+    stays = [(joined, left) for joined, left in rows]
+    if stays and merge_stays(stays, datetime.now(UTC)).minutes * 2 >= lecture.duration_minutes:
+        await award(session, user_id, "lecture", lecture.id)
 
 
 async def close_room(session: AsyncSession, *, room_name: str, closed_at: datetime) -> int:
@@ -105,7 +123,7 @@ async def close_room(session: AsyncSession, *, room_name: str, closed_at: dateti
     lecture = await _session_for_room(session, room_name)
     if lecture is None:
         return 0
-    result = await session.execute(
+    closed = await session.scalars(
         update(SessionAttendance)
         .where(
             SessionAttendance.tenant_id == current_tenant(),
@@ -114,8 +132,12 @@ async def close_room(session: AsyncSession, *, room_name: str, closed_at: dateti
             SessionAttendance.joined_at <= closed_at,
         )
         .values(left_at=closed_at, updated_at=func.now())
+        .returning(SessionAttendance.user_id)
     )
-    return result.rowcount or 0  # type: ignore[attr-defined]
+    users = list(closed)
+    for user_id in set(users):
+        await _award_if_attended(session, lecture, user_id)
+    return len(users)
 
 
 # ---------------------------------------------------------------------------

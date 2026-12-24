@@ -14,6 +14,7 @@ import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cairoToday } from "@/lib/family";
 import { getFamilyRules, listChildren } from "@/lib/family-server";
 import { formatNumber, interpolate } from "@/lib/format";
+import { getChildPoints } from "@/lib/points";
 import { requireUser } from "@/lib/session";
 
 /** Private page: titled, never indexed. */
@@ -33,7 +34,9 @@ async function Family({ locale, t }: { locale: Locale; t: Dictionary }) {
   const [rules, children] = await Promise.all([getFamilyRules(), listChildren()]);
   if (!rules || !children.ok) return <p className={note}>{t.family.unavailable}</p>;
 
-  const text = { family: t.family, errors: t.errors };
+  const text = { family: t.family, points: t.points, errors: t.errors };
+  // One guardian has a handful of children, so one request each is fine.
+  const points = await Promise.all(children.data.map((child) => getChildPoints(child.id)));
   const today = cairoToday();
   return (
     <div className="flex flex-col gap-8">
@@ -42,13 +45,14 @@ async function Family({ locale, t }: { locale: Locale; t: Dictionary }) {
       </p>
       {children.data.length > 0 && (
         <ul className="flex flex-col gap-5">
-          {children.data.map((child) => (
+          {children.data.map((child, i) => (
             <ChildCard
               key={child.id}
               child={child}
               locale={locale}
               rules={rules}
               today={today}
+              onBoard={points[i]?.guardian_allows ?? null}
               t={text}
             />
           ))}
