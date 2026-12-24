@@ -2,8 +2,8 @@
 {% from "macros.html" import button, facts %}
 {% block headline %}طلب جديد: {{ kind_label }}{% endblock %}
 {% block content %}
-<p>وصل طلب جديد من صفحة «للشركات». ردّ على هذه الرسالة لتصل إلى صاحب الطلب مباشرة.</p>
-{{ facts([("الاسم", name), ("البريد", from_email), ("الشركة", company), ("الهاتف", phone), ("عدد الفريق", team_size), ("اللغة", language)]) }}
+<p>وصل طلب جديد من صفحة «للمؤسسات». ردّ على هذه الرسالة لتصل إلى صاحب الطلب مباشرة.</p>
+{{ facts([("الاسم", name), ("البريد", from_email), ("المؤسسة", company), ("نوعها", org_type), ("الهاتف", phone), ("عدد الفريق", team_size), ("عدد الطلاب", students), ("الصفوف أو السنوات", grades), ("اللغة", language)]) }}
 <p style="white-space:pre-line;border-inline-start:3px solid #cfd8e6;padding-inline-start:14px;">{{ message }}</p>
 {{ button(link, "فتح الطلبات") }}
 {% endblock %}

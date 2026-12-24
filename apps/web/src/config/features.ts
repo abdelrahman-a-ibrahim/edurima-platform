@@ -26,7 +26,7 @@ export const features: Record<FeatureKey, FeatureStatus> = {
   series: "available",
   // Phase 3: hands-on labs in the browser.
   labs: "soon",
-  // Expertise on request: consultations, reviews, team training, through a form (#32).
+  // Schools, universities and companies: solutions, then a form (#32, #380).
   consulting: "available",
   // Programming and AI for ages 9 to 17 (#369), next to the adults' courses.
   nextgen: "available",
@@ -52,6 +52,6 @@ export const featurePaths: Record<ProductKey, string> = {
   recordedCourses: "/courses/recorded",
   workshops: "/courses/workshops",
   labs: "/labs",
-  consulting: "/consulting",
+  consulting: "/institutions",
   nextgen: "/nextgen",
 };

@@ -2504,7 +2504,7 @@ export interface paths {
         put?: never;
         /**
          * Send Request
-         * @description Ask for a consultation, an infrastructure review or team training (public).
+         * @description Ask for one of the services for companies, schools and universities (public).
          */
         post: operations["send_request_leads_post"];
         delete?: never;
@@ -5239,7 +5239,7 @@ export interface components {
         };
         /**
          * LeadIn
-         * @description The form on the "For teams" page.
+         * @description The form on the pages for schools, universities and companies.
          */
         LeadIn: {
             /** Company */
@@ -5249,11 +5249,13 @@ export interface components {
              * Format: email
              */
             email: string;
+            /** Grades */
+            grades?: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "consultation" | "infra_review" | "team_training";
+            kind: "consultation" | "infra_review" | "team_training" | "platform_access" | "curriculum" | "teacher_training";
             /**
              * Locale
              * @default ar
@@ -5264,8 +5266,12 @@ export interface components {
             message: string;
             /** Name */
             name: string;
+            /** Org Type */
+            org_type?: ("school" | "university" | "company") | null;
             /** Phone */
             phone?: string | null;
+            /** Students */
+            students?: number | null;
             /** Team Size */
             team_size?: number | null;
             /**
@@ -5288,6 +5294,8 @@ export interface components {
             created_at: string;
             /** Email */
             email: string;
+            /** Grades */
+            grades: string | null;
             /**
              * Id
              * Format: uuid
@@ -5297,13 +5305,15 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "consultation" | "infra_review" | "team_training";
+            kind: "consultation" | "infra_review" | "team_training" | "platform_access" | "curriculum" | "teacher_training";
             /** Locale */
             locale: string;
             /** Message */
             message: string;
             /** Name */
             name: string;
+            /** Org Type */
+            org_type: ("school" | "university" | "company") | null;
             /** Phone */
             phone: string | null;
             /**
@@ -5311,6 +5321,8 @@ export interface components {
              * @enum {string}
              */
             status: "new" | "contacted" | "closed";
+            /** Students */
+            students: number | null;
             /** Team Size */
             team_size: number | null;
         };

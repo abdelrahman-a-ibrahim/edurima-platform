@@ -5037,7 +5037,7 @@
         "type": "object"
       },
       "LeadIn": {
-        "description": "The form on the \"For teams\" page.",
+        "description": "The form on the pages for schools, universities and companies.",
         "properties": {
           "company": {
             "anyOf": [
@@ -5056,11 +5056,26 @@
             "title": "Email",
             "type": "string"
           },
+          "grades": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grades"
+          },
           "kind": {
             "enum": [
               "consultation",
               "infra_review",
-              "team_training"
+              "team_training",
+              "platform_access",
+              "curriculum",
+              "teacher_training"
             ],
             "title": "Kind",
             "type": "string"
@@ -5086,6 +5101,22 @@
             "title": "Name",
             "type": "string"
           },
+          "org_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "school",
+                  "university",
+                  "company"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Org Type"
+          },
           "phone": {
             "anyOf": [
               {
@@ -5097,6 +5128,19 @@
               }
             ],
             "title": "Phone"
+          },
+          "students": {
+            "anyOf": [
+              {
+                "maximum": 1000000.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Students"
           },
           "team_size": {
             "anyOf": [
@@ -5150,6 +5194,17 @@
             "title": "Email",
             "type": "string"
           },
+          "grades": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Grades"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -5159,7 +5214,10 @@
             "enum": [
               "consultation",
               "infra_review",
-              "team_training"
+              "team_training",
+              "platform_access",
+              "curriculum",
+              "teacher_training"
             ],
             "title": "Kind",
             "type": "string"
@@ -5175,6 +5233,22 @@
           "name": {
             "title": "Name",
             "type": "string"
+          },
+          "org_type": {
+            "anyOf": [
+              {
+                "enum": [
+                  "school",
+                  "university",
+                  "company"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Org Type"
           },
           "phone": {
             "anyOf": [
@@ -5195,6 +5269,17 @@
             ],
             "title": "Status",
             "type": "string"
+          },
+          "students": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Students"
           },
           "team_size": {
             "anyOf": [
@@ -5217,7 +5302,10 @@
           "email",
           "company",
           "phone",
+          "org_type",
           "team_size",
+          "students",
+          "grades",
           "message",
           "locale"
         ],
@@ -15797,7 +15885,7 @@
     },
     "/leads": {
       "post": {
-        "description": "Ask for a consultation, an infrastructure review or team training (public).",
+        "description": "Ask for one of the services for companies, schools and universities (public).",
         "operationId": "send_request_leads_post",
         "requestBody": {
           "content": {

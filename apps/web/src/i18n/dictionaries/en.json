@@ -26,7 +26,7 @@
     "courses": "Courses",
     "workshops": "Workshops",
     "labs": "Labs",
-    "consulting": "For teams",
+    "consulting": "For organisations",
     "account": "Your account",
     "settings": "Settings",
     "community": "Community",
@@ -177,8 +177,8 @@
       "body": "Real environments in your browser to practise safely."
     },
     "consulting": {
-      "name": "For teams",
-      "body": "Consultations, infrastructure reviews and private team training."
+      "name": "For organisations",
+      "body": "For schools, universities and companies: our platform, curriculum development and training."
     },
     "nextgen": {
       "name": "Edurima NextGen",
@@ -1054,38 +1054,43 @@
     "emptyValue": "(empty)"
   },
   "consulting": {
-    "title": "For teams",
-    "body": "Bring production experience to your team: a second opinion, a careful review, or training built around your own systems.",
     "kinds": {
       "consultation": "Consultation",
       "infra_review": "Infrastructure review",
-      "team_training": "Private team training"
+      "team_training": "Private team training",
+      "platform_access": "Using the platform",
+      "curriculum": "Curriculum development",
+      "teacher_training": "Teacher training"
     },
-    "about": {
-      "consultation": "One to one time on a specific problem: architecture, Kubernetes, cost, reliability or an incident you want to understand.",
-      "infra_review": "We go through your infrastructure and give you a written list of what to fix first, and why.",
-      "team_training": "A private course for your engineers, live, in Arabic or English, with labs close to what they run every day."
-    },
-    "formTitle": "Tell us what you need",
     "formBody": "Write a few lines and we'll reply by email. How we use your data is in the",
     "kind": "What do you need?",
     "name": "Your name",
     "email": "Work email",
-    "company": "Company (optional)",
     "phone": "Phone (optional)",
     "teamSize": "Team size (optional)",
     "message": "Your request",
-    "messageHint": "What you have today, what you want to reach, and when. Please don't include passwords or keys.",
     "messageShort": "Write at least a sentence so we can help.",
     "phoneInvalid": "Enter a valid phone number, or leave it empty.",
-    "teamSizeInvalid": "Enter a number, or leave it empty.",
     "send": "Send request",
     "sentTitle": "We got your request",
-    "sentBody": "We'll reply by email."
+    "sentBody": "We'll reply by email.",
+    "orgName": {
+      "schools": "School",
+      "universities": "University and department",
+      "companies": "Company (optional)"
+    },
+    "students": "Number of students (optional)",
+    "grades": "Grades or years (optional)",
+    "numberInvalid": "Enter a number, or leave it empty.",
+    "hints": {
+      "schools": "What you teach today, what you want to reach, and when.",
+      "universities": "The programme or module, what you want to reach, and when.",
+      "companies": "What you have today, what you want to reach, and when. Please don't include passwords or keys."
+    }
   },
   "adminLeads": {
-    "title": "Team requests",
-    "body": "Requests from the For teams page. Answer by email, then record where each one stands.",
+    "title": "Requests",
+    "body": "Requests from schools, universities and companies. Answer by email, then record where each one stands.",
     "status": {
       "new": "New",
       "contacted": "Contacted",
@@ -1101,7 +1106,14 @@
     "writeInEnglish": "Wrote from the English page",
     "empty": "No requests here.",
     "unavailable": "Can't load the requests now. Try again in a moment.",
-    "older": "Older requests"
+    "older": "Older requests",
+    "students": "Students: {n}",
+    "grades": "Grades: {list}",
+    "orgTypes": {
+      "school": "School",
+      "university": "University",
+      "company": "Company"
+    }
   },
   "adminProtection": {
     "title": "Recording attempts",
@@ -1814,5 +1826,186 @@
     "emailLabel": "Send me a summary every Saturday",
     "emailHint": "Attendance, lessons, exercises and the next lecture of each child. We send nothing in a week without news.",
     "emailSaved": "Saved."
+  },
+  "institutions": {
+    "title": "For schools, universities and companies",
+    "metaBody": "Edurima inside your curriculum: courses and exercises on our platform, curriculum development, and training for teachers and teams.",
+    "heroTitle": "Programming and AI, taught well, inside your organisation",
+    "heroBody": "Three ways to work with us: use our platform in your curriculum, build a curriculum with us, or train your teachers and engineers.",
+    "chooseTitle": "Who are you?",
+    "open": "See the solutions",
+    "contact": "Talk to us",
+    "solutionsTitle": "What we do for you",
+    "stepsTitle": "How we work",
+    "questionsTitle": "Common questions",
+    "back": "All organisations",
+    "steps": [
+      {
+        "title": "You tell us what you need",
+        "body": "A few lines in the form are enough: who will learn, how many, and when."
+      },
+      {
+        "title": "We meet and write a proposal",
+        "body": "It names the courses, the number of places, the dates and the price. You decide after you read it."
+      },
+      {
+        "title": "We agree and set up",
+        "body": "We prepare the accounts, the classes and the material before the first lesson."
+      },
+      {
+        "title": "We follow up with you",
+        "body": "You see how the work is going, and we fix what needs fixing during the term, not after it."
+      }
+    ],
+    "formTitle": "Tell us what you need",
+    "audiences": {
+      "schools": {
+        "name": "Schools",
+        "card": "Programming and AI for every grade: ready courses, a curriculum written with you, and trained teachers.",
+        "title": "Programming and AI in your school's curriculum",
+        "body": "Your students learn by building, your teachers know the material before the class, and you see the progress of every class.",
+        "solutions": {
+          "platform_access": {
+            "title": "Our platform in your curriculum",
+            "body": "Courses for ages 9 to 17 that your students open with their school accounts.",
+            "points": [
+              "Classes, each with its teacher",
+              "Exercises that are marked at once, with the right answer explained",
+              "Reports of progress and exercises for each class and student"
+            ]
+          },
+          "curriculum": {
+            "title": "Curriculum development",
+            "body": "We write your programming and AI curriculum with you, grade by grade.",
+            "points": [
+              "A plan for each grade: units, outcomes and number of lessons",
+              "Lessons, exercises and projects that are ready to use",
+              "Reviewed with your teachers before it is final"
+            ]
+          },
+          "teacher_training": {
+            "title": "Teacher training",
+            "body": "Teachers learn the subject, and how to teach it, before they stand in front of the class.",
+            "points": [
+              "Live training in small groups",
+              "A plan for every lesson, with the solutions",
+              "Time for questions during the term"
+            ]
+          }
+        },
+        "questions": [
+          {
+            "q": "Is this the ministry's official curriculum?",
+            "a": "No. It is Edurima's own material, and it can support the subject your school already teaches."
+          },
+          {
+            "q": "How do you protect students under 18?",
+            "a": "We store as little as possible, students have no private messages, and the school confirms the guardians' consent for students under 15.",
+            "link": true
+          },
+          {
+            "q": "What does it cost?",
+            "a": "It depends on the number of students and the courses. You get the price in writing before you commit to anything."
+          }
+        ]
+      },
+      "universities": {
+        "name": "Universities",
+        "card": "Practical engineering and AI next to your theory: courses in your programmes, and curriculum built with your staff.",
+        "title": "Production engineering inside your programmes",
+        "body": "Your students keep the theory you teach, and add what engineers do every day: cloud, Kubernetes, automation and AI.",
+        "solutions": {
+          "platform_access": {
+            "title": "Our platform in your programmes",
+            "body": "Your students take our courses as part of a module, a summer programme or a graduation project.",
+            "points": [
+              "Groups by module or year, each with its lecturer",
+              "Exercises that are marked at once, with the right answer explained",
+              "Reports of progress and exercises for each group and student"
+            ]
+          },
+          "curriculum": {
+            "title": "Curriculum development",
+            "body": "We build new modules, or renew the ones you have, with your department.",
+            "points": [
+              "Outcomes, units and assessment for each module",
+              "Practical work taken from real production systems",
+              "Material that your staff can teach after we leave"
+            ]
+          },
+          "teacher_training": {
+            "title": "Training for lecturers and assistants",
+            "body": "Your staff learn the tools and the practice behind the module before they teach it.",
+            "points": [
+              "Live training in small groups",
+              "The same exercises that the students will do",
+              "Time for questions during the term"
+            ]
+          }
+        },
+        "questions": [
+          {
+            "q": "Can the courses count towards credits?",
+            "a": "That is your university's decision. We give you the outcomes, the hours and the results you need for it."
+          },
+          {
+            "q": "Do you connect to our university system?",
+            "a": "Not yet. Students join by invitation, and results can be exported as a file."
+          },
+          {
+            "q": "What does it cost?",
+            "a": "It depends on the number of students and the courses. You get the price in writing before you commit to anything."
+          }
+        ]
+      },
+      "companies": {
+        "name": "Companies",
+        "card": "Bring production experience to your team: a second opinion, a careful review, or training built around your own systems.",
+        "title": "Production experience for your team",
+        "body": "A second opinion, a careful review, or training built around your own systems.",
+        "solutions": {
+          "team_training": {
+            "title": "Private team training",
+            "body": "A private course for your engineers, live, in Arabic or English, with practice close to what they run every day.",
+            "points": [
+              "Content chosen from what your team works on",
+              "Dates that fit your team",
+              "Recordings for whoever missed a lecture"
+            ]
+          },
+          "platform_access": {
+            "title": "Places on our courses",
+            "body": "Your people join our courses, and you see how they are doing.",
+            "points": [
+              "A number of places that you give out yourself",
+              "Reports of progress for each person"
+            ]
+          },
+          "infra_review": {
+            "title": "Infrastructure review",
+            "body": "We go through your infrastructure and give you a written list of what to fix first, and why.",
+            "points": [
+              "Reliability, security and cost",
+              "Clear priorities, with the reason for each"
+            ]
+          },
+          "consultation": {
+            "title": "Consultation",
+            "body": "Time on a specific problem: architecture, Kubernetes, cost, reliability or an incident you want to understand.",
+            "points": ["One to one with an engineer who runs production"]
+          }
+        },
+        "questions": [
+          {
+            "q": "Do you need access to our systems?",
+            "a": "Not for training or a consultation. For a review we agree on read-only access first, in writing."
+          },
+          {
+            "q": "What does it cost?",
+            "a": "It depends on the team and the scope. You get the price in writing before you commit to anything."
+          }
+        ]
+      }
+    }
   }
 }

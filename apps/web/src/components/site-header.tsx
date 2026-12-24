@@ -25,7 +25,7 @@ const MAIN_LINKS = [
   { path: "/courses/workshops", label: "workshops" },
   { path: "/labs", label: "labs" },
   { path: "/nextgen", label: "nextgen" },
-  { path: "/consulting", label: "consulting" },
+  { path: "/institutions", label: "consulting" },
 ] as const;
 
 export function SiteHeader({ locale, t }: { locale: Locale; t: Dictionary }) {
