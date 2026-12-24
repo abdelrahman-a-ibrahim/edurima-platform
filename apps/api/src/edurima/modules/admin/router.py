@@ -60,6 +60,7 @@ async def admin_audit_log(
         "points",
         "organisation",
         "agreement",
+        "project",
     ]
     | None = None,
     target_id: UUID | None = None,

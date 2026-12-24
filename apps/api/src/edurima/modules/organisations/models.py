@@ -5,6 +5,7 @@ from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Date,
     DateTime,
@@ -24,10 +25,14 @@ ORG_TYPES = ("school", "university", "company")
 # ended: we stopped it before its last day. The dates decide the rest.
 AGREEMENT_STATUSES = ("draft", "active", "ended")
 # manager: the whole organisation. teacher: their own classes. student: learns.
+# planning: we agree on what to do. work: being written or taught. review: the
+# organisation reads or tries it. delivered: done. stopped: neither side goes on.
+PROJECT_STAGES = ("planning", "work", "review", "delivered", "stopped")
 MEMBER_ROLES = ("manager", "teacher", "student")
 # The same lists as types: the columns hold nothing else.
 OrgType = Literal["school", "university", "company"]
 Role = Literal["manager", "teacher", "student"]
+Stage = Literal["planning", "work", "review", "delivered", "stopped"]
 
 
 class Organisation(IdMixin, TimestampMixin, TenantMixin, Base):
@@ -200,3 +205,39 @@ class OrganisationInvitation(IdMixin, TimestampMixin, TenantMixin, Base):
     # As the school wrote it: the student's name, also when a guardian is invited.
     full_name: Mapped[str] = mapped_column(String(120))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
+
+
+class Project(IdMixin, TimestampMixin, TenantMixin, Base):
+    """Work we do for an organisation, such as writing a curriculum (#385). For us only."""
+
+    __tablename__ = "organisation_projects"
+    __table_args__ = (
+        one_of("stage", PROJECT_STAGES, "stage"),
+        CheckConstraint("due_on >= starts_on", name="dates_in_order"),
+    )
+
+    organisation_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("organisations.id", ondelete="RESTRICT"), index=True
+    )
+    title: Mapped[str] = mapped_column(String(160))
+    stage: Mapped[Stage] = mapped_column(String(12), default="planning")
+    # Empty until we know them.
+    starts_on: Mapped[date | None] = mapped_column(Date)
+    due_on: Mapped[date | None] = mapped_column(Date)
+    notes: Mapped[str] = mapped_column(Text, default="")
+
+
+class ProjectFile(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A file of a project: a plan, a draft unit, notes from the school (#385)."""
+
+    __tablename__ = "organisation_project_files"
+
+    project_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True),
+        ForeignKey("organisation_projects.id", ondelete="CASCADE"),
+        index=True,
+    )
+    # Shown to the admin and used as the name of the download.
+    name: Mapped[str] = mapped_column(String(200))
+    key: Mapped[str] = mapped_column(String(300))
+    bytes: Mapped[int] = mapped_column(BigInteger)

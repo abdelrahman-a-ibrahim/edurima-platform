@@ -4,6 +4,7 @@ import {
   BuildingIcon,
   CalendarIcon,
   ChatIcon,
+  ClipboardIcon,
   LayersIcon,
   LockIcon,
   MailIcon,
@@ -32,6 +33,7 @@ const ICONS = {
   young: UsersIcon,
   points: TrophyIcon,
   organisations: BuildingIcon,
+  projects: ClipboardIcon,
   audit: ShieldIcon,
 } as const;
 

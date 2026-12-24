@@ -42,6 +42,7 @@ TARGET_TYPES = (
     "points",
     "organisation",
     "agreement",
+    "project",
 )
 
 # Long texts (course descriptions) are cut to this many characters in the log:

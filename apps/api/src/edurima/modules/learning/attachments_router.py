@@ -127,8 +127,7 @@ async def admin_start_attachment(
     ticket = media.create_attachment_upload(
         storage,
         settings,
-        tenant_id=lesson.tenant_id,
-        lesson_id=lesson.id,
+        prefix=media.lesson_prefix(lesson.tenant_id, lesson.id),
         name=body.name,
         size=body.size,
     )
@@ -157,7 +156,10 @@ async def admin_add_attachment(
     if (count or 0) >= MAX_PER_LESSON:
         raise ConflictError("This lesson has too many files.", reason="too_many_attachments")
     size = await media.verify_attachment_upload(
-        storage, settings, tenant_id=lesson.tenant_id, lesson_id=lesson.id, key=body.key
+        storage,
+        settings,
+        prefix=media.lesson_prefix(lesson.tenant_id, lesson.id),
+        key=body.key,
     )
     session.add(
         LessonAttachment(

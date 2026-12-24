@@ -310,6 +310,10 @@ ignore_imports = [
     "edurima.modules.organisations.agreements -> edurima.modules.catalog.service",
     "edurima.modules.organisations.admin_router -> edurima.modules.admin.service",
     "edurima.modules.organisations.admin_router -> edurima.modules.auth.deps",
+    # Projects with organisations (#385): admin only, audited, with files in storage.
+    "edurima.modules.organisations.projects_router -> edurima.modules.admin.service",
+    "edurima.modules.organisations.projects_router -> edurima.modules.auth.deps",
+    "edurima.modules.organisations.projects_router -> edurima.modules.media.service",
     # Classes and people (#382): accounts, ages and consent stay with their modules.
     "edurima.modules.organisations.schemas -> edurima.modules.auth.schemas",
     "edurima.modules.organisations.permissions -> edurima.modules.auth.deps",

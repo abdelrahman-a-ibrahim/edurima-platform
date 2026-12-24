@@ -8,6 +8,7 @@ import {
   formatDate,
   formatDateTime,
   formatMoney,
+  formatMinutes,
   formatNumber,
   formatTime,
   interpolate,
@@ -57,6 +58,14 @@ describe("plainAmount", () => {
   it("gives digits a banking app accepts", () => {
     expect(plainAmount(450000)).toBe("4500");
     expect(plainAmount(450050)).toBe("4500.50");
+  });
+});
+
+describe("formatMinutes", () => {
+  it("uses the right plural in both languages", () => {
+    expect(formatMinutes(5, "ar")).toBe("٥ دقائق");
+    expect(formatMinutes(15, "ar")).toBe("١٥ دقيقة");
+    expect(formatMinutes(15, "en")).toBe("15 mins");
   });
 });
 
