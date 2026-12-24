@@ -34,6 +34,15 @@ export function formatNumber(value: number, locale: string): string {
   return new Intl.NumberFormat(intlLocale(locale)).format(value);
 }
 
+/** Minutes with the right plural: Arabic says "٥ دقائق" but "١٥ دقيقة". */
+export function formatMinutes(value: number, locale: string): string {
+  return new Intl.NumberFormat(intlLocale(locale), {
+    style: "unit",
+    unit: "minute",
+    unitDisplay: locale === "ar" ? "long" : "short",
+  }).format(value);
+}
+
 /** Format a date (YYYY-MM-DD or ISO datetime) as a long date, e.g. "Sunday, 24 January 2027". */
 export function formatDate(value: string, locale: string, timeZone: string): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {

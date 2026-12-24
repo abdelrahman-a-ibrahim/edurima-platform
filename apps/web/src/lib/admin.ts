@@ -246,6 +246,7 @@ export const AUDIT_TARGETS = [
   "points",
   "organisation",
   "agreement",
+  "project",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 
@@ -388,6 +389,21 @@ export async function getOrganisation(id: string): Promise<Loaded<AdminOrganisat
       ok: false,
       reason: [404, 422].includes(response.status) ? "missing" : "unavailable",
     };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type AdminProject = components["schemas"]["ProjectOut"];
+
+/** Projects with organisations (#385), or with one of them. Open ones first. */
+export async function listProjects(organisationId?: string): Promise<Loaded<AdminProject[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/projects", {
+      params: { query: { organisation_id: organisationId } },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
   } catch {
     return { ok: false, reason: "unavailable" };
   }

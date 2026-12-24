@@ -24,6 +24,7 @@ const STATIC_PATHS = [
   `/nextgen/${SECONDARY}`,
   "/institutions",
   ...AUDIENCES.map((a) => `/institutions/${a.slug}`),
+  "/institutions/curriculum",
   "/signup",
   "/login",
   "/legal/terms",

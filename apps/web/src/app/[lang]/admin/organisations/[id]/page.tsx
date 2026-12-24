@@ -7,9 +7,10 @@ import { Suspense } from "react";
 
 import { Agreements } from "@/components/admin/organisations/agreements";
 import { OrganisationForm } from "@/components/admin/organisations/organisation-form";
+import { Projects } from "@/components/admin/organisations/projects";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { getOrganisation, listCourses } from "@/lib/admin";
+import { getOrganisation, listCourses, listProjects } from "@/lib/admin";
 
 type Params = PageProps<"/[lang]/admin/organisations/[id]">["params"];
 
@@ -24,14 +25,16 @@ async function Organisation({ params }: { params: Params }) {
   await connection();
   const { lang, id } = await params;
   if (!isLocale(lang)) notFound();
-  const [t, found, courses] = await Promise.all([
+  const [t, found, courses, projects] = await Promise.all([
     getDictionary(lang),
     getOrganisation(id),
     listCourses(),
+    listProjects(id),
   ]);
   const a = t.adminOrganisations;
   if (!found.ok && found.reason === "missing") notFound();
-  if (!found.ok || !courses.ok) return <p className="text-ink-muted">{a.unavailable}</p>;
+  if (!found.ok || !courses.ok || !projects.ok)
+    return <p className="text-ink-muted">{a.unavailable}</p>;
   const organisation = found.data;
 
   // An archived course shows only where an agreement already has it.
@@ -69,6 +72,12 @@ async function Organisation({ params }: { params: Params }) {
         courses={choices}
         locale={lang}
         t={text}
+      />
+      <Projects
+        organisationId={organisation.id}
+        projects={projects.data}
+        locale={lang}
+        t={{ adminProjects: t.adminProjects, adminFiles: t.adminFiles, errors: t.errors }}
       />
     </div>
   );

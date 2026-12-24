@@ -613,7 +613,9 @@
     "pointsStat": "Values and weekly boards",
     "organisations": "Organisations",
     "organisationsBody": "Schools, universities and companies, and their agreements.",
-    "organisationsStat": "Agreements running now: {n}"
+    "organisationsStat": "Agreements running now: {n}",
+    "projects": "Projects",
+    "projectsBody": "Follow curriculum and training work for organisations."
   },
   "adminOrders": {
     "title": "Orders",
@@ -1037,7 +1039,8 @@
       "exercise": "Exercises",
       "points": "Points",
       "organisation": "Organisations",
-      "agreement": "Agreements"
+      "agreement": "Agreements",
+      "project": "Projects"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -1089,7 +1092,11 @@
       "organisation_save_class": "Changed a class",
       "organisation_delete_class": "Deleted a class",
       "organisation_add_accounts": "Created accounts for a school",
-      "organisation_set_group": "Class group chosen"
+      "organisation_set_group": "Class group chosen",
+      "project_create": "Added a project",
+      "project_update": "Changed a project",
+      "project_attach": "Added a file to a project",
+      "project_detach": "Removed a file from a project"
     },
     "emptyValue": "(empty)"
   },
@@ -1293,7 +1300,7 @@
     "problems": {
       "attachment_type": "This file type isn't allowed.",
       "attachment_size": "The file is larger than 100 MB.",
-      "too_many_attachments": "A lesson can have 20 files at most."
+      "too_many_attachments": "There are too many files here. Remove one first."
     }
   },
   "recordedCourse": {
@@ -2046,7 +2053,8 @@
           }
         ]
       }
-    }
+    },
+    "seeSample": "See a sample curriculum"
   },
   "adminOrganisations": {
     "title": "Organisations",
@@ -2269,5 +2277,66 @@
     "scoreHint": "Right answers come from each student's best try.",
     "classLine": "Lessons {lessons} · Exercises {exercises}",
     "nothingYet": "Nothing to count yet."
+  },
+  "adminProjects": {
+    "title": "Projects",
+    "body": "Curriculum and training work for organisations: the stage, dates, notes and files. Only admins see this.",
+    "unavailable": "Can't load this now. Try again in a moment.",
+    "none": "No projects with this organisation yet.",
+    "noneAnywhere": "No projects yet. Add one from the organisation's page:",
+    "add": "New project",
+    "edit": "Edit",
+    "name": "Title",
+    "nameHint": "For example: Curriculum for grades 7 to 9.",
+    "stage": "Stage",
+    "stages": {
+      "planning": "Planning",
+      "work": "In progress",
+      "review": "With them for review",
+      "delivered": "Delivered",
+      "stopped": "Stopped"
+    },
+    "startsOn": "Start",
+    "dueOn": "Due",
+    "datesWrong": "The due date can't come before the start.",
+    "notes": "Notes",
+    "notesHint": "What was agreed and what comes next. Only admins see this.",
+    "files": "Files",
+    "save": "Save",
+    "cancel": "Cancel",
+    "late": "Late",
+    "from": "From {date}",
+    "due": "Due {date}"
+  },
+  "curriculum": {
+    "back": "Solutions for schools",
+    "title": "A programming and AI curriculum, written with your school",
+    "body": "See how we work and what you get. Then look at the plan of every grade and one complete lesson before you talk to us.",
+    "toSample": "See the plan by grade",
+    "toLesson": "See a full lesson",
+    "howTitle": "How we write it with you",
+    "getTitle": "What you get",
+    "sampleTitle": "A sample plan, grade by grade",
+    "sampleBody": "This is a starting point, not a fixed product: one lesson a week, from primary 4 to secondary 3. We change it to fit your timetable, computers and students. It is Edurima's content, not the ministry's official curriculum.",
+    "ages": "ages {ages}",
+    "sessions": "{n} lessons",
+    "units": "Units",
+    "outcomes": "At the end the student",
+    "project": "Project of the year",
+    "show": "Show the plan",
+    "hide": "Hide the plan",
+    "lessonTitle": "One complete lesson",
+    "lessonBody": "Teachers get a page like this for every lesson.",
+    "goal": "Goal:",
+    "before": "Before the lesson",
+    "plan": "The lesson, minute by minute",
+    "exercise": "Exercise",
+    "answer": "Answer:",
+    "mistakes": "Common mistakes",
+    "support": "If a student is stuck",
+    "stretch": "If a student finishes early",
+    "check": "How to know it worked",
+    "askTitle": "Want a plan for your school?",
+    "askBody": "Tell us which grades and how many lessons a week you have."
   }
 }

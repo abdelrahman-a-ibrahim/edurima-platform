@@ -205,7 +205,7 @@ def image_url(storage: ObjectStorage, settings: Settings, key: str) -> str:
     return storage.presign_get(key, expires_in=settings.media_url_ttl_seconds)
 
 
-# --- Lesson attachments (#15) -----------------------------------------------------------
+# --- Files of lessons (#15) and of projects with organisations (#385) -------------------
 # Slides, documents, code and manifests. Always stored and served as a plain
 # download, so a browser never opens one as a page.
 ATTACHMENT_EXTENSIONS = frozenset(
@@ -234,21 +234,25 @@ def lesson_prefix(tenant_id: UUID, lesson_id: UUID) -> str:
     return f"tenants/{tenant_id}/lessons/{lesson_id}/"
 
 
+def project_prefix(tenant_id: UUID, project_id: UUID) -> str:
+    """Folder of the files of one project with an organisation (#385)."""
+    return f"tenants/{tenant_id}/projects/{project_id}/"
+
+
 def create_attachment_upload(
     storage: ObjectStorage,
     settings: Settings,
     *,
-    tenant_id: UUID,
-    lesson_id: UUID,
+    prefix: str,
     name: str,
     size: int,
 ) -> UploadTicket:
-    """Presign the upload of one attachment; the exact size is part of the signature."""
+    """Presign the upload of one file into ``prefix``; the exact size is in the signature."""
     if name.rpartition(".")[2].lower() not in ATTACHMENT_EXTENSIONS:
         raise BadRequestError("This file type is not allowed.", reason="attachment_type")
     if not 0 < size <= settings.attachment_max_bytes:
         raise BadRequestError("The file is too large.", reason="attachment_size")
-    key = f"{lesson_prefix(tenant_id, lesson_id)}{new_id()}"
+    key = f"{prefix}{new_id()}"
     ttl = _ATTACHMENT_UPLOAD_TTL_SECONDS
     return UploadTicket(
         key=key,
@@ -259,11 +263,11 @@ def create_attachment_upload(
 
 
 async def verify_attachment_upload(
-    storage: ObjectStorage, settings: Settings, *, tenant_id: UUID, lesson_id: UUID, key: str
+    storage: ObjectStorage, settings: Settings, *, prefix: str, key: str
 ) -> int:
-    """Check that ``key`` is a finished upload for this lesson; return its size."""
-    if not key.startswith(lesson_prefix(tenant_id, lesson_id)) or ".." in key:
-        raise BadRequestError("This upload does not belong to this lesson.")
+    """Check that ``key`` is a finished upload in ``prefix``; return its size."""
+    if not key.startswith(prefix) or ".." in key:
+        raise BadRequestError("This upload does not belong here.")
     info = await storage.head(key)
     if info is None or info.size > settings.attachment_max_bytes:
         raise BadRequestError("The upload is not finished. Try again when it completes.")

@@ -85,6 +85,15 @@ export default async function AudiencePage({ params }: Props) {
                   </li>
                 ))}
               </ul>
+              {/* A school can judge the work before it writes to us (#385). */}
+              {audience.slug === "schools" && service === "curriculum" && (
+                <Link
+                  href={`/${lang}/institutions/curriculum`}
+                  className="text-accent mt-auto font-semibold underline"
+                >
+                  {i.seeSample}
+                </Link>
+              )}
             </li>
           ))}
         </ul>

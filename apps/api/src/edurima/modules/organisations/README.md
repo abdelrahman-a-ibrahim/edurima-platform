@@ -1,6 +1,6 @@
 # `organisations` module
 
-> Status: in progress. Organisations and agreements (#381), their classes and people (#382) access to the courses (#383) and the dashboard with progress (#384) are done.
+> Status: in progress. Organisations and agreements (#381), their classes and people (#382) access to the courses (#383), the dashboard with progress (#384) and our projects with them (#385) are done.
 
 ## Purpose
 Schools, universities and companies that bring their own students or staff, and what we agreed with each. An organisation is a customer inside our platform. It is not a tenant.
@@ -14,6 +14,7 @@ Schools, universities and companies that bring their own students or staff, and 
 - The people of a class open its courses while the agreement runs.
 - Progress of each class and student, on the page and as a CSV file.
 - Private groups: we can teach a live course to a class ourselves.
+- Projects: curriculum and training work we do for an organisation, with a stage, dates, notes and files. Only our admins see them.
 
 ## Who may do what
 | Who | What |
@@ -53,6 +54,10 @@ The admin endpoints need the admin role, and every change is in the audit log.
 | `POST /admin/agreements/{id}/activate` | Both sides agreed |
 | `PUT /admin/classes/{id}/courses/{course}/group` | Choose the private group for a live course of a class, or none (`cohort_id: null`) |
 | `POST /admin/agreements/{id}/end` | Stop it now, before its last day. This can't be undone |
+| `GET /admin/projects` | Every project, or one organisation's (`organisation_id`); open ones first, then by due date |
+| `POST /admin/organisations/{id}/projects`, `PUT /admin/projects/{id}` | Add or change a project |
+| `POST /admin/projects/{id}/files/upload`, `POST .../files` | A signed upload address, then keep the uploaded file |
+| `GET /admin/project-files/{id}/download`, `DELETE /admin/project-files/{id}` | A download address that works for minutes; remove a file |
 
 ## States of an agreement
 | State | Meaning | Gives access |
@@ -89,6 +94,11 @@ A student of an agreement takes one seat, however many classes they are in. An i
 - Attendance exists only for our private groups, from the day the student got the group.
 - The numbers stay readable after the agreement ends, so the school can write its reports.
 
+## Projects (#385)
+`projects_router.py` follows the work we do for an organisation, such as writing a curriculum: `planning`, `work`, `review`, `delivered` or `stopped`. A project is *late* when its due date passed and it is still open; this is worked out, not stored. Files use the same checks and private storage as lesson files (`media.service`), under the project's own prefix, 50 at most. The notes can hold anything, so the audit log only says that they changed.
+
+The sample curriculum that schools see is content of the web app: `apps/web/src/content/curriculum`.
+
 ## Joining
 - An invitation has no secret link. Only an account that confirmed the invited address sees it, on `/join`.
 - At a school the page asks who the student is: the caller or one of their children (#373). Under the consent age only a guardian can accept. Universities and companies ask nobody's age.
@@ -110,6 +120,7 @@ A student of an agreement takes one seat, however many classes they are in. An i
 | `organisation_classes`, `organisation_class_courses` | Classes, their part of the agreed courses, and the private group of a live one |
 | `organisation_members`, `organisation_class_members` | People with their role, and their classes |
 | `organisation_invitations` | Invitations that wait for an answer |
+| `organisation_projects`, `organisation_project_files` | Our work for an organisation, and its files |
 
 The contact person is personal data: see `docs/security/privacy.md`.
 
@@ -117,4 +128,4 @@ The contact person is personal data: see `docs/security/privacy.md`.
 Reads courses through `catalog.service` and groups through `cohorts.service`; `learning.service` reads `access`; accounts through `auth.managed`; ages through `family`; progress through `learning`, `exercises` and `cohorts.attendance`. Queues `notifications.send_organisation_invitation`. Screens: `/admin/organisations`, `/organisations` and `/join` in the web app.
 
 ## Tests
-`tests/modules/test_organisations.py`, `tests/modules/test_organisation_people.py`, `tests/modules/test_organisation_access.py`, `tests/modules/test_organisation_progress.py`
+`tests/modules/test_organisations.py`, `tests/modules/test_organisation_people.py`, `tests/modules/test_organisation_access.py`, `tests/modules/test_organisation_progress.py`, `tests/modules/test_organisation_projects.py`
