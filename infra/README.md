@@ -13,6 +13,7 @@ infra/
     ├── platform/
     │   ├── argocd/         Argo CD install, values and sealed secrets (#56)
     │   ├── cert-manager/   Let's Encrypt certificates via Cloudflare DNS-01 (#53)
+    │   ├── cloudflared/    Cloudflare Tunnel: no open web port on the server (#142)
     │   ├── cloudnative-pg/ Postgres operator and clusters per environment (#63)
     │   ├── kyverno/       Admission policies and Kyverno values (#145)
     │   ├── monitoring/    Prometheus, Grafana, Alertmanager, alerts and dashboards (#116)
