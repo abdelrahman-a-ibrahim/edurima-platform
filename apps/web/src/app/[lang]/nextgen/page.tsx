@@ -128,6 +128,11 @@ export default async function NextGenPage({ params }: PageProps<"/[lang]/nextgen
             </li>
           ))}
         </ul>
+        <p className="mt-6">
+          <Link href={`/${lang}/legal/young`} className="text-accent font-semibold underline">
+            {n.safetyLink}
+          </Link>
+        </p>
         {/* A parent creates the account and looks after it. */}
         <div className="border-ink bg-surface mt-10 flex flex-col items-start gap-4 rounded-2xl border-2 p-6 shadow-[var(--shadow-chunky-sm)] sm:flex-row sm:items-center sm:justify-between">
           <div>

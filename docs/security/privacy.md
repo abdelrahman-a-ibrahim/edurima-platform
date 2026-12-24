@@ -49,6 +49,8 @@ confirmed by the lawyer; until then nothing purges orders.
 - Each module registers its own exporter (`core/privacy.py`), so a new table
   with personal data adds a section in its module's `privacy.py`.
 - Never exported: password hash, MFA secret, token hashes.
+- A child's account holds a name, a date of birth and a username, nothing else. In the live
+  rooms of students under 18 others see a first name and one letter, and no email. They have no community (#375).
 - A guardian downloads a child's file from the Family page (`GET /family/children/{id}/export`).
 - Login required; 5 exports an hour per user; `Cache-Control: no-store`.
 
@@ -89,4 +91,4 @@ confirmed by the lawyer; until then nothing purges orders.
 | Processors bound by contract (hosting, email, payments) | To check | Cloudflare, Oracle, Brevo, Paymob terms; lawyer review |
 | Transfers outside Egypt with adequate safeguards | To check | Lawyer review of provider locations |
 | Data Protection Officer and Center licence, if required by size | To check | Lawyer review |
-| Children's data needs a guardian's consent | To check | Terms set a minimum age; lawyer review |
+| Children's data needs a guardian's consent | Built, to check | Consent under 15 is recorded with its text version (`family`); the age is one setting; lawyer review |

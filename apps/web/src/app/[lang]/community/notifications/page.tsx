@@ -1,7 +1,7 @@
 /** The member's notices, and the switch for emails that every email links to (#359, #360). */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -31,6 +31,8 @@ async function Notices({ locale }: { locale: Locale }) {
   const [t, notices, me] = await Promise.all([getDictionary(locale), getNotices(), getMe()]);
   const c = t.community;
   const strings = { community: c, errors: t.errors };
+  // Under 18 (#375): the feed explains it.
+  if (!me.ok && me.reason === "missing") redirect(`/${locale}/community`);
   if (!notices.ok || !me.ok) return <p className="text-ink-muted">{c.unavailable}</p>;
   const now = requestTime();
   return (

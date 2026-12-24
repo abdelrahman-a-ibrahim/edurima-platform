@@ -63,6 +63,8 @@ Personal data (#159): `privacy.py` exports the user's waitlist entries and atten
 
 Recordings (#163, admin role): `POST /admin/sessions/{id}/recording/upload` returns a presigned PUT (`key`, `url`, required `headers`, `expires_at`); the browser uploads the MP4 straight to storage. `PUT /admin/sessions/{id}/recording` with that `key` verifies the file (right prefix, exists, `video/mp4`, at most `RECORDING_MAX_BYTES`; a bad file is deleted and refused with 400), attaches it, deletes any older file and audits `session.recording.attach`. `DELETE /admin/sessions/{id}/recording` deletes the file and audits `session.recording.remove`. Deleting a lecture also deletes its recording. `AdminSessionOut` has `has_recording`.
 
+Live rooms with students aged 9 to 17 (#375): `POST /sessions/{id}/join` answers `young: true`, and the ticket of every student in that room carries a short name (`core.names.short_name`) and no email. Staff keep their full name.
+
 ## Attendance (#176)
 How it works: the Jitsi JWT (`live.py`) puts the user's id in `context.user.id`. Prosody's `event_sync_component` (from [jitsi-contrib/prosody-plugins](https://github.com/jitsi-contrib/prosody-plugins/tree/main/event_sync)) posts room and occupant events to the API. `attendance.record_stay` upserts one row per stay; a "left" event without its "joined" still records the stay. `close_room` ends stays left open when the room is destroyed. The report (`attendance_report`) merges overlapping stays, ends open stays at the lecture's end (or now), and lists enrolled members first.
 

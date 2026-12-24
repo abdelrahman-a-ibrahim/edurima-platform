@@ -25,6 +25,7 @@ from edurima.modules.catalog.service import get_courses
 from edurima.modules.cohorts import alerts, live, service
 from edurima.modules.cohorts.ics import build_calendar
 from edurima.modules.family.places import student_for
+from edurima.modules.family.service import is_young
 from edurima.modules.learning.service import has_cohort_access, list_user_cohorts
 from edurima.modules.media import service as media
 
@@ -96,6 +97,8 @@ class JoinOut(BaseModel):
 
     domain: str
     room: str
+    # For ages 9 to 17: the page turns private chat off and starts with cameras closed.
+    young: bool
     jwt: str
     expires_at: datetime
 
@@ -192,6 +195,9 @@ async def join_session(
     contact = await get_user_contact(session, user.user_id)
     if contact is None:
         raise UnauthorizedError()
+    cohort = await service.get_cohort(session, record.cohort_id)
+    course = (await get_courses(session, {cohort.course_id}))[cohort.course_id]
+    young_room = course.audience == "young"
     ticket = live.issue_join_ticket(
         settings,
         record,
@@ -199,9 +205,14 @@ async def join_session(
         name=contact.full_name,
         email=contact.email,
         role=user.role,
+        young=young_room or await is_young(session, user.user_id),
     )
     return JoinOut(
-        domain=ticket.domain, room=ticket.room, jwt=ticket.token, expires_at=ticket.expires_at
+        young=young_room,
+        domain=ticket.domain,
+        room=ticket.room,
+        jwt=ticket.token,
+        expires_at=ticket.expires_at,
     )
 
 

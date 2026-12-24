@@ -254,6 +254,9 @@ ignore_imports = [
     "edurima.modules.billing.students -> edurima.modules.family.service",
     "edurima.modules.cohorts.student_router -> edurima.modules.auth.managed",
     "edurima.modules.cohorts.student_router -> edurima.modules.family.places",
+    # Rules for students aged 9 to 17 (#375).
+    "edurima.modules.cohorts.student_router -> edurima.modules.family.service",
+    "edurima.modules.community.access -> edurima.modules.family.service",
     "edurima.modules.family.service -> edurima.modules.auth.service",
     "edurima.modules.family.privacy -> edurima.modules.auth.managed",
     # Password and username rules are the same everywhere.

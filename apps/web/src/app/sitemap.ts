@@ -28,6 +28,7 @@ const STATIC_PATHS = [
   "/legal/privacy",
   "/legal/refunds",
   "/legal/cookies",
+  "/legal/young",
 ];
 
 /** One entry per path, with Arabic and English alternates. */

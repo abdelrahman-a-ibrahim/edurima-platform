@@ -178,7 +178,7 @@ async function Dashboard({ locale }: { locale: Locale }) {
     <header>
       <h1 className="font-display text-4xl font-extrabold">{t.learning.title}</h1>
       <p className="text-ink-muted mt-1">{interpolate(t.learning.welcome, { name: firstName })}</p>
-      {isAvailable("community") && (
+      {isAvailable("community") && !user.managed && (
         <Link href={`/${locale}/community`} className="mt-2 inline-block font-semibold underline">
           {t.community.fromDashboard}
         </Link>

@@ -47,7 +47,8 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
       locale={locale}
       labels={{
         dashboard: t.nav.dashboard,
-        community: isAvailable("community") ? t.nav.community : null,
+        // The community is for adults (#375).
+        community: isAvailable("community") && !user.managed ? t.nav.community : null,
         admin: t.nav.admin,
         settings: t.nav.settings,
         logout: t.nav.logout,
@@ -78,7 +79,7 @@ export async function MobileAccount({ locale, t }: { locale: Locale; t: Dictiona
         variant="mobile"
         items={[
           { href: `/${locale}/dashboard`, label: t.nav.dashboard },
-          ...(isAvailable("community")
+          ...(isAvailable("community") && !user.managed
             ? [{ href: `/${locale}/community`, label: t.nav.community }]
             : []),
           ...(user.role === "admin" ? [{ href: `/${locale}/admin`, label: t.nav.admin }] : []),

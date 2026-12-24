@@ -76,11 +76,17 @@ async def create(session: AsyncSession, values: dict[str, Any]) -> CommunitySpac
 
     Raises:
         NotFoundError: The course doesn't exist.
-        ConflictError: The slug is taken, or the course has a space already.
+        ConflictError: The slug is taken, the course has a space already, or it is
+            for ages 9 to 17.
     """
     course_id = values.get("course_id")
-    if course_id is not None and course_id not in await get_courses(session, {course_id}):
-        raise NotFoundError("Course not found.")
+    if course_id is not None:
+        course = (await get_courses(session, {course_id})).get(course_id)
+        if course is None:
+            raise NotFoundError("Course not found.")
+        # Its students have no community (#375).
+        if course.audience == "young":
+            raise ConflictError("This course is for ages 9 to 17.", reason="young_course")
     space = CommunitySpace(tenant_id=current_tenant(), **values)
     try:
         async with session.begin_nested():

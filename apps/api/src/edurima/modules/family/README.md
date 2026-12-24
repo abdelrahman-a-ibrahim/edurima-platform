@@ -52,10 +52,23 @@ The age fits if it does today or on the group's first day.
 
 The consent text is `family.consentItems` in the web dictionaries. **Change `CONSENT_VERSION` in `service.py` together with it**, so a record always names the text that was read.
 
+## Safety rules for ages 9 to 17 (#375)
+The API enforces them; `service.is_young` answers "do we know this student is under 18?" from the date of birth.
+
+| Rule | Where |
+| --- | --- |
+| No community: every `/community` endpoint answers 403 `young_account` | `community/access.py` |
+| A course for these ages gets no community space (409 `young_course`) | `community/spaces.py` |
+| Live rooms show a first name and one letter, and no email; the join answer says `young`, so the room opens with camera and microphone off | `cohorts/student_router.py`, `cohorts/live.py` |
+| Only a name, a date of birth and a username are stored; extra fields are refused or ignored | `schemas.py` |
+| The guardian exports and erases the data | `privacy.py` |
+
+The rules guardians read, with the AI policy for each age, are the web page `/legal/young`. A guardian's account for a student who turns 18 is not handed over automatically yet.
+
 ## Configuration
 | Variable | Default | Meaning |
 | --- | --- | --- |
 | `GUARDIAN_CONSENT_AGE` | `15` | Under this age a guardian must agree. The sign-up page shows it too. The terms and privacy policy name the age in words: change them with it |
 
 ## How to test
-`uv run pytest tests/modules/test_family.py` with `DATABASE_URL` pointing at a disposable database.
+`uv run pytest tests/modules/test_family.py tests/modules/test_young_safety.py` with `DATABASE_URL` pointing at a disposable database.

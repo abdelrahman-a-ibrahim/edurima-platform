@@ -31,7 +31,9 @@ export function Field({ label, hint, error, className, reveal, type, ...input }:
       <label htmlFor={id} className="text-sm font-semibold">
         {label}
       </label>
-      <div className="relative">
+      {/* Same direction as the input: a password is left-to-right in Arabic too, and the
+          button must sit at the end of the text, not on top of it. */}
+      <div className="relative" dir={input.dir}>
         <input
           id={id}
           type={canReveal && shown ? "text" : type}
@@ -41,7 +43,7 @@ export function Field({ label, hint, error, className, reveal, type, ...input }:
             "border-stroke bg-surface text-ink w-full rounded-xl border-2 px-3.5 py-2.5 transition",
             "focus:border-ink focus:shadow-[var(--shadow-chunky-sm)] focus:outline-none",
             error && "border-danger",
-            // Room for the Show/Hide button on the inline end (right in English, left in Arabic).
+            // Room for the Show/Hide button on the input's end.
             canReveal && "pe-20",
             className,
           )}

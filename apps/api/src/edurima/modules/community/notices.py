@@ -18,7 +18,7 @@ from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
-from edurima.core.errors import NotFoundError
+from edurima.core.errors import ForbiddenError, NotFoundError
 from edurima.core.ids import new_id
 from edurima.core.queue.jobs import enqueue_job
 from edurima.core.tenancy import current_tenant
@@ -45,10 +45,11 @@ async def _can_open(
     session: AsyncSession, user_id: UUID, role: str, post_id: UUID, comment_id: UUID
 ) -> bool:
     """Whether this person may read the comment now."""
-    member = await get_member(session, user_id, role)
     try:
+        # A young student has no community, so nothing to be told about (#375).
+        member = await get_member(session, user_id, role)
         post, space = await service.get_post(session, member, post_id)
-    except NotFoundError:
+    except (NotFoundError, ForbiddenError):
         return False
     comment = await session.get(CommunityComment, comment_id)
     return (
