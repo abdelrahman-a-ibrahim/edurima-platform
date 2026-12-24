@@ -39,7 +39,7 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 ## Configuration
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `INSTAPAY_HANDLE` | `edurima@instapay` | Where students transfer money |
+| `INSTAPAY_HANDLE` | `edurima@instapay` | Where students transfer money. The default is an example: production refuses InstaPay orders until it is set |
 | `INSTAPAY_HOLD_HOURS` | `48` | Seat hold for InstaPay orders |
 | `PAYMENT_PROOF_MAX_BYTES` | `8388608` | Largest screenshot accepted (8 MB) |
 | `PAYMENT_PROOF_RETENTION_DAYS` | `90` | Screenshots are deleted after this many days |

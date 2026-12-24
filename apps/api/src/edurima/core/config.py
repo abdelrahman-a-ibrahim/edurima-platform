@@ -125,6 +125,7 @@ class Settings(BaseSettings):
 
     # --- Billing -----------------------------------------------------------------
     # InstaPay address students transfer to (shown on the payment instructions).
+    # This default is an example: production sells nothing by InstaPay until it is set.
     instapay_handle: str = "edurima@instapay"
     # How long a pending order holds a seat. InstaPay needs time for a manual check.
     instapay_hold_hours: int = 48
@@ -269,6 +270,17 @@ class Settings(BaseSettings):
             and self.google_client_secret
             and self.google_client_secret.get_secret_value()
         )
+
+    @property
+    def instapay_enabled(self) -> bool:
+        """True when students can pay by InstaPay.
+
+        In production the address must be set on purpose: with the example one,
+        students would transfer real money to somebody else.
+        """
+        if self.is_production and "instapay_handle" not in self.model_fields_set:
+            return False
+        return bool(self.instapay_handle.strip())
 
     @property
     def paymob_enabled(self) -> bool:

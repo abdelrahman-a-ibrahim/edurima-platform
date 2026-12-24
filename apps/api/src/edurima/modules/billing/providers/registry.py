@@ -13,7 +13,10 @@ def get_provider(name: str, settings: Settings) -> PaymentProvider:
     Raises:
         BadRequestError: Unknown or not-yet-enabled provider.
     """
-    providers: dict[str, PaymentProvider] = {"instapay": InstaPayProvider(settings)}
+    providers: dict[str, PaymentProvider] = {}
+    # Off in production until our own address is set, so nobody pays the example one.
+    if settings.instapay_enabled:
+        providers["instapay"] = InstaPayProvider(settings)
     # Paymob exists only where its account is configured (#101). Paddle (#31) comes later.
     if settings.paymob_secret_key and settings.paymob_api_key and settings.paymob_enabled:
         providers["paymob"] = PaymobProvider(
