@@ -57,7 +57,7 @@ Reasons in errors: `space_closed`, `staff_posts_only`, `not_author`, `not_a_ques
 ## Rules worth knowing
 - `access.py` decides who sees a space. Every function starts there; never query posts around it.
 - Texts are plain text. The web app shows code blocks and links; the API never stores or returns HTML.
-- Members appear as "Mona A.", staff by full name with a badge. Emails and account ids never leave the API.
+- Members appear as "Mona A.", staff by full name with a badge. Emails and account ids never leave the API; `mine` tells the page which texts are the reader's own.
 - Limits per member and hour: 10 posts, 60 comments, 60 edits, 300 likes. Members without a course may add 2 links to one text.
 - Taken-down texts stay in the database for review until the account is deleted. Deleting an account empties its texts and removes its likes; replies by others stay.
 

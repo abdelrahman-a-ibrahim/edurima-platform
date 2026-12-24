@@ -3810,6 +3810,8 @@ export interface components {
             like_count: number;
             /** Liked */
             liked: boolean;
+            /** Mine */
+            mine: boolean;
             /** Parent Id */
             parent_id: string | null;
             /** Removed */
@@ -4702,6 +4704,8 @@ export interface components {
             liked: boolean;
             /** Locked */
             locked: boolean;
+            /** Mine */
+            mine: boolean;
             /** Pinned */
             pinned: boolean;
             /**

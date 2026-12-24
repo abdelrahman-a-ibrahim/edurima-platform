@@ -13,6 +13,7 @@
 const PRIVATE = new Set([
   "admin",
   "checkout",
+  "community",
   "dashboard",
   "learn",
   "live",

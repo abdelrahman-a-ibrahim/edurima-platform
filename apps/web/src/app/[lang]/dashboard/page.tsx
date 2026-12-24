@@ -15,6 +15,7 @@
  * is close, the page re-renders itself every 30 s so Join appears on time.
  */
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
@@ -26,6 +27,7 @@ import { Countdown } from "@/components/learning/countdown";
 import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
 import { JoinButton } from "@/components/learning/join-button";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
+import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
@@ -176,6 +178,11 @@ async function Dashboard({ locale }: { locale: Locale }) {
     <header>
       <h1 className="font-display text-4xl font-extrabold">{t.learning.title}</h1>
       <p className="text-ink-muted mt-1">{interpolate(t.learning.welcome, { name: firstName })}</p>
+      {isAvailable("community") && (
+        <Link href={`/${locale}/community`} className="mt-2 inline-block font-semibold underline">
+          {t.community.fromDashboard}
+        </Link>
+      )}
     </header>
   );
 

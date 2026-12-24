@@ -46,6 +46,7 @@ describe("buildCsp", () => {
     );
     // Recordings stream from storage, nowhere else.
     expect(d["media-src"]).toBe("'self' blob: https://acct.r2.cloudflarestorage.com");
+    expect(d["img-src"]).toBe("'self' data: blob: https://acct.r2.cloudflarestorage.com");
     expect(d["frame-src"]).toBe("https://meet.edurima.com");
   });
 

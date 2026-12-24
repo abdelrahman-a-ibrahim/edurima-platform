@@ -2,7 +2,7 @@
 /**
  * Logged-in account area of the header (#219), the way large learning sites
  * do it: "My learning" as a plain link (highlighted on its pages) and a round
- * initial that opens a small menu with My learning, Admin (admins only) and
+ * initial that opens a small menu with My learning, Community, Admin (admins only) and
  * Log out. The current page is highlighted in the menu too.
  *
  * Built on <details> (works before JavaScript loads); a click on any link or
@@ -14,6 +14,7 @@ import { useEffect, useRef } from "react";
 
 import {
   BookIcon,
+  ChatIcon,
   ChevronDownIcon,
   LogoutIcon,
   SettingsIcon,
@@ -30,6 +31,8 @@ type Props = {
   locale: string;
   labels: {
     dashboard: string;
+    /** Null while the community is switched off. */
+    community: string | null;
     admin: string;
     settings: string;
     logout: string;
@@ -45,6 +48,9 @@ export function AccountMenu({ name, email, isAdmin, locale, labels }: Props) {
   const admin = `/${locale}/admin`;
   const items = [
     { href: dashboard, label: labels.dashboard, icon: <BookIcon /> },
+    ...(labels.community
+      ? [{ href: `/${locale}/community`, label: labels.community, icon: <ChatIcon /> }]
+      : []),
     ...(isAdmin ? [{ href: admin, label: labels.admin, icon: <ShieldIcon /> }] : []),
     { href: `/${locale}/settings`, label: labels.settings, icon: <SettingsIcon /> },
   ];
