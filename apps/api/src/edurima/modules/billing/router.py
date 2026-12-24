@@ -28,7 +28,7 @@ from edurima.modules.auth.deps import (
     require_role,
 )
 from edurima.modules.auth.service import UserContact, get_user_contact, get_user_contacts
-from edurima.modules.billing import coupons_admin, proofs, service
+from edurima.modules.billing import coupons_admin, items, proofs, service
 from edurima.modules.billing.models import ORDER_STATUSES, Coupon, Order
 from edurima.modules.billing.schemas import (
     AdminCouponIn,
@@ -71,8 +71,8 @@ def _payment(order: Order, settings: Settings) -> PaymentOut | None:
 
 
 async def _item_out(session: AsyncSession, order: Order) -> OrderItemOut | None:
-    """Describe the bought cohort (name and course title) for the order pages."""
-    item = await service.describe_item(session, order)
+    """Describe what was bought (course title and group) for the order pages."""
+    item = await items.describe(session, order.item_type, order.item_id)
     return OrderItemOut(**asdict(item)) if item else None
 
 
@@ -106,7 +106,7 @@ async def checkout(
     settings: AppSettings,
     idempotency_key: Annotated[str, Header(min_length=8, max_length=80)],
 ) -> OrderOut:
-    """Reserve a seat and return the pending order with payment instructions.
+    """Order a seat or a recorded course; returns the pending order with payment instructions.
 
     Requires an ``Idempotency-Key`` header: retrying with the same key returns
     the same order instead of creating a second one.
@@ -121,7 +121,8 @@ async def checkout(
         session,
         settings,
         buyer=service.Buyer(contact.user_id, contact.email, contact.full_name),
-        cohort_id=body.cohort_id,
+        item_type=body.item_type,
+        item_id=body.item_id,
         currency=body.currency,
         provider_name=body.provider,
         coupon_code=body.coupon_code,
@@ -210,15 +211,16 @@ async def admin_payment_proof(
 
 # --- Admin payments queue (#107, part of #111) ------------------------------------------
 def _admin_order_out(
-    o: Order, contacts: dict[UUID, UserContact], items: dict[UUID, service.ItemInfo]
+    o: Order, contacts: dict[UUID, UserContact], names: dict[UUID, items.ItemInfo]
 ) -> AdminOrderOut:
     """One row of the admin orders table."""
     contact = contacts.get(o.user_id)
-    item = items.get(o.item_id)
+    item = names.get(o.item_id)
     return AdminOrderOut(
         id=o.id,
         user_id=o.user_id,
         status=o.status,
+        item_type=o.item_type,
         item_id=o.item_id,
         currency=o.currency,
         amount_minor=o.amount_minor,
@@ -259,8 +261,8 @@ async def admin_list_orders(
     rows = list(await session.scalars(query.order_by(order_by).limit(limit)))
     # Names, emails and cohort titles in a few batched lookups (not per row).
     contacts = await get_user_contacts(session, {o.user_id for o in rows})
-    items = await service.describe_items(session, rows)
-    return [_admin_order_out(o, contacts, items) for o in rows]
+    names = await items.describe_orders(session, rows)
+    return [_admin_order_out(o, contacts, names) for o in rows]
 
 
 @router.post("/admin/orders/{order_id}/mark-paid")

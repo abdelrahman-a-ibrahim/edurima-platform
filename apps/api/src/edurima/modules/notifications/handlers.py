@@ -36,12 +36,14 @@ async def _send(
     )
 
 
-def _group(payload: dict[str, Any], locale: str) -> dict[str, str]:
+def _group(payload: dict[str, Any], locale: str) -> dict[str, Any]:
     """Which course and group an email is about: full names plus the group's start date."""
     return {
         "course_title": payload["course_title"],
         "cohort_name": payload["cohort_name"],
         "cohort_starts": format_date(payload.get("cohort_starts_on", ""), locale),
+        # Recorded courses have no group, seat or schedule (#30).
+        "recorded": payload.get("item_type") == "course",
     }
 
 

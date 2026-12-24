@@ -209,6 +209,29 @@ async def get_schedule(session: AsyncSession, cohort_id: UUID) -> list[SessionIn
     ]
 
 
+@dataclass(frozen=True)
+class RecordingInfo:
+    """A lecture's recording, for making a recorded course from a group (#30)."""
+
+    title_en: str
+    title_ar: str
+    key: str
+
+
+async def list_recordings(session: AsyncSession, cohort_id: UUID) -> list[RecordingInfo]:
+    """The recordings of a cohort's lectures, in lecture order. Never public."""
+    rows = await session.scalars(
+        select(CohortSession)
+        .where(
+            CohortSession.tenant_id == current_tenant(),
+            CohortSession.cohort_id == cohort_id,
+            CohortSession.recording_key.is_not(None),
+        )
+        .order_by(CohortSession.position)
+    )
+    return [RecordingInfo(s.title_en, s.title_ar, s.recording_key or "") for s in rows]
+
+
 async def reserve_seat(
     session: AsyncSession,
     cohort_id: UUID,

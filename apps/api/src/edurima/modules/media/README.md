@@ -39,7 +39,7 @@ Recordings have no router here: `cohorts` owns their endpoints and checks enroll
 - Storage provider: `edurima.adapters.s3` (MinIO locally, Cloudflare R2 in production, AWS S3 later).
 
 ## Data
-`videos`: title, status, source file, the transcoder's claim, and the result (length, qualities, folder, key). The object key of a lecture's recording is stored in `cohort_sessions.recording_key`. Objects live under `tenants/{tenant_id}/...`, so every key is tenant-scoped.
+`videos`: title, status, source file, the transcoder's claim, and the result (length, qualities, folder, key). A video made from a lecture's recording (#30) reads the lecture's file and never deletes it. The object key of a lecture's recording is stored in `cohort_sessions.recording_key`. Objects live under `tenants/{tenant_id}/...`, so every key is tenant-scoped.
 
 ## Configuration
 | Variable | Default | Meaning |

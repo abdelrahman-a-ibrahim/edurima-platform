@@ -1,9 +1,9 @@
 {% extends "ar/base.html" %}
 {% from "macros.html" import button, facts %}
-{% block headline %}أهلًا بك في المجموعة!{% endblock %}
+{% block headline %}{% if recorded %}دورتك جاهزة!{% else %}أهلًا بك في المجموعة!{% endif %}{% endblock %}
 {% block content %}
 <p>أهلًا {{ name }}،</p>
-<p>وصلنا الدفع، ومكانك في المجموعة مؤكَّد.</p>
+<p>{% if recorded %}وصلنا الدفع، ودورتك مفتوحة الآن: شاهدها في أي وقت.{% else %}وصلنا الدفع، ومكانك في المجموعة مؤكَّد.{% endif %}</p>
 {{ facts([("الدورة", course_title), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts), ("رقم الطلب", order_number), ("المبلغ المدفوع", amount), ("تاريخ الدفع", paid_on)]) }}
 {% if schedule %}
 <p style="margin:24px 0 8px;font-weight:700;">مواعيد محاضراتك (بتوقيت {{ timezone }})</p>
@@ -15,5 +15,5 @@
 <p style="font-size:13px;color:#5b6b80;">ادخل من «تعلّمي»: يظهر زر الدخول قبل كل محاضرة بقليل.</p>
 {% endif %}
 {{ button(link, "افتح «تعلّمي»") }}
-<p style="font-size:13px;color:#6b7280;">احتفظ بهذه الرسالة، فهي إيصال الدفع. ستجد مواعيد المحاضرات وأزرار الدخول في «تعلّمي».</p>
+<p style="font-size:13px;color:#6b7280;">احتفظ بهذه الرسالة، فهي إيصال الدفع.{% if not recorded %} ستجد مواعيد المحاضرات وأزرار الدخول في «تعلّمي».{% endif %}</p>
 {% endblock %}

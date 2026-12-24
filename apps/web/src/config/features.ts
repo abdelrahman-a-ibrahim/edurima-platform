@@ -16,7 +16,8 @@ export type FeatureStatus = "available" | "soon";
 export const features: Record<FeatureKey, FeatureStatus> = {
   // Phase 1: live courses (run as cohorts) launch first.
   liveCourses: "available",
-  // Phase 2: recorded courses, built from live-course recordings.
+  // Phase 2: recorded courses, built from live-course recordings. Everything is built (#30):
+  // switch it on when the first course is published in the admin panel.
   recordedCourses: "soon",
   // One-time short live events (e.g. "Build an MCP server" in 2 hours), sold as cohorts (#194).
   workshops: "available",

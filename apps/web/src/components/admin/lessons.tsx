@@ -141,11 +141,14 @@ export function Lessons({
   courseId,
   initial,
   videos,
+  groups,
   locale,
   t,
 }: {
   courseId: string;
   initial: Lesson[];
+  /** Live groups whose recordings can become lessons (#30). */
+  groups: { id: string; name: string }[];
   videos: Video[];
   locale: Locale;
   t: Text;
@@ -154,6 +157,7 @@ export function Lessons({
   const [lessons, setLessons] = useState(initial);
   const [editing, setEditing] = useState<string | null>(null);
   const [removing, setRemoving] = useState<string | null>(null);
+  const [group, setGroup] = useState("");
   const [drip, setDrip] = useState({ date: "", time: "18:00", days: "7" });
   const [problem, setProblem] = useState<Problem | null>(null);
   const path = { params: { path: { course_id: courseId } } };
@@ -326,6 +330,38 @@ export function Lessons({
           }}
         />
       </div>
+
+      {/* The recordings of a live group, all at once. */}
+      {groups.length > 0 && (
+        <div className="border-stroke flex flex-col gap-3 rounded-2xl border-2 p-4">
+          <h3 className="font-semibold">{a.importTitle}</h3>
+          <p className="text-ink-muted text-sm">{a.importBody}</p>
+          <Select label={a.importGroup} value={group} onChange={(e) => setGroup(e.target.value)}>
+            <option value="">{a.importChoose}</option>
+            {groups.map((g) => (
+              <option key={g.id} value={g.id}>
+                {g.name}
+              </option>
+            ))}
+          </Select>
+          <div>
+            <Button
+              type="button"
+              disabled={!group}
+              onClick={() =>
+                run(() =>
+                  api.POST("/admin/courses/{course_id}/lessons/from-cohort", {
+                    ...path,
+                    body: { cohort_id: group },
+                  }),
+                )
+              }
+            >
+              {a.importApply}
+            </Button>
+          </div>
+        </div>
+      )}
 
       {lessons.length > 1 && (
         <div className="border-stroke flex flex-col gap-3 rounded-2xl border-2 p-4">

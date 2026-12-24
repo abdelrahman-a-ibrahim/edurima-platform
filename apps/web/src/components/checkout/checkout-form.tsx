@@ -27,7 +27,8 @@ type Method = "instapay" | "paymob";
 
 type Props = {
   locale: Locale;
-  cohortId: string;
+  /** A seat in a group, or a recorded course (#30). */
+  item: { cohort_id: string } | { course_id: string };
   /** Whether Paymob (cards, wallets) is switched on (config/features.ts). */
   paymobAvailable: boolean;
   t: Pick<Dictionary, "checkout" | "errors">;
@@ -41,7 +42,7 @@ function withLinks(template: string, links: Record<string, ReactNode>): ReactNod
   });
 }
 
-export function CheckoutForm({ locale, cohortId, paymobAvailable, t }: Props) {
+export function CheckoutForm({ locale, item, paymobAvailable, t }: Props) {
   const schema = z.object({
     method: z.enum(["instapay", "paymob"]),
     coupon: z.string().trim().max(40),
@@ -69,7 +70,7 @@ export function CheckoutForm({ locale, cohortId, paymobAvailable, t }: Props) {
       api.POST("/checkout", {
         params: { header: { "idempotency-key": idempotencyKey } },
         body: {
-          cohort_id: cohortId,
+          ...item,
           provider,
           // InstaPay takes Egyptian pounds; USD arrives with Paddle (#31).
           currency: "EGP",

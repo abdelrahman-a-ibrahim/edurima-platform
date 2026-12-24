@@ -1628,6 +1628,10 @@
             "title": "Item Id",
             "type": "string"
           },
+          "item_type": {
+            "title": "Item Type",
+            "type": "string"
+          },
           "order_number": {
             "default": "",
             "title": "Order Number",
@@ -1685,6 +1689,7 @@
           "id",
           "user_id",
           "status",
+          "item_type",
           "item_id",
           "currency",
           "amount_minor",
@@ -2092,12 +2097,19 @@
         "type": "object"
       },
       "CheckoutIn": {
-        "description": "Buy a seat. Only *what* to buy; the server computes the price.",
+        "description": "Buy a seat in a group or a recorded course. The server computes the price.",
         "properties": {
           "cohort_id": {
-            "format": "uuid",
-            "title": "Cohort Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id"
           },
           "coupon_code": {
             "anyOf": [
@@ -2110,6 +2122,18 @@
               }
             ],
             "title": "Coupon Code"
+          },
+          "course_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
           },
           "currency": {
             "default": "EGP",
@@ -2127,9 +2151,6 @@
             "type": "string"
           }
         },
-        "required": [
-          "cohort_id"
-        ],
         "title": "CheckoutIn",
         "type": "object"
       },
@@ -2452,6 +2473,21 @@
           "email"
         ],
         "title": "EmailIn",
+        "type": "object"
+      },
+      "FromCohortIn": {
+        "description": "The live group whose recordings become lessons.",
+        "properties": {
+          "cohort_id": {
+            "format": "uuid",
+            "title": "Cohort Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "cohort_id"
+        ],
+        "title": "FromCohortIn",
         "type": "object"
       },
       "HTTPValidationError": {
@@ -3315,6 +3351,55 @@
         "title": "OrderOut",
         "type": "object"
       },
+      "OutlineLessonOut": {
+        "description": "One line of the course outline.",
+        "properties": {
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "release_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release At"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "position",
+          "title_en",
+          "title_ar",
+          "duration_seconds",
+          "release_at"
+        ],
+        "title": "OutlineLessonOut",
+        "type": "object"
+      },
       "PartOut": {
         "description": "Where to ``PUT`` one part.",
         "properties": {
@@ -3582,6 +3667,144 @@
           "expires_at"
         ],
         "title": "ProofViewOut",
+        "type": "object"
+      },
+      "RecordedCourseDetailOut": {
+        "description": "The course page.",
+        "properties": {
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lesson_count": {
+            "title": "Lesson Count",
+            "type": "integer"
+          },
+          "lessons": {
+            "items": {
+              "$ref": "#/components/schemas/OutlineLessonOut"
+            },
+            "title": "Lessons",
+            "type": "array"
+          },
+          "price_egp_minor": {
+            "title": "Price Egp Minor",
+            "type": "integer"
+          },
+          "price_usd_minor": {
+            "title": "Price Usd Minor",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "teaching_language": {
+            "title": "Teaching Language",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title_en",
+          "title_ar",
+          "summary_en",
+          "summary_ar",
+          "teaching_language",
+          "price_egp_minor",
+          "price_usd_minor",
+          "lesson_count",
+          "description_en",
+          "description_ar",
+          "lessons"
+        ],
+        "title": "RecordedCourseDetailOut",
+        "type": "object"
+      },
+      "RecordedCourseOut": {
+        "description": "A recorded course on sale.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lesson_count": {
+            "title": "Lesson Count",
+            "type": "integer"
+          },
+          "price_egp_minor": {
+            "title": "Price Egp Minor",
+            "type": "integer"
+          },
+          "price_usd_minor": {
+            "title": "Price Usd Minor",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "teaching_language": {
+            "title": "Teaching Language",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title_en",
+          "title_ar",
+          "summary_en",
+          "summary_ar",
+          "teaching_language",
+          "price_egp_minor",
+          "price_usd_minor",
+          "lesson_count"
+        ],
+        "title": "RecordedCourseOut",
         "type": "object"
       },
       "RecordingOut": {
@@ -5046,6 +5269,64 @@
           }
         },
         "summary": "Admin Add Lesson",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/courses/{course_id}/lessons/from-cohort": {
+      "post": {
+        "description": "Turn a live group's recordings into lessons (#30); audited on the course.",
+        "operationId": "admin_lessons_from_cohort_admin_courses__course_id__lessons_from_cohort_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FromCohortIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminLessonOut"
+                  },
+                  "title": "Response Admin Lessons From Cohort Admin Courses  Course Id  Lessons From Cohort Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Lessons From Cohort",
         "tags": [
           "admin"
         ]
@@ -7196,9 +7477,78 @@
         ]
       }
     },
+    "/catalog/recorded-courses": {
+      "get": {
+        "description": "Published recorded courses that have lessons, newest first.",
+        "operationId": "list_recorded_courses_catalog_recorded_courses_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/RecordedCourseOut"
+                  },
+                  "title": "Response List Recorded Courses Catalog Recorded Courses Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Recorded Courses",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/catalog/recorded-courses/{slug}": {
+      "get": {
+        "description": "One course with its outline.",
+        "operationId": "get_recorded_course_catalog_recorded_courses__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RecordedCourseDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Recorded Course",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
     "/checkout": {
       "post": {
-        "description": "Reserve a seat and return the pending order with payment instructions.\n\nRequires an ``Idempotency-Key`` header: retrying with the same key returns\nthe same order instead of creating a second one.",
+        "description": "Order a seat or a recorded course; returns the pending order with payment instructions.\n\nRequires an ``Idempotency-Key`` header: retrying with the same key returns\nthe same order instead of creating a second one.",
         "operationId": "checkout_checkout_post",
         "parameters": [
           {

@@ -1,9 +1,11 @@
 Hi {{ name }},
 
-Your seat is held until {{ hold_until }}.
+{% if recorded %}Your order is open until {{ hold_until }}.{% else %}Your seat is held until {{ hold_until }}.{% endif %}
 
 Course: {{ course_title }}
+{% if cohort_name %}
 Group: {{ cohort_name }}
+{% endif %}
 {% if cohort_starts %}
 Group starts: {{ cohort_starts }}
 {% endif %}

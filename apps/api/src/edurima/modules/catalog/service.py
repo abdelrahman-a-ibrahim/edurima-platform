@@ -63,6 +63,20 @@ async def published_course_ids(session: AsyncSession, kind: str) -> set[UUID]:
     return set(rows)
 
 
+async def list_published(session: AsyncSession, kind: str) -> list[CourseInfo]:
+    """Published courses of one kind, newest first."""
+    rows = await session.scalars(
+        select(Course)
+        .where(
+            Course.tenant_id == current_tenant(),
+            Course.kind == kind,
+            Course.status == "published",
+        )
+        .order_by(Course.id.desc())
+    )
+    return [_info(c) for c in rows]
+
+
 async def get_courses(session: AsyncSession, ids: set[UUID]) -> dict[UUID, CourseInfo]:
     """Return the current tenant's courses with these ids, keyed by id (one query)."""
     if not ids:

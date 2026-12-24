@@ -1,9 +1,11 @@
 Hi {{ name }},
 
-We've received your payment and your seat is confirmed.
+{% if recorded %}We've received your payment. Your course is open: watch it whenever you like.{% else %}We've received your payment and your seat is confirmed.{% endif %}
 
 Course: {{ course_title }}
+{% if cohort_name %}
 Group: {{ cohort_name }}
+{% endif %}
 {% if cohort_starts %}
 Group starts: {{ cohort_starts }}
 {% endif %}

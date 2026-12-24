@@ -1,9 +1,11 @@
 أهلًا {{ name }}،
 
-وصلنا الدفع، ومكانك في المجموعة مؤكَّد.
+{% if recorded %}وصلنا الدفع، ودورتك مفتوحة الآن: شاهدها في أي وقت.{% else %}وصلنا الدفع، ومكانك في المجموعة مؤكَّد.{% endif %}
 
 الدورة: {{ course_title }}
+{% if cohort_name %}
 المجموعة: {{ cohort_name }}
+{% endif %}
 {% if cohort_starts %}
 بداية المجموعة: {{ cohort_starts }}
 {% endif %}

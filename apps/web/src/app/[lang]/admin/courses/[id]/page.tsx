@@ -9,7 +9,7 @@ import { CourseForm } from "@/components/admin/course-form";
 import { Lessons } from "@/components/admin/lessons";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { getCourse, listLessons, listVideos } from "@/lib/admin";
+import { getCourse, listCohorts, listLessons, listVideos } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
 
 type Params = PageProps<"/[lang]/admin/courses/[id]">["params"];
@@ -22,10 +22,11 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 
 /** The lessons of a recorded course, with the video library to pick from. */
 async function CourseLessons({ courseId, locale }: { courseId: string; locale: Locale }) {
-  const [t, lessons, videos] = await Promise.all([
+  const [t, lessons, videos, cohorts] = await Promise.all([
     getDictionary(locale),
     listLessons(courseId),
     listVideos({ limit: 200 }),
+    listCohorts(),
   ]);
   if (!lessons.ok || !videos.ok) {
     return <p className="text-ink-muted mt-10">{t.adminCourses.unavailable}</p>;
@@ -35,6 +36,10 @@ async function CourseLessons({ courseId, locale }: { courseId: string; locale: L
       courseId={courseId}
       initial={lessons.data}
       videos={videos.data}
+      groups={(cohorts.ok ? cohorts.data : []).map((g) => ({
+        id: g.id,
+        name: locale === "ar" ? g.name_ar : g.name_en,
+      }))}
       locale={locale}
       t={{
         adminLessons: t.adminLessons,

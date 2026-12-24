@@ -333,6 +333,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/courses/{course_id}/lessons/from-cohort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Lessons From Cohort
+         * @description Turn a live group's recordings into lessons (#30); audited on the course.
+         */
+        post: operations["admin_lessons_from_cohort_admin_courses__course_id__lessons_from_cohort_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/courses/{course_id}/lessons/order": {
         parameters: {
             query?: never;
@@ -1190,6 +1210,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/recorded-courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Recorded Courses
+         * @description Published recorded courses that have lessons, newest first.
+         */
+        get: operations["list_recorded_courses_catalog_recorded_courses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/recorded-courses/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Recorded Course
+         * @description One course with its outline.
+         */
+        get: operations["get_recorded_course_catalog_recorded_courses__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout": {
         parameters: {
             query?: never;
@@ -1201,7 +1261,7 @@ export interface paths {
         put?: never;
         /**
          * Checkout
-         * @description Reserve a seat and return the pending order with payment instructions.
+         * @description Order a seat or a recorded course; returns the pending order with payment instructions.
          *
          *     Requires an ``Idempotency-Key`` header: retrying with the same key returns
          *     the same order instead of creating a second one.
@@ -2308,6 +2368,8 @@ export interface components {
              * Format: uuid
              */
             item_id: string;
+            /** Item Type */
+            item_type: string;
             /**
              * Order Number
              * @default
@@ -2526,16 +2588,15 @@ export interface components {
         };
         /**
          * CheckoutIn
-         * @description Buy a seat. Only *what* to buy; the server computes the price.
+         * @description Buy a seat in a group or a recorded course. The server computes the price.
          */
         CheckoutIn: {
-            /**
-             * Cohort Id
-             * Format: uuid
-             */
-            cohort_id: string;
+            /** Cohort Id */
+            cohort_id?: string | null;
             /** Coupon Code */
             coupon_code?: string | null;
+            /** Course Id */
+            course_id?: string | null;
             /**
              * Currency
              * @default EGP
@@ -2690,6 +2751,17 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /**
+         * FromCohortIn
+         * @description The live group whose recordings become lessons.
+         */
+        FromCohortIn: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
         };
         /** HTTPValidationError */
         HTTPValidationError: {
@@ -3075,6 +3147,22 @@ export interface components {
             subtotal_minor: number;
         };
         /**
+         * OutlineLessonOut
+         * @description One line of the course outline.
+         */
+        OutlineLessonOut: {
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Position */
+            position: number;
+            /** Release At */
+            release_at: string | null;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
          * PartOut
          * @description Where to ``PUT`` one part.
          */
@@ -3214,6 +3302,70 @@ export interface components {
             expires_at: string;
             /** Url */
             url: string;
+        };
+        /**
+         * RecordedCourseDetailOut
+         * @description The course page.
+         */
+        RecordedCourseDetailOut: {
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lesson Count */
+            lesson_count: number;
+            /** Lessons */
+            lessons: components["schemas"]["OutlineLessonOut"][];
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Slug */
+            slug: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Teaching Language */
+            teaching_language: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * RecordedCourseOut
+         * @description A recorded course on sale.
+         */
+        RecordedCourseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lesson Count */
+            lesson_count: number;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Slug */
+            slug: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Teaching Language */
+            teaching_language: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
         };
         /**
          * RecordingOut
@@ -4077,6 +4229,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_lessons_from_cohort_admin_courses__course_id__lessons_from_cohort_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromCohortIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };
@@ -5489,6 +5676,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_recorded_courses_catalog_recorded_courses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedCourseOut"][];
+                };
+            };
+        };
+    };
+    get_recorded_course_catalog_recorded_courses__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedCourseDetailOut"];
                 };
             };
             /** @description Validation Error */

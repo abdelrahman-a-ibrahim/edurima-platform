@@ -80,6 +80,39 @@ async def start_upload(
     return video
 
 
+async def from_stored_file(
+    session: AsyncSession, storage: ObjectStorage, *, title: str, key: str
+) -> Video | None:
+    """Make a video from an MP4 that is already in private storage (#30).
+
+    The file is not copied and stays with its owner (a lecture): deleting the
+    video later leaves it. A file that already has a video returns that one.
+    ``None`` means the file is gone.
+    """
+    known: Video | None = await session.scalar(
+        select(Video)
+        .where(Video.tenant_id == current_tenant(), Video.source_key == key)
+        .order_by(Video.id)
+        .limit(1)
+    )
+    if known is not None:
+        return known
+    info = await storage.head(key)
+    if info is None:
+        return None
+    video = Video(
+        tenant_id=current_tenant(),
+        title=title,
+        source_key=key,
+        source_bytes=info.size,
+        # Nothing to upload: the transcoder takes it from here.
+        status="uploaded",
+    )
+    session.add(video)
+    await session.flush()
+    return video
+
+
 async def get_video(session: AsyncSession, video_id: UUID, *, lock: bool = False) -> Video:
     """One video of the current tenant."""
     query = select(Video).where(Video.tenant_id == current_tenant(), Video.id == video_id)

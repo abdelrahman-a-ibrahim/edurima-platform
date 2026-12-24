@@ -71,6 +71,12 @@ class AdminLessonPatch(BaseModel):
     release_at: AwareDatetime | None = None
 
 
+class FromCohortIn(BaseModel):
+    """The live group whose recordings become lessons."""
+
+    cohort_id: UUID
+
+
 class AdminLessonOut(BaseModel):
     """One lesson with the state of its video."""
 
@@ -226,5 +232,28 @@ async def admin_release_lessons(
         target_type="course",
         target_id=course_id,
         after=body.model_dump(mode="json"),
+    )
+    return await _list(session, course_id)
+
+
+@router.post("/admin/courses/{course_id}/lessons/from-cohort", tags=["admin"])
+async def admin_lessons_from_cohort(
+    course_id: UUID,
+    body: FromCohortIn,
+    admin: AdminUser,
+    request: Request,
+    session: WriteSession,
+    storage: Storage,
+) -> list[AdminLessonOut]:
+    """Turn a live group's recordings into lessons (#30); audited on the course."""
+    added = await lessons.add_recordings(session, storage, course_id, body.cohort_id)
+    await audit(
+        session,
+        request,
+        admin,
+        action="lesson.import",
+        target_type="course",
+        target_id=course_id,
+        after={"cohort_id": str(body.cohort_id), "lessons": added},
     )
     return await _list(session, course_id)

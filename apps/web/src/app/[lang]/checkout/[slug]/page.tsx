@@ -95,7 +95,7 @@ async function CheckoutView({ params }: { params: Params }) {
         <div className="mt-8">
           <CheckoutForm
             locale={locale}
-            cohortId={c.id}
+            item={{ cohort_id: c.id }}
             paymobAvailable={isAvailable("paymob")}
             t={{ checkout: t.checkout, errors: t.errors }}
           />

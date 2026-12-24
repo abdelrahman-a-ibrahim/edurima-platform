@@ -45,3 +45,29 @@ export async function getCohort(slug: string): Promise<Loaded<CohortDetail>> {
     return { ok: false, reason: "unavailable" };
   }
 }
+
+export type RecordedCourse = components["schemas"]["RecordedCourseOut"];
+export type RecordedCourseDetail = components["schemas"]["RecordedCourseDetailOut"];
+
+/** Recorded courses on sale (#30). */
+export async function listRecordedCourses(): Promise<Loaded<RecordedCourse[]>> {
+  try {
+    const { data, response } = await publicApi.GET("/catalog/recorded-courses");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** One recorded course with its outline, by slug. */
+export async function getRecordedCourse(slug: string): Promise<Loaded<RecordedCourseDetail>> {
+  try {
+    const { data, response } = await publicApi.GET("/catalog/recorded-courses/{slug}", {
+      params: { path: { slug } },
+    });
+    if (response.status === 404) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
