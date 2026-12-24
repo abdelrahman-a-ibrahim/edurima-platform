@@ -52,7 +52,7 @@ OUTBOX_UNPUBLISHED = Gauge(
 )
 
 
-@periodic_task("core.sample_queue_metrics", every_seconds=30)
+@periodic_task("core.sample_queue_metrics", every_seconds=30, per_tenant=False)
 async def sample_queue_metrics(session: AsyncSession) -> int:
     """Refresh the queue gauges for all tenants; always returns 0 (nothing processed)."""
     now = datetime.now(UTC)

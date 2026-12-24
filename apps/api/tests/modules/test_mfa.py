@@ -15,7 +15,7 @@ from edurima.core.observability import LOGIN_FAILURES, STAFF_NEW_LOCATIONS
 from edurima.main import create_app
 from edurima.modules.auth import mfa, service
 from edurima.modules.auth.models import User
-from tests.conftest import TEST_DATABASE_URL, requires_db
+from tests.conftest import AS_EDURIMA, TEST_DATABASE_URL, requires_db
 from tests.modules.test_auth import (  # noqa: F401
     _email,
     _login,
@@ -77,14 +77,14 @@ def test_recovery_codes_ignore_typing_style() -> None:
 
 # --- Over HTTP ---------------------------------------------------------------------
 async def _set_role(email: str, role: str) -> None:
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.begin() as conn:
         await conn.execute(update(User).where(User.email == email).values(role=role))
     await engine.dispose()
 
 
 async def _stored_secret(email: str) -> str | None:
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.connect() as conn:
         value = await conn.scalar(select(User.mfa_secret_encrypted).where(User.email == email))
     await engine.dispose()

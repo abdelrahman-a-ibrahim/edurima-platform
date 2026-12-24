@@ -25,7 +25,7 @@ from edurima.modules.auth import service
 from edurima.modules.auth.deps import Principal, require_role
 from edurima.modules.auth.models import RefreshToken, User
 from edurima.modules.auth.tokens import issue_access_token
-from tests.conftest import TEST_DATABASE_URL, requires_db
+from tests.conftest import AS_EDURIMA, TEST_DATABASE_URL, requires_db
 
 pytestmark = requires_db
 
@@ -38,7 +38,7 @@ def _run(coro: Any) -> Any:
 
 
 async def _ensure_default_tenant() -> None:
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.begin() as conn:
         exists = await conn.scalar(select(Tenant.id).where(Tenant.id == DEFAULT_TENANT_ID))
         if not exists:
@@ -57,7 +57,7 @@ async def _ensure_default_tenant() -> None:
 
 async def _latest_token(topic: str, email: str) -> str | None:
     """Return the token in the newest outbox event for ``email`` (None if none)."""
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.connect() as conn:
         payload = await conn.scalar(
             select(OutboxEvent.payload)
@@ -363,7 +363,7 @@ def test_password_reset_flow_signs_out_everywhere(client: TestClient) -> None:
 
 async def _event_count(topic: str, email: str) -> int:
     """Count outbox events of ``topic`` for ``email``."""
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.connect() as conn:
         rows = await conn.scalars(
             select(OutboxEvent.id).where(
@@ -515,7 +515,7 @@ def test_a_logged_out_device_frees_its_slot(client: TestClient) -> None:
 
 
 async def _set_role(email: str, role: str) -> None:
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.begin() as conn:
         await conn.execute(update(User).where(User.email == email).values(role=role))
     await engine.dispose()
@@ -532,7 +532,7 @@ def test_staff_are_not_device_limited(client: TestClient) -> None:
 
 
 async def _countries(email: str) -> set[str | None]:
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.connect() as conn:
         rows = await conn.scalars(
             select(RefreshToken.country)

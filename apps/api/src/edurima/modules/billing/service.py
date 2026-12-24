@@ -500,16 +500,16 @@ async def _enqueue_instapay_email(
 
 
 async def count_orders(session: AsyncSession) -> tuple[dict[tuple[str, str], int], int]:
-    """Order counts for the dashboards (#118).
+    """Order counts for the dashboards, over all tenants (#118).
 
     Returns:
         Counts keyed by (status, provider), and how many pending orders already
         carry a payment reference that an admin should check.
     """
     rows = await session.execute(
-        select(Order.status, Order.provider, func.count(), func.count(Order.customer_reference))
-        .where(Order.tenant_id == current_tenant())
-        .group_by(Order.status, Order.provider)
+        select(
+            Order.status, Order.provider, func.count(), func.count(Order.customer_reference)
+        ).group_by(Order.status, Order.provider)
     )
     counts: dict[tuple[str, str], int] = {}
     awaiting = 0

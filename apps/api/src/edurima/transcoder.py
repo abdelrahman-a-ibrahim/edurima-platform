@@ -22,6 +22,7 @@ from edurima.core.config import Settings, get_settings
 from edurima.core.db.session import create_database
 from edurima.core.logging import configure_logging, get_logger
 from edurima.core.storage import ObjectStorage, create_storage
+from edurima.core.tenancy import all_tenants
 from edurima.models import import_all_models
 from edurima.modules.media import videos
 from edurima.modules.media.transcoding import Transcoded, UnsupportedVideoError, transcode
@@ -144,7 +145,10 @@ async def main(*, watch: bool) -> None:
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     try:
         while not stop.is_set():
-            if await run_once(db.write_factory, storage, settings, stop):
+            # Videos of every tenant, oldest first.
+            with all_tenants():
+                worked = await run_once(db.write_factory, storage, settings, stop)
+            if worked:
                 continue
             if not watch:
                 break

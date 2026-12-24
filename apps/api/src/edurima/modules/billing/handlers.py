@@ -29,7 +29,7 @@ async def expire_orders(session: AsyncSession) -> int:
     return await expire_stale_orders(session)
 
 
-@periodic_task("billing.sample_order_metrics", every_seconds=60)
+@periodic_task("billing.sample_order_metrics", every_seconds=60, per_tenant=False)
 async def sample_order_metrics(session: AsyncSession) -> int:
     """Refresh the order gauges; always returns 0 (nothing processed)."""
     counts, awaiting = await count_orders(session)

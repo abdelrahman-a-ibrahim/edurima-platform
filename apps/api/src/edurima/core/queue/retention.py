@@ -20,7 +20,7 @@ from edurima.core.queue.models import Job, OutboxEvent
 from edurima.core.queue.registry import periodic_task
 
 
-@periodic_task("core.purge_old_queue_rows", every_seconds=3600)
+@periodic_task("core.purge_old_queue_rows", every_seconds=3600, per_tenant=False)
 async def purge_old_queue_rows(session: AsyncSession) -> int:
     """Delete published events and finished jobs past the retention window."""
     cutoff = datetime.now(UTC) - timedelta(days=get_settings().retention_queue_days)

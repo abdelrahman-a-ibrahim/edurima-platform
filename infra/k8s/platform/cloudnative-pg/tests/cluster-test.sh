@@ -4,6 +4,7 @@
 #   2. edurima-staging becomes ready inside the staging quota and the
 #      namespace default-deny (#55), with the operator-made app Secret.
 #   3. An "api" pod in staging connects over TLS 1.3 with that Secret.
+#      Its role obeys row-level security (#37).
 #   4. A connection without TLS is refused.
 #   5. A "web" pod in staging cannot reach Postgres (network refusal).
 #   6. An "api" pod in prod cannot reach the staging Postgres.
@@ -132,6 +133,10 @@ if [[ "$OUT" != *TLSv1.3* ]]; then
   fail "api pod: $OUT"
 fi
 pass "api pod connects over TLSv1.3"
+
+# Row-level security (#37) needs an ordinary role, and citext marked leakproof.
+OUT=$(run_pod rls staging api edurima-staging-app "for i in \$(seq 1 15); do out=\$(psql 'host=edurima-staging-rw.staging.svc dbname=edurima user=edurima sslmode=require connect_timeout=5' -tAc \"select rolsuper or rolbypassrls, (select bool_and(proleakproof) from pg_proc where proname in ('citext_eq', 'citext_cmp')) from pg_roles where rolname = current_user\" 2>&1) && break; sleep 2; done; echo \$out")
+[[ "$OUT" == "f|t" ]] && pass "app role obeys row-level security; citext is leakproof" || fail "row-level security setup: $OUT"
 
 # ---------------------------------------------------------------------------
 # 4. Same pod, TLS off: pg_hba must refuse it.

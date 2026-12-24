@@ -206,7 +206,10 @@ async def test_periodic_failures_do_not_count_as_success(factory) -> None:  # ty
     async def breaks(_: AsyncSession) -> int:
         raise RuntimeError("boom")
 
-    tasks = [registry.PeriodicTask("t.ok", 1, works), registry.PeriodicTask("t.bad", 1, breaks)]
+    tasks = [
+        registry.PeriodicTask("t.ok", 1, works, per_tenant=False),
+        registry.PeriodicTask("t.bad", 1, breaks, per_tenant=False),
+    ]
     await PeriodicRunner(tasks, await _tenant(factory)).run_due(factory)
     last = "periodic_task_last_success_timestamp_seconds"
     assert _sample(last, task="t.ok") > 0

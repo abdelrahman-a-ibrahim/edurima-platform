@@ -18,6 +18,7 @@ from starlette.types import ASGIApp, Message, Receive, Scope, Send
 
 from edurima.core.ids import new_id
 from edurima.core.tenancy import reset_current_tenant, set_current_tenant
+from edurima.core.tenants.resolver import TenantResolver
 
 # Accept only safe, reasonably short request IDs from clients/proxies.
 _VALID_REQUEST_ID = re.compile(r"^[A-Za-z0-9._-]{8,128}$")
@@ -27,9 +28,9 @@ class RequestContextMiddleware:
     """Attach request ID and tenant context to every HTTP request."""
 
     def __init__(self, app: ASGIApp, default_tenant_id: UUID) -> None:
-        """Wrap ``app``; ``default_tenant_id`` is used until tenants are resolved by host."""
+        """Wrap ``app``; ``default_tenant_id`` answers for hosts no tenant has claimed."""
         self.app = app
-        self.default_tenant_id = default_tenant_id
+        self.tenants = TenantResolver(default_tenant_id)
 
     async def __call__(self, scope: Scope, receive: Receive, send: Send) -> None:
         """Process one ASGI event."""
@@ -44,8 +45,9 @@ class RequestContextMiddleware:
         request_id = incoming if _VALID_REQUEST_ID.match(incoming) else str(new_id())
         scope.setdefault("state", {})["request_id"] = request_id
 
-        # Resolve the tenant. Phase 4 (#37) replaces this with a host-name lookup.
-        tenant_id = self.default_tenant_id
+        # The academy this host name belongs to (#37).
+        host = headers.get(b"host", b"").decode("latin-1")
+        tenant_id = await self.tenants.resolve(scope["app"].state.db, host)
 
         # Bind context for logs and repositories for the duration of the request.
         structlog.contextvars.bind_contextvars(request_id=request_id, tenant_id=str(tenant_id))
