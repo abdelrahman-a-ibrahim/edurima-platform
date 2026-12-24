@@ -293,6 +293,16 @@ def aged(youngest: int, oldest: int) -> Select[UUID]:
     )
 
 
+async def add_birth_dates(session: AsyncSession, births: dict[UUID, date]) -> None:
+    """Remember the birth dates of students whose accounts a school made (#382)."""
+    tenant = current_tenant()
+    session.add_all(
+        YoungStudent(tenant_id=tenant, user_id=user, birth_date=born)
+        for user, born in births.items()
+    )
+    await session.flush()
+
+
 async def is_young(session: AsyncSession, user_id: UUID) -> bool:
     """Whether this is a student we know to be under 18 today."""
     age = (await ages_of(session, {user_id})).get(user_id)

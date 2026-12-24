@@ -13,9 +13,9 @@ from edurima.modules.admin.service import changed, snapshot
 from edurima.modules.admin.service import record as audit
 from edurima.modules.auth.deps import Principal, require_role
 from edurima.modules.organisations import agreements as service
-from edurima.modules.organisations.agreements import AGREEMENT_FIELDS, ORG_FIELDS, State
-from edurima.modules.organisations.models import Agreement, Organisation
-from edurima.modules.organisations.schemas import OrgType
+from edurima.modules.organisations.agreements import AGREEMENT_FIELDS, ORG_FIELDS
+from edurima.modules.organisations.models import Agreement, Organisation, OrgType
+from edurima.modules.organisations.schemas import State
 
 router = APIRouter(prefix="/admin", tags=["admin"])
 AdminUser = Annotated[Principal, Depends(require_role("admin"))]

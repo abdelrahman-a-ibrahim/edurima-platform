@@ -1,10 +1,11 @@
-"""Accounts that a guardian owns, for their children (#373).
+"""Accounts that somebody else owns: a guardian (#373) or a school (#382).
 
-Only the ``family`` module calls this: it knows ages and consent. Here are the
-parts that touch an account: its username, password, sessions and deletion. Every
-function takes the guardian and finds only their own children.
+Only the ``family`` and ``organisations`` modules call this: they know ages,
+consent and who belongs to a school. Here are the parts that touch an account:
+its username, password, sessions and deletion.
 """
 
+import asyncio
 from uuid import UUID
 
 from sqlalchemy import Select, select
@@ -38,7 +39,7 @@ async def check_guardian(session: AsyncSession, user_id: UUID) -> User:
     )
     if user is None or not user.is_active:
         raise NotFoundError()
-    if user.guardian_id is not None:
+    if user.email is None:
         raise service.ManagedAccountError()
     if user.role in PRIVILEGED_ROLES:
         raise service.StaffAccountError()
@@ -75,6 +76,28 @@ async def list_children(session: AsyncSession, guardian_id: UUID) -> list[User]:
     return list(rows)
 
 
+async def taken_usernames(session: AsyncSession, usernames: set[str]) -> set[str]:
+    """Which of these usernames somebody already has."""
+    rows = await session.scalars(
+        select(User.username).where(
+            User.tenant_id == current_tenant(), User.username.in_(usernames)
+        )
+    )
+    return {name.lower() for name in rows if name}
+
+
+async def _flush_username(session: AsyncSession) -> None:
+    """Save new accounts.
+
+    Raises:
+        ConflictError: Two people chose the same name at the same moment.
+    """
+    try:
+        await session.flush()
+    except IntegrityError as error:
+        raise ConflictError("This username is taken.", reason="username_taken") from error
+
+
 async def create_child(
     session: AsyncSession,
     settings: Settings,
@@ -91,10 +114,7 @@ async def create_child(
         ConflictError: The username is taken (``username_taken``).
         WeakPasswordError: The password is too easy to guess.
     """
-    taken = await session.scalar(
-        select(User.id).where(User.tenant_id == current_tenant(), User.username == username)
-    )
-    if taken is not None:
+    if await taken_usernames(session, {username}):
         raise ConflictError("This username is taken.", reason="username_taken")
     await service.validate_password(settings, password, username)
     child = User(
@@ -108,13 +128,44 @@ async def create_child(
         awaiting_consent=awaiting_consent,
     )
     session.add(child)
-    try:
-        await session.flush()
-    except IntegrityError as error:
-        # Two people chose the same name at the same moment.
-        raise ConflictError("This username is taken.", reason="username_taken") from error
+    await _flush_username(session)
     log.info("child_account_created", user_id=str(child.id), guardian_id=str(guardian.id))
     return child
+
+
+async def create_school_students(
+    session: AsyncSession, students: list[tuple[str, str, str]], *, locale: str
+) -> list[User]:
+    """Accounts a school makes for its students: (full name, username, password).
+
+    The passwords are random (``new_password``), so they aren't looked up in breaches.
+
+    Raises:
+        ConflictError: A username was taken a moment ago (``username_taken``).
+    """
+    users = [
+        User(
+            tenant_id=current_tenant(),
+            username=username,
+            school_account=True,
+            # Slow on purpose: in a thread, so a whole class doesn't hold up other requests.
+            password_hash=await asyncio.to_thread(hash_password, password),
+            full_name=full_name,
+            locale=locale,
+            role="student",
+        )
+        for full_name, username, password in students
+    ]
+    session.add_all(users)
+    await _flush_username(session)
+    log.info("school_accounts_created", count=len(users))
+    return users
+
+
+async def set_school_password(session: AsyncSession, student: User, password: str) -> None:
+    """Give a school's account a new random password and sign it out everywhere."""
+    student.password_hash = await asyncio.to_thread(hash_password, password)
+    await service.logout_everywhere(session, student.id)
 
 
 async def set_password(

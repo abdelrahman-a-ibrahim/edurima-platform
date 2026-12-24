@@ -128,11 +128,11 @@ class StaffAccountError(AppError):
 
 
 class ManagedAccountError(AppError):
-    """Only the guardian can do this to a child's account (#373)."""
+    """Only the guardian (#373) or the school (#382) can do this to a child's account."""
 
     status_code = 409
     code = "managed_account"
-    title = "Ask your parent or guardian"
+    title = "Ask the person who manages this account"
 
 
 class ConsentNeededError(AppError):
@@ -512,8 +512,8 @@ async def login(
         raise AccountDisabledError()
     if user.awaiting_consent:
         raise ConsentNeededError()
-    # A child's account has no email to confirm: a guardian made it.
-    if user.guardian_id is None and user.email_verified_at is None:
+    # A child's account has no email to confirm: a guardian or a school made it.
+    if user.email is not None and user.email_verified_at is None:
         raise EmailNotVerifiedError()
 
     # Upgrade the stored hash if hashing parameters were strengthened since.
@@ -1059,7 +1059,8 @@ class UserContact:
     """Name of a user and the email to write to, for receipts and payment providers.
 
     For a child's account ``email`` is the guardian's (#373): messages about a
-    child always go to the adult.
+    child always go to the adult. It is empty for a school's account (#382): the
+    mailer drops those messages.
     """
 
     user_id: UUID
@@ -1156,7 +1157,8 @@ async def delete_account(session: AsyncSession, *, user_id: UUID, password: str)
     Raises:
         UnauthorizedError: The account is gone or disabled.
         StaffAccountError: Admins and instructors are closed by an operator.
-        ManagedAccountError: A child's account is deleted by the guardian (#373).
+        ManagedAccountError: A child's account is deleted by the guardian (#373),
+            and a school's by the school (#382).
         WrongPasswordError: ``password`` is wrong.
     """
     user = await session.get(User, user_id)
@@ -1164,7 +1166,7 @@ async def delete_account(session: AsyncSession, *, user_id: UUID, password: str)
         raise UnauthorizedError()
     if user.role in PRIVILEGED_ROLES:
         raise StaffAccountError()
-    if user.guardian_id is not None:
+    if user.email is None:
         raise ManagedAccountError()
     if user.password_hash is None or not verify_password(user.password_hash, password):
         raise WrongPasswordError()
@@ -1196,6 +1198,7 @@ async def erase_account(session: AsyncSession, user: User) -> None:
     user.email = DELETED_EMAIL.format(hex=user.id.hex)
     user.username = None
     user.guardian_id = None
+    user.school_account = False
     user.full_name = ""
     user.phone = None
     user.password_hash = None

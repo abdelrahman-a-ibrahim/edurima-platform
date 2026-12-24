@@ -125,7 +125,7 @@ def _user_out(user: User) -> UserOut:
         id=user.id,
         email=user.email,
         username=user.username,
-        managed=user.guardian_id is not None,
+        managed=user.email is None,
         full_name=user.full_name,
         locale=user.locale,
         role=user.role,
@@ -532,9 +532,9 @@ async def update_me(body: ProfilePatch, user: CurrentUser, session: WriteSession
     record = await session.get(User, user.user_id)
     if record is None or not record.is_active:
         raise UnauthorizedError()
-    # A child's name is the guardian's to change (#373); sending the same one is fine.
+    # A child's name is the guardian's or school's to change; sending the same one is fine.
     renamed = "full_name" in body.model_fields_set and body.full_name != record.full_name
-    if record.guardian_id is not None and renamed:
+    if record.email is None and renamed:
         raise service.ManagedAccountError()
     # Only the fields that were sent; role, email and status are never editable here.
     for field, value in body.model_dump(exclude_unset=True).items():

@@ -29,7 +29,13 @@ log = get_logger(__name__)
 async def _send(
     template: str, payload: dict[str, Any], context: dict[str, Any], *, reply_to: str | None = None
 ) -> None:
-    """Render ``template`` in the recipient's language and send it."""
+    """Render ``template`` in the recipient's language and send it.
+
+    A student with a school's account has no address (#382): nothing is sent.
+    """
+    if not payload["email"]:
+        log.info("email_skipped", template=template, reason="no address")
+        return
     subject, html, text = render(template, payload.get("locale", "ar"), context)
     await get_mailer().send(
         Message(to=payload["email"], subject=subject, html=html, text=text, reply_to=reply_to)
@@ -230,6 +236,34 @@ async def send_weekly_report(ctx: JobContext, payload: dict[str, Any]) -> None:
         payload,
         {"who": who, "children": children}
         | {k: payload[k] for k in ("name", "link", "settings_link")},
+    )
+
+
+# What an invitation is for, by role (#382). "{student}" is the name the school wrote.
+INVITED_AS = {
+    "manager": {
+        "en": "to manage its classes and people",
+        "ar": "لإدارة الفصول والأشخاص",
+    },
+    "teacher": {"en": "as a teacher", "ar": "للتدريس"},
+    "student": {"en": "to learn: {student}", "ar": "للدراسة: {student}"},
+}
+
+
+@job_handler("notifications.send_organisation_invitation")
+async def send_organisation_invitation(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email an invitation of a school, university or company (enqueued by organisations, #382)."""
+    locale = "en" if payload.get("locale") == "en" else "ar"
+    await _send(
+        "organisation_invitation",
+        payload,
+        {
+            # A guardian can get a student's invitation, so the greeting has no name.
+            "invited_as": INVITED_AS[payload["role"]][locale].format(student=payload["name"]),
+            "student": payload["role"] == "student",
+            "school": payload["org_type"] == "school",
+            **{k: payload[k] for k in ("organisation", "class_name", "email", "days", "link")},
+        },
     )
 
 

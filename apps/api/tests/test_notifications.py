@@ -123,6 +123,16 @@ CONTEXTS["weekly_report"] = {
 }
 # Only a guardian's order names a student (#374).
 CONTEXTS["payment_receipt"]["student"] = CONTEXTS["instapay_instructions"]["student"] = ""
+CONTEXTS["organisation_invitation"] = {
+    "organisation": "Nile School",
+    "invited_as": "to learn: Omar",
+    "class_name": "7A",
+    "student": True,
+    "school": True,
+    "email": "mona@example.com",
+    "days": 30,
+    "link": "https://x/y",
+}
 CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}
 CONTEXTS["group_open"] = CONTEXTS["recording_available"]
 CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]

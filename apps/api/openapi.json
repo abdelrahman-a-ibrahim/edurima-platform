@@ -1,6 +1,37 @@
 {
   "components": {
     "schemas": {
+      "AcceptIn": {
+        "description": "The answer; for a student, who joins.",
+        "properties": {
+          "birth_date": {
+            "anyOf": [
+              {
+                "format": "date",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Birth Date"
+          },
+          "student_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Student Id"
+          }
+        },
+        "title": "AcceptIn",
+        "type": "object"
+      },
       "AccountDeleteIn": {
         "description": "Delete my account (#159): the password again, so an open session alone can't.",
         "properties": {
@@ -3109,6 +3140,68 @@
         "title": "AgreementOut",
         "type": "object"
       },
+      "AgreementSummaryOut": {
+        "description": "An agreement, for the organisation's managers. Our notes stay with us.",
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseOut"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "seats": {
+            "title": "Seats",
+            "type": "integer"
+          },
+          "seats_used": {
+            "title": "Seats Used",
+            "type": "integer"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "draft",
+              "upcoming",
+              "running",
+              "finished",
+              "ended"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "state",
+          "starts_on",
+          "ends_on",
+          "seats",
+          "seats_used",
+          "courses"
+        ],
+        "title": "AgreementSummaryOut",
+        "type": "object"
+      },
       "AlertOut": {
         "description": "Whether the student is told when a group of the course opens (#371).",
         "properties": {
@@ -3852,6 +3945,207 @@
         "title": "ChildPatch",
         "type": "object"
       },
+      "ClassDetailOut": {
+        "description": "One class with its people.",
+        "properties": {
+          "agreement_id": {
+            "format": "uuid",
+            "title": "Agreement Id",
+            "type": "string"
+          },
+          "consent_version": {
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "course_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Course Ids",
+            "type": "array"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseOut"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invitations": {
+            "items": {
+              "$ref": "#/components/schemas/InvitationOut"
+            },
+            "title": "Invitations",
+            "type": "array"
+          },
+          "manager": {
+            "title": "Manager",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "org_type": {
+            "enum": [
+              "school",
+              "university",
+              "company"
+            ],
+            "title": "Org Type",
+            "type": "string"
+          },
+          "organisation_id": {
+            "format": "uuid",
+            "title": "Organisation Id",
+            "type": "string"
+          },
+          "organisation_name": {
+            "title": "Organisation Name",
+            "type": "string"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOut"
+            },
+            "title": "People",
+            "type": "array"
+          },
+          "state": {
+            "enum": [
+              "draft",
+              "upcoming",
+              "running",
+              "finished",
+              "ended"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "teachers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Teachers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "agreement_id",
+          "state",
+          "course_ids",
+          "teachers",
+          "students",
+          "organisation_id",
+          "organisation_name",
+          "org_type",
+          "manager",
+          "courses",
+          "people",
+          "invitations",
+          "consent_version"
+        ],
+        "title": "ClassDetailOut",
+        "type": "object"
+      },
+      "ClassIn": {
+        "description": "A class: its name and which of the agreed courses it studies.",
+        "properties": {
+          "course_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Course Ids",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name"
+        ],
+        "title": "ClassIn",
+        "type": "object"
+      },
+      "ClassOut": {
+        "description": "A class in a list.",
+        "properties": {
+          "agreement_id": {
+            "format": "uuid",
+            "title": "Agreement Id",
+            "type": "string"
+          },
+          "course_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Course Ids",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "draft",
+              "upcoming",
+              "running",
+              "finished",
+              "ended"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "teachers": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Teachers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "agreement_id",
+          "state",
+          "course_ids",
+          "teachers",
+          "students"
+        ],
+        "title": "ClassOut",
+        "type": "object"
+      },
       "CohortDetailOut": {
         "description": "Everything the cohort page shows.",
         "properties": {
@@ -4318,6 +4612,40 @@
         "title": "ConsentIn",
         "type": "object"
       },
+      "CourseOut": {
+        "description": "A course of an agreement.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "live",
+              "recorded"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title_en",
+          "title_ar",
+          "kind"
+        ],
+        "title": "CourseOut",
+        "type": "object"
+      },
       "CreatedOut": {
         "description": "The id of what was written.",
         "properties": {
@@ -4331,6 +4659,36 @@
           "id"
         ],
         "title": "CreatedOut",
+        "type": "object"
+      },
+      "CredentialsOut": {
+        "description": "How a student logs in. We show a password once and keep only its hash.",
+        "properties": {
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "password": {
+            "title": "Password",
+            "type": "string"
+          },
+          "username": {
+            "title": "Username",
+            "type": "string"
+          }
+        },
+        "required": [
+          "member_id",
+          "full_name",
+          "username",
+          "password"
+        ],
+        "title": "CredentialsOut",
         "type": "object"
       },
       "DecisionIn": {
@@ -5129,6 +5487,123 @@
         "title": "ImageUploadOut",
         "type": "object"
       },
+      "InvitationOut": {
+        "description": "An invitation that waits for an answer.",
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "manager",
+              "teacher",
+              "student"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "full_name",
+          "role",
+          "class_id",
+          "expires_at"
+        ],
+        "title": "InvitationOut",
+        "type": "object"
+      },
+      "InviteIn": {
+        "description": "Invite people in one role; students always to a class.",
+        "properties": {
+          "class_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Id"
+          },
+          "people": {
+            "items": {
+              "$ref": "#/components/schemas/InviteeIn"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "People",
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "manager",
+              "teacher",
+              "student"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role",
+          "people"
+        ],
+        "title": "InviteIn",
+        "type": "object"
+      },
+      "InviteeIn": {
+        "description": "Who to invite. For a young student it can be the guardian's email.",
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "full_name"
+        ],
+        "title": "InviteeIn",
+        "type": "object"
+      },
       "JoinOut": {
         "description": "Everything the web page needs to open the Jitsi room.",
         "properties": {
@@ -5642,6 +6117,26 @@
         "title": "MeOut",
         "type": "object"
       },
+      "MembersIn": {
+        "description": "People who already belong to the organisation.",
+        "properties": {
+          "member_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "Member Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "member_ids"
+        ],
+        "title": "MembersIn",
+        "type": "object"
+      },
       "MfaChallengeOut": {
         "description": "Login answer when a second factor is needed (no session cookies yet, #149).\n\n``mfa`` is \"verify\" (ask for a code) or \"setup\" (set up an authenticator first).\nSend ``mfa_token`` to the ``/auth/mfa/*`` endpoints within 10 minutes.",
         "properties": {
@@ -5968,6 +6463,73 @@
         "title": "MyCourseOut",
         "type": "object"
       },
+      "MyInvitationOut": {
+        "description": "An invitation, for the person who got it.",
+        "properties": {
+          "ask_birth_date": {
+            "title": "Ask Birth Date",
+            "type": "boolean"
+          },
+          "ask_student": {
+            "title": "Ask Student",
+            "type": "boolean"
+          },
+          "class_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Class Name"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "org_type": {
+            "enum": [
+              "school",
+              "university",
+              "company"
+            ],
+            "title": "Org Type",
+            "type": "string"
+          },
+          "organisation_name": {
+            "title": "Organisation Name",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "manager",
+              "teacher",
+              "student"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "organisation_name",
+          "org_type",
+          "role",
+          "class_name",
+          "full_name",
+          "ask_student",
+          "ask_birth_date"
+        ],
+        "title": "MyInvitationOut",
+        "type": "object"
+      },
       "MyLessonOut": {
         "description": "One lesson in the course's list.",
         "properties": {
@@ -6046,6 +6608,41 @@
           "completed"
         ],
         "title": "MyLessonOut",
+        "type": "object"
+      },
+      "MyOrganisationOut": {
+        "description": "An organisation the caller manages or teaches in.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "manager": {
+            "title": "Manager",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "org_type": {
+            "enum": [
+              "school",
+              "university",
+              "company"
+            ],
+            "title": "Org Type",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "org_type",
+          "manager"
+        ],
+        "title": "MyOrganisationOut",
         "type": "object"
       },
       "MyPointsOut": {
@@ -6255,6 +6852,95 @@
           "courses"
         ],
         "title": "MySeriesOut",
+        "type": "object"
+      },
+      "NewAccountIn": {
+        "description": "A student without an email.",
+        "properties": {
+          "birth_date": {
+            "format": "date",
+            "title": "Birth Date",
+            "type": "string"
+          },
+          "full_name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Full Name",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "pattern": "^[a-z0-9][a-z0-9._-]{2,29}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "full_name",
+          "birth_date"
+        ],
+        "title": "NewAccountIn",
+        "type": "object"
+      },
+      "NewAccountsIn": {
+        "description": "Accounts for a class. Larger classes send several requests.",
+        "properties": {
+          "consent": {
+            "$ref": "#/components/schemas/SchoolConsentIn"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/NewAccountIn"
+            },
+            "maxItems": 50,
+            "minItems": 1,
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "consent",
+          "students"
+        ],
+        "title": "NewAccountsIn",
+        "type": "object"
+      },
+      "NewClassIn": {
+        "description": "A class belongs to one agreement for good.",
+        "properties": {
+          "agreement_id": {
+            "format": "uuid",
+            "title": "Agreement Id",
+            "type": "string"
+          },
+          "course_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "title": "Course Ids",
+            "type": "array"
+          },
+          "name": {
+            "maxLength": 120,
+            "minLength": 1,
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "agreement_id"
+        ],
+        "title": "NewClassIn",
         "type": "object"
       },
       "NextLectureOut": {
@@ -6732,6 +7418,86 @@
         "title": "OrganisationDetailOut",
         "type": "object"
       },
+      "OrganisationHomeOut": {
+        "description": "The organisation's page. A teacher gets their own classes and nothing else.",
+        "properties": {
+          "agreements": {
+            "items": {
+              "$ref": "#/components/schemas/AgreementSummaryOut"
+            },
+            "title": "Agreements",
+            "type": "array"
+          },
+          "classes": {
+            "items": {
+              "$ref": "#/components/schemas/ClassOut"
+            },
+            "title": "Classes",
+            "type": "array"
+          },
+          "consent_version": {
+            "title": "Consent Version",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "invitations": {
+            "items": {
+              "$ref": "#/components/schemas/InvitationOut"
+            },
+            "title": "Invitations",
+            "type": "array"
+          },
+          "manager": {
+            "title": "Manager",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "org_type": {
+            "enum": [
+              "school",
+              "university",
+              "company"
+            ],
+            "title": "Org Type",
+            "type": "string"
+          },
+          "staff": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOut"
+            },
+            "title": "Staff",
+            "type": "array"
+          },
+          "without_class": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOut"
+            },
+            "title": "Without Class",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "org_type",
+          "manager",
+          "agreements",
+          "classes",
+          "staff",
+          "without_class",
+          "invitations",
+          "consent_version"
+        ],
+        "title": "OrganisationHomeOut",
+        "type": "object"
+      },
       "OrganisationIn": {
         "description": "The whole form.",
         "properties": {
@@ -7057,6 +7823,67 @@
           "reference"
         ],
         "title": "PaymentReferenceIn",
+        "type": "object"
+      },
+      "PersonOut": {
+        "description": "A member. ``email`` is empty for an account the school made.",
+        "properties": {
+          "class_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Class Ids",
+            "type": "array"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "member_id": {
+            "format": "uuid",
+            "title": "Member Id",
+            "type": "string"
+          },
+          "role": {
+            "enum": [
+              "manager",
+              "teacher",
+              "student"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "school_account": {
+            "title": "School Account",
+            "type": "boolean"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "member_id",
+          "role",
+          "full_name",
+          "email",
+          "username",
+          "school_account",
+          "class_ids"
+        ],
+        "title": "PersonOut",
         "type": "object"
       },
       "PointValues": {
@@ -8195,6 +9022,30 @@
           "consent_version"
         ],
         "title": "RulesOut",
+        "type": "object"
+      },
+      "SchoolConsentIn": {
+        "description": "The school confirms the text shown on the page: the guardians agreed.",
+        "properties": {
+          "locale": {
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 20,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "locale"
+        ],
+        "title": "SchoolConsentIn",
         "type": "object"
       },
       "SeriesBadgeOut": {
@@ -14693,6 +15544,289 @@
         ]
       }
     },
+    "/classes/{class_id}": {
+      "delete": {
+        "description": "Delete a class that has no students.",
+        "operationId": "delete_class_classes__class_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Class",
+        "tags": [
+          "organisations"
+        ]
+      },
+      "get": {
+        "description": "A class with its people, for its teachers and the managers.",
+        "operationId": "class_detail_classes__class_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Class Detail",
+        "tags": [
+          "organisations"
+        ]
+      },
+      "put": {
+        "description": "Change the name and the courses.",
+        "operationId": "save_class_classes__class_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ClassIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Class",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/classes/{class_id}/accounts": {
+      "post": {
+        "description": "Accounts for students without an email. The passwords are in this answer only.",
+        "operationId": "add_accounts_classes__class_id__accounts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewAccountsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CredentialsOut"
+                  },
+                  "title": "Response Add Accounts Classes  Class Id  Accounts Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Accounts",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/classes/{class_id}/members": {
+      "post": {
+        "description": "Put people of the organisation in this class too.",
+        "operationId": "add_to_class_classes__class_id__members_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MembersIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add To Class",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/classes/{class_id}/members/{member_id}": {
+      "delete": {
+        "description": "Take somebody out of this class; they stay in the organisation.",
+        "operationId": "remove_from_class_classes__class_id__members__member_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove From Class",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
     "/cohorts/{cohort_id}/waitlist": {
       "delete": {
         "description": "Leave the waitlist; a seat held for the student moves to the next person.",
@@ -17307,6 +18441,142 @@
         ]
       }
     },
+    "/me/invitations": {
+      "get": {
+        "description": "Invitations sent to the caller's own email.",
+        "operationId": "my_invitations_me_invitations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyInvitationOut"
+                  },
+                  "title": "Response My Invitations Me Invitations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Invitations",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/me/invitations/{invitation_id}": {
+      "delete": {
+        "description": "Say no.",
+        "operationId": "decline_invitation_me_invitations__invitation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invitation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invitation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decline Invitation",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/me/invitations/{invitation_id}/accept": {
+      "post": {
+        "description": "Join, or let one of the caller's children join.",
+        "operationId": "accept_invitation_me_invitations__invitation_id__accept_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invitation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invitation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AcceptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Accept Invitation",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/me/organisations": {
+      "get": {
+        "description": "Where the caller manages or teaches.",
+        "operationId": "my_organisations_me_organisations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyOrganisationOut"
+                  },
+                  "title": "Response My Organisations Me Organisations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Organisations",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
     "/me/points": {
       "get": {
         "description": "The caller's points. 404 for adults and while points are off.",
@@ -17754,6 +19024,299 @@
         "summary": "Submit Payment Reference",
         "tags": [
           "billing"
+        ]
+      }
+    },
+    "/organisations/{organisation_id}": {
+      "get": {
+        "description": "Agreements, classes and people; a teacher gets only their own classes.",
+        "operationId": "organisation_home_organisations__organisation_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrganisationHomeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Organisation Home",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/organisations/{organisation_id}/classes": {
+      "post": {
+        "description": "A new class in one of the agreements.",
+        "operationId": "add_class_organisations__organisation_id__classes_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/NewClassIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ClassDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Class",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/organisations/{organisation_id}/invitations": {
+      "post": {
+        "description": "Invite people by email. Rate limited: every one of them gets an email.",
+        "operationId": "invite_organisations__organisation_id__invitations_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/InviteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Invite",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/organisations/{organisation_id}/invitations/{invitation_id}": {
+      "delete": {
+        "description": "Take an invitation back.",
+        "operationId": "cancel_invitation_organisations__organisation_id__invitations__invitation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "invitation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invitation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Invitation",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/organisations/{organisation_id}/members/{member_id}": {
+      "delete": {
+        "description": "Take somebody out; an account the school made is erased with all its data.",
+        "operationId": "remove_member_organisations__organisation_id__members__member_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Member",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
+    "/organisations/{organisation_id}/members/{member_id}/password": {
+      "post": {
+        "description": "A new password for an account the school made; teachers for their own classes.",
+        "operationId": "reset_password_organisations__organisation_id__members__member_id__password_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "organisation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Organisation Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "member_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Member Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CredentialsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reset Password",
+        "tags": [
+          "organisations"
         ]
       }
     },

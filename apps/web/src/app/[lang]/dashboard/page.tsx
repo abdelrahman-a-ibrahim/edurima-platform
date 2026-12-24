@@ -28,6 +28,7 @@ import { Countdown } from "@/components/learning/countdown";
 import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
 import { TrophyIcon } from "@/components/icons";
 import { JoinButton } from "@/components/learning/join-button";
+import { OrganisationNotices } from "@/components/organisations/notices";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -359,6 +360,10 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dashb
   if (!isLocale(lang)) notFound();
   return (
     <section className="mx-auto w-full max-w-4xl px-4 py-12">
+      {/* Its own boundary: the lectures don't wait for it (#382). */}
+      <Suspense fallback={null}>
+        <OrganisationNotices locale={lang} t={await getDictionary(lang)} />
+      </Suspense>
       <Suspense fallback={<div className="bg-surface-2 h-96 animate-pulse rounded-3xl" />}>
         <Dashboard locale={lang} />
       </Suspense>

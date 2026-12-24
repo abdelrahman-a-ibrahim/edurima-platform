@@ -1939,6 +1939,94 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/classes/{class_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Class Detail
+         * @description A class with its people, for its teachers and the managers.
+         */
+        get: operations["class_detail_classes__class_id__get"];
+        /**
+         * Save Class
+         * @description Change the name and the courses.
+         */
+        put: operations["save_class_classes__class_id__put"];
+        post?: never;
+        /**
+         * Delete Class
+         * @description Delete a class that has no students.
+         */
+        delete: operations["delete_class_classes__class_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classes/{class_id}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Accounts
+         * @description Accounts for students without an email. The passwords are in this answer only.
+         */
+        post: operations["add_accounts_classes__class_id__accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classes/{class_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add To Class
+         * @description Put people of the organisation in this class too.
+         */
+        post: operations["add_to_class_classes__class_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classes/{class_id}/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove From Class
+         * @description Take somebody out of this class; they stay in the organisation.
+         */
+        delete: operations["remove_from_class_classes__class_id__members__member_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cohorts/{cohort_id}/waitlist": {
         parameters: {
             query?: never;
@@ -2958,6 +3046,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Invitations
+         * @description Invitations sent to the caller's own email.
+         */
+        get: operations["my_invitations_me_invitations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invitations/{invitation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Decline Invitation
+         * @description Say no.
+         */
+        delete: operations["decline_invitation_me_invitations__invitation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invitations/{invitation_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Invitation
+         * @description Join, or let one of the caller's children join.
+         */
+        post: operations["accept_invitation_me_invitations__invitation_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/organisations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Organisations
+         * @description Where the caller manages or teaches.
+         */
+        get: operations["my_organisations_me_organisations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/points": {
         parameters: {
             query?: never;
@@ -3149,6 +3317,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organisations/{organisation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Organisation Home
+         * @description Agreements, classes and people; a teacher gets only their own classes.
+         */
+        get: operations["organisation_home_organisations__organisation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Class
+         * @description A new class in one of the agreements.
+         */
+        post: operations["add_class_organisations__organisation_id__classes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite
+         * @description Invite people by email. Rate limited: every one of them gets an email.
+         */
+        post: operations["invite_organisations__organisation_id__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/invitations/{invitation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel Invitation
+         * @description Take an invitation back.
+         */
+        delete: operations["cancel_invitation_organisations__organisation_id__invitations__invitation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Member
+         * @description Take somebody out; an account the school made is erased with all its data.
+         */
+        delete: operations["remove_member_organisations__organisation_id__members__member_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/members/{member_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description A new password for an account the school made; teachers for their own classes.
+         */
+        post: operations["reset_password_organisations__organisation_id__members__member_id__password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/readyz": {
         parameters: {
             query?: never;
@@ -3217,6 +3505,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcceptIn
+         * @description The answer; for a student, who joins.
+         */
+        AcceptIn: {
+            /** Birth Date */
+            birth_date?: string | null;
+            /** Student Id */
+            student_id?: string | null;
+        };
         /**
          * AccountDeleteIn
          * @description Delete my account (#159): the password again, so an open session alone can't.
@@ -4506,6 +4804,40 @@ export interface components {
             title: string;
         };
         /**
+         * AgreementSummaryOut
+         * @description An agreement, for the organisation's managers. Our notes stay with us.
+         */
+        AgreementSummaryOut: {
+            /** Courses */
+            courses: components["schemas"]["CourseOut"][];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Seats */
+            seats: number;
+            /** Seats Used */
+            seats_used: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "upcoming" | "running" | "finished" | "ended";
+            /** Title */
+            title: string;
+        };
+        /**
          * AlertOut
          * @description Whether the student is told when a group of the course opens (#371).
          */
@@ -4878,6 +5210,99 @@ export interface components {
             full_name: string;
         };
         /**
+         * ClassDetailOut
+         * @description One class with its people.
+         */
+        ClassDetailOut: {
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /** Consent Version */
+            consent_version: string;
+            /** Course Ids */
+            course_ids: string[];
+            /** Courses */
+            courses: components["schemas"]["CourseOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invitations */
+            invitations: components["schemas"]["InvitationOut"][];
+            /** Manager */
+            manager: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
+            /** Organisation Name */
+            organisation_name: string;
+            /** People */
+            people: components["schemas"]["PersonOut"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "upcoming" | "running" | "finished" | "ended";
+            /** Students */
+            students: number;
+            /** Teachers */
+            teachers: string[];
+        };
+        /**
+         * ClassIn
+         * @description A class: its name and which of the agreed courses it studies.
+         */
+        ClassIn: {
+            /**
+             * Course Ids
+             * @default []
+             */
+            course_ids: string[];
+            /** Name */
+            name: string;
+        };
+        /**
+         * ClassOut
+         * @description A class in a list.
+         */
+        ClassOut: {
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /** Course Ids */
+            course_ids: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "upcoming" | "running" | "finished" | "ended";
+            /** Students */
+            students: number;
+            /** Teachers */
+            teachers: string[];
+        };
+        /**
          * CohortDetailOut
          * @description Everything the cohort page shows.
          */
@@ -5064,6 +5489,26 @@ export interface components {
             version: string;
         };
         /**
+         * CourseOut
+         * @description A course of an agreement.
+         */
+        CourseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "live" | "recorded";
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
          * CreatedOut
          * @description The id of what was written.
          */
@@ -5073,6 +5518,23 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /**
+         * CredentialsOut
+         * @description How a student logs in. We show a password once and keep only its hash.
+         */
+        CredentialsOut: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Password */
+            password: string;
+            /** Username */
+            username: string;
         };
         /**
          * DecisionIn
@@ -5422,6 +5884,61 @@ export interface components {
             url: string;
         };
         /**
+         * InvitationOut
+         * @description An invitation that waits for an answer.
+         */
+        InvitationOut: {
+            /** Class Id */
+            class_id: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "manager" | "teacher" | "student";
+        };
+        /**
+         * InviteIn
+         * @description Invite people in one role; students always to a class.
+         */
+        InviteIn: {
+            /** Class Id */
+            class_id?: string | null;
+            /** People */
+            people: components["schemas"]["InviteeIn"][];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "manager" | "teacher" | "student";
+        };
+        /**
+         * InviteeIn
+         * @description Who to invite. For a young student it can be the guardian's email.
+         */
+        InviteeIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Full Name */
+            full_name: string;
+        };
+        /**
          * JoinOut
          * @description Everything the web page needs to open the Jitsi room.
          */
@@ -5639,6 +6156,14 @@ export interface components {
             unread: number;
         };
         /**
+         * MembersIn
+         * @description People who already belong to the organisation.
+         */
+        MembersIn: {
+            /** Member Ids */
+            member_ids: string[];
+        };
+        /**
          * MfaChallengeOut
          * @description Login answer when a second factor is needed (no session cookies yet, #149).
          *
@@ -5794,6 +6319,37 @@ export interface components {
             title_en: string;
         };
         /**
+         * MyInvitationOut
+         * @description An invitation, for the person who got it.
+         */
+        MyInvitationOut: {
+            /** Ask Birth Date */
+            ask_birth_date: boolean;
+            /** Ask Student */
+            ask_student: boolean;
+            /** Class Name */
+            class_name: string | null;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+            /** Organisation Name */
+            organisation_name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "manager" | "teacher" | "student";
+        };
+        /**
          * MyLessonOut
          * @description One lesson in the course's list.
          */
@@ -5823,6 +6379,26 @@ export interface components {
             title_ar: string;
             /** Title En */
             title_en: string;
+        };
+        /**
+         * MyOrganisationOut
+         * @description An organisation the caller manages or teaches in.
+         */
+        MyOrganisationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Manager */
+            manager: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
         };
         /**
          * MyPointsOut
@@ -5905,6 +6481,48 @@ export interface components {
             title_ar: string;
             /** Title En */
             title_en: string;
+        };
+        /**
+         * NewAccountIn
+         * @description A student without an email.
+         */
+        NewAccountIn: {
+            /**
+             * Birth Date
+             * Format: date
+             */
+            birth_date: string;
+            /** Full Name */
+            full_name: string;
+            /** Username */
+            username?: string | null;
+        };
+        /**
+         * NewAccountsIn
+         * @description Accounts for a class. Larger classes send several requests.
+         */
+        NewAccountsIn: {
+            consent: components["schemas"]["SchoolConsentIn"];
+            /** Students */
+            students: components["schemas"]["NewAccountIn"][];
+        };
+        /**
+         * NewClassIn
+         * @description A class belongs to one agreement for good.
+         */
+        NewClassIn: {
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /**
+             * Course Ids
+             * @default []
+             */
+            course_ids: string[];
+            /** Name */
+            name: string;
         };
         /**
          * NextLectureOut
@@ -6121,6 +6739,38 @@ export interface components {
             running: number;
         };
         /**
+         * OrganisationHomeOut
+         * @description The organisation's page. A teacher gets their own classes and nothing else.
+         */
+        OrganisationHomeOut: {
+            /** Agreements */
+            agreements: components["schemas"]["AgreementSummaryOut"][];
+            /** Classes */
+            classes: components["schemas"]["ClassOut"][];
+            /** Consent Version */
+            consent_version: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invitations */
+            invitations: components["schemas"]["InvitationOut"][];
+            /** Manager */
+            manager: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+            /** Staff */
+            staff: components["schemas"]["PersonOut"][];
+            /** Without Class */
+            without_class: components["schemas"]["PersonOut"][];
+        };
+        /**
          * OrganisationIn
          * @description The whole form.
          */
@@ -6275,6 +6925,32 @@ export interface components {
         PaymentReferenceIn: {
             /** Reference */
             reference: string;
+        };
+        /**
+         * PersonOut
+         * @description A member. ``email`` is empty for an account the school made.
+         */
+        PersonOut: {
+            /** Class Ids */
+            class_ids: string[];
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "manager" | "teacher" | "student";
+            /** School Account */
+            school_account: boolean;
+            /** Username */
+            username: string | null;
         };
         /**
          * PointValues
@@ -6803,6 +7479,19 @@ export interface components {
             oldest: number;
             /** Youngest */
             youngest: number;
+        };
+        /**
+         * SchoolConsentIn
+         * @description The school confirms the text shown on the page: the guardians agreed.
+         */
+        SchoolConsentIn: {
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+            /** Version */
+            version: string;
         };
         /**
          * SeriesBadgeOut
@@ -10867,6 +11556,199 @@ export interface operations {
             };
         };
     };
+    class_detail_classes__class_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_class_classes__class_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_class_classes__class_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_accounts_classes__class_id__accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccountsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialsOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_to_class_classes__class_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_from_class_classes__class_id__members__member_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_waitlist_place_cohorts__cohort_id__waitlist_get: {
         parameters: {
             query?: {
@@ -12741,6 +13623,108 @@ export interface operations {
             };
         };
     };
+    my_invitations_me_invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyInvitationOut"][];
+                };
+            };
+        };
+    };
+    decline_invitation_me_invitations__invitation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_invitation_me_invitations__invitation_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_organisations_me_organisations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOrganisationOut"][];
+                };
+            };
+        };
+    };
     my_points_me_points_get: {
         parameters: {
             query?: never;
@@ -13036,6 +14020,197 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    organisation_home_organisations__organisation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationHomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_class_organisations__organisation_id__classes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewClassIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_organisations__organisation_id__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_invitation_organisations__organisation_id__invitations__invitation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_organisations__organisation_id__members__member_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_organisations__organisation_id__members__member_id__password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialsOut"];
                 };
             };
             /** @description Validation Error */

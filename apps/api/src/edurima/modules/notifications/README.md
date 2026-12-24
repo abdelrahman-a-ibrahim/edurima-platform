@@ -14,6 +14,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_instapay_instructions` (enqueued by `billing` at checkout for InstaPay orders: address, exact amount, reference code, hold deadline, link to the order page; one per order, #110).
 - `notifications.send_recording_available` (template and handler ready; triggered when recordings ship, #30).
 - `notifications.send_group_open` (enqueued by `cohorts` when a course has a group open for booking, for people who asked, #371).
+- `notifications.send_organisation_invitation` (enqueued by `organisations`, #382). A payload without an address is dropped: accounts made by a school have none.
 - `notifications.send_guardian_request` (enqueued by `billing` when a child asks their guardian to buy a place, #374).
 - `notifications.send_weekly_report` (enqueued by `reports`: a guardian's summary of their children's last week, on Saturday, #378).
 - `notifications.send_waitlist_offer` (enqueued by `cohorts` when a freed seat is held for the next student on a waitlist: course, group, hold deadline in the cohort's time zone, link to book; one per offer, #127).
@@ -22,7 +23,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 
 ### Templates (#110)
 Every template has HTML and plain-text versions in `templates/en` and `templates/ar` and extends the shared `base.html`: an outer framed table (padding on a cell, since Outlook ignores body padding), the logo block on the left in both languages (the round mark `{asset_base}/brand/email-mark.png`, served by the web app from `WEB_BASE_URL`, beside the name and tagline as text; #222, #241), then the content and a footer. Emails go out in each student's chosen language (sign-up asks, Arabic by default), which is what email-delivery guides recommend over two languages in one message. Buttons use the `button()` macro from `templates/macros.html`: the colour sits on a table cell so Outlook desktop shows it. Dates, money and time-zone names are formatted per language in `format.py` (Arabic day and month names, Western digits). A test renders every template in both languages.
-- Templates: `verify_email`, `reset_password`, `password_changed`, `session_reminder_24h`, `session_reminder_1h`, `waitlist_offer`, `group_open`, `guardian_request`, `weekly_report` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
+- Templates: `verify_email`, `reset_password`, `password_changed`, `session_reminder_24h`, `session_reminder_1h`, `waitlist_offer`, `group_open`, `guardian_request`, `organisation_invitation`, `weekly_report` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
 
 ## Public interface
 None for other modules. Publish an event instead (see [events catalogue](../../../../../../docs/architecture/events.md)).

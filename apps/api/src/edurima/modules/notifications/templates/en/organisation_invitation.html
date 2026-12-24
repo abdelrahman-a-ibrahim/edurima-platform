@@ -1,0 +1,16 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}{{ organisation }} invited you{% endblock %}
+{% block content %}
+<p>Hi,</p>
+<p>{{ organisation }} invited you to Edurima {{ invited_as }}.</p>
+{% if class_name %}
+{{ facts([("Class", class_name)]) }}
+{% endif %}
+{% if student and school %}
+<p>If this is for your child, log in with your own account, then choose who joins.</p>
+{% endif %}
+<p>Open the invitation with an account that uses this email: {{ email }}. If you have no account, create one with the same email, then come back to this link.</p>
+{{ button(link, "Open the invitation") }}
+<p style="font-size:13px;color:#5b6b80;">The invitation works for {{ days }} days. If you don't know {{ organisation }}, ignore this email.</p>
+{% endblock %}
