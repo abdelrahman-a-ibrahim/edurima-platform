@@ -15,6 +15,7 @@ const PRIVATE = new Set([
   "checkout",
   "community",
   "dashboard",
+  "exercises",
   "family",
   "learn",
   "live",

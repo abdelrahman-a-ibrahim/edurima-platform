@@ -119,6 +119,7 @@ modules = [
     "edurima.modules.cohorts",
     "edurima.modules.community",
     "edurima.modules.billing",
+    "edurima.modules.exercises",
     "edurima.modules.family",
     "edurima.modules.leads",
     "edurima.modules.learning",
@@ -241,6 +242,18 @@ ignore_imports = [
     "edurima.modules.community.router -> edurima.modules.media.service",
     "edurima.modules.community.router -> edurima.modules.auth.service",
     "edurima.modules.community.router -> edurima.modules.admin.service",
+    # Exercises (#376): whose course it is and when its lesson or lecture opens;
+    # admin changes are audited, and results show names.
+    "edurima.modules.exercises.service -> edurima.modules.catalog.service",
+    "edurima.modules.exercises.service -> edurima.modules.cohorts.service",
+    "edurima.modules.exercises.service -> edurima.modules.learning.lessons",
+    "edurima.modules.exercises.service -> edurima.modules.learning.service",
+    "edurima.modules.exercises.router -> edurima.modules.auth.deps",
+    "edurima.modules.exercises.admin -> edurima.modules.catalog.service",
+    "edurima.modules.exercises.admin -> edurima.modules.learning.lessons",
+    "edurima.modules.exercises.admin_router -> edurima.modules.admin.service",
+    "edurima.modules.exercises.admin_router -> edurima.modules.auth.deps",
+    "edurima.modules.exercises.admin_router -> edurima.modules.auth.service",
     # Children's accounts (#373): auth keeps the account, family the age and consent.
     "edurima.modules.family.service -> edurima.modules.auth.managed",
     # Who a place may be for (#374): the course's ages against the student's.

@@ -242,6 +242,7 @@ export const AUDIT_TARGETS = [
   "community_space",
   "community_post",
   "community_comment",
+  "exercise",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 
@@ -318,6 +319,35 @@ export async function listYoungStudents(query: {
   try {
     const client = await userApi();
     const { data, response } = await client.GET("/admin/young-students", { params: { query } });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type AdminExercise = components["schemas"]["AdminExerciseOut"];
+export type ExerciseResults = components["schemas"]["ExerciseResultsOut"];
+
+/** The exercises of a course with their answers, drafts included (#376). */
+export async function listExercises(courseId: string): Promise<Loaded<AdminExercise[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/courses/{course_id}/exercises", {
+      params: { path: { course_id: courseId } },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** How each student did in one exercise (#376). */
+export async function getExerciseResults(id: string): Promise<Loaded<ExerciseResults>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/exercises/{exercise_id}/results", {
+      params: { path: { exercise_id: id } },
+    });
     return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
   } catch {
     return { ok: false, reason: "unavailable" };

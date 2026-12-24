@@ -6,6 +6,9 @@ it, so running this again never undoes the owner's work. Courses start as drafts
 without a price: the owner reads them, sets the price and publishes them in the
 admin panel.
 
+It also adds a first exercise (``nextgen_exercises``), as a draft, to each of
+these courses that has no exercise at all (#376).
+
 Usage:
     uv run python -m edurima.nextgen
 """
@@ -22,7 +25,9 @@ from edurima.core.tenancy import current_tenant, reset_current_tenant, set_curre
 from edurima.models import import_all_models
 from edurima.modules.catalog import admin, young
 from edurima.modules.catalog.models import Course
+from edurima.modules.exercises.admin import list_exercises, save_exercise
 from edurima.nextgen_content import COURSES
+from edurima.nextgen_exercises import EXERCISES
 
 
 async def load(session: AsyncSession) -> list[str]:
@@ -86,6 +91,35 @@ async def load(session: AsyncSession) -> list[str]:
     return created
 
 
+async def load_exercises(session: AsyncSession) -> list[str]:
+    """Add the first exercise where a course has none; returns the courses' addresses."""
+    rows = await session.execute(
+        select(Course.slug, Course.id).where(
+            Course.tenant_id == current_tenant(), Course.slug.in_(EXERCISES)
+        )
+    )
+    created = []
+    for slug, course_id in rows.all():
+        if await list_exercises(session, course_id):
+            continue
+        title, questions = EXERCISES[slug]
+        await save_exercise(
+            session,
+            course_id,
+            {
+                "title_en": title.en,
+                "title_ar": title.ar,
+                "lesson_id": None,
+                "after_lecture": 1,
+                "max_tries": 3,
+                "published": False,
+            },
+            list(questions),
+        )
+        created.append(slug)
+    return created
+
+
 async def _main() -> None:
     """Run against ``DATABASE_URL`` and commit."""
     # Foreign keys point at tables of other modules, so all of them must be known.
@@ -95,10 +129,12 @@ async def _main() -> None:
     try:
         async with db.write_factory() as session, session.begin():
             created = await load(session)
+            exercises = await load_exercises(session)
     finally:
         reset_current_tenant(token)
         await db.dispose()
     print(f"draft courses created: {', '.join(created) or 'none, all exist already'}")
+    print(f"draft exercises added to: {', '.join(exercises) or 'none'}")
 
 
 if __name__ == "__main__":

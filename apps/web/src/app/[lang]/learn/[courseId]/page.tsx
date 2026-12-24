@@ -5,10 +5,12 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { ExerciseList } from "@/components/exercises/exercise-list";
 import { ContinueButton, CourseProgress } from "@/components/learning/course-progress";
 import { LessonList } from "@/components/learning/lesson-list";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { getMyExercises } from "@/lib/exercises";
 import { getMyCourse } from "@/lib/learning";
 import { requireUser } from "@/lib/session";
 
@@ -28,10 +30,15 @@ async function Course({ params }: { params: Params }) {
   if (!isLocale(lang)) notFound();
   const locale: Locale = lang;
   await requireUser(locale, `/${locale}/learn/${courseId}`);
-  const [t, result] = await Promise.all([getDictionary(locale), getMyCourse(courseId)]);
+  const [t, result, all] = await Promise.all([
+    getDictionary(locale),
+    getMyCourse(courseId),
+    getMyExercises(),
+  ]);
   if (!result.ok && result.reason === "missing") notFound();
   if (!result.ok) return <p className="text-ink-muted">{t.learn.unavailable}</p>;
   const course = result.data;
+  const exercises = (all ?? []).filter((e) => e.course_id === course.id);
   const finished = course.lessons_total > 0 && course.lessons_done === course.lessons_total;
 
   return (
@@ -57,6 +64,12 @@ async function Course({ params }: { params: Params }) {
         {course.lessons.length === 0 && <p className="text-ink-muted">{t.learn.empty}</p>}
         <LessonList courseId={course.id} lessons={course.lessons} locale={locale} t={t.learn} />
       </section>
+      {exercises.length > 0 && (
+        <section>
+          <h2 className="font-display mb-3 text-2xl font-extrabold">{t.exercises.title}</h2>
+          <ExerciseList exercises={exercises} locale={locale} t={t.exercises} />
+        </section>
+      )}
     </div>
   );
 }
