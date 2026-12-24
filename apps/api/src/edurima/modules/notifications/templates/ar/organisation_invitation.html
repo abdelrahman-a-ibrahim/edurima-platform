@@ -1,0 +1,16 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}دعوة من {{ organisation }}{% endblock %}
+{% block content %}
+<p>أهلًا،</p>
+<p>تدعوك {{ organisation }} إلى إديوريما {{ invited_as }}.</p>
+{% if class_name %}
+{{ facts([("الفصل", class_name)]) }}
+{% endif %}
+{% if student and school %}
+<p>إذا كانت الدعوة لابنك أو ابنتك، فسجّل الدخول بحسابك أنت، ثم اختر من سينضم.</p>
+{% endif %}
+<p>افتح الدعوة بحساب مسجّل بهذا البريد: <bdi dir="ltr">{{ email }}</bdi>. إن لم يكن لديك حساب، فأنشئ واحدًا بالبريد نفسه ثم عُد إلى هذا الرابط.</p>
+{{ button(link, "افتح الدعوة") }}
+<p style="font-size:13px;color:#5b6b80;">الدعوة صالحة لمدة {{ days }} يومًا. إن لم تكن تعرف {{ organisation }}، فتجاهل هذه الرسالة.</p>
+{% endblock %}

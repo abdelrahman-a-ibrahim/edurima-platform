@@ -5,7 +5,8 @@ academies. Emails are case-insensitive. Passwords are stored only as argon2id
 hashes (``password_hash`` is empty for Google-only accounts).
 
 A guardian can own the accounts of their children (#373): those have a username
-instead of an email, and everything we would email them goes to the guardian.
+instead of an email, and everything we would email them goes to the guardian. A
+school can own its students' accounts (#382): nobody is emailed about those.
 """
 
 from datetime import datetime
@@ -40,21 +41,25 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
         UniqueConstraint("tenant_id", "email"),
         UniqueConstraint("tenant_id", "google_sub"),
         UniqueConstraint("tenant_id", "username"),
-        # Somebody can always be reached: the person, or their guardian.
+        # Somebody answers for every account: the person, their guardian or their school.
         CheckConstraint(
-            "email IS NOT NULL OR (username IS NOT NULL AND guardian_id IS NOT NULL)",
+            "email IS NOT NULL OR "
+            "(username IS NOT NULL AND (guardian_id IS NOT NULL OR school_account))",
             name="reachable",
         ),
         one_of("role", ROLES, "role"),
         one_of("locale", ("en", "ar"), "locale"),
     )
 
-    # None for a child's account, which has a username and a guardian (#373).
+    # None for a child's or a school's account, which has a username (#373, #382).
     email: Mapped[str | None] = mapped_column(CaseInsensitiveText)
     username: Mapped[str | None] = mapped_column(CaseInsensitiveText)
     guardian_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), index=True
     )
+    # Made by a school for one of its students, who has no email here (#382).
+    # Which school is in ``organisations``.
+    school_account: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # No login until the guardian agrees; set and cleared by the ``family`` module.
     awaiting_consent: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # argon2id hash; None for accounts that only use Google sign-in.

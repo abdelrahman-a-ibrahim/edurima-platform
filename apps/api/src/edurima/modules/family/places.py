@@ -71,11 +71,15 @@ async def student_for(
         return child.id
 
     caller = (await managed.get_accounts(session, {caller_id})).get(caller_id)
-    is_child = caller is not None and caller.guardian_id is not None
+    # Without an email of their own, it is a child's or a school's account.
     if course is None:
-        if is_child:
+        if caller is not None and caller.email is None:
             raise NotEligibleError(reason="adult_course")
         return caller_id
+    # A school's account (#382) only opens what the school agreed on: there is
+    # nobody to send a receipt or a free seat to.
+    if caller is not None and caller.school_account:
+        raise NotEligibleError(reason="guardian_buys")
     born = (await birth_dates(session, {caller_id})).get(caller_id)
     if born is None:
         raise NotEligibleError(reason="birth_date_needed")

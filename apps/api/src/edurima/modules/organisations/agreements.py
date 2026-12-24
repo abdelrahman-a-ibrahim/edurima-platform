@@ -6,7 +6,7 @@ the dates (``state_of`` here, ``running`` in SQL).
 """
 
 from datetime import date, datetime
-from typing import Any, Literal
+from typing import Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -17,9 +17,10 @@ from edurima.core.errors import ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.catalog.service import get_courses
 from edurima.modules.organisations.models import Agreement, AgreementCourse, Organisation
+from edurima.modules.organisations.schemas import State
+from edurima.modules.organisations.seats import check_room
 
 CAIRO = ZoneInfo("Africa/Cairo")
-State = Literal["draft", "upcoming", "running", "finished", "ended"]
 
 ORG_FIELDS = (
     "name",
@@ -186,7 +187,8 @@ async def save_agreement(
     """Add a draft, or change an agreement. New dates also extend or reopen it.
 
     Raises:
-        ConflictError: See ``_check_courses``; also when it was ended early.
+        ConflictError: See ``_check_courses``; also when it was ended early, or
+            when more seats are used than the new number (``no_seats``).
     """
     if agreement is None:
         agreement = Agreement(
@@ -199,6 +201,7 @@ async def save_agreement(
         setattr(agreement, name, value)
     session.add(agreement)
     await session.flush()
+    await check_room(session, agreement)
 
     # Only the difference changes, so what stays keeps its row.
     have = set((await course_ids_of(session, {agreement.id}))[agreement.id])

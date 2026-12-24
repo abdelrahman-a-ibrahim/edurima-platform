@@ -53,6 +53,15 @@ async function Organisation({ params }: { params: Params }) {
       <h1 className="font-display mt-2 mb-6 text-3xl font-extrabold">
         <bdi>{organisation.name}</bdi>
       </h1>
+      <p className="-mt-3 mb-6">
+        {/* The same page its managers use; an admin sees and changes everything there. */}
+        <Link
+          href={`/${lang}/organisations/${organisation.id}`}
+          className="text-accent font-semibold underline"
+        >
+          {a.openClasses}
+        </Link>
+      </p>
       <OrganisationForm organisation={organisation} locale={lang} t={text} />
       <Agreements
         organisationId={organisation.id}

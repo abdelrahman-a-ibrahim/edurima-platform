@@ -310,6 +310,17 @@ ignore_imports = [
     "edurima.modules.organisations.agreements -> edurima.modules.catalog.service",
     "edurima.modules.organisations.admin_router -> edurima.modules.admin.service",
     "edurima.modules.organisations.admin_router -> edurima.modules.auth.deps",
+    # Classes and people (#382): accounts, ages and consent stay with their modules.
+    "edurima.modules.organisations.schemas -> edurima.modules.auth.schemas",
+    "edurima.modules.organisations.permissions -> edurima.modules.auth.deps",
+    "edurima.modules.organisations.router -> edurima.modules.admin.service",
+    "edurima.modules.organisations.classes -> edurima.modules.auth.managed",
+    "edurima.modules.organisations.classes -> edurima.modules.catalog.service",
+    "edurima.modules.organisations.people -> edurima.modules.auth.managed",
+    "edurima.modules.organisations.people -> edurima.modules.auth.service",
+    "edurima.modules.organisations.people -> edurima.modules.family.places",
+    "edurima.modules.organisations.people -> edurima.modules.family.service",
+    "edurima.modules.organisations.privacy -> edurima.modules.auth.managed",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).
     "edurima.modules.*.router -> edurima.modules.auth.deps",
 ]
