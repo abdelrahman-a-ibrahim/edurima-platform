@@ -69,7 +69,8 @@ function VideoCard({ video, locale, t }: { video: AdminVideo; locale: Locale; t:
       <VideoActions
         id={video.id}
         canRetry={video.status === "failed" && video.error !== "incomplete_upload"}
-        t={{ adminVideos: a, errors: t.errors }}
+        canPlay={video.status === "ready"}
+        t={{ adminVideos: a, errors: t.errors, player: t.player }}
       />
     </li>
   );

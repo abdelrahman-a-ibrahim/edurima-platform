@@ -1371,6 +1371,182 @@
         "title": "AdminInstructorOut",
         "type": "object"
       },
+      "AdminLessonIn": {
+        "description": "A new lesson.",
+        "properties": {
+          "release_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release At"
+          },
+          "title_ar": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title En",
+            "type": "string"
+          },
+          "video_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Id"
+          }
+        },
+        "required": [
+          "title_en",
+          "title_ar"
+        ],
+        "title": "AdminLessonIn",
+        "type": "object"
+      },
+      "AdminLessonOut": {
+        "description": "One lesson with the state of its video.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "release_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release At"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          },
+          "video_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Id"
+          },
+          "video_status": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Status"
+          },
+          "video_title": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Title"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "title_en",
+          "title_ar",
+          "release_at",
+          "video_id",
+          "video_title",
+          "video_status"
+        ],
+        "title": "AdminLessonOut",
+        "type": "object"
+      },
+      "AdminLessonPatch": {
+        "description": "Fields to change; the ones left out stay.",
+        "properties": {
+          "release_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Release At"
+          },
+          "title_ar": {
+            "default": "",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "default": "",
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title En",
+            "type": "string"
+          },
+          "video_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Video Id"
+          }
+        },
+        "title": "AdminLessonPatch",
+        "type": "object"
+      },
       "AdminOrderOut": {
         "description": "An order as an admin sees it in the payments queue.",
         "properties": {
@@ -2116,6 +2292,35 @@
         "title": "CohortSummaryOut",
         "type": "object"
       },
+      "DripIn": {
+        "description": "Open the lessons one by one, or (without a start) all at once.",
+        "properties": {
+          "every_days": {
+            "default": 7,
+            "maximum": 60.0,
+            "minimum": 1.0,
+            "title": "Every Days",
+            "type": "integer"
+          },
+          "starts_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Starts At"
+          }
+        },
+        "required": [
+          "starts_at"
+        ],
+        "title": "DripIn",
+        "type": "object"
+      },
       "EmailIn": {
         "description": "A request that needs only an email (resend verification, forgot password).",
         "properties": {
@@ -2612,6 +2817,25 @@
           "sessions"
         ],
         "title": "MyCohortOut",
+        "type": "object"
+      },
+      "OrderIn": {
+        "description": "Every lesson of the course, in the new order.",
+        "properties": {
+          "lesson_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 500,
+            "title": "Lesson Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "lesson_ids"
+        ],
+        "title": "OrderIn",
         "type": "object"
       },
       "OrderItemOut": {
@@ -3543,7 +3767,8 @@
                     "cohort",
                     "session",
                     "lead",
-                    "video"
+                    "video",
+                    "lesson"
                   ],
                   "type": "string"
                 },
@@ -4307,6 +4532,226 @@
         ]
       }
     },
+    "/admin/courses/{course_id}/lessons": {
+      "get": {
+        "description": "The lessons of a recorded course, in order.",
+        "operationId": "admin_lessons_admin_courses__course_id__lessons_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminLessonOut"
+                  },
+                  "title": "Response Admin Lessons Admin Courses  Course Id  Lessons Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Lessons",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Add a lesson at the end; audited.",
+        "operationId": "admin_add_lesson_admin_courses__course_id__lessons_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLessonIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminLessonOut"
+                  },
+                  "title": "Response Admin Add Lesson Admin Courses  Course Id  Lessons Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Add Lesson",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/courses/{course_id}/lessons/order": {
+      "put": {
+        "description": "Put the lessons in a new order.",
+        "operationId": "admin_order_lessons_admin_courses__course_id__lessons_order_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/OrderIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminLessonOut"
+                  },
+                  "title": "Response Admin Order Lessons Admin Courses  Course Id  Lessons Order Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Order Lessons",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/courses/{course_id}/lessons/release": {
+      "put": {
+        "description": "Set every release date at once (weekly drip); audited on the course.",
+        "operationId": "admin_release_lessons_admin_courses__course_id__lessons_release_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DripIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminLessonOut"
+                  },
+                  "title": "Response Admin Release Lessons Admin Courses  Course Id  Lessons Release Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Release Lessons",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/leads": {
       "get": {
         "description": "Requests in one status, newest first.",
@@ -4442,6 +4887,110 @@
         "summary": "Admin Update Lead",
         "tags": [
           "leads"
+        ]
+      }
+    },
+    "/admin/lessons/{lesson_id}": {
+      "delete": {
+        "description": "Delete a lesson (its video stays in the library); audited.",
+        "operationId": "admin_delete_lesson_admin_lessons__lesson_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminLessonOut"
+                  },
+                  "title": "Response Admin Delete Lesson Admin Lessons  Lesson Id  Delete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Delete Lesson",
+        "tags": [
+          "admin"
+        ]
+      },
+      "patch": {
+        "description": "Change a lesson; audited.",
+        "operationId": "admin_update_lesson_admin_lessons__lesson_id__patch",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminLessonPatch"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminLessonOut"
+                  },
+                  "title": "Response Admin Update Lesson Admin Lessons  Lesson Id  Patch",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Update Lesson",
+        "tags": [
+          "admin"
         ]
       }
     },
@@ -5219,6 +5768,89 @@
           }
         },
         "summary": "Admin Retry Video",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/videos/{video_id}/stream/key": {
+      "get": {
+        "description": "The key of the segments.",
+        "operationId": "admin_stream_key_admin_videos__video_id__stream_key_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Stream Key",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/videos/{video_id}/stream/{playlist}.m3u8": {
+      "get": {
+        "description": "``master.m3u8`` lists the qualities; ``720p.m3u8`` lists signed segments.",
+        "operationId": "admin_stream_playlist_admin_videos__video_id__stream__playlist__m3u8_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Video Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "playlist",
+            "required": true,
+            "schema": {
+              "title": "Playlist",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Stream Playlist",
         "tags": [
           "admin"
         ]
@@ -6316,6 +6948,89 @@
         "summary": "Send Request",
         "tags": [
           "leads"
+        ]
+      }
+    },
+    "/lessons/{lesson_id}/stream/key": {
+      "get": {
+        "description": "The key that decrypts the lesson's segments.",
+        "operationId": "lesson_key_lessons__lesson_id__stream_key_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lesson Key",
+        "tags": [
+          "lessons"
+        ]
+      }
+    },
+    "/lessons/{lesson_id}/stream/{playlist}.m3u8": {
+      "get": {
+        "description": "``master.m3u8`` lists the qualities; ``720p.m3u8`` lists signed segments.\n\nThe segment addresses work for ``MEDIA_URL_TTL_SECONDS``: ask again before.",
+        "operationId": "lesson_playlist_lessons__lesson_id__stream__playlist__m3u8_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "lesson_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Lesson Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "playlist",
+            "required": true,
+            "schema": {
+              "title": "Playlist",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Lesson Playlist",
+        "tags": [
+          "lessons"
         ]
       }
     },

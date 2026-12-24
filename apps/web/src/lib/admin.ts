@@ -171,6 +171,21 @@ export async function listVideos(query: {
   }
 }
 
+export type AdminLesson = components["schemas"]["AdminLessonOut"];
+
+/** Lessons of a recorded course (#14), in order. */
+export async function listLessons(courseId: string): Promise<Loaded<AdminLesson[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/courses/{course_id}/lessons", {
+      params: { path: { course_id: courseId } },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type AuditEntry = components["schemas"]["AuditEntryOut"];
 export const AUDIT_TARGETS = [
   "order",
@@ -180,6 +195,7 @@ export const AUDIT_TARGETS = [
   "session",
   "lead",
   "video",
+  "lesson",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 

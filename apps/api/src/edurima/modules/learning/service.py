@@ -28,6 +28,19 @@ async def has_cohort_access(session: AsyncSession, user_id: UUID, cohort_id: UUI
     return found is not None
 
 
+async def has_course_access(session: AsyncSession, user_id: UUID, course_id: UUID) -> bool:
+    """Return True if the user holds an active enrollment in the recorded course."""
+    found = await session.scalar(
+        select(Enrollment.id).where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.user_id == user_id,
+            Enrollment.course_id == course_id,
+            Enrollment.status == "active",
+        )
+    )
+    return found is not None
+
+
 async def grant_cohort_access(
     session: AsyncSession, *, user_id: UUID, cohort_id: UUID, source: str, order_id: UUID | None
 ) -> bool:

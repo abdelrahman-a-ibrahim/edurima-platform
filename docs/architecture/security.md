@@ -65,7 +65,7 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 
 ### Recordings and videos
 - **Never on public or unlisted YouTube.** Videos live in **private R2**, streamed as **HLS with AES-128 encryption**. The decryption key is served by the API only to enrolled, logged-in users.
-- **Short-lived signed URLs** (minutes), bound to the user's session and checked at the edge by a Cloudflare Worker.
+- **Short-lived signed URLs** (minutes). The API checks login, enrollment and release date on every playlist and key request, then signs the segment addresses for storage; the player renews them silently (#14). No edge worker is needed: a copied address dies within minutes, and the segments are encrypted.
 - **No visible watermark (product decision, 2026-12-13).** Viewing must stay clean and comfortable. Leaks are traced with an **invisible forensic watermark** instead (see below).
 - **Concurrent device limit (#168):** at most 2 live sessions per student account. A third login is refused with a clear message; the student may choose to sign out the least recently used device and continue. Logins from too many IPs or countries in 24 hours raise an account-sharing alert (log and metric).
 - **Abuse detection:** alert on one account streaming from many IPs or countries, or unusual download volume.

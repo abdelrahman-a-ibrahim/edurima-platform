@@ -289,6 +289,70 @@ export interface paths {
         patch: operations["admin_update_course_admin_courses__course_id__patch"];
         trace?: never;
     };
+    "/admin/courses/{course_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Lessons
+         * @description The lessons of a recorded course, in order.
+         */
+        get: operations["admin_lessons_admin_courses__course_id__lessons_get"];
+        put?: never;
+        /**
+         * Admin Add Lesson
+         * @description Add a lesson at the end; audited.
+         */
+        post: operations["admin_add_lesson_admin_courses__course_id__lessons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}/lessons/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Order Lessons
+         * @description Put the lessons in a new order.
+         */
+        put: operations["admin_order_lessons_admin_courses__course_id__lessons_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}/lessons/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Release Lessons
+         * @description Set every release date at once (weekly drip); audited on the course.
+         */
+        put: operations["admin_release_lessons_admin_courses__course_id__lessons_release_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/leads": {
         parameters: {
             query?: never;
@@ -327,6 +391,30 @@ export interface paths {
          * @description Move a request to another status; audited.
          */
         patch: operations["admin_update_lead_admin_leads__lead_id__patch"];
+        trace?: never;
+    };
+    "/admin/lessons/{lesson_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Admin Delete Lesson
+         * @description Delete a lesson (its video stays in the library); audited.
+         */
+        delete: operations["admin_delete_lesson_admin_lessons__lesson_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Lesson
+         * @description Change a lesson; audited.
+         */
+        patch: operations["admin_update_lesson_admin_lessons__lesson_id__patch"];
         trace?: never;
     };
     "/admin/orders": {
@@ -601,6 +689,46 @@ export interface paths {
          * @description Transcode a failed video again.
          */
         post: operations["admin_retry_video_admin_videos__video_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/videos/{video_id}/stream/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Stream Key
+         * @description The key of the segments.
+         */
+        get: operations["admin_stream_key_admin_videos__video_id__stream_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/videos/{video_id}/stream/{playlist}.m3u8": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Stream Playlist
+         * @description ``master.m3u8`` lists the qualities; ``720p.m3u8`` lists signed segments.
+         */
+        get: operations["admin_stream_playlist_admin_videos__video_id__stream__playlist__m3u8_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1107,6 +1235,48 @@ export interface paths {
          * @description Ask for a consultation, an infrastructure review or team training (public).
          */
         post: operations["send_request_leads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lessons/{lesson_id}/stream/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lesson Key
+         * @description The key that decrypts the lesson's segments.
+         */
+        get: operations["lesson_key_lessons__lesson_id__stream_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lessons/{lesson_id}/stream/{playlist}.m3u8": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lesson Playlist
+         * @description ``master.m3u8`` lists the qualities; ``720p.m3u8`` lists signed segments.
+         *
+         *     The segment addresses work for ``MEDIA_URL_TTL_SECONDS``: ask again before.
+         */
+        get: operations["lesson_playlist_lessons__lesson_id__stream__playlist__m3u8_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1887,6 +2057,65 @@ export interface components {
             user_id: string;
         };
         /**
+         * AdminLessonIn
+         * @description A new lesson.
+         */
+        AdminLessonIn: {
+            /** Release At */
+            release_at?: string | null;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Video Id */
+            video_id?: string | null;
+        };
+        /**
+         * AdminLessonOut
+         * @description One lesson with the state of its video.
+         */
+        AdminLessonOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Release At */
+            release_at: string | null;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Video Id */
+            video_id: string | null;
+            /** Video Status */
+            video_status: string | null;
+            /** Video Title */
+            video_title: string | null;
+        };
+        /**
+         * AdminLessonPatch
+         * @description Fields to change; the ones left out stay.
+         */
+        AdminLessonPatch: {
+            /** Release At */
+            release_at?: string | null;
+            /**
+             * Title Ar
+             * @default
+             */
+            title_ar: string;
+            /**
+             * Title En
+             * @default
+             */
+            title_en: string;
+            /** Video Id */
+            video_id?: string | null;
+        };
+        /**
          * AdminOrderOut
          * @description An order as an admin sees it in the payments queue.
          */
@@ -2217,6 +2446,19 @@ export interface components {
             timezone: string;
         };
         /**
+         * DripIn
+         * @description Open the lessons one by one, or (without a start) all at once.
+         */
+        DripIn: {
+            /**
+             * Every Days
+             * @default 7
+             */
+            every_days: number;
+            /** Starts At */
+            starts_at: string | null;
+        };
+        /**
          * EmailIn
          * @description A request that needs only an email (resend verification, forgot password).
          */
@@ -2464,6 +2706,14 @@ export interface components {
             status: string;
             /** Timezone */
             timezone: string;
+        };
+        /**
+         * OrderIn
+         * @description Every lesson of the course, in the new order.
+         */
+        OrderIn: {
+            /** Lesson Ids */
+            lesson_ids: string[];
         };
         /**
          * OrderItemOut
@@ -2907,7 +3157,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -3425,6 +3675,142 @@ export interface operations {
             };
         };
     };
+    admin_lessons_admin_courses__course_id__lessons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_lesson_admin_courses__course_id__lessons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLessonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_order_lessons_admin_courses__course_id__lessons_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_release_lessons_admin_courses__course_id__lessons_release_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DripIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_leads_admin_leads_get: {
         parameters: {
             query?: {
@@ -3481,6 +3867,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_lesson_admin_lessons__lesson_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_lesson_admin_lessons__lesson_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLessonPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
                 };
             };
             /** @description Validation Error */
@@ -3992,6 +4444,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["VideoOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_stream_key_admin_videos__video_id__stream_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_stream_playlist_admin_videos__video_id__stream__playlist__m3u8_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+                playlist: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4763,6 +5274,65 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LeadReceivedOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesson_key_lessons__lesson_id__stream_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesson_playlist_lessons__lesson_id__stream__playlist__m3u8_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+                playlist: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
