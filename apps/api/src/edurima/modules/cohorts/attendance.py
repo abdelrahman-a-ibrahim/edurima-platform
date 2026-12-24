@@ -20,16 +20,19 @@ room at once is the usual sign of a shared account.
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from edurima.core.config import Settings
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contacts
+from edurima.modules.cohorts.live import join_window
 from edurima.modules.cohorts.models import CohortSession, SessionAttendance
-from edurima.modules.learning.service import list_cohort_members
+from edurima.modules.learning.service import list_cohort_members, list_enrollment_dates
 from edurima.modules.points.service import award
 
 # A reconnect can show the new stay a little before Jitsi drops the old one.
@@ -251,3 +254,99 @@ async def attendance_report(
         )
     report.sort(key=lambda r: (not r.enrolled, r.name.casefold(), r.email))
     return report
+
+
+# ---------------------------------------------------------------------------
+# One student (#378)
+# ---------------------------------------------------------------------------
+
+# "unknown": the time has passed, but nobody started the lecture and the student
+# never joined it, so it may not have taken place. We don't call that an absence.
+LectureState = Literal["coming", "open", "attended", "missed", "cancelled", "unknown"]
+
+
+@dataclass(frozen=True)
+class StudentLecture:
+    """One lecture of a student's group, and whether they were there."""
+
+    id: UUID
+    cohort_id: UUID
+    position: int
+    title_en: str
+    title_ar: str
+    starts_at: datetime
+    duration_minutes: int
+    state: LectureState
+    # Minutes in the room; 0 when they never joined.
+    minutes: int
+
+
+def _state(lecture: CohortSession, joined: bool, window: str) -> LectureState:
+    """Where a lecture stands for one student; ``window`` is the join window's reason."""
+    if window == "cancelled":
+        return "cancelled"
+    if window == "not_open_yet":
+        return "coming"
+    if window == "open":
+        return "open"
+    if joined:
+        return "attended"
+    return "unknown" if lecture.status == "scheduled" else "missed"
+
+
+async def lectures_of(
+    session: AsyncSession, settings: Settings, user_id: UUID, now: datetime | None = None
+) -> list[StudentLecture]:
+    """Every lecture of the student's groups, by time.
+
+    Lectures that were over before the student got their place are left out: they
+    are not absences.
+    """
+    now = now or datetime.now(UTC)
+    enrolled = await list_enrollment_dates(session, user_id)
+    lectures = list(
+        await session.scalars(
+            select(CohortSession)
+            .where(
+                CohortSession.tenant_id == current_tenant(),
+                CohortSession.cohort_id.in_(enrolled),
+            )
+            .order_by(CohortSession.starts_at, CohortSession.position)
+        )
+    )
+    rows = await session.execute(
+        select(
+            SessionAttendance.session_id, SessionAttendance.joined_at, SessionAttendance.left_at
+        ).where(
+            SessionAttendance.tenant_id == current_tenant(),
+            SessionAttendance.user_id == user_id,
+            SessionAttendance.session_id.in_([x.id for x in lectures]),
+        )
+    )
+    stays: dict[UUID, list[tuple[datetime, datetime | None]]] = {}
+    for session_id, joined, left in rows:
+        stays.setdefault(session_id, []).append((joined, left))
+
+    found = []
+    for lecture in lectures:
+        mine = stays.get(lecture.id)
+        planned_end = lecture.starts_at + timedelta(minutes=lecture.duration_minutes)
+        if mine is None and planned_end <= enrolled[lecture.cohort_id]:
+            continue
+        window = join_window(lecture, settings, now).reason
+        # A lost leave event must not count for hours: stop at the end of the lecture.
+        open_until = lecture.ended_at or min(now, planned_end)
+        found.append(
+            StudentLecture(
+                id=lecture.id,
+                cohort_id=lecture.cohort_id,
+                position=lecture.position,
+                title_en=lecture.title_en,
+                title_ar=lecture.title_ar,
+                starts_at=lecture.starts_at,
+                duration_minutes=lecture.duration_minutes,
+                state=_state(lecture, mine is not None, window),
+                minutes=merge_stays(mine, open_until).minutes if mine else 0,
+            )
+        )
+    return found

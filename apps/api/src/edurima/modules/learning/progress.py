@@ -30,7 +30,13 @@ class LessonView:
     app_only: bool
     duration_seconds: float | None
     position_seconds: int
-    completed: bool
+    # When it was completed; None until then.
+    completed_at: datetime | None
+
+    @property
+    def completed(self) -> bool:
+        """Watched to (almost) the end, or marked as done."""
+        return self.completed_at is not None
 
 
 @dataclass(frozen=True)
@@ -87,7 +93,7 @@ async def course_view(session: AsyncSession, course: CourseInfo, user_id: UUID) 
                 app_only=app_only,
                 duration_seconds=video.duration_seconds if video else None,
                 position_seconds=row.position_seconds if row else 0,
-                completed=row is not None and row.completed_at is not None,
+                completed_at=row.completed_at if row else None,
             )
         )
     return CourseView(course, views)

@@ -91,6 +91,33 @@ CONTEXTS["community_activity"] = {
     "link": "https://x/y",
     "settings_link": "https://x/settings",
 }
+CONTEXTS["weekly_report"] = {
+    "name": "Ahmed",
+    "who": "Omar, Laila",
+    "children": [
+        {
+            "name": "Omar Ahmed",
+            "attended": 1,
+            "held": 2,
+            "lessons": 0,
+            "exercises": 3,
+            "points": 45,
+            "next": {"course_title": "Python", "title": "Loops", "when": "Sun 24 Jan 2027, 20:00"},
+        },
+        # Nothing but one lesson, and points are off.
+        {
+            "name": "Laila Ahmed",
+            "attended": 0,
+            "held": 0,
+            "lessons": 1,
+            "exercises": 0,
+            "points": None,
+            "next": None,
+        },
+    ],
+    "link": "https://x/y",
+    "settings_link": "https://x/settings",
+}
 # Only a guardian's order names a student (#374).
 CONTEXTS["payment_receipt"]["student"] = CONTEXTS["instapay_instructions"]["student"] = ""
 CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}

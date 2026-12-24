@@ -127,6 +127,7 @@ modules = [
     "edurima.modules.notifications",
     "edurima.modules.points",
     "edurima.modules.protection",
+    "edurima.modules.reports",
 ]
 # Allowed cross-module calls: only into another module's public `service`.
 ignore_imports = [
@@ -286,6 +287,24 @@ ignore_imports = [
     "edurima.modules.family.privacy -> edurima.modules.auth.managed",
     # Password and username rules are the same everywhere.
     "edurima.modules.family.schemas -> edurima.modules.auth.schemas",
+    # A guardian's view of one child (#378): read from the modules that own the data.
+    "edurima.modules.reports.schemas -> edurima.modules.cohorts.attendance",
+    "edurima.modules.reports.service -> edurima.modules.catalog.service",
+    "edurima.modules.reports.service -> edurima.modules.cohorts.attendance",
+    "edurima.modules.reports.service -> edurima.modules.cohorts.service",
+    "edurima.modules.reports.service -> edurima.modules.exercises.service",
+    "edurima.modules.reports.service -> edurima.modules.learning.progress",
+    "edurima.modules.reports.service -> edurima.modules.learning.service",
+    "edurima.modules.reports.service -> edurima.modules.points.service",
+    "edurima.modules.reports.router -> edurima.modules.auth.managed",
+    "edurima.modules.reports.weekly -> edurima.modules.auth.managed",
+    "edurima.modules.reports.weekly -> edurima.modules.auth.service",
+    "edurima.modules.reports.weekly -> edurima.modules.catalog.service",
+    "edurima.modules.reports.weekly -> edurima.modules.cohorts.attendance",
+    "edurima.modules.reports.weekly -> edurima.modules.cohorts.service",
+    "edurima.modules.reports.weekly -> edurima.modules.exercises.service",
+    "edurima.modules.reports.weekly -> edurima.modules.learning.progress",
+    "edurima.modules.reports.weekly -> edurima.modules.points.service",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).
     "edurima.modules.*.router -> edurima.modules.auth.deps",
 ]

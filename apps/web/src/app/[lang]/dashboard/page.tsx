@@ -212,7 +212,7 @@ async function Dashboard({ locale }: { locale: Locale }) {
     return (
       <div className="flex flex-col gap-8">
         {heading}
-        <div className="border-ink bg-surface bg-blueprint rounded-3xl border-2 p-10 text-center">
+        <div className="border-ink bg-surface bg-grid-lines rounded-3xl border-2 p-10 text-center">
           <h2 className="font-display text-2xl font-bold">{t.learning.emptyTitle}</h2>
           <p className="text-ink-muted mx-auto mt-2 max-w-md">{t.learning.emptyBody}</p>
           <ButtonLink href={`/${locale}/courses`} className="mt-6">
@@ -244,7 +244,7 @@ async function Dashboard({ locale }: { locale: Locale }) {
         <section
           className={cn(
             "border-ink rounded-3xl border-2 p-6 shadow-[var(--shadow-chunky)] md:p-8",
-            next.session.join_available ? "bg-accent text-accent-ink" : "bg-surface bg-blueprint",
+            next.session.join_available ? "bg-accent text-accent-ink" : "bg-surface bg-grid-lines",
           )}
         >
           <p className="text-sm font-semibold opacity-80">{t.learning.nextUp}</p>

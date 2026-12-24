@@ -4,7 +4,7 @@
  * guardian can do. Each task opens in place, one at a time.
  */
 import { useRouter } from "next/navigation";
-import { useState } from "react";
+import { type ReactNode, useState } from "react";
 
 import { GuardianSwitch } from "@/components/points/guardian-switch";
 import { Alert } from "@/components/forms/alert";
@@ -31,6 +31,7 @@ export function ChildCard({
   rules,
   today,
   onBoard,
+  summary,
   t,
 }: {
   child: Child;
@@ -39,6 +40,8 @@ export function ChildCard({
   today: string;
   /** Whether the guardian lets the child be on the weekly board; null while points are off. */
   onBoard: boolean | null;
+  /** How the child is doing, rendered on the server (#378). */
+  summary: ReactNode;
   t: FamilyText;
 }) {
   const router = useRouter();
@@ -142,6 +145,7 @@ export function ChildCard({
             : f.waiting}
       </p>
 
+      {summary}
       {onBoard !== null && <GuardianSwitch childId={child.id} initial={onBoard} t={t} />}
 
       <div className="flex flex-wrap gap-2">
