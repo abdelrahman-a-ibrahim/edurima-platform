@@ -10,6 +10,7 @@ import {
   ReceiptIcon,
   ShieldIcon,
   TicketIcon,
+  TrophyIcon,
   UsersIcon,
 } from "@/components/icons";
 import { cn } from "@/lib/cn";
@@ -28,6 +29,7 @@ const ICONS = {
   community: ChatIcon,
   protection: LockIcon,
   young: UsersIcon,
+  points: TrophyIcon,
   audit: ShieldIcon,
 } as const;
 

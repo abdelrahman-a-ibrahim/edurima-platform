@@ -21,4 +21,5 @@ def import_all_models() -> None:
     import edurima.modules.leads.models
     import edurima.modules.learning.models
     import edurima.modules.media.models
+    import edurima.modules.points.models
     import edurima.modules.protection.models  # noqa: F401

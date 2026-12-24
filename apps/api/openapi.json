@@ -96,6 +96,46 @@
         "title": "AdminAttendanceOut",
         "type": "object"
       },
+      "AdminBoardRowOut": {
+        "description": "A place with the student behind the nickname, for admins only.",
+        "properties": {
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "nickname_ar": {
+            "title": "Nickname Ar",
+            "type": "string"
+          },
+          "nickname_en": {
+            "title": "Nickname En",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "place",
+          "nickname_en",
+          "nickname_ar",
+          "points",
+          "user_id",
+          "name"
+        ],
+        "title": "AdminBoardRowOut",
+        "type": "object"
+      },
       "AdminCohortDetailOut": {
         "description": "A cohort with its lectures and instructors (the edit page).",
         "properties": {
@@ -3240,6 +3280,79 @@
         "title": "BirthDateIn",
         "type": "object"
       },
+      "BoardOut": {
+        "description": "One week of one age group: the first places, then the student if further down.",
+        "properties": {
+          "ends_at": {
+            "format": "date-time",
+            "title": "Ends At",
+            "type": "string"
+          },
+          "group": {
+            "enum": [
+              "9-11",
+              "12-14",
+              "15-17"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "rows": {
+            "items": {
+              "$ref": "#/components/schemas/BoardRowOut"
+            },
+            "title": "Rows",
+            "type": "array"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "group",
+          "starts_at",
+          "ends_at",
+          "rows"
+        ],
+        "title": "BoardOut",
+        "type": "object"
+      },
+      "BoardRowOut": {
+        "description": "One place. Never a real name, and never an id.",
+        "properties": {
+          "me": {
+            "title": "Me",
+            "type": "boolean"
+          },
+          "nickname_ar": {
+            "title": "Nickname Ar",
+            "type": "string"
+          },
+          "nickname_en": {
+            "title": "Nickname En",
+            "type": "string"
+          },
+          "place": {
+            "title": "Place",
+            "type": "integer"
+          },
+          "points": {
+            "title": "Points",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "place",
+          "nickname_en",
+          "nickname_ar",
+          "points",
+          "me"
+        ],
+        "title": "BoardRowOut",
+        "type": "object"
+      },
       "CaptureIn": {
         "description": "What the app noticed.",
         "properties": {
@@ -4594,6 +4707,20 @@
         "title": "FromCohortIn",
         "type": "object"
       },
+      "GuardianChoiceIn": {
+        "description": "Whether the child may be on the board.",
+        "properties": {
+          "allowed": {
+            "title": "Allowed",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "allowed"
+        ],
+        "title": "GuardianChoiceIn",
+        "type": "object"
+      },
       "HTTPValidationError": {
         "properties": {
           "detail": {
@@ -5241,6 +5368,29 @@
         "title": "Money",
         "type": "object"
       },
+      "MyChoiceIn": {
+        "description": "Join or leave the board, or ask for another nickname.",
+        "properties": {
+          "new_nickname": {
+            "default": false,
+            "title": "New Nickname",
+            "type": "boolean"
+          },
+          "on_board": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "On Board"
+          }
+        },
+        "title": "MyChoiceIn",
+        "type": "object"
+      },
       "MyCohortOut": {
         "description": "A cohort on the student's dashboard.",
         "properties": {
@@ -5496,6 +5646,73 @@
           "completed"
         ],
         "title": "MyLessonOut",
+        "type": "object"
+      },
+      "MyPointsOut": {
+        "description": "A student's points and how they appear on the board.",
+        "properties": {
+          "group": {
+            "enum": [
+              "9-11",
+              "12-14",
+              "15-17"
+            ],
+            "title": "Group",
+            "type": "string"
+          },
+          "guardian_allows": {
+            "title": "Guardian Allows",
+            "type": "boolean"
+          },
+          "nickname_ar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nickname Ar"
+          },
+          "nickname_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Nickname En"
+          },
+          "on_board": {
+            "title": "On Board",
+            "type": "boolean"
+          },
+          "this_week": {
+            "title": "This Week",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "values": {
+            "$ref": "#/components/schemas/PointValues"
+          }
+        },
+        "required": [
+          "group",
+          "this_week",
+          "total",
+          "nickname_en",
+          "nickname_ar",
+          "on_board",
+          "guardian_allows",
+          "values"
+        ],
+        "title": "MyPointsOut",
         "type": "object"
       },
       "MySeriesCourseOut": {
@@ -6120,6 +6337,41 @@
           "reference"
         ],
         "title": "PaymentReferenceIn",
+        "type": "object"
+      },
+      "PointValues": {
+        "description": "What each thing is worth, and the switch for all of it.",
+        "properties": {
+          "enabled": {
+            "title": "Enabled",
+            "type": "boolean"
+          },
+          "exercise": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Exercise",
+            "type": "integer"
+          },
+          "lecture": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Lecture",
+            "type": "integer"
+          },
+          "lesson": {
+            "maximum": 100.0,
+            "minimum": 0.0,
+            "title": "Lesson",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "enabled",
+          "lecture",
+          "lesson",
+          "exercise"
+        ],
+        "title": "PointValues",
         "type": "object"
       },
       "PostEditIn": {
@@ -8560,7 +8812,8 @@
                     "community_space",
                     "community_post",
                     "community_comment",
-                    "exercise"
+                    "exercise",
+                    "points"
                   ],
                   "type": "string"
                 },
@@ -10882,6 +11135,149 @@
         "summary": "Admin Payment Proof",
         "tags": [
           "billing"
+        ]
+      }
+    },
+    "/admin/points/board": {
+      "get": {
+        "description": "One group's board with the names behind the nicknames.",
+        "operationId": "admin_board_admin_points_board_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "group",
+            "required": true,
+            "schema": {
+              "enum": [
+                "9-11",
+                "12-14",
+                "15-17"
+              ],
+              "title": "Group",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "week",
+            "required": false,
+            "schema": {
+              "default": "this",
+              "enum": [
+                "this",
+                "last"
+              ],
+              "title": "Week",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "size",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Size",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminBoardRowOut"
+                  },
+                  "title": "Response Admin Board Admin Points Board Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Board",
+        "tags": [
+          "points",
+          "admin"
+        ]
+      }
+    },
+    "/admin/points/settings": {
+      "get": {
+        "description": "The values in force.",
+        "operationId": "admin_point_settings_admin_points_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointValues"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Point Settings",
+        "tags": [
+          "points",
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Change the values from now on; points already earned stay. Audited.",
+        "operationId": "admin_save_point_settings_admin_points_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PointValues"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PointValues"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Save Point Settings",
+        "tags": [
+          "points",
+          "admin"
         ]
       }
     },
@@ -14678,6 +15074,102 @@
         ]
       }
     },
+    "/family/children/{child_id}/points": {
+      "get": {
+        "description": "A child's points, for their guardian.",
+        "operationId": "child_points_family_children__child_id__points_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "child_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Child Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPointsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Child Points",
+        "tags": [
+          "points"
+        ]
+      },
+      "put": {
+        "description": "Take a child off the board, or let them back on it.",
+        "operationId": "change_child_points_family_children__child_id__points_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "child_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Child Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GuardianChoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPointsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Child Points",
+        "tags": [
+          "points"
+        ]
+      }
+    },
     "/family/rules": {
       "get": {
         "description": "Ages and the consent text in force (public: sign-up shows them).",
@@ -15124,6 +15616,54 @@
         ]
       }
     },
+    "/me/board": {
+      "get": {
+        "description": "The board of the caller's own age group; there is no way to ask for another.",
+        "operationId": "my_board_me_board_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "week",
+            "required": false,
+            "schema": {
+              "default": "this",
+              "enum": [
+                "this",
+                "last"
+              ],
+              "title": "Week",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/BoardOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Board",
+        "tags": [
+          "points"
+        ]
+      }
+    },
     "/me/capture-events": {
       "post": {
         "description": "Our apps call this when the student records or photographs the screen.\n\nPeople can only report themselves, so nobody can frame another account.",
@@ -15386,6 +15926,68 @@
         "summary": "Export My Data",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/me/points": {
+      "get": {
+        "description": "The caller's points. 404 for adults and while points are off.",
+        "operationId": "my_points_me_points_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPointsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Points",
+        "tags": [
+          "points"
+        ]
+      },
+      "put": {
+        "description": "Leave or join the board, or take another nickname.",
+        "operationId": "change_my_points_me_points_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MyChoiceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyPointsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change My Points",
+        "tags": [
+          "points"
         ]
       }
     },

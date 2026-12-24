@@ -7,7 +7,7 @@ function takes the guardian and finds only their own children.
 
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -146,6 +146,15 @@ async def export_child(session: AsyncSession, child: User) -> dict[str, object]:
 def password_matches(user: User, password: str) -> bool:
     """Whether ``password`` is the user's own (before something that can't be undone)."""
     return user.password_hash is not None and verify_password(user.password_hash, password)
+
+
+def active_ids() -> Select[UUID]:
+    """Ids of the accounts that may log in, as a query to join."""
+    return select(User.id).where(
+        User.tenant_id == current_tenant(),
+        User.is_active.is_(True),
+        User.awaiting_consent.is_(False),
+    )
 
 
 async def get_accounts(session: AsyncSession, ids: set[UUID]) -> dict[UUID, User]:

@@ -125,6 +125,7 @@ modules = [
     "edurima.modules.learning",
     "edurima.modules.media",
     "edurima.modules.notifications",
+    "edurima.modules.points",
     "edurima.modules.protection",
 ]
 # Allowed cross-module calls: only into another module's public `service`.
@@ -254,6 +255,17 @@ ignore_imports = [
     "edurima.modules.exercises.admin_router -> edurima.modules.admin.service",
     "edurima.modules.exercises.admin_router -> edurima.modules.auth.deps",
     "edurima.modules.exercises.admin_router -> edurima.modules.auth.service",
+    # Points of students aged 9 to 17 (#377): age, login state and the guardian's children;
+    # lectures, lessons and exercises report what was finished.
+    "edurima.modules.points.service -> edurima.modules.auth.managed",
+    "edurima.modules.points.service -> edurima.modules.family.service",
+    "edurima.modules.points.router -> edurima.modules.admin.service",
+    "edurima.modules.points.router -> edurima.modules.auth.deps",
+    "edurima.modules.points.router -> edurima.modules.auth.managed",
+    "edurima.modules.points.router -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.attendance -> edurima.modules.points.service",
+    "edurima.modules.learning.router -> edurima.modules.points.service",
+    "edurima.modules.exercises.router -> edurima.modules.points.service",
     # Children's accounts (#373): auth keeps the account, family the age and consent.
     "edurima.modules.family.service -> edurima.modules.auth.managed",
     # Who a place may be for (#374): the course's ages against the student's.

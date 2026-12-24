@@ -18,6 +18,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | MFA recovery codes (hashed) | `auth_mfa_recovery_codes` (auth) | While MFA is on | Deleted with the account |
 | Children's accounts: username, guardian, date of birth | `users` (auth), `young_students` (family) | While the account is open | Anonymised or deleted at once when the guardian deletes the child's account or their own |
 | Tries at exercises: answers, right or wrong, time | `exercise_attempts` (exercises) | While the account is open | Deleted at once with the account |
+| Points, nickname and board choices of students aged 9 to 17 | `point_entries`, `point_profiles` (points) | While the account is open | Deleted at once with the account |
 | Guardians' answers: given or withdrawn, time, text version, language, IP | `guardian_consents` (family) | While the child's account is open | Deleted at once with the child's account |
 | Orders: item, amount, provider reference, transfer reference | `orders` (billing) | As long as tax and accounting law requires | Kept after deletion, but the account they point to is anonymised |
 | Courses inside a series order | `order_items` (billing) | Same as the order | Kept with the order |
@@ -51,7 +52,8 @@ confirmed by the lawyer; until then nothing purges orders.
   with personal data adds a section in its module's `privacy.py`.
 - Never exported: password hash, MFA secret, token hashes.
 - A child's account holds a name, a date of birth and a username, nothing else. In the live
-  rooms of students under 18 others see a first name and one letter, and no email. They have no community (#375).
+  rooms of students under 18 others see a first name and one letter, and no email. They have no community (#375). The
+  weekly board shows a made-up nickname (#377).
 - A guardian downloads a child's file from the Family page (`GET /family/children/{id}/export`).
 - Login required; 5 exports an hour per user; `Cache-Control: no-store`.
 

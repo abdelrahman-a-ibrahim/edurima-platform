@@ -844,6 +844,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/points/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Board
+         * @description One group's board with the names behind the nicknames.
+         */
+        get: operations["admin_board_admin_points_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/points/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Point Settings
+         * @description The values in force.
+         */
+        get: operations["admin_point_settings_admin_points_settings_get"];
+        /**
+         * Admin Save Point Settings
+         * @description Change the values from now on; points already earned stay. Audited.
+         */
+        put: operations["admin_save_point_settings_admin_points_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/series": {
         parameters: {
             query?: never;
@@ -2301,6 +2345,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/family/children/{child_id}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Child Points
+         * @description A child's points, for their guardian.
+         */
+        get: operations["child_points_family_children__child_id__points_get"];
+        /**
+         * Change Child Points
+         * @description Take a child off the board, or let them back on it.
+         */
+        put: operations["change_child_points_family_children__child_id__points_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/family/rules": {
         parameters: {
             query?: never;
@@ -2527,6 +2595,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Board
+         * @description The board of the caller's own age group; there is no way to ask for another.
+         */
+        get: operations["my_board_me_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/capture-events": {
         parameters: {
             query?: never;
@@ -2691,6 +2779,30 @@ export interface paths {
          */
         get: operations["export_my_data_me_export_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Points
+         * @description The caller's points. 404 for adults and while points are off.
+         */
+        get: operations["my_points_me_points_get"];
+        /**
+         * Change My Points
+         * @description Leave or join the board, or take another nickname.
+         */
+        put: operations["change_my_points_me_points_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -2981,6 +3093,27 @@ export interface components {
              * @default false
              */
             overlapping: boolean;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
+         * AdminBoardRowOut
+         * @description A place with the student behind the nickname, for admins only.
+         */
+        AdminBoardRowOut: {
+            /** Name */
+            name: string;
+            /** Nickname Ar */
+            nickname_ar: string;
+            /** Nickname En */
+            nickname_en: string;
+            /** Place */
+            place: number;
+            /** Points */
+            points: number;
             /**
              * User Id
              * Format: uuid
@@ -4282,6 +4415,45 @@ export interface components {
             birth_date: string;
         };
         /**
+         * BoardOut
+         * @description One week of one age group: the first places, then the student if further down.
+         */
+        BoardOut: {
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "9-11" | "12-14" | "15-17";
+            /** Rows */
+            rows: components["schemas"]["BoardRowOut"][];
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+        };
+        /**
+         * BoardRowOut
+         * @description One place. Never a real name, and never an id.
+         */
+        BoardRowOut: {
+            /** Me */
+            me: boolean;
+            /** Nickname Ar */
+            nickname_ar: string;
+            /** Nickname En */
+            nickname_en: string;
+            /** Place */
+            place: number;
+            /** Points */
+            points: number;
+        };
+        /**
          * CaptureIn
          * @description What the app noticed.
          */
@@ -4861,6 +5033,14 @@ export interface components {
              */
             cohort_id: string;
         };
+        /**
+         * GuardianChoiceIn
+         * @description Whether the child may be on the board.
+         */
+        GuardianChoiceIn: {
+            /** Allowed */
+            allowed: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
@@ -5178,6 +5358,19 @@ export interface components {
             usd_minor: number;
         };
         /**
+         * MyChoiceIn
+         * @description Join or leave the board, or ask for another nickname.
+         */
+        MyChoiceIn: {
+            /**
+             * New Nickname
+             * @default false
+             */
+            new_nickname: boolean;
+            /** On Board */
+            on_board?: boolean | null;
+        };
+        /**
          * MyCohortOut
          * @description A cohort on the student's dashboard.
          */
@@ -5284,6 +5477,30 @@ export interface components {
             title_ar: string;
             /** Title En */
             title_en: string;
+        };
+        /**
+         * MyPointsOut
+         * @description A student's points and how they appear on the board.
+         */
+        MyPointsOut: {
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "9-11" | "12-14" | "15-17";
+            /** Guardian Allows */
+            guardian_allows: boolean;
+            /** Nickname Ar */
+            nickname_ar: string | null;
+            /** Nickname En */
+            nickname_en: string | null;
+            /** On Board */
+            on_board: boolean;
+            /** This Week */
+            this_week: number;
+            /** Total */
+            total: number;
+            values: components["schemas"]["PointValues"];
         };
         /**
          * MySeriesCourseOut
@@ -5553,6 +5770,20 @@ export interface components {
         PaymentReferenceIn: {
             /** Reference */
             reference: string;
+        };
+        /**
+         * PointValues
+         * @description What each thing is worth, and the switch for all of it.
+         */
+        PointValues: {
+            /** Enabled */
+            enabled: boolean;
+            /** Exercise */
+            exercise: number;
+            /** Lecture */
+            lecture: number;
+            /** Lesson */
+            lesson: number;
         };
         /**
          * PostEditIn
@@ -6696,7 +6927,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "points") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -8231,6 +8462,92 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProofViewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_board_admin_points_board_get: {
+        parameters: {
+            query: {
+                group: "9-11" | "12-14" | "15-17";
+                week?: "this" | "last";
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBoardRowOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_point_settings_admin_points_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointValues"];
+                };
+            };
+        };
+    };
+    admin_save_point_settings_admin_points_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointValues"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointValues"];
                 };
             };
             /** @description Validation Error */
@@ -10863,6 +11180,72 @@ export interface operations {
             };
         };
     };
+    child_points_family_children__child_id__points_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_child_points_family_children__child_id__points_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardianChoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     family_rules_family_rules_get: {
         parameters: {
             query?: never;
@@ -11205,6 +11588,37 @@ export interface operations {
             };
         };
     };
+    my_board_me_board_get: {
+        parameters: {
+            query?: {
+                week?: "this" | "last";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     report_capture_me_capture_events_post: {
         parameters: {
             query?: never;
@@ -11409,6 +11823,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    my_points_me_points_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPointsOut"];
+                };
+            };
+        };
+    };
+    change_my_points_me_points_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyChoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

@@ -11,6 +11,7 @@ from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.modules.auth.deps import CurrentUser
 from edurima.modules.exercises import service
 from edurima.modules.exercises.models import ExerciseQuestion, QuestionKind
+from edurima.modules.points.service import award
 
 router = APIRouter(tags=["exercises"])
 
@@ -154,4 +155,10 @@ async def send_attempt(
 ) -> ExerciseDetailOut:
     """Mark a try: which questions are right, and the answers after the last one."""
     view = await service.get_for_student(session, exercise_id, user.user_id)
-    return await _detail(session, await service.submit(session, view, user.user_id, body.answers))
+    view = await service.submit(session, view, user.user_id, body.answers)
+    best = view.progress.best
+    # Points come with the end of the exercise, for the best try (#377).
+    if view.progress.finished and best is not None and best.total:
+        share = best.right_count / best.total
+        await award(session, user.user_id, "exercise", exercise_id, share=share)
+    return await _detail(session, view)
