@@ -77,7 +77,7 @@ A web page **cannot detect** screen-recording software: browsers expose no such 
 
 | Layer | Where | Effect | Cost |
 | --- | --- | --- | --- |
-| **DRM** (Widevine, FairPlay, PlayReady) via a multi-DRM video provider | Web | On many browser/OS combinations (e.g. Safari/FairPlay, Edge/PlayReady, Android with hardware Widevine) the protected video appears **black** in screenshots and recordings. Coverage is not 100% on every desktop browser. | Paid provider; enabled once revenue covers it (10× rule) |
+| **DRM** (Widevine, FairPlay, PlayReady) via a multi-DRM video provider | Web | On many browser/OS combinations (e.g. Safari/FairPlay, Edge/PlayReady, Android with hardware Widevine) the protected video appears **black** in screenshots and recordings. Coverage is not 100% on every desktop browser. | About $300 a month; provider and trigger in [ADR 0003](../adr/0003-drm-provider-and-trigger.md) |
 | **Mobile app** (React Native / Expo) | Android | `FLAG_SECURE`: the OS blocks screenshots and screen recording of the player. Reliable. | Free |
 | **Mobile app** | iOS | Detects capture (`UIScreen.isCaptured` / capture notifications): pause playback, show a warning, log the event against the account. Reliable. | Free |
 | **Desktop app** (Electron/Tauri) | Windows, macOS | Window content protection (`setContentProtection`, `WDA_EXCLUDEFROMCAPTURE`): recorders capture a black window. | Free |
