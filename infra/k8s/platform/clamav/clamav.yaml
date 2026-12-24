@@ -31,7 +31,8 @@ data:
     DatabaseDirectory /var/lib/clamav
     TCPSocket 3310
     TCPAddr 0.0.0.0
-    # Above the API's 8 MB upload limit (PAYMENT_PROOF_MAX_BYTES).
+    # Above the API's 8 MB upload limits (PAYMENT_PROOF_MAX_BYTES,
+    # COMMUNITY_IMAGE_MAX_BYTES).
     StreamMaxLength 10M
     MaxFileSize 10M
     MaxScanSize 40M

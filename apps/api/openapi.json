@@ -3531,6 +3531,148 @@
         "title": "HTTPValidationError",
         "type": "object"
       },
+      "ImageIn": {
+        "description": "An uploaded image and what it shows.",
+        "properties": {
+          "alt": {
+            "default": "",
+            "maxLength": 200,
+            "title": "Alt",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id"
+        ],
+        "title": "ImageIn",
+        "type": "object"
+      },
+      "ImageOut": {
+        "description": "An image of a post. Others see it once it is ready; its author sees every state.",
+        "properties": {
+          "alt": {
+            "title": "Alt",
+            "type": "string"
+          },
+          "height": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Height"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "processing",
+              "ready",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "url": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Url"
+          },
+          "width": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Width"
+          }
+        },
+        "required": [
+          "id",
+          "status",
+          "url",
+          "alt",
+          "width",
+          "height"
+        ],
+        "title": "ImageOut",
+        "type": "object"
+      },
+      "ImageUploadIn": {
+        "description": "The file the browser is about to send.",
+        "properties": {
+          "content_type": {
+            "maxLength": 100,
+            "title": "Content Type",
+            "type": "string"
+          },
+          "size": {
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content_type",
+          "size"
+        ],
+        "title": "ImageUploadIn",
+        "type": "object"
+      },
+      "ImageUploadOut": {
+        "description": "Where to ``PUT`` the file; the id then goes into the post.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "url",
+          "headers",
+          "expires_at"
+        ],
+        "title": "ImageUploadOut",
+        "type": "object"
+      },
       "JoinOut": {
         "description": "Everything the web page needs to open the Jitsi room.",
         "properties": {
@@ -4746,6 +4888,21 @@
             "title": "Body",
             "type": "string"
           },
+          "images": {
+            "anyOf": [
+              {
+                "items": {
+                  "$ref": "#/components/schemas/ImageIn"
+                },
+                "maxItems": 4,
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Images"
+          },
           "title": {
             "maxLength": 150,
             "minLength": 5,
@@ -4768,6 +4925,14 @@
             "minLength": 1,
             "title": "Body",
             "type": "string"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ImageIn"
+            },
+            "maxItems": 4,
+            "title": "Images",
+            "type": "array"
           },
           "kind": {
             "enum": [
@@ -4865,6 +5030,13 @@
             "title": "Id",
             "type": "string"
           },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ImageOut"
+            },
+            "title": "Images",
+            "type": "array"
+          },
           "kind": {
             "enum": [
               "discussion",
@@ -4911,6 +5083,7 @@
           "title",
           "excerpt",
           "author",
+          "images",
           "answered",
           "pinned",
           "locked",
@@ -4958,6 +5131,13 @@
             "title": "Id",
             "type": "string"
           },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ImageOut"
+            },
+            "title": "Images",
+            "type": "array"
+          },
           "kind": {
             "enum": [
               "discussion",
@@ -5004,6 +5184,7 @@
           "title",
           "excerpt",
           "author",
+          "images",
           "answered",
           "pinned",
           "locked",
@@ -10233,6 +10414,48 @@
           }
         },
         "summary": "Like Comment",
+        "tags": [
+          "community"
+        ]
+      }
+    },
+    "/community/images": {
+      "post": {
+        "description": "Ask where to upload one image for a post.",
+        "operationId": "start_image_upload_community_images_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ImageUploadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ImageUploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Image Upload",
         "tags": [
           "community"
         ]

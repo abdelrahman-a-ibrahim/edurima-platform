@@ -24,6 +24,7 @@ RECORDING_CONTENT_TYPE = "video/mp4"
 # first bytes. SVG is not allowed (it can carry scripts).
 PROOF_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 _PROOF_UPLOAD_TTL_SECONDS = 600
+IMAGE_UPLOAD_TTL_SECONDS = 600
 # Ask for a new URL once this share of its lifetime has passed.
 _RENEW_AT = 0.6
 
@@ -174,6 +175,34 @@ async def verify_proof_upload(
     except BadRequestError:
         await storage.delete(key)
         raise
+
+
+# --- Community images (#357) -------------------------------------------------------------
+def member_images_prefix(tenant_id: UUID, user_id: UUID) -> str:
+    """Folder of everything one member uploaded to the community."""
+    return f"tenants/{tenant_id}/community/{user_id}/"
+
+
+def create_image_upload(
+    storage: ObjectStorage, settings: Settings, *, key: str, content_type: str, size: int
+) -> UploadTicket:
+    """Presign the upload of one image; type and exact size are part of the signature."""
+    if content_type not in PROOF_EXTENSIONS:
+        raise BadRequestError("Upload a JPEG, PNG or WebP image.", reason="image_type")
+    if not 0 < size <= settings.community_image_max_bytes:
+        raise BadRequestError("The image is too large.", reason="image_size")
+    ttl = IMAGE_UPLOAD_TTL_SECONDS
+    return UploadTicket(
+        key=key,
+        url=storage.presign_put(key, content_type=content_type, expires_in=ttl, size=size),
+        headers={"Content-Type": content_type},
+        expires_at=datetime.now(UTC) + timedelta(seconds=ttl),
+    )
+
+
+def image_url(storage: ObjectStorage, settings: Settings, key: str) -> str:
+    """Signed address that shows the image for a few minutes (the caller checked access)."""
+    return storage.presign_get(key, expires_in=settings.media_url_ttl_seconds)
 
 
 # --- Lesson attachments (#15) -----------------------------------------------------------

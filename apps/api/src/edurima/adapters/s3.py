@@ -115,6 +115,16 @@ class S3Storage:
 
         return await asyncio.to_thread(download)
 
+    async def write(self, key: str, data: bytes, *, content_type: str) -> None:
+        """Store ``data`` in one request."""
+        await asyncio.to_thread(
+            self._client.put_object,
+            Bucket=self._bucket,
+            Key=key,
+            Body=data,
+            ContentType=content_type,
+        )
+
     async def delete(self, key: str) -> None:
         """Delete the object (S3 answers success for missing keys too)."""
         await asyncio.to_thread(self._client.delete_object, Bucket=self._bucket, Key=key)

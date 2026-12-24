@@ -26,6 +26,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "pydantic[email]>=2.14.4",
     "pyjwt>=2.15.1",
+    "pyvips[binary]>=3.2",
     "redis>=5.2",
     "segno>=1.6.6",
     "sqlalchemy[asyncio]>=2.0",
@@ -78,6 +79,11 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 packages = ["edurima"]
+
+# pyvips ships no type information.
+[[tool.mypy.overrides]]
+module = "pyvips.*"
+ignore_missing_imports = true
 
 # --- Tests (pytest) ----------------------------------------------------------
 [tool.pytest.ini_options]
@@ -214,6 +220,10 @@ ignore_imports = [
     "edurima.modules.community.access -> edurima.modules.cohorts.service",
     "edurima.modules.community.access -> edurima.modules.learning.service",
     "edurima.modules.community.spaces -> edurima.modules.catalog.service",
+    # Images of posts (#357): signed URLs and the clean copy.
+    "edurima.modules.community.images -> edurima.modules.media.service",
+    "edurima.modules.community.images -> edurima.modules.media.images",
+    "edurima.modules.community.router -> edurima.modules.media.service",
     "edurima.modules.community.router -> edurima.modules.auth.service",
     "edurima.modules.community.router -> edurima.modules.admin.service",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).

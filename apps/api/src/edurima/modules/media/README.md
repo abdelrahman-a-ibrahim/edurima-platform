@@ -10,12 +10,15 @@ Files and video: private uploads, short-lived signed URLs, and the pipeline that
 - Verification: before a key is attached the service checks that it sits under the lecture's prefix (no `..`), that the file exists, that its type is `video/mp4` and that it is at most `RECORDING_MAX_BYTES`. A file that fails the type or size check is deleted.
 - Playback: a signed GET URL valid for `MEDIA_URL_TTL_SECONDS` (5 minutes by default) plus `renew_after` (60% of the lifetime). The web player fetches a fresh URL silently before the old one expires and after a playback error, keeping the position, so the URL lifetime is never tied to the video length.
 - Payment screenshots (#152): the same signed upload for images, under `tenants/{tenant_id}/payment-proofs/`, with the exact size signed as well. `image_type()` reads the real type from the first bytes. `billing` owns the scan and the deletion.
+- Community images (#357): the same signed upload, under `tenants/{tenant_id}/community/{user_id}/`. `community` owns the scan, the clean copy and the deletion.
 - Course videos (#13): see "Video pipeline" below.
 - Deletion when a recording is replaced or removed, or its lecture is deleted.
 - The bucket stays private: there are no public URLs, and the signed URL is the only way to read a file.
 
 ## Public interface
-`service.py` (other modules may import only this):
+`images.py`: `clean_image` makes a safe WebP copy of a stranger's image: scaled down, no GPS or camera data (#357). It uses libvips (`pyvips`) with every reader blocked except JPEG, PNG and WebP. The `pyvips-binary` package carries libvips and its decoders inside, and `pip-audit` may not know advisories published for those, so also check the [libvips advisories](https://github.com/libvips/libvips/security/advisories) when updating.
+
+`service.py` (with `images.py`, all that other modules may import):
 - `create_recording_upload(storage, settings, *, tenant_id, session_id) -> UploadTicket` (`key`, `url`, `headers`, `expires_at`).
 - `verify_recording_upload(storage, settings, *, tenant_id, session_id, key)`: raises `BadRequestError` (400) when the key belongs to another lecture or tenant, the file is missing, or it is not an MP4 within the size limit.
 - `playback_ticket(storage, settings, key) -> PlaybackTicket` (`url`, `expires_at`, `renew_after`).

@@ -8,7 +8,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.privacy import personal_data_eraser, personal_data_exporter, rows_to_json
 from edurima.core.tenancy import current_tenant
-from edurima.modules.community.models import CommunityComment, CommunityLike, CommunityPost
+from edurima.modules.community import images
+from edurima.modules.community.models import (
+    CommunityComment,
+    CommunityImage,
+    CommunityLike,
+    CommunityPost,
+)
 
 POST_FIELDS = ("id", "kind", "title", "body", "created_at", "edited_at", "removed_at")
 COMMENT_FIELDS = ("id", "post_id", "body", "created_at", "edited_at", "removed_at")
@@ -49,6 +55,17 @@ async def export_likes(session: AsyncSession, user_id: UUID) -> list[dict[str, A
     return rows_to_json(list(rows), ("post_id", "comment_id", "created_at"))
 
 
+@personal_data_exporter("community_images")
+async def export_images(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """The images the user added to posts, oldest first."""
+    rows = await session.scalars(
+        select(CommunityImage)
+        .where(CommunityImage.tenant_id == current_tenant(), CommunityImage.author_id == user_id)
+        .order_by(CommunityImage.id)
+    )
+    return rows_to_json(list(rows), ("id", "post_id", "alt", "status", "created_at"))
+
+
 @personal_data_eraser("community")
 async def erase_community(session: AsyncSession, user_id: UUID) -> None:
     """Empty and take down what the user wrote, and forget their likes.
@@ -57,6 +74,7 @@ async def erase_community(session: AsyncSession, user_id: UUID) -> None:
     under a removed comment. A removed post takes its comments out of view.
     """
     tenant = current_tenant()
+    await images.forget_member(session, user_id)
     # Likes first, with the counts they were part of.
     for target, column in (
         (CommunityPost, CommunityLike.post_id),

@@ -59,6 +59,10 @@ class ObjectStorage(Protocol):
         """Contents of a small object; ``None`` when missing or over ``max_bytes``."""
         ...
 
+    async def write(self, key: str, data: bytes, *, content_type: str) -> None:
+        """Store a small object made by the platform itself."""
+        ...
+
     async def delete(self, key: str) -> None:
         """Delete the object (deleting a missing key is not an error)."""
         ...
@@ -135,6 +139,10 @@ class MemoryStorage:
         if data is None or len(data) > max_bytes:
             return None
         return StoredFile(data=data, etag=self.objects[key].etag)
+
+    async def write(self, key: str, data: bytes, *, content_type: str) -> None:
+        """Same as ``put``."""
+        self.put(key, data, content_type)
 
     async def delete(self, key: str) -> None:
         """Forget the object."""
