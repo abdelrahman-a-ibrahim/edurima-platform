@@ -39,4 +39,5 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 - Changing the courses of a published series must keep it ready.
 - Leaving a series never changes a student's access: enrollments point at courses and groups, not at the series.
 - Public pages (#325): `GET /catalog/series` and `/catalog/series/{slug}` are in `cohorts/series_router.py`, because they show open groups. Courses carry a `series` badge (`badges()`).
+- `GET /me/series` (#328, same file): the student's series with progress, the next course, and what is missing.
 - Admin endpoints: `GET/POST /admin/series`, `GET/PATCH /admin/series/{id}`, `PUT /admin/series/{id}/courses` (the full list in order, with level names). Every change is in the audit log under `series`.

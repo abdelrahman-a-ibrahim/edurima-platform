@@ -105,6 +105,42 @@ class SeriesDetailOut(SeriesOut):
     courses: list[SeriesCourseOut]
 
 
+class MySeriesCourseOut(BaseModel):
+    """One course of a series on "My learning" (#328)."""
+
+    id: UUID
+    slug: str
+    kind: str
+    title_en: str
+    title_ar: str
+    level_en: str
+    level_ar: str
+    owned: bool
+    # Lessons completed, or lectures that took place.
+    percent: int
+    # The student's groups of a live course; empty for a recorded one.
+    cohort_ids: list[UUID]
+    # Missing courses only: whether it can be bought now, and in which group.
+    on_sale: bool
+    group_slug: str | None
+
+
+class MySeriesOut(BaseModel):
+    """A series the student has at least one course of."""
+
+    id: UUID
+    slug: str
+    title_en: str
+    title_ar: str
+    # Whether the rest can be bought together.
+    on_sale: bool
+    # Over every course of the series, the missing ones included.
+    percent: int
+    # First course the student has and hasn't finished.
+    next_course_id: UUID | None
+    courses: list[MySeriesCourseOut]
+
+
 class CohortPageOut(BaseModel):
     """A page of catalog cards plus the cursor for the next page."""
 

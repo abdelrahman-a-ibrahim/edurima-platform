@@ -424,7 +424,14 @@
     "lecture": "المحاضرة {n}",
     "timesIn": "المواعيد بتوقيت {tz}.",
     "unavailableTitle": "تعذّر تحميل دوراتك الآن",
-    "unavailableBody": "حدّث الصفحة بعد قليل."
+    "unavailableBody": "حدّث الصفحة بعد قليل.",
+    "seriesProgress": "أنجزت {n}٪ من السلسلة",
+    "seriesNext": "التالي: {title}",
+    "seriesDone": "أنهيت كل دوراتك في هذه السلسلة.",
+    "seriesComplete": "أكمل بقية السلسلة",
+    "seriesMissing": "ليست ضمن دوراتك بعد",
+    "seriesBuy": "عرض هذه الدورة",
+    "seriesClosed": "غير متاحة للحجز الآن"
   },
   "recording": {
     "title": "تسجيل المحاضرة",
