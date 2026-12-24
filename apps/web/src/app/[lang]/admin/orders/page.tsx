@@ -66,10 +66,23 @@ function OrderCard({ order, locale, t }: { order: AdminOrder; locale: Locale; t:
               {ar ? order.item.course_title_ar : order.item.course_title_en} ·{" "}
               {order.item_type === "course"
                 ? t.adminCourses.kindRecorded
-                : ar
-                  ? order.item.name_ar
-                  : order.item.name_en}
+                : order.item_type === "series"
+                  ? t.checkout.series.name
+                  : ar
+                    ? order.item.name_ar
+                    : order.item.name_en}
             </p>
+          )}
+          {/* What a series order contains (#326). */}
+          {order.item?.contents && order.item.contents.length > 0 && (
+            <ul className="text-ink-muted mt-1 list-disc ps-5 text-sm">
+              {order.item.contents.map((x) => (
+                <li key={x.slug}>
+                  {ar ? x.course_title_ar : x.course_title_en}
+                  {x.name_en && <> · {ar ? x.name_ar : x.name_en}</>}
+                </li>
+              ))}
+            </ul>
           )}
         </div>
         {/* How much, and the order number support will hear. */}

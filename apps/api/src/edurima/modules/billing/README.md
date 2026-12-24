@@ -29,6 +29,8 @@ HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/payment-reference
 ## Data
 Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export`. Orders and payments are kept after account deletion for tax law; the user row they point to is anonymised.
 
+`order_items` (#326): what a series order contains, written once at checkout. Orders of a single item have no rows.
+
 `orders` (amounts in minor units, provider reference unique per provider, idempotency key unique per user, seat-hold `expires_at`, `customer_reference`) and `coupons`. See the data-model constraints in `models.py`.
 
 ## Configuration
@@ -48,3 +50,12 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 
 ## Recorded courses (#30)
 `POST /checkout` takes `cohort_id` or `course_id`, exactly one. `items.py` holds everything that differs between the two: the price, seats (recorded courses have none), enrollment, and names for pages and emails. A recorded course can be bought when it is published and has at least one lesson. Orders, coupons, InstaPay and expiry are the same for both.
+
+## Series (#326)
+`POST /checkout` also takes `series_id` with `cohort_ids`: the chosen group of each live course and workshop. `items.plan` turns any order into **lines** (seats and recorded courses), and every step works on the lines.
+
+- **Price:** the price of the series, from the database. A coupon can be limited to a series.
+- **Seats:** all chosen groups are held in one transaction, always in the same order, so two buyers can't block each other. If one group is full, nothing is held.
+- **Contents:** courses the student already has are left out. The lines are saved in `order_items`, so a series that changes later doesn't change old orders.
+- **Late payment:** takes every seat again, or changes nothing and answers `sold_out` to the admin who confirms it.
+- **Overlap:** a student can't have two unpaid orders for the same group or recorded course, one alone and one inside a series (`unpaid_order`).

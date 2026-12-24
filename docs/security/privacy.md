@@ -17,6 +17,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | One-time links (verify email, reset password) | `auth_one_time_tokens` (auth) | 7 days after expiry | `auth.purge_old_records`; deleted with the account |
 | MFA recovery codes (hashed) | `auth_mfa_recovery_codes` (auth) | While MFA is on | Deleted with the account |
 | Orders: item, amount, provider reference, transfer reference | `orders` (billing) | As long as tax and accounting law requires | Kept after deletion, but the account they point to is anonymised |
+| Courses inside a series order | `order_items` (billing) | Same as the order | Kept with the order |
 | Enrollments | `enrollments` (learning) | Same as orders (they link to them) | Kept, anonymised through the account |
 | Lesson progress: where the student stopped, what is complete | `lesson_progress` (learning) | While the account is open | Deleted at once with the account |
 | Waitlist places | `cohort_waitlist` (cohorts) | While the account is open | Deleted with the account; a held seat moves to the next person |
@@ -33,7 +34,7 @@ confirmed by the lawyer; until then nothing purges orders.
 ## Export (right of access)
 - Settings, "Download my data", calls `GET /me/export`.
 - The file is JSON with one section per module: `account`, `sign_ins`,
-  `orders`, `enrollments`, `lesson_progress`, `waitlist`, `team_requests`, plus `exported_at`.
+  `orders`, `order_items`, `enrollments`, `lesson_progress`, `waitlist`, `team_requests`, plus `exported_at`.
 - Each module registers its own exporter (`core/privacy.py`), so a new table
   with personal data adds a section in its module's `privacy.py`.
 - Never exported: password hash, MFA secret, token hashes.

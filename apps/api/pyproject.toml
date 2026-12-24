@@ -120,6 +120,7 @@ modules = [
 ignore_imports = [
     "edurima.modules.cohorts.router -> edurima.modules.catalog.service",
     "edurima.modules.billing.items -> edurima.modules.catalog.service",
+    "edurima.modules.billing.items -> edurima.modules.catalog.series",
     "edurima.modules.billing.items -> edurima.modules.cohorts.service",
     "edurima.modules.billing.items -> edurima.modules.learning.lessons",
     "edurima.modules.billing.items -> edurima.modules.learning.service",

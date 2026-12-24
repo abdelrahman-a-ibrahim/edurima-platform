@@ -44,13 +44,18 @@ function orderNumber(order: Order): string {
 
 /** Title, message and colour for each order status. */
 function statusView(order: Order, locale: Locale, t: Dictionary) {
-  // A recorded course has no seat or group to talk about (#30).
-  const recorded = order.item_type === "course";
+  // A recorded course has no seat or group to talk about (#30); a series has several (#326).
+  const own =
+    order.item_type === "course"
+      ? t.checkout.recorded
+      : order.item_type === "series"
+        ? t.checkout.series
+        : t.checkout;
   const views: Record<string, { title: string; body: string; tone: string; icon: ReactNode }> = {
     pending: {
-      title: recorded ? t.checkout.recorded.pendingTitle : t.checkout.pendingTitle,
+      title: own.pendingTitle,
       body: order.expires_at
-        ? interpolate(recorded ? t.checkout.recorded.pendingBody : t.checkout.pendingBody, {
+        ? interpolate(own.pendingBody, {
             time: formatDateTime(order.expires_at, locale, "Africa/Cairo"),
           })
         : "",
@@ -58,8 +63,8 @@ function statusView(order: Order, locale: Locale, t: Dictionary) {
       icon: "…",
     },
     paid: {
-      title: recorded ? t.checkout.recorded.paidTitle : t.checkout.paidTitle,
-      body: recorded ? t.checkout.recorded.paidBody : t.checkout.paidBody,
+      title: own.paidTitle,
+      body: own.paidBody,
       tone: "bg-success text-white",
       icon: <CheckIcon />,
     },
@@ -70,8 +75,8 @@ function statusView(order: Order, locale: Locale, t: Dictionary) {
       icon: "!",
     },
     expired: {
-      title: recorded ? t.checkout.recorded.expiredTitle : t.checkout.expiredTitle,
-      body: recorded ? t.checkout.recorded.expiredBody : t.checkout.expiredBody,
+      title: own.expiredTitle,
+      body: own.expiredBody,
       tone: "bg-coral text-white",
       icon: "!",
     },
@@ -108,8 +113,9 @@ async function OrderView({ params }: { params: Params }) {
   const ar = locale === "ar";
   const view = statusView(order, locale, t);
   const recorded = order.item_type === "course";
+  const series = order.item_type === "series";
   const coursePath = order.item
-    ? `/${locale}/courses/${recorded ? "recorded" : "live"}/${order.item.slug}`
+    ? `/${locale}/courses/${series ? "series" : recorded ? "recorded" : "live"}/${order.item.slug}`
     : `/${locale}/courses`;
   const instructions = order.payment?.instructions as InstapayInstructions | undefined;
 
@@ -155,12 +161,36 @@ async function OrderView({ params }: { params: Params }) {
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
           {order.item && (
             <>
-              <dt className="text-ink-muted">{t.checkout.course}</dt>
+              <dt className="text-ink-muted">
+                {series ? t.checkout.series.name : t.checkout.course}
+              </dt>
               <dd className="font-semibold">
                 {ar ? order.item.course_title_ar : order.item.course_title_en}
               </dd>
+              {/* The courses of a series, each with its group. */}
+              {series && (
+                <>
+                  <dt className="text-ink-muted">{t.checkout.series.contents}</dt>
+                  <dd>
+                    <ul className="flex flex-col gap-2">
+                      {order.item.contents?.map((x) => (
+                        <li key={x.slug}>
+                          <span className="font-semibold">
+                            {ar ? x.course_title_ar : x.course_title_en}
+                          </span>
+                          {x.name_en && (
+                            <span className="text-ink-muted block">
+                              {ar ? x.name_ar : x.name_en}
+                            </span>
+                          )}
+                        </li>
+                      ))}
+                    </ul>
+                  </dd>
+                </>
+              )}
               {/* Recorded courses have no group. */}
-              {!recorded && (
+              {!recorded && !series && (
                 <>
                   <dt className="text-ink-muted">{t.checkout.group}</dt>
                   <dd className="font-semibold">{ar ? order.item.name_ar : order.item.name_en}</dd>
@@ -210,7 +240,7 @@ async function OrderView({ params }: { params: Params }) {
           </ButtonLink>
         )}
         <Link href={coursePath} className="text-accent self-center text-sm font-semibold">
-          {t.checkout.backToCourse}
+          {series ? t.checkout.series.back : t.checkout.backToCourse}
         </Link>
       </div>
     </div>

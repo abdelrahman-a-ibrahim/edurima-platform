@@ -8,31 +8,41 @@ from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 
 class CheckoutIn(BaseModel):
-    """Buy a seat in a group or a recorded course. The server computes the price."""
+    """Buy a seat in a group, a recorded course or a full series.
 
-    # Exactly one of the two.
+    The server computes the price.
+    """
+
+    # Exactly one of the three.
     cohort_id: UUID | None = None
     course_id: UUID | None = None
+    series_id: UUID | None = None
+    # With a series: the chosen group of each live course and workshop in it.
+    cohort_ids: Annotated[list[UUID], Field(max_length=50)] = []
     currency: Literal["EGP", "USD"] = "EGP"
     provider: Literal["instapay"] = "instapay"
     coupon_code: str | None = Field(default=None, max_length=40)
 
     @model_validator(mode="after")
     def _one_item(self) -> Self:
-        """Refuse a request that names nothing, or both."""
-        if (self.cohort_id is None) == (self.course_id is None):
-            raise ValueError("Send either cohort_id or course_id.")
+        """Refuse a request that names nothing, or more than one thing."""
+        if sum(x is not None for x in (self.cohort_id, self.course_id, self.series_id)) != 1:
+            raise ValueError("Send exactly one of cohort_id, course_id and series_id.")
+        if self.cohort_ids and self.series_id is None:
+            raise ValueError("cohort_ids goes with series_id only.")
         return self
 
     @property
     def item_type(self) -> str:
         """What kind of item this is, as orders store it."""
+        if self.series_id is not None:
+            return "series"
         return "course" if self.cohort_id is None else "cohort"
 
     @property
     def item_id(self) -> UUID:
         """The id that was sent."""
-        item_id = self.cohort_id or self.course_id
+        item_id = self.cohort_id or self.course_id or self.series_id
         assert item_id is not None  # noqa: S101 (the validator checked it)
         return item_id
 
@@ -82,13 +92,16 @@ class PaymentOut(BaseModel):
 class OrderItemOut(BaseModel):
     """What was bought, for display (checkout result and order pages)."""
 
-    # Slug of the cohort or the recorded course, used to link back to its page.
+    # Slug of the cohort, recorded course or series, used to link back to its page.
     slug: str
-    # The group; empty for a recorded course.
+    # The group; empty for a recorded course and for a series.
     name_en: str
     name_ar: str
+    # Title of the course, or of the series.
     course_title_en: str
     course_title_ar: str
+    # A series: the courses in this order, each with its group. Empty otherwise.
+    contents: list["OrderItemOut"] = []
 
 
 class OrderOut(BaseModel):
@@ -160,7 +173,7 @@ class AdminCouponIn(BaseModel):
     expires_at: AwareDatetime | None = None
     max_uses: Annotated[int, Field(ge=1)] | None = None
     per_user_limit: Annotated[int, Field(ge=1, le=100)] = 1
-    # Limit the coupon to one cohort (None = any).
+    # Limit the coupon to one cohort, recorded course or series (None = any).
     applies_to_item_id: UUID | None = None
     is_active: bool = True
 

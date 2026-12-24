@@ -27,8 +27,10 @@ type Method = "instapay" | "paymob";
 
 type Props = {
   locale: Locale;
-  /** A seat in a group, or a recorded course (#30). */
-  item: { cohort_id: string } | { course_id: string };
+  /** A seat in a group, a recorded course (#30), or a series with the chosen groups (#326). */
+  item: { cohort_id: string } | { course_id: string } | { series_id: string; cohort_ids: string[] };
+  /** Why the form can't be sent yet (e.g. a group is not chosen); shown by the button. */
+  blocked?: string;
   /** Whether Paymob (cards, wallets) is switched on (config/features.ts). */
   paymobAvailable: boolean;
   t: Pick<Dictionary, "checkout" | "errors">;
@@ -42,7 +44,7 @@ function withLinks(template: string, links: Record<string, ReactNode>): ReactNod
   });
 }
 
-export function CheckoutForm({ locale, item, paymobAvailable, t }: Props) {
+export function CheckoutForm({ locale, item, blocked, paymobAvailable, t }: Props) {
   const schema = z.object({
     method: z.enum(["instapay", "paymob"]),
     coupon: z.string().trim().max(40),
@@ -70,6 +72,7 @@ export function CheckoutForm({ locale, item, paymobAvailable, t }: Props) {
       api.POST("/checkout", {
         params: { header: { "idempotency-key": idempotencyKey } },
         body: {
+          cohort_ids: [], // Only a series sends groups.
           ...item,
           provider,
           // InstaPay takes Egyptian pounds; USD arrives with Paddle (#31).
@@ -88,6 +91,8 @@ export function CheckoutForm({ locale, item, paymobAvailable, t }: Props) {
       setError("coupon", { message: errorMessage(t, p) });
     } else {
       setProblem(p);
+      // Seats may have changed since the page loaded.
+      router.refresh();
     }
   }
 
@@ -118,6 +123,15 @@ export function CheckoutForm({ locale, item, paymobAvailable, t }: Props) {
               className="mt-2 inline-block font-semibold underline"
             >
               {t.checkout.goToLearning}
+            </Link>
+          )}
+          {/* An unpaid order for the same course: pay that one, or let it end. */}
+          {problem.code === "unpaid_order" && problem.order_id && (
+            <Link
+              href={`/${locale}/orders/${problem.order_id}`}
+              className="mt-2 inline-block font-semibold underline"
+            >
+              {t.checkout.openOrder}
             </Link>
           )}
         </Alert>
@@ -205,7 +219,8 @@ export function CheckoutForm({ locale, item, paymobAvailable, t }: Props) {
         )}
       </div>
 
-      <Button type="submit" disabled={formState.isSubmitting}>
+      {blocked && <p className="text-ink-muted text-sm">{blocked}</p>}
+      <Button type="submit" disabled={formState.isSubmitting || Boolean(blocked)}>
         {t.checkout.submit}
       </Button>
     </form>

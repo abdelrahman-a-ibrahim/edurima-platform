@@ -103,7 +103,10 @@
     "google_failed": "We couldn't sign you in with Google. Try again, or use your email and password.",
     "google_email": "Google hasn't confirmed this email address yet. Confirm it with Google, or sign up with your email.",
     "google_link": "You already have an Edurima account with this email. Log in with your password.",
-    "google_staff": "This account uses two-step sign-in. Log in with your password."
+    "google_staff": "This account uses two-step sign-in. Log in with your password.",
+    "unpaid_order": "You have an unpaid order that includes this course. Pay it, or wait until its time ends.",
+    "bad_request_choose_groups": "Choose one group for each live course.",
+    "bad_request_unknown_group": "One of the groups changed. Refresh the page and choose again."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -339,6 +342,29 @@
       "paidBody": "Payment confirmed. Watch it whenever you like.",
       "expiredTitle": "This order ended",
       "expiredBody": "We didn't receive the payment in time. Already paid? Write to us with your order number and we'll sort it out. Otherwise, order again."
+    },
+    "openOrder": "Open that order",
+    "series": {
+      "name": "Series",
+      "title": "Buy the full series",
+      "chooseTitle": "Choose your groups",
+      "chooseBody": "Pick one group for each live course.",
+      "chooseFirst": "Choose a group for each live course first.",
+      "seats": "Starts {date} · seats left: {n}",
+      "groupFull": "Full",
+      "closedTitle": "The full series isn't open for booking right now",
+      "closedBody": "One of its courses has no open group. You can still take the other courses.",
+      "contents": "What's included",
+      "back": "Back to the series",
+      "soldOut": "One of the groups you chose is full now, so nothing was booked. Choose another group.",
+      "bookingClosed": "Booking for one of the groups you chose is closed. Choose another group.",
+      "alreadyEnrolled": "You already have every course in this series.",
+      "pendingTitle": "One step left",
+      "pendingBody": "Complete the payment before {time}. Your seats are held until then.",
+      "paidTitle": "The full series is yours!",
+      "paidBody": "Payment confirmed. Your courses, groups and lecture schedules are in My learning.",
+      "expiredTitle": "This order ended",
+      "expiredBody": "We didn't receive the payment in time, so the seats went back to the groups. Already paid? Write to us with your order number and we'll sort it out."
     }
   },
   "instapay": {

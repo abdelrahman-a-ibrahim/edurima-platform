@@ -266,6 +266,20 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
           "Full refund within 14 days of purchase, as long as you have completed less than 25% of the course.",
         ],
       },
+      // Series (#326): a proposal, to be reviewed by the lawyer with the rest.
+      {
+        id: "series",
+        heading: "Full series",
+        body: [
+          {
+            list: [
+              "Each course in the series follows its own rules above: live, workshop or recorded.",
+              "While every course is still within its refund window: full refund of the series price.",
+              "After that you can return the courses still within their window. We refund what you paid for the series minus the single price of the courses you keep, if anything is left.",
+            ],
+          },
+        ],
+      },
       {
         id: "ours",
         heading: "If we cancel or don't deliver",

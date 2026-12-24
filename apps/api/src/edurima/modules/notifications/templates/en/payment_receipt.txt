@@ -1,8 +1,12 @@
 Hi {{ name }},
 
-{% if recorded %}We've received your payment. Your course is open: watch it whenever you like.{% else %}We've received your payment and your seat is confirmed.{% endif %}
+{% if recorded %}We've received your payment. Your course is open: watch it whenever you like.{% elif contents %}We've received your payment. Everything in the series is yours: recorded courses are open now, and your seats in the groups are confirmed.{% else %}We've received your payment and your seat is confirmed.{% endif %}
 
-Course: {{ course_title }}
+{% if contents %}Series{% else %}Course{% endif %}: {{ course_title }}
+{% for x in contents %}
+- {{ x.course_title }}{% if x.cohort_name %} (Group: {{ x.cohort_name }}){% endif %}
+
+{% endfor %}
 {% if cohort_name %}
 Group: {{ cohort_name }}
 {% endif %}

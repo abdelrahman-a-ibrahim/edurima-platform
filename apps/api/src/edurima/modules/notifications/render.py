@@ -55,6 +55,14 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "One step left: pay with InstaPay to open your course",
         "ar": "باقي خطوة واحدة: ادفع عبر إنستاباي لفتح دورتك",
     },
+    "payment_receipt_series": {
+        "en": "You're in! Payment receipt and what your series includes",
+        "ar": "أهلًا بك! إيصال الدفع ومحتوى السلسلة",
+    },
+    "instapay_instructions_series": {
+        "en": "One step left: pay with InstaPay to confirm your series",
+        "ar": "باقي خطوة واحدة: ادفع عبر إنستاباي لتأكيد السلسلة",
+    },
     "waitlist_offer": {
         "en": "A seat opened up for you in {course_title}",
         "ar": "أصبح لك مكان في {course_title}",
@@ -90,12 +98,13 @@ def render(template: str, locale: str, context: dict[str, Any]) -> tuple[str, st
         ``(subject, html, text)``.
     """
     locale = locale if locale in LOCALES else "ar"
-    # Orders of a recorded course have their own subject (#30).
-    recorded = f"{template}_recorded"
-    key = recorded if context.get("recorded") and recorded in SUBJECTS else template
+    # Orders of a recorded course (#30) and of a series (#326) have their own subjects.
+    kind = "recorded" if context.get("recorded") else "series" if context.get("contents") else ""
+    key = f"{template}_{kind}" if f"{template}_{kind}" in SUBJECTS else template
     subject = SUBJECTS[key][locale].format_map(context)
     # Images (the logo block) are served by the web app; emails need absolute URLs.
-    context = {"asset_base": get_settings().web_base_url, "recorded": False, **context}
+    defaults = {"asset_base": get_settings().web_base_url, "recorded": False, "contents": []}
+    context = {**defaults, **context}
     html = _env.get_template(f"{locale}/{template}.html").render(subject=subject, **context)
     text = _env.get_template(f"{locale}/{template}.txt").render(subject=subject, **context)
     return subject, html, text
