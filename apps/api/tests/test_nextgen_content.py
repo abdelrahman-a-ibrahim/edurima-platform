@@ -2,6 +2,7 @@
 
 import asyncio
 import re
+from typing import Any
 
 import pytest
 from sqlalchemy import delete, select, update
@@ -9,8 +10,12 @@ from sqlalchemy import delete, select, update
 from edurima.modules.catalog import young
 from edurima.modules.catalog.models import Course
 from edurima.modules.cohorts.young_schemas import UnitBody, YoungProfileBody
-from edurima.nextgen import load
+from edurima.modules.exercises.admin import list_exercises
+from edurima.modules.exercises.admin_router import AdminExerciseIn
+from edurima.modules.exercises.models import Exercise
+from edurima.nextgen import load, load_exercises
 from edurima.nextgen_content import COURSES, YoungCourseText
+from edurima.nextgen_exercises import EXERCISES
 from tests.conftest import requires_db
 from tests.modules.test_auth import _ensure_default_tenant
 from tests.modules.test_billing import _db
@@ -61,6 +66,8 @@ def test_school_courses_say_they_are_not_official() -> None:
 @requires_db
 def test_loading_twice_keeps_the_owners_changes() -> None:
     asyncio.run(_ensure_default_tenant())
+    ours = select(Course.id).where(Course.slug.in_(SLUGS))
+    _db(lambda s: s.execute(delete(Exercise).where(Exercise.course_id.in_(ours))))
     _db(lambda s: s.execute(delete(Course).where(Course.slug.in_(SLUGS))))
     assert _db(load) == SLUGS
 
@@ -73,3 +80,30 @@ def test_loading_twice_keeps_the_owners_changes() -> None:
     assert _db(load) == []
     title = _db(lambda s: s.scalar(select(Course.title_en).where(Course.id == course.id)))
     assert title == "Mine"
+
+
+@pytest.mark.parametrize("course", COURSES, ids=SLUGS)
+def test_every_course_has_a_first_exercise_the_admin_form_accepts(
+    course: YoungCourseText,
+) -> None:
+    title, questions = EXERCISES[course.slug]
+    AdminExerciseIn(title_en=title.en, title_ar=title.ar, questions=list(questions))
+    assert len(questions) == 4
+    for question in questions:
+        assert question["explanation_en"] and re.search("[؀-ۿ]", question["explanation_ar"])
+        assert re.search("[؀-ۿ]", question["prompt_ar"])
+
+
+@requires_db
+def test_first_exercises_are_added_once_as_drafts() -> None:
+    asyncio.run(_ensure_default_tenant())
+
+    async def twice(s: Any) -> tuple[list[str], list[str], list[Any]]:
+        await load(s)
+        first, again = await load_exercises(s), await load_exercises(s)
+        course_id = await s.scalar(select(Course.id).where(Course.slug == SLUGS[0]))
+        return first, again, await list_exercises(s, course_id)
+
+    first, again, exercises = _db(twice)
+    assert set(first) <= set(SLUGS) and again == []
+    assert [e.published for e in exercises] == [False]

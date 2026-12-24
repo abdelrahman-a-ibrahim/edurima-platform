@@ -20,6 +20,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { ExerciseList } from "@/components/exercises/exercise-list";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { StatusBadge } from "@/components/catalog/status-badge";
 import { CourseCard } from "@/components/learning/course-progress";
@@ -34,6 +35,7 @@ import { cn } from "@/lib/cn";
 import { formatDate, formatNumber, formatTime, interpolate } from "@/lib/format";
 import { endsAt, type MyCohort, nextLecture, upcoming } from "@/lib/learning";
 import { getMyCohorts, getMyCourses, getMySeries, requestTime } from "@/lib/learning";
+import { getMyExercises } from "@/lib/exercises";
 import { requireUser } from "@/lib/session";
 import { publicApiUrl } from "@/lib/runtime-config";
 
@@ -165,11 +167,12 @@ function CohortCard({
 async function Dashboard({ locale }: { locale: Locale }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/dashboard`);
-  const [t, result, recorded, series] = await Promise.all([
+  const [t, result, recorded, series, exercises] = await Promise.all([
     getDictionary(locale),
     getMyCohorts(),
     getMyCourses(),
     getMySeries(),
+    getMyExercises(),
   ]);
   const firstName = user.full_name.split(" ")[0] ?? user.full_name;
   const now = requestTime();
@@ -224,6 +227,7 @@ async function Dashboard({ locale }: { locale: Locale }) {
   const otherCohorts = cohorts.filter((c) => !inSeries.has(c.id));
   const otherCourses = courses.filter((c) => !inSeries.has(c.id));
 
+  const todo = (exercises ?? []).filter((e) => e.open && !e.finished).slice(0, 3);
   const next = nextLecture(cohorts, now);
   const ar = locale === "ar";
   const soon = next && new Date(next.session.starts_at).getTime() - now < REFRESH_WINDOW_MS;
@@ -263,6 +267,23 @@ async function Dashboard({ locale }: { locale: Locale }) {
         cohorts.length > 0 && <p className="text-ink-muted">{t.learning.noNext}</p>
       )}
       {soon && <AutoRefresh seconds={30} />}
+
+      {/* Exercises to do now; the rest are one click away (#376). */}
+      {exercises && exercises.length > 0 && (
+        <section>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-2xl font-extrabold">{t.exercises.title}</h2>
+            <Link href={`/${locale}/exercises`} className="text-accent font-semibold">
+              {t.exercises.all}
+            </Link>
+          </div>
+          {todo.length > 0 ? (
+            <ExerciseList exercises={todo} locale={locale} t={t.exercises} showCourse />
+          ) : (
+            <p className="text-ink-muted">{t.exercises.nothingNow}</p>
+          )}
+        </section>
+      )}
 
       {/* Each series: its courses in order, the missing ones included (#328). */}
       {series.map((x) => (

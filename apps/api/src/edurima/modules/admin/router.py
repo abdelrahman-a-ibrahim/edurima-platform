@@ -56,6 +56,7 @@ async def admin_audit_log(
         "community_space",
         "community_post",
         "community_comment",
+        "exercise",
     ]
     | None = None,
     target_id: UUID | None = None,

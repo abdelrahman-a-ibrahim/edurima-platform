@@ -17,6 +17,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | One-time links (verify email, reset password) | `auth_one_time_tokens` (auth) | 7 days after expiry | `auth.purge_old_records`; deleted with the account |
 | MFA recovery codes (hashed) | `auth_mfa_recovery_codes` (auth) | While MFA is on | Deleted with the account |
 | Children's accounts: username, guardian, date of birth | `users` (auth), `young_students` (family) | While the account is open | Anonymised or deleted at once when the guardian deletes the child's account or their own |
+| Tries at exercises: answers, right or wrong, time | `exercise_attempts` (exercises) | While the account is open | Deleted at once with the account |
 | Guardians' answers: given or withdrawn, time, text version, language, IP | `guardian_consents` (family) | While the child's account is open | Deleted at once with the child's account |
 | Orders: item, amount, provider reference, transfer reference | `orders` (billing) | As long as tax and accounting law requires | Kept after deletion, but the account they point to is anonymised |
 | Courses inside a series order | `order_items` (billing) | Same as the order | Kept with the order |

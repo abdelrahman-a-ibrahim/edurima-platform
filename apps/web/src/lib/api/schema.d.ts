@@ -477,6 +477,30 @@ export interface paths {
         patch: operations["admin_update_course_admin_courses__course_id__patch"];
         trace?: never;
     };
+    "/admin/courses/{course_id}/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Exercises
+         * @description Every exercise of a course, drafts included.
+         */
+        get: operations["admin_exercises_admin_courses__course_id__exercises_get"];
+        put?: never;
+        /**
+         * Admin Add Exercise
+         * @description Write a new exercise; audited.
+         */
+        post: operations["admin_add_exercise_admin_courses__course_id__exercises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/courses/{course_id}/lessons": {
         parameters: {
             query?: never;
@@ -604,6 +628,50 @@ export interface paths {
          * @description Move the course back to the adults' catalog, as a draft. Audited.
          */
         delete: operations["admin_drop_young_admin_courses__course_id__young_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/exercises/{exercise_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Save Exercise
+         * @description Replace the exercise and its questions; audited.
+         */
+        put: operations["admin_save_exercise_admin_exercises__exercise_id__put"];
+        post?: never;
+        /**
+         * Admin Delete Exercise
+         * @description Delete an exercise nobody has tried; audited.
+         */
+        delete: operations["admin_delete_exercise_admin_exercises__exercise_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/exercises/{exercise_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Exercise Results
+         * @description Each student's best try, and which questions are hard.
+         */
+        get: operations["admin_exercise_results_admin_exercises__exercise_id__results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -2065,6 +2133,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/exercises/{exercise_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open Exercise
+         * @description One exercise with the last try. Someone else's course answers 404.
+         */
+        get: operations["open_exercise_exercises__exercise_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exercises/{exercise_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Attempt
+         * @description Mark a try: which questions are right, and the answers after the last one.
+         */
+        post: operations["send_attempt_exercises__exercise_id__attempts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/family/children": {
         parameters: {
             query?: never;
@@ -2541,6 +2649,26 @@ export interface paths {
          *     clears this browser's cookies. Same rate limit as changing the password.
          */
         post: operations["delete_my_account_me_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Exercises
+         * @description Exercises of the student's courses, closed ones included.
+         */
+        get: operations["my_exercises_me_exercises_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -3312,6 +3440,78 @@ export interface components {
             user_id: string;
         };
         /**
+         * AdminExerciseIn
+         * @description The whole exercise, as the form holds it.
+         */
+        AdminExerciseIn: {
+            /** After Lecture */
+            after_lecture?: number | null;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            /**
+             * Max Tries
+             * @default 3
+             */
+            max_tries: number;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Questions
+             * @default []
+             */
+            questions: components["schemas"]["AdminQuestion"][];
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminExerciseOut
+         * @description An exercise with its answers and how many students tried it.
+         */
+        AdminExerciseOut: {
+            /** After Lecture */
+            after_lecture?: number | null;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            /**
+             * Max Tries
+             * @default 3
+             */
+            max_tries: number;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Questions
+             * @default []
+             */
+            questions: components["schemas"]["AdminQuestion"][];
+            /** Solved */
+            solved: number;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Tried */
+            tried: number;
+        };
+        /**
          * AdminInstructorIn
          * @description Assign an instructor by the email of their account (role must be instructor).
          */
@@ -3409,6 +3609,26 @@ export interface components {
             video_id?: string | null;
         };
         /**
+         * AdminOption
+         * @description An option; for ``order`` the list itself is the right order.
+         */
+        AdminOption: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Right
+             * @default false
+             */
+            right: boolean;
+            /**
+             * Text Ar
+             * @default
+             */
+            text_ar: string;
+            /** Text En */
+            text_en: string;
+        };
+        /**
          * AdminOrderOut
          * @description An order as an admin sees it in the payments queue.
          */
@@ -3465,6 +3685,53 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /**
+         * AdminQuestion
+         * @description A question with its answer: only admins ever receive this.
+         */
+        AdminQuestion: {
+            /**
+             * Accepted
+             * @default []
+             */
+            accepted: string[];
+            /**
+             * Code
+             * @default
+             */
+            code: string;
+            /**
+             * Explanation Ar
+             * @default
+             */
+            explanation_ar: string;
+            /**
+             * Explanation En
+             * @default
+             */
+            explanation_en: string;
+            /** Id */
+            id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "one" | "many" | "order" | "number" | "text";
+            /**
+             * Options
+             * @default []
+             */
+            options: components["schemas"]["AdminOption"][];
+            /** Prompt Ar */
+            prompt_ar: string;
+            /** Prompt En */
+            prompt_en: string;
+            /**
+             * Tolerance
+             * @default 0
+             */
+            tolerance: number;
         };
         /**
          * AdminRecordingIn
@@ -3938,6 +4205,16 @@ export interface components {
             key: string;
             /** Url */
             url: string;
+        };
+        /**
+         * AttemptIn
+         * @description The answers by question: option ids, or one written answer.
+         */
+        AttemptIn: {
+            /** Answers */
+            answers: {
+                [key: string]: string[];
+            };
         };
         /**
          * AuditEntryOut
@@ -4421,6 +4698,106 @@ export interface components {
              * Format: email
              */
             email: string;
+        };
+        /**
+         * ExerciseDetailOut
+         * @description An open exercise with its questions.
+         */
+        ExerciseDetailOut: {
+            /** After Lecture */
+            after_lecture: number | null;
+            /** Best */
+            best: number | null;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["QuestionOut"][];
+            /** Lesson Id */
+            lesson_id: string | null;
+            /** Max Tries */
+            max_tries: number;
+            /** Open */
+            open: boolean;
+            /** Opens At */
+            opens_at: string | null;
+            /** Questions */
+            questions: number;
+            /** Solved */
+            solved: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Tries Used */
+            tries_used: number;
+        };
+        /**
+         * ExerciseOut
+         * @description One line in the student's list.
+         */
+        ExerciseOut: {
+            /** After Lecture */
+            after_lecture: number | null;
+            /** Best */
+            best: number | null;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lesson Id */
+            lesson_id: string | null;
+            /** Max Tries */
+            max_tries: number;
+            /** Open */
+            open: boolean;
+            /** Opens At */
+            opens_at: string | null;
+            /** Questions */
+            questions: number;
+            /** Solved */
+            solved: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Tries Used */
+            tries_used: number;
+        };
+        /**
+         * ExerciseResultsOut
+         * @description The results page of one exercise.
+         */
+        ExerciseResultsOut: {
+            /** Questions */
+            questions: components["schemas"]["QuestionResultOut"][];
+            /** Students */
+            students: components["schemas"]["StudentResultOut"][];
         };
         /**
          * FeedOut
@@ -5011,6 +5388,18 @@ export interface components {
             post_id?: string | null;
         };
         /**
+         * OptionOut
+         * @description One option to choose or to put in order.
+         */
+        OptionOut: {
+            /** Id */
+            id: string;
+            /** Text Ar */
+            text_ar: string;
+            /** Text En */
+            text_en: string;
+        };
+        /**
          * OrderIn
          * @description Every lesson of the course, in the new order.
          */
@@ -5408,6 +5797,57 @@ export interface components {
             expires_at: string;
             /** Url */
             url: string;
+        };
+        /**
+         * QuestionOut
+         * @description One question. The last three fields stay empty until the last try is over.
+         */
+        QuestionOut: {
+            /** Accepted */
+            accepted: string[] | null;
+            /** Answer */
+            answer: string[];
+            /** Code */
+            code: string;
+            /** Explanation Ar */
+            explanation_ar: string | null;
+            /** Explanation En */
+            explanation_en: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "one" | "many" | "order" | "number" | "text";
+            /** Options */
+            options: components["schemas"]["OptionOut"][];
+            /** Prompt Ar */
+            prompt_ar: string;
+            /** Prompt En */
+            prompt_en: string;
+            /** Right */
+            right: boolean | null;
+        };
+        /**
+         * QuestionResultOut
+         * @description How many students had a question right in their first try.
+         */
+        QuestionResultOut: {
+            /** Prompt Ar */
+            prompt_ar: string;
+            /** Prompt En */
+            prompt_en: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Right First */
+            right_first: number;
         };
         /**
          * RecordedCourseDetailOut
@@ -5842,6 +6282,32 @@ export interface components {
             status: string;
         };
         /**
+         * StudentResultOut
+         * @description One student's tries.
+         */
+        StudentResultOut: {
+            /** Best */
+            best: number;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Name */
+            name: string;
+            /** Solved */
+            solved: boolean;
+            /** Total */
+            total: number;
+            /** Tries */
+            tries: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
          * SuspendIn
          * @description For how long, and a note for other admins.
          */
@@ -6230,7 +6696,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -7016,6 +7482,72 @@ export interface operations {
             };
         };
     };
+    admin_exercises_admin_courses__course_id__exercises_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminExerciseOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_exercise_admin_courses__course_id__exercises_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminExerciseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminExerciseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_lessons_admin_courses__course_id__lessons_get: {
         parameters: {
             query?: never;
@@ -7305,6 +7837,101 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_exercise_admin_exercises__exercise_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminExerciseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminExerciseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_exercise_admin_exercises__exercise_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_exercise_results_admin_exercises__exercise_id__results_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseResultsOut"];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -9917,6 +10544,72 @@ export interface operations {
             };
         };
     };
+    open_exercise_exercises__exercise_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_attempt_exercises__exercise_id__attempts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     my_children_family_children_get: {
         parameters: {
             query?: never;
@@ -10674,6 +11367,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_exercises_me_exercises_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseOut"][];
                 };
             };
         };

@@ -1362,6 +1362,170 @@
         "title": "AdminEnrollmentOut",
         "type": "object"
       },
+      "AdminExerciseIn": {
+        "description": "The whole exercise, as the form holds it.",
+        "properties": {
+          "after_lecture": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Lecture"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "max_tries": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Tries",
+            "type": "integer"
+          },
+          "published": {
+            "default": false,
+            "title": "Published",
+            "type": "boolean"
+          },
+          "questions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdminQuestion"
+            },
+            "maxItems": 50,
+            "title": "Questions",
+            "type": "array"
+          },
+          "title_ar": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title_en",
+          "title_ar"
+        ],
+        "title": "AdminExerciseIn",
+        "type": "object"
+      },
+      "AdminExerciseOut": {
+        "description": "An exercise with its answers and how many students tried it.",
+        "properties": {
+          "after_lecture": {
+            "anyOf": [
+              {
+                "maximum": 200.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Lecture"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "max_tries": {
+            "default": 3,
+            "maximum": 10.0,
+            "minimum": 1.0,
+            "title": "Max Tries",
+            "type": "integer"
+          },
+          "published": {
+            "default": false,
+            "title": "Published",
+            "type": "boolean"
+          },
+          "questions": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdminQuestion"
+            },
+            "maxItems": 50,
+            "title": "Questions",
+            "type": "array"
+          },
+          "solved": {
+            "title": "Solved",
+            "type": "integer"
+          },
+          "title_ar": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "maxLength": 160,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title En",
+            "type": "string"
+          },
+          "tried": {
+            "title": "Tried",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "title_en",
+          "title_ar",
+          "id",
+          "course_id",
+          "tried",
+          "solved"
+        ],
+        "title": "AdminExerciseOut",
+        "type": "object"
+      },
       "AdminInstructorIn": {
         "description": "Assign an instructor by the email of their account (role must be instructor).",
         "properties": {
@@ -1593,6 +1757,46 @@
         "title": "AdminLessonPatch",
         "type": "object"
       },
+      "AdminOption": {
+        "description": "An option; for ``order`` the list itself is the right order.",
+        "properties": {
+          "id": {
+            "anyOf": [
+              {
+                "pattern": "^[0-9a-f]{8}$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "right": {
+            "default": false,
+            "title": "Right",
+            "type": "boolean"
+          },
+          "text_ar": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Text Ar",
+            "type": "string"
+          },
+          "text_en": {
+            "maxLength": 300,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Text En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "text_en"
+        ],
+        "title": "AdminOption",
+        "type": "object"
+      },
       "AdminOrderOut": {
         "description": "An order as an admin sees it in the payments queue.",
         "properties": {
@@ -1757,6 +1961,99 @@
           "expires_at"
         ],
         "title": "AdminOrderOut",
+        "type": "object"
+      },
+      "AdminQuestion": {
+        "description": "A question with its answer: only admins ever receive this.",
+        "properties": {
+          "accepted": {
+            "default": [],
+            "items": {
+              "maxLength": 300,
+              "type": "string"
+            },
+            "maxItems": 10,
+            "title": "Accepted",
+            "type": "array"
+          },
+          "code": {
+            "default": "",
+            "maxLength": 4000,
+            "title": "Code",
+            "type": "string"
+          },
+          "explanation_ar": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Explanation Ar",
+            "type": "string"
+          },
+          "explanation_en": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "Explanation En",
+            "type": "string"
+          },
+          "id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Id"
+          },
+          "kind": {
+            "enum": [
+              "one",
+              "many",
+              "order",
+              "number",
+              "text"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "options": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/AdminOption"
+            },
+            "maxItems": 10,
+            "title": "Options",
+            "type": "array"
+          },
+          "prompt_ar": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Prompt Ar",
+            "type": "string"
+          },
+          "prompt_en": {
+            "maxLength": 2000,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Prompt En",
+            "type": "string"
+          },
+          "tolerance": {
+            "default": 0,
+            "maximum": 1000000.0,
+            "minimum": 0.0,
+            "title": "Tolerance",
+            "type": "number"
+          }
+        },
+        "required": [
+          "kind",
+          "prompt_en",
+          "prompt_ar"
+        ],
+        "title": "AdminQuestion",
         "type": "object"
       },
       "AdminRecordingIn": {
@@ -2797,6 +3094,32 @@
           "expires_at"
         ],
         "title": "AttachmentUploadOut",
+        "type": "object"
+      },
+      "AttemptIn": {
+        "description": "The answers by question: option ids, or one written answer.",
+        "properties": {
+          "answers": {
+            "additionalProperties": {
+              "items": {
+                "maxLength": 300,
+                "type": "string"
+              },
+              "maxItems": 20,
+              "type": "array"
+            },
+            "maxProperties": 50,
+            "propertyNames": {
+              "format": "uuid"
+            },
+            "title": "Answers",
+            "type": "object"
+          }
+        },
+        "required": [
+          "answers"
+        ],
+        "title": "AttemptIn",
         "type": "object"
       },
       "AuditEntryOut": {
@@ -3863,6 +4186,281 @@
           "email"
         ],
         "title": "EmailIn",
+        "type": "object"
+      },
+      "ExerciseDetailOut": {
+        "description": "An open exercise with its questions.",
+        "properties": {
+          "after_lecture": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Lecture"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "items": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionOut"
+            },
+            "title": "Items",
+            "type": "array"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "max_tries": {
+            "title": "Max Tries",
+            "type": "integer"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "solved": {
+            "title": "Solved",
+            "type": "boolean"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          },
+          "tries_used": {
+            "title": "Tries Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "course_id",
+          "course_title_en",
+          "course_title_ar",
+          "lesson_id",
+          "after_lecture",
+          "title_en",
+          "title_ar",
+          "questions",
+          "open",
+          "opens_at",
+          "max_tries",
+          "tries_used",
+          "best",
+          "finished",
+          "solved",
+          "items"
+        ],
+        "title": "ExerciseDetailOut",
+        "type": "object"
+      },
+      "ExerciseOut": {
+        "description": "One line in the student's list.",
+        "properties": {
+          "after_lecture": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "After Lecture"
+          },
+          "best": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lesson_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Lesson Id"
+          },
+          "max_tries": {
+            "title": "Max Tries",
+            "type": "integer"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "opens_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Opens At"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "solved": {
+            "title": "Solved",
+            "type": "boolean"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          },
+          "tries_used": {
+            "title": "Tries Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "course_id",
+          "course_title_en",
+          "course_title_ar",
+          "lesson_id",
+          "after_lecture",
+          "title_en",
+          "title_ar",
+          "questions",
+          "open",
+          "opens_at",
+          "max_tries",
+          "tries_used",
+          "best",
+          "finished",
+          "solved"
+        ],
+        "title": "ExerciseOut",
+        "type": "object"
+      },
+      "ExerciseResultsOut": {
+        "description": "The results page of one exercise.",
+        "properties": {
+          "questions": {
+            "items": {
+              "$ref": "#/components/schemas/QuestionResultOut"
+            },
+            "title": "Questions",
+            "type": "array"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/StudentResultOut"
+            },
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "students",
+          "questions"
+        ],
+        "title": "ExerciseResultsOut",
         "type": "object"
       },
       "FeedOut": {
@@ -5118,6 +5716,30 @@
         "title": "NoticesReadIn",
         "type": "object"
       },
+      "OptionOut": {
+        "description": "One option to choose or to put in order.",
+        "properties": {
+          "id": {
+            "title": "Id",
+            "type": "string"
+          },
+          "text_ar": {
+            "title": "Text Ar",
+            "type": "string"
+          },
+          "text_en": {
+            "title": "Text En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "text_en",
+          "text_ar"
+        ],
+        "title": "OptionOut",
+        "type": "object"
+      },
       "OrderIn": {
         "description": "Every lesson of the course, in the new order.",
         "properties": {
@@ -5998,6 +6620,145 @@
           "expires_at"
         ],
         "title": "ProofViewOut",
+        "type": "object"
+      },
+      "QuestionOut": {
+        "description": "One question. The last three fields stay empty until the last try is over.",
+        "properties": {
+          "accepted": {
+            "anyOf": [
+              {
+                "items": {
+                  "type": "string"
+                },
+                "type": "array"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted"
+          },
+          "answer": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Answer",
+            "type": "array"
+          },
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "explanation_ar": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation Ar"
+          },
+          "explanation_en": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Explanation En"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "one",
+              "many",
+              "order",
+              "number",
+              "text"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "options": {
+            "items": {
+              "$ref": "#/components/schemas/OptionOut"
+            },
+            "title": "Options",
+            "type": "array"
+          },
+          "prompt_ar": {
+            "title": "Prompt Ar",
+            "type": "string"
+          },
+          "prompt_en": {
+            "title": "Prompt En",
+            "type": "string"
+          },
+          "right": {
+            "anyOf": [
+              {
+                "type": "boolean"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Right"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "prompt_en",
+          "prompt_ar",
+          "code",
+          "options",
+          "answer",
+          "right",
+          "accepted",
+          "explanation_en",
+          "explanation_ar"
+        ],
+        "title": "QuestionOut",
+        "type": "object"
+      },
+      "QuestionResultOut": {
+        "description": "How many students had a question right in their first try.",
+        "properties": {
+          "prompt_ar": {
+            "title": "Prompt Ar",
+            "type": "string"
+          },
+          "prompt_en": {
+            "title": "Prompt En",
+            "type": "string"
+          },
+          "question_id": {
+            "format": "uuid",
+            "title": "Question Id",
+            "type": "string"
+          },
+          "right_first": {
+            "title": "Right First",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "question_id",
+          "prompt_en",
+          "prompt_ar",
+          "right_first"
+        ],
+        "title": "QuestionResultOut",
         "type": "object"
       },
       "RecordedCourseDetailOut": {
@@ -6914,6 +7675,52 @@
         "title": "StatusOut",
         "type": "object"
       },
+      "StudentResultOut": {
+        "description": "One student's tries.",
+        "properties": {
+          "best": {
+            "title": "Best",
+            "type": "integer"
+          },
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "solved": {
+            "title": "Solved",
+            "type": "boolean"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          },
+          "tries": {
+            "title": "Tries",
+            "type": "integer"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "tries",
+          "best",
+          "total",
+          "solved",
+          "last_at"
+        ],
+        "title": "StudentResultOut",
+        "type": "object"
+      },
       "SuspendIn": {
         "description": "For how long, and a note for other admins.",
         "properties": {
@@ -7752,7 +8559,8 @@
                     "user",
                     "community_space",
                     "community_post",
-                    "community_comment"
+                    "community_comment",
+                    "exercise"
                   ],
                   "type": "string"
                 },
@@ -8861,6 +9669,106 @@
         ]
       }
     },
+    "/admin/courses/{course_id}/exercises": {
+      "get": {
+        "description": "Every exercise of a course, drafts included.",
+        "operationId": "admin_exercises_admin_courses__course_id__exercises_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminExerciseOut"
+                  },
+                  "title": "Response Admin Exercises Admin Courses  Course Id  Exercises Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Exercises",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Write a new exercise; audited.",
+        "operationId": "admin_add_exercise_admin_courses__course_id__exercises_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminExerciseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminExerciseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Add Exercise",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
     "/admin/courses/{course_id}/lessons": {
       "get": {
         "description": "The lessons of a recorded course, in order.",
@@ -9319,6 +10227,139 @@
           }
         },
         "summary": "Admin Save Young",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/exercises/{exercise_id}": {
+      "delete": {
+        "description": "Delete an exercise nobody has tried; audited.",
+        "operationId": "admin_delete_exercise_admin_exercises__exercise_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Delete Exercise",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Replace the exercise and its questions; audited.",
+        "operationId": "admin_save_exercise_admin_exercises__exercise_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminExerciseIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminExerciseOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Save Exercise",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/exercises/{exercise_id}/results": {
+      "get": {
+        "description": "Each student's best try, and which questions are hard.",
+        "operationId": "admin_exercise_results_admin_exercises__exercise_id__results_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseResultsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Exercise Results",
         "tags": [
           "admin"
         ]
@@ -13183,6 +14224,104 @@
         ]
       }
     },
+    "/exercises/{exercise_id}": {
+      "get": {
+        "description": "One exercise with the last try. Someone else's course answers 404.",
+        "operationId": "open_exercise_exercises__exercise_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Exercise",
+        "tags": [
+          "exercises"
+        ]
+      }
+    },
+    "/exercises/{exercise_id}/attempts": {
+      "post": {
+        "description": "Mark a try: which questions are right, and the answers after the last one.",
+        "operationId": "send_attempt_exercises__exercise_id__attempts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "exercise_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Exercise Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AttemptIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ExerciseDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Attempt",
+        "tags": [
+          "exercises"
+        ]
+      }
+    },
     "/family/children": {
       "get": {
         "description": "The caller's own children.",
@@ -14197,6 +15336,32 @@
         "summary": "Delete My Account",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/me/exercises": {
+      "get": {
+        "description": "Exercises of the student's courses, closed ones included.",
+        "operationId": "my_exercises_me_exercises_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ExerciseOut"
+                  },
+                  "title": "Response My Exercises Me Exercises Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Exercises",
+        "tags": [
+          "exercises"
         ]
       }
     },
