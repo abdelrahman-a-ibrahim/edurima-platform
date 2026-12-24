@@ -49,3 +49,4 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 - Moving a course into or out of the section makes it a draft, and is refused once it has groups (`has_cohorts`), so a student never ends up in a course for another age. A course in a series can't move (`course_in_series`), and a series takes adults' courses only (`young_course`).
 - Publishing a young course needs at least one unit (`missing_units`).
 - Endpoints are in `cohorts/young_router.py`, because the pages show open groups: `GET /catalog/young-courses`, `/catalog/young-courses/{slug}`, `GET/PUT/DELETE /admin/courses/{id}/young`, `PUT /admin/courses/{id}/units`. Changes are in the audit log as `course.update`, with unit titles only.
+- First courses (#372): `python -m edurima.nextgen` creates eight drafts with full curricula from `edurima/nextgen_content.py`, without a price. It skips every address that exists, so it never undoes the owner's changes.
