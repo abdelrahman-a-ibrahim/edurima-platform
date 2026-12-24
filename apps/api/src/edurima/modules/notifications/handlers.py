@@ -191,6 +191,20 @@ async def send_waitlist_offer(ctx: JobContext, payload: dict[str, Any]) -> None:
     )
 
 
+@job_handler("notifications.send_group_open")
+async def send_group_open(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email that a course has a group open for booking (enqueued by cohorts, #371)."""
+    await _send(
+        "group_open",
+        payload,
+        {
+            "name": payload["name"],
+            **_group(payload, payload.get("locale", "ar")),
+            "link": payload["link"],
+        },
+    )
+
+
 # The first line of a community email, also its subject. "{actor}" is a short name.
 COMMUNITY_HEADLINES = {
     "comment": {

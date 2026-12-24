@@ -8,7 +8,8 @@ import { connection } from "next/server";
 
 import { locales } from "@/i18n/config";
 import { isAvailable } from "@/config/features";
-import { listCohorts, listRecordedCourses, listSeries } from "@/lib/catalog";
+import { AGE_GROUPS, SECONDARY } from "@/config/nextgen";
+import { listCohorts, listRecordedCourses, listSeries, listYoungCourses } from "@/lib/catalog";
 import { siteUrl } from "@/lib/runtime-config";
 
 const STATIC_PATHS = [
@@ -17,6 +18,9 @@ const STATIC_PATHS = [
   "/courses/recorded",
   "/courses/workshops",
   "/labs",
+  "/nextgen",
+  ...AGE_GROUPS.map((g) => `/nextgen/${g.slug}`),
+  `/nextgen/${SECONDARY}`,
   "/consulting",
   "/signup",
   "/login",
@@ -46,5 +50,9 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const recordedPaths = recorded?.ok ? recorded.data.map((c) => `/courses/recorded/${c.slug}`) : [];
   const series = isAvailable("series") ? await listSeries() : null;
   const seriesPaths = series?.ok ? series.data.map((s) => `/courses/series/${s.slug}`) : [];
-  return [...STATIC_PATHS, ...cohortPaths, ...recordedPaths, ...seriesPaths].map(entry);
+  const young = await listYoungCourses();
+  const youngPaths = young.ok ? young.data.map((c) => `/nextgen/courses/${c.slug}`) : [];
+  return [...STATIC_PATHS, ...cohortPaths, ...recordedPaths, ...seriesPaths, ...youngPaths].map(
+    entry,
+  );
 }

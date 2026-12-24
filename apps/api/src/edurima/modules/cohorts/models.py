@@ -100,6 +100,23 @@ class CohortSession(IdMixin, TimestampMixin, TenantMixin, Base):
     recording_key: Mapped[str | None] = mapped_column(String(300))
 
 
+class CourseAlert(IdMixin, TimestampMixin, TenantMixin, Base):
+    """Someone who wants one email when a course has a group to book (#371).
+
+    The row is deleted once the email is on its way.
+    """
+
+    __tablename__ = "course_alerts"
+    __table_args__ = (Index("uq_course_alerts_user", "course_id", "user_id", unique=True),)
+
+    course_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+
+
 class WaitlistEntry(IdMixin, TimestampMixin, TenantMixin, Base):
     """A student queued for a seat in a full cohort (table ``cohort_waitlist``).
 

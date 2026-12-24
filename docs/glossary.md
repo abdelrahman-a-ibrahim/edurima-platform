@@ -14,6 +14,8 @@ The words Edurima uses for its products, in code, the UI and docs. Use them the 
 
 The value in the first column of the table is `courses.kind` in the database (`modules/catalog/models.py`).
 
+**Edurima NextGen** (إديوريما للناشئين, `nextgen` in the web app, `young` in the API): programming and AI courses for ages 9 to 17. Never write "kids" or "أطفال": teenagers use it too. **Secondary school track** (مسار الثانوية): the part of it that supports the Egyptian school subject; never call it official.
+
 ## Running a product
 
 | Term (code) | English | Arabic | Meaning |

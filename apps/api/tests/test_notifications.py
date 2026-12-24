@@ -91,6 +91,7 @@ CONTEXTS["community_activity"] = {
     "link": "https://x/y",
     "settings_link": "https://x/settings",
 }
+CONTEXTS["group_open"] = CONTEXTS["recording_available"]
 CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]
 
 

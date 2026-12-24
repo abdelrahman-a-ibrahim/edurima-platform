@@ -7,7 +7,8 @@
  */
 
 /** The products Edurima sells (each has a name, a description and a page). */
-export type ProductKey = "liveCourses" | "recordedCourses" | "workshops" | "labs" | "consulting";
+export type ProductKey =
+  "liveCourses" | "recordedCourses" | "workshops" | "labs" | "consulting" | "nextgen";
 
 /** Everything that can be switched on: products plus capabilities such as online booking. */
 export type FeatureKey = ProductKey | "booking" | "paymob" | "series" | "apps" | "community";
@@ -27,6 +28,8 @@ export const features: Record<FeatureKey, FeatureStatus> = {
   labs: "soon",
   // Expertise on request: consultations, reviews, team training, through a form (#32).
   consulting: "available",
+  // Programming and AI for ages 9 to 17 (#369), next to the adults' courses.
+  nextgen: "available",
   // Online booking (checkout) for live courses (#104). InstaPay works today.
   booking: "available",
   // Card and mobile-wallet payments through Paymob (#17): waiting for the merchant account.
@@ -50,4 +53,5 @@ export const featurePaths: Record<ProductKey, string> = {
   workshops: "/courses/workshops",
   labs: "/labs",
   consulting: "/consulting",
+  nextgen: "/nextgen",
 };

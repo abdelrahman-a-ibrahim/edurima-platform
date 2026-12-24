@@ -1,4 +1,4 @@
-"""Cohort background work: session reminders (#132) and waitlist offers (#127).
+"""Cohort background work: session reminders (#132), waitlist offers (#127), group alerts (#371).
 
 Session reminders go out 24 hours and 1 hour before each lecture.
 
@@ -20,7 +20,7 @@ from edurima.core.queue.registry import periodic_task
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contacts
 from edurima.modules.catalog.service import get_courses
-from edurima.modules.cohorts import service
+from edurima.modules.cohorts import alerts, service
 from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.learning.service import list_cohort_members
 
@@ -97,3 +97,12 @@ async def process_waitlist_offers(session: AsyncSession) -> int:
     """
     expired = await service.expire_waitlist_offers(session)
     return expired + await service.offer_free_seats(session)
+
+
+@periodic_task("cohorts.group_alerts", every_seconds=300)
+async def send_group_alerts(session: AsyncSession) -> int:
+    """Tell people who asked that a course has a group open for booking (#371).
+
+    Every five minutes: an admin who opens a group by mistake has a moment to close it.
+    """
+    return await alerts.send_due(session)

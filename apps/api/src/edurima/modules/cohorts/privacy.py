@@ -1,4 +1,4 @@
-"""Personal data held by ``cohorts`` (#159): waitlist places and attendance.
+"""Personal data held by ``cohorts`` (#159): waitlist places, attendance and group alerts.
 
 Export: every waitlist entry and every lecture stay (#176). Erase: leave any
 active waitlist first (a seat held for the student moves on to the next
@@ -16,12 +16,14 @@ from edurima.core.privacy import personal_data_eraser, personal_data_exporter, r
 from edurima.core.tenancy import current_tenant
 from edurima.modules.cohorts.models import (
     ACTIVE_WAITLIST_STATUSES,
+    CourseAlert,
     SessionAttendance,
     WaitlistEntry,
 )
 from edurima.modules.cohorts.service import leave_waitlist
 
 WAITLIST_FIELDS = ("cohort_id", "status", "created_at", "offered_at", "offer_expires_at")
+ALERT_FIELDS = ("course_id", "created_at")
 ATTENDANCE_FIELDS = ("session_id", "joined_at", "left_at")
 
 
@@ -73,5 +75,26 @@ async def erase_attendance(session: AsyncSession, user_id: UUID) -> None:
     await session.execute(
         delete(SessionAttendance).where(
             SessionAttendance.tenant_id == current_tenant(), SessionAttendance.user_id == user_id
+        )
+    )
+
+
+@personal_data_exporter("group_alerts")
+async def export_alerts(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """Courses the user wants to hear about when a group opens (#371)."""
+    rows = await session.scalars(
+        select(CourseAlert)
+        .where(CourseAlert.tenant_id == current_tenant(), CourseAlert.user_id == user_id)
+        .order_by(CourseAlert.id)
+    )
+    return rows_to_json(list(rows), ALERT_FIELDS)
+
+
+@personal_data_eraser("cohorts.group_alerts")
+async def erase_alerts(session: AsyncSession, user_id: UUID) -> None:
+    """Forget every request."""
+    await session.execute(
+        delete(CourseAlert).where(
+            CourseAlert.tenant_id == current_tenant(), CourseAlert.user_id == user_id
         )
     )

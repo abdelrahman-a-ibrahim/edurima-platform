@@ -81,6 +81,7 @@ export function SiteFooter({ locale, t }: { locale: Locale; t: Dictionary }) {
             { href: at("/courses"), label: t.nav.courses },
             { href: at("/courses/workshops"), label: t.nav.workshops },
             { href: at("/labs"), label: t.nav.labs },
+            { href: at("/nextgen"), label: t.nav.nextgen },
             { href: at("/consulting"), label: t.nav.consulting },
           ]}
         />

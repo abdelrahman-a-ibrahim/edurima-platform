@@ -24,6 +24,7 @@ const MAIN_LINKS = [
   { path: "/courses", label: "courses" },
   { path: "/courses/workshops", label: "workshops" },
   { path: "/labs", label: "labs" },
+  { path: "/nextgen", label: "nextgen" },
   { path: "/consulting", label: "consulting" },
 ] as const;
 
