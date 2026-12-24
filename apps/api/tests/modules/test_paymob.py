@@ -244,6 +244,26 @@ def test_pay_when_paymob_is_down_can_be_retried(student: TestClient, paymob: Fak
 
 
 @requires_db
+def test_cancel_only_before_the_payment_page_opens(student: TestClient, paymob: FakePaymob) -> None:
+    cohort_id = asyncio.run(_cohort())
+    order = _buy(student, cohort_id, provider="paymob").json()
+    # Paymob is down: the student cancels and pays by InstaPay.
+    paymob.status = 500
+    student.post(f"/orders/{order['id']}/pay", json={"locale": "en"})
+    assert student.post(f"/orders/{order['id']}/cancel").status_code == 200
+    assert student.post(f"/orders/{order['id']}/pay", json={"locale": "en"}).status_code == 409
+    transfer = _buy(student, cohort_id).json()
+    assert transfer["provider"] == "instapay" and transfer["status"] == "pending"
+
+    # Once the page is open, a card payment may be running.
+    paymob.status = 201
+    order = _buy(student, asyncio.run(_cohort()), provider="paymob").json()
+    assert student.post(f"/orders/{order['id']}/pay", json={"locale": "en"}).status_code == 200
+    r = student.post(f"/orders/{order['id']}/cancel")
+    assert (r.status_code, r.json()["code"]) == (409, "payment_started")
+
+
+@requires_db
 def test_pay_refusals(student: TestClient, app_settings: Settings, paymob: FakePaymob) -> None:
     cohort_id = asyncio.run(_cohort())
     order = _buy(student, cohort_id, provider="paymob").json()

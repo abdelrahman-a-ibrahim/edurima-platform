@@ -227,6 +227,15 @@ async def load(session: AsyncSession, item_type: str, item_id: UUID, lines: list
     )
 
 
+async def course_ids(session: AsyncSession, lines: list[Line]) -> set[UUID]:
+    """The courses that ``lines`` give, whichever groups they are in."""
+    cohorts = {line.item_id for line in lines if line.item_type == "cohort"}
+    return {
+        *(line.item_id for line in lines if line.item_type == "course"),
+        *(await courses_of(session, cohorts)).values(),
+    }
+
+
 # --- The lines of an order -------------------------------------------------------------------
 async def remember(session: AsyncSession, order: Order, lines: list[Line]) -> None:
     """Save what a series order contains."""

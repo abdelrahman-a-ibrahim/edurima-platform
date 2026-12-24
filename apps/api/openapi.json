@@ -3971,6 +3971,10 @@
             "title": "Amount Minor",
             "type": "integer"
           },
+          "can_cancel": {
+            "title": "Can Cancel",
+            "type": "boolean"
+          },
           "credit_minor": {
             "title": "Credit Minor",
             "type": "integer"
@@ -4090,6 +4094,7 @@
           "customer_reference",
           "expires_at",
           "paid_at",
+          "can_cancel",
           "payment"
         ],
         "title": "OrderOut",
@@ -9903,6 +9908,50 @@
           }
         },
         "summary": "Get Order",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/orders/{order_id}/cancel": {
+      "post": {
+        "description": "Cancel an unpaid order and release its seats, e.g. to pay in another way.",
+        "operationId": "cancel_order_orders__order_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Order",
         "tags": [
           "billing"
         ]

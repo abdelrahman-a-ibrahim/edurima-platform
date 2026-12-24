@@ -18,6 +18,7 @@ import type { ReactNode } from "react";
 import { Suspense } from "react";
 
 import { AutoRefresh } from "@/components/auto-refresh";
+import { CancelOrder } from "@/components/checkout/cancel-order";
 import { type InstapayInstructions, InstapayPanel } from "@/components/checkout/instapay-panel";
 import { PayButton } from "@/components/checkout/pay-button";
 import { Alert } from "@/components/forms/alert";
@@ -250,6 +251,9 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
           </dd>
         </dl>
       </section>
+
+      {/* Another payment method or group: end this order and book again. */}
+      {order.can_cancel && <CancelOrder orderId={order.id} coursePath={coursePath} t={t} />}
 
       {/* Next step for each status. */}
       <div className="flex flex-wrap gap-3">

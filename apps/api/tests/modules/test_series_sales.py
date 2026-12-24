@@ -250,6 +250,35 @@ def test_no_second_unpaid_order_for_the_same_course(student: TestClient) -> None
     assert _taken(group) == 1
 
 
+def test_an_unpaid_order_for_another_group_of_the_course_counts_too(
+    student: TestClient,  # noqa: F811
+) -> None:
+    (one, live), (other, _) = _group(), _group()
+    _db(lambda s: s.execute(update(Cohort).where(Cohort.id == other).values(course_id=live)))
+    series_id = _series(live, _recorded())
+
+    def buy_seat(cohort_id: UUID) -> Any:
+        """Buy only the live course, in this group."""
+        return student.post(
+            "/checkout",
+            json={"cohort_id": str(cohort_id)},
+            headers={"Idempotency-Key": uuid4().hex},
+        )
+
+    # One group alone, then the series with the other group of the same course.
+    alone = buy_seat(one).json()["id"]
+    r = _buy(student, series_id, other).json()
+    assert (r["code"], r["order_id"]) == ("unpaid_order", alone)
+    assert _taken(other) == 0
+    # Cancelled: the series can be bought, and then the group alone can't.
+    assert student.post(f"/orders/{alone}/cancel").status_code == 200
+    in_series = _buy(student, series_id, other).json()["id"]
+    assert buy_seat(one).json()["code"] == "unpaid_order"
+    # Cancelling a series gives back its seats as well.
+    assert student.post(f"/orders/{in_series}/cancel").status_code == 200
+    assert (_taken(one), _taken(other)) == (0, 0)
+
+
 def test_a_coupon_can_be_limited_to_a_series(student: TestClient) -> None:  # noqa: F811
     group, live = _group()
     series_id = _series(live, _recorded())

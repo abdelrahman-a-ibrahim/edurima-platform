@@ -9,7 +9,8 @@ holds a seat in every chosen group, #326):
    InstaPay transfer (#107) calls ``mark_paid``. In ONE transaction: the order
    becomes paid, the student is enrolled, the coupon use is counted and
    ``billing.order_paid`` is published (receipt email etc.).
-3. Unpaid holds expire (``expire_stale_orders``) and their seats are released.
+3. Unpaid holds expire (``expire_stale_orders``) and their seats are released. The
+   student can end one earlier (``cancel_order``), e.g. to pay in another way.
 
 Every step is idempotent, so retries and double clicks are harmless.
 """
@@ -30,7 +31,7 @@ from edurima.core.queue.outbox import publish_event
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contact
 from edurima.modules.billing import items
-from edurima.modules.billing.models import Coupon, Order, OrderItem
+from edurima.modules.billing.models import Coupon, Order
 from edurima.modules.billing.ports import CheckoutRequest, CheckoutResult, PaymentProviderError
 from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.providers.registry import get_provider
@@ -54,6 +55,13 @@ class UnpaidOrderError(ConflictError):
 
     code = "unpaid_order"
     title = "You have an unpaid order for this course"
+
+
+class PaymentStartedError(ConflictError):
+    """The student may have paid already, so the order can't be cancelled by them."""
+
+    code = "payment_started"
+    title = "This order can't be cancelled any more"
 
 
 class PaymentUnavailableError(AppError):
@@ -111,27 +119,31 @@ async def _pending_order_for(session: AsyncSession, user_id: UUID, item_id: UUID
     return order
 
 
-async def _refuse_overlap(session: AsyncSession, user_id: UUID, lines: list[items.Line]) -> None:
+async def _refuse_overlap(
+    session: AsyncSession, user_id: UUID, item_type: str, lines: list[items.Line]
+) -> None:
     """Stop a student from holding, and then paying for, the same course twice.
 
     Without this, a pending order for one course and one for its series could
-    both be paid.
+    both be paid, even when each is for another group of that course. Two groups
+    of one course, both bought alone, are allowed: nobody does that by accident.
     """
-    ids = {line.item_id for line in lines}
-    clash = await session.scalar(
-        select(Order.id)
-        .outerjoin(OrderItem, OrderItem.order_id == Order.id)
-        .where(
-            Order.tenant_id == current_tenant(),
-            Order.user_id == user_id,
-            Order.status == "pending",
-            Order.expires_at > _now(),
-            or_(Order.item_id.in_(ids), OrderItem.item_id.in_(ids)),
+    pending = list(
+        await session.scalars(
+            select(Order).where(
+                Order.tenant_id == current_tenant(),
+                Order.user_id == user_id,
+                Order.status == "pending",
+                Order.expires_at > _now(),
+            )
         )
-        .limit(1)
     )
-    if clash is not None:
-        raise UnpaidOrderError(order_id=str(clash))
+    wanted = await items.course_ids(session, lines)
+    for order in pending:
+        if "series" not in (item_type, order.item_type):
+            continue
+        if wanted & await items.course_ids(session, await items.contents(session, order)):
+            raise UnpaidOrderError(order_id=str(order.id))
 
 
 async def checkout(
@@ -173,7 +185,7 @@ async def checkout(
     pending = await _pending_order_for(session, buyer.user_id, item_id)
     if pending is not None:
         return CheckoutOutcome(pending, None)
-    await _refuse_overlap(session, buyer.user_id, lines)
+    await _refuse_overlap(session, buyer.user_id, item_type, lines)
 
     provider = get_provider(provider_name, settings)
     if currency not in provider.currencies:
@@ -302,12 +314,19 @@ async def start_payment(
     # students' tabs open that page.
     await session.execute(
         update(Order)
-        .where(Order.id == order.id, Order.checkout_url.is_(None))
+        .where(
+            Order.id == order.id,
+            Order.checkout_url.is_(None),
+            # Cancelled in another tab meanwhile: never send the student to pay it.
+            Order.status == "pending",
+        )
         .values(checkout_url=payment.redirect_url, provider_ref=payment.provider_ref)
         .execution_options(synchronize_session=False)
     )
     await session.refresh(order)
-    return order.checkout_url or ""
+    if order.checkout_url is None:
+        raise ConflictError("This order is no longer waiting for payment.", reason=order.status)
+    return order.checkout_url
 
 
 async def get_order(session: AsyncSession, order_id: UUID, *, user_id: UUID | None) -> Order:
@@ -322,6 +341,50 @@ async def get_order(session: AsyncSession, order_id: UUID, *, user_id: UUID | No
     order: Order | None = await session.scalar(stmt)
     if order is None:
         raise NotFoundError("Order not found.")
+    return order
+
+
+def can_cancel(order: Order) -> bool:
+    """Whether the student can cancel the order: unpaid, and no payment was started.
+
+    After a transfer reference, a screenshot or an opened payment page, money may
+    be on its way. Ending the order then could make the student pay twice.
+    """
+    return (
+        order.status == "pending"
+        and order.customer_reference is None
+        and order.proof_status is None
+        and order.checkout_url is None
+    )
+
+
+async def cancel_order(session: AsyncSession, order_id: UUID, *, user_id: UUID) -> Order:
+    """End the student's own unpaid order now and release its seats.
+
+    It becomes ``expired``, as if its time had run out, so a transfer that still
+    arrives can be confirmed like any late payment. Repeating it changes nothing.
+
+    Raises:
+        NotFoundError: Not the caller's order.
+        PaymentStartedError: The student may have paid already.
+        InvalidTransitionError: The order is paid, failed or refunded.
+    """
+    # Lock it: a payment, the expiry task or a second click may come at the same time.
+    order = await session.scalar(
+        select(Order)
+        .where(Order.tenant_id == current_tenant(), Order.id == order_id, Order.user_id == user_id)
+        .with_for_update()
+    )
+    if order is None:
+        raise NotFoundError("Order not found.")
+    if not check_transition(order.status, "expired"):
+        return order
+    if not can_cancel(order):
+        raise PaymentStartedError()
+    order.status = "expired"
+    order.expires_at = _now()
+    await items.release(session, await items.contents(session, order))
+    log.info("order_cancelled", order_id=str(order.id), provider=order.provider)
     return order
 
 
