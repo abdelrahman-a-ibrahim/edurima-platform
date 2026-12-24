@@ -1789,6 +1789,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{order_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Payment
+         * @description Open the hosted payment page of a pending order (Paymob, #101).
+         *
+         *     Safe to repeat: the same order always gets the same page.
+         */
+        post: operations["start_payment_orders__order_id__pay_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_id}/payment-proof": {
         parameters: {
             query?: never;
@@ -2919,9 +2941,9 @@ export interface components {
             /**
              * Provider
              * @default instapay
-             * @constant
+             * @enum {string}
              */
-            provider: "instapay";
+            provider: "instapay" | "paymob";
             /** Series Id */
             series_id?: string | null;
         };
@@ -3571,6 +3593,17 @@ export interface components {
             current_password: string;
             /** New Password */
             new_password: string;
+        };
+        /**
+         * PayIn
+         * @description Open the hosted payment page of an order.
+         */
+        PayIn: {
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
         };
         /**
          * PaymentOut
@@ -7098,6 +7131,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_payment_orders__order_id__pay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
                 };
             };
             /** @description Validation Error */

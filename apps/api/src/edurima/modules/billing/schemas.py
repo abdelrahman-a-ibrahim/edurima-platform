@@ -20,7 +20,7 @@ class CheckoutIn(BaseModel):
     # With a series: the chosen group of each live course and workshop in it.
     cohort_ids: Annotated[list[UUID], Field(max_length=50)] = []
     currency: Literal["EGP", "USD"] = "EGP"
-    provider: Literal["instapay"] = "instapay"
+    provider: Literal["instapay", "paymob"] = "instapay"
     coupon_code: str | None = Field(default=None, max_length=40)
 
     @model_validator(mode="after")
@@ -93,6 +93,13 @@ class ProofViewOut(BaseModel):
 
     url: str
     expires_at: datetime
+
+
+class PayIn(BaseModel):
+    """Open the hosted payment page of an order."""
+
+    # Language of the page the student is on, so they come back to the same one.
+    locale: Literal["en", "ar"]
 
 
 class PaymentOut(BaseModel):

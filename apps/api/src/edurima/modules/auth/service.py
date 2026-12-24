@@ -1026,6 +1026,8 @@ class UserContact:
     email: str
     full_name: str
     locale: str
+    # As the user typed it in their profile; None when they gave none.
+    phone: str | None = None
 
 
 async def get_user_contact(session: AsyncSession, user_id: UUID) -> UserContact | None:
@@ -1035,7 +1037,7 @@ async def get_user_contact(session: AsyncSession, user_id: UUID) -> UserContact 
     )
     if user is None:
         return None
-    return UserContact(user.id, user.email, user.full_name, user.locale)
+    return UserContact(user.id, user.email, user.full_name, user.locale, user.phone)
 
 
 @dataclass(frozen=True)
@@ -1064,7 +1066,7 @@ async def get_user_contacts(session: AsyncSession, user_ids: set[UUID]) -> dict[
     rows = await session.scalars(
         select(User).where(User.tenant_id == current_tenant(), User.id.in_(user_ids))
     )
-    return {u.id: UserContact(u.id, u.email, u.full_name, u.locale) for u in rows}
+    return {u.id: UserContact(u.id, u.email, u.full_name, u.locale, u.phone) for u in rows}
 
 
 # --- Privacy: export, deletion and retention (#159) ---------------------------------

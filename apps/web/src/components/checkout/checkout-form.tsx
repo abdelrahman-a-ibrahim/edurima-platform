@@ -5,7 +5,7 @@
  * Submits POST /checkout with an Idempotency-Key that stays the same for this
  * page visit, so a double click or a retry after a network error returns the
  * same order instead of holding a second seat. On success it opens the order
- * page, which shows how to pay.
+ * page, which shows how to pay, or goes straight to Paymob's page (#101).
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -22,6 +22,7 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, withRefresh } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
+import { openPaymentPage } from "@/lib/payment";
 
 type Method = "instapay" | "paymob";
 
@@ -65,23 +66,29 @@ export function CheckoutForm({ locale, item, blocked, paymobAvailable, t }: Prop
   // Create the order (holds a seat) and go to its page.
   async function onSubmit(values: Values) {
     setProblem(null);
-    // Only InstaPay is wired today; Paymob arrives with #17 (its option is disabled).
-    const provider = values.method;
-    if (provider !== "instapay") return;
     const { data, error, response } = await withRefresh(() =>
       api.POST("/checkout", {
         params: { header: { "idempotency-key": idempotencyKey } },
         body: {
           cohort_ids: [], // Only a series sends groups.
           ...item,
-          provider,
-          // InstaPay takes Egyptian pounds; USD arrives with Paddle (#31).
+          provider: values.method,
+          // Both methods take Egyptian pounds; USD arrives with Paddle (#31).
           currency: "EGP",
           coupon_code: values.coupon.trim() || null,
         },
       }),
     );
     if (response.ok && data) {
+      // Cards and wallets are paid on Paymob's page. If it can't open now, the
+      // order page has a button to try again.
+      if (
+        data.status === "pending" &&
+        data.provider === "paymob" &&
+        !(await openPaymentPage(data.id, locale))
+      ) {
+        return;
+      }
       router.push(`/${locale}/orders/${data.id}`);
       return;
     }

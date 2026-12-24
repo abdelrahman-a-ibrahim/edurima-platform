@@ -25,6 +25,7 @@ class InstaPayProvider:
 
     name = "instapay"
     currencies = frozenset({"EGP"})
+    hosted = False
 
     def __init__(self, settings: Settings) -> None:
         """Read the InstaPay address and hold time from settings."""

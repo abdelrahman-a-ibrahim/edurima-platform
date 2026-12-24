@@ -15,6 +15,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -84,6 +85,8 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     provider: Mapped[str] = mapped_column(String(16))
     # The provider's transaction/intention reference (Paymob id, InstaPay reference ...).
     provider_ref: Mapped[str | None] = mapped_column(String(120))
+    # The provider's page where the student pays (Paymob, #101). Opening it needs no login.
+    checkout_url: Mapped[str | None] = mapped_column(Text)
     idempotency_key: Mapped[str] = mapped_column(String(80))
     # What the student told us about their payment (e.g. InstaPay transfer reference).
     customer_reference: Mapped[str | None] = mapped_column(String(120))

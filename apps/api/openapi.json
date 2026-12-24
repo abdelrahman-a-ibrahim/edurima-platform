@@ -2539,8 +2539,11 @@
             "type": "string"
           },
           "provider": {
-            "const": "instapay",
             "default": "instapay",
+            "enum": [
+              "instapay",
+              "paymob"
+            ],
             "title": "Provider",
             "type": "string"
           },
@@ -4043,6 +4046,24 @@
           "new_password"
         ],
         "title": "PasswordChangeIn",
+        "type": "object"
+      },
+      "PayIn": {
+        "description": "Open the hosted payment page of an order.",
+        "properties": {
+          "locale": {
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Locale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "locale"
+        ],
+        "title": "PayIn",
         "type": "object"
       },
       "PaymentOut": {
@@ -9613,6 +9634,60 @@
           }
         },
         "summary": "Get Order",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/orders/{order_id}/pay": {
+      "post": {
+        "description": "Open the hosted payment page of a pending order (Paymob, #101).\n\nSafe to repeat: the same order always gets the same page.",
+        "operationId": "start_payment_orders__order_id__pay_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PayIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Payment",
         "tags": [
           "billing"
         ]
