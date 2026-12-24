@@ -25,6 +25,8 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import { apiBaseUrl, refreshSession } from "@/lib/api/client";
 import { SegmentUrls } from "@/lib/stream";
 
+import { useSoftSignals } from "./use-soft-signals";
+
 type State = "loading" | "ready" | "noAccess" | "error";
 const SPEEDS = [0.75, 1, 1.25, 1.5, 1.75, 2];
 const SPEED_KEY = "edurima-speed";
@@ -62,6 +64,7 @@ export function StreamPlayer({
 }) {
   const video = useRef<HTMLVideoElement>(null);
   const player = useRef<Hls | null>(null);
+  const devtools = useSoftSignals(video);
   const [state, setState] = useState<State>("loading");
   const [attempt, setAttempt] = useState(0);
   const [qualities, setQualities] = useState<number[]>([]);
@@ -253,6 +256,11 @@ export function StreamPlayer({
           </div>
         )}
       </div>
+      {devtools && (
+        <p role="status" className="text-ink-muted text-sm">
+          {t.devtools}
+        </p>
+      )}
       {state === "ready" && (
         <div className="flex flex-wrap items-center gap-4 text-sm">
           <label className="flex items-center gap-2">

@@ -82,7 +82,7 @@ A web page **cannot detect** screen-recording software: browsers expose no such 
 | **Mobile app** | iOS | Detects capture (`UIScreen.isCaptured` / capture notifications): pause playback, show a warning, log the event against the account. Reliable. | Free |
 | **Desktop app** (Electron/Tauri) | Windows, macOS | Window content protection (`setContentProtection`, `WDA_EXCLUDEFROMCAPTURE`): recorders capture a black window. | Free |
 | **Invisible forensic watermark** (A/B segment variants) | All recordings | Nothing visible to the student. Each viewer gets a unique sequence of two imperceptibly different HLS segment variants that encodes their account, so a leaked copy, even a phone-camera recording of the screen, can be traced to the account. | Free to build (ffmpeg + our packager; about 2× storage); a paid provider is an alternative |
-| Soft web signals | Web | Pause when the tab is hidden or loses focus, devtools hints, concurrent-device limit. Deterrence only. | Free |
+| Soft web signals | Web | Done in both players (#172): pause when the tab is hidden or the window loses focus, a note when developer tools look open, no right-click menu. Concurrent-device limit: later. Deterrence only, not protection: a page can't see recording software, and the devtools check is a guess. | Free |
 
 **Policy for premium content:** once the apps exist, the highest-value recordings can be set to **"app only"** (watched only in the mobile or desktop app), where blocking is enforced by the OS. Capture events are logged and repeated attempts lead to account review.
 
