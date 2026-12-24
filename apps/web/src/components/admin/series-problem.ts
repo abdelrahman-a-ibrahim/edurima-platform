@@ -6,6 +6,7 @@ const REASONS: Record<string, keyof Dictionary["adminSeries"]> = {
   slug_taken: "errSlugTaken",
   missing_summary: "errMissingSummary",
   series_not_ready: "errNotReady",
+  young_course: "errYoungCourse",
   course_in_series: "errCourseTaken",
   unknown_course: "errUnknownCourse",
 };

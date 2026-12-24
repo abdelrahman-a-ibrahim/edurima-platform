@@ -36,6 +36,8 @@ class AdminCourseOut(BaseModel):
     price_usd_minor: int
     # How many cohorts use it (courses with cohorts can't change kind).
     cohort_count: int = 0
+    # "young": sold in Edurima NextGen; it follows the young profile (#370).
+    audience: str = "adult"
 
 
 Summary = Annotated[str, Field(max_length=300)]

@@ -33,6 +33,8 @@ class CourseInfo:
     price_usd_minor: int
     # Its videos play only in our apps (#170).
     app_only: bool
+    # "young" courses are sold only in Edurima NextGen (#370).
+    audience: str
 
 
 def _info(course: Course) -> CourseInfo:
@@ -51,15 +53,17 @@ def _info(course: Course) -> CourseInfo:
         price_egp_minor=course.price_egp_minor,
         price_usd_minor=course.price_usd_minor,
         app_only=course.app_only,
+        audience=course.audience,
     )
 
 
 async def published_course_ids(session: AsyncSession, kind: str) -> set[UUID]:
-    """Return ids of the current tenant's published courses of one kind (catalog filter)."""
+    """Ids of the current tenant's published courses of one kind for adults (catalog filter)."""
     rows = await session.scalars(
         select(Course.id).where(
             Course.tenant_id == current_tenant(),
             Course.kind == kind,
+            Course.audience == "adult",
             Course.status == "published",
         )
     )
@@ -67,12 +71,13 @@ async def published_course_ids(session: AsyncSession, kind: str) -> set[UUID]:
 
 
 async def list_published(session: AsyncSession, kind: str) -> list[CourseInfo]:
-    """Published courses of one kind, newest first."""
+    """Published courses of one kind for adults, newest first."""
     rows = await session.scalars(
         select(Course)
         .where(
             Course.tenant_id == current_tenant(),
             Course.kind == kind,
+            Course.audience == "adult",
             Course.status == "published",
         )
         .order_by(Course.id.desc())

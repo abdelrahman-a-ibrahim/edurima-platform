@@ -31,6 +31,7 @@ const REASONS: Record<string, keyof Dictionary["adminCourses"]> = {
   slug_taken: "errSlugTaken",
   missing_summary: "errMissingSummary",
   has_cohorts: "errHasCohorts",
+  missing_units: "errMissingUnits",
 };
 
 /** 150000 -> "1500"; minor units to a form value. */

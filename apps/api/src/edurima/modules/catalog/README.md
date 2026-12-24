@@ -9,6 +9,7 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 - `models.py`: `Course` (bilingual title, summary and description; kind live/workshop/recorded (see `docs/glossary.md`); status; prices in EGP and USD minor units).
 
 - `series.py`: series of courses (#323): rules, publishing, and what other modules read.
+- `young.py`: courses for ages 9 to 17, Edurima NextGen (#370): their profile and curriculum.
 
 ## Public interface
 - `service.py` (other modules may import only this): `get_courses(session, ids)` returns `CourseInfo` dataclasses.
@@ -41,3 +42,10 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 - Public pages (#325): `GET /catalog/series` and `/catalog/series/{slug}` are in `cohorts/series_router.py`, because they show open groups. Courses carry a `series` badge (`badges()`).
 - `GET /me/series` (#328, same file): the student's series with progress, the next course, and what is missing.
 - Admin endpoints: `GET/POST /admin/series`, `GET/PATCH /admin/series/{id}`, `PUT /admin/series/{id}/courses` (the full list in order, with level names). Every change is in the audit log under `series`.
+
+## Courses for ages 9 to 17 (#370)
+- `course_young_profiles`: subject (`programming`, `ai`), both ages (9 to 17, included), whether the secondary school track lists it, place in the list, what is needed before and what the student builds. `course_units`: the curriculum, in order. Any course can have units; only young ones need them.
+- A course is young exactly while it has a profile; `courses.audience` says the same, so lists can filter without a join. The adults' catalog (`published_course_ids`, `list_published`) never returns young courses.
+- Moving a course into or out of the section makes it a draft, and is refused once it has groups (`has_cohorts`), so a student never ends up in a course for another age. A course in a series can't move (`course_in_series`), and a series takes adults' courses only (`young_course`).
+- Publishing a young course needs at least one unit (`missing_units`).
+- Endpoints are in `cohorts/young_router.py`, because the pages show open groups: `GET /catalog/young-courses`, `/catalog/young-courses/{slug}`, `GET/PUT/DELETE /admin/courses/{id}/young`, `PUT /admin/courses/{id}/units`. Changes are in the audit log as `course.update`, with unit titles only.

@@ -9,12 +9,12 @@ because cohorts and orders point at it.
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import exists, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
-from edurima.modules.catalog.models import Course
+from edurima.modules.catalog.models import Course, CourseUnit
 
 
 async def get_course_row(session: AsyncSession, course_id: UUID) -> Course:
@@ -42,6 +42,14 @@ def _ready_to_publish(course: Course) -> None:
         raise ConflictError("Add a summary in both languages first.", reason="missing_summary")
 
 
+async def _ready_for_the_young(session: AsyncSession, course: Course) -> None:
+    """Parents decide by the curriculum, so a young course is never published without one."""
+    if course.audience == "young" and not await session.scalar(
+        select(exists().where(CourseUnit.course_id == course.id))
+    ):
+        raise ConflictError("Add the curriculum first.", reason="missing_units")
+
+
 async def create_course(session: AsyncSession, fields: dict[str, Any]) -> Course:
     """Create a course (draft unless asked otherwise and ready)."""
     await _ensure_slug_free(session, fields["slug"], None)
@@ -66,6 +74,7 @@ async def update_course(
         setattr(course, key, value)
     if course.status == "published":
         _ready_to_publish(course)
+        await _ready_for_the_young(session, course)
     await session.flush()
     return course
 

@@ -138,6 +138,21 @@ export async function getCourse(id: string): Promise<Loaded<AdminCourseDetail>> 
   }
 }
 
+export type AdminYoung = components["schemas"]["AdminYoungOut"];
+
+/** A course's age profile, if any, and its curriculum (#370). */
+export async function getYoung(id: string): Promise<Loaded<AdminYoung>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/courses/{course_id}/young", {
+      params: { path: { course_id: id } },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type AdminSeries = components["schemas"]["AdminSeriesOut"];
 
 /** Every series of courses (#324), newest first. */
@@ -224,6 +239,9 @@ export const AUDIT_TARGETS = [
   "lesson",
   "series",
   "user",
+  "community_space",
+  "community_post",
+  "community_comment",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 
