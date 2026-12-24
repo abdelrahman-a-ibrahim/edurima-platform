@@ -51,6 +51,12 @@ class ChildPatch(BaseModel):
     birth_date: date = date.min
 
 
+class BirthDateIn(BaseModel):
+    """The caller's own date of birth."""
+
+    birth_date: date
+
+
 class ChildPasswordIn(BaseModel):
     """A new password for the child."""
 

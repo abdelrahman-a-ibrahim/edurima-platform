@@ -29,6 +29,8 @@ type Props = {
   locale: Locale;
   cohortId: string;
   slug: string;
+  /** Whose place it is: the visitor's child (#374). Missing: the visitor's own. */
+  studentId?: string;
   /** The cohort's time zone, for the offer deadline. */
   timezone: string;
   t: Pick<Dictionary, "waitlist" | "errors">;
@@ -37,11 +39,13 @@ type Props = {
 // "loading" until the first answer; "anonymous" when the visitor isn't logged in.
 type View = { kind: "loading" } | { kind: "anonymous" } | { kind: "place"; place: Place | null };
 
-export function WaitlistPanel({ locale, cohortId, slug, timezone, t }: Props) {
+export function WaitlistPanel({ locale, cohortId, slug, studentId, timezone, t }: Props) {
   const [view, setView] = useState<View>({ kind: "loading" });
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
-  const path = { params: { path: { cohort_id: cohortId } } };
+  const path = {
+    params: { path: { cohort_id: cohortId }, query: { student_id: studentId } },
+  };
 
   // Load the visitor's place once (401 after a refresh attempt = logged out).
   useEffect(() => {
@@ -104,7 +108,9 @@ export function WaitlistPanel({ locale, cohortId, slug, timezone, t }: Props) {
               })}
             </p>
           </div>
-          <ButtonLink href={`/${locale}/checkout/${slug}`}>
+          <ButtonLink
+            href={`/${locale}/checkout/${slug}${studentId ? `?student=${studentId}` : ""}`}
+          >
             {t.waitlist.bookHeld}
             <ArrowForwardIcon />
           </ButtonLink>

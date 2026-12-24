@@ -131,7 +131,15 @@
     "conflict_consent_text_changed": "The agreement text changed. Refresh the page and read it again.",
     "bad_request_consent_missing": "We need your agreement before creating this account.",
     "bad_request_age_out_of_range": "Edurima NextGen is for ages 9 to 17.",
-    "conflict_too_many_children": "You've reached the most accounts one guardian can have. Write to us if you need more."
+    "conflict_too_many_children": "You've reached the most accounts one guardian can have. Write to us if you need more.",
+    "not_eligible": "This course can't be booked for this student.",
+    "not_eligible_age": "This course is for other ages.",
+    "not_eligible_choose_student": "This course is for ages 9 to 17. Choose which child it is for.",
+    "not_eligible_birth_date_needed": "This course is for ages 9 to 17. Tell us who the student is.",
+    "not_eligible_guardian_buys": "Under 15, a parent or guardian creates the account and books.",
+    "not_eligible_stopped": "This student's account is stopped. Give your agreement on the Family page first.",
+    "not_eligible_adult_course": "This course isn't part of Edurima NextGen, so a student account can't book it.",
+    "conflict_birth_date_known": "We already have your date of birth. Write to us if it's wrong."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -412,7 +420,30 @@
       "boughtTitle": "You already bought this series",
       "ownedTitle": "You already have"
     },
-    "paidBefore": "Paid before for your courses"
+    "paidBefore": "Paid before for your courses",
+    "student": {
+      "title": "Who is the student?",
+      "label": "Student",
+      "choose": "Choose",
+      "chosen": "Chosen",
+      "problems": {
+        "age": "This course is for other ages.",
+        "enrolled": "Already in this group.",
+        "stopped": "The account is stopped. Give your agreement on the Family page first.",
+        "guardian_buys": "At this age, a parent or guardian books and pays."
+      },
+      "addChild": "Add a child",
+      "addFirst": "This course is for ages 9 to 17. Create your child's account first, then come back here to book.",
+      "meTitle": "I'm the student, and I'm 15 to 17",
+      "birthDate": "Your date of birth",
+      "birthDateHint": "We ask once, to check that the course fits your age.",
+      "birthDateSave": "Continue",
+      "ask": "Ask my parent or guardian",
+      "askBody": "We'll email your parent or guardian this course with a link to book it for you.",
+      "askOptional": "You can pay yourself, or we can email this course to your parent or guardian to book it for you.",
+      "asked": "We emailed your parent or guardian. You'll see the course in My learning once they book it.",
+      "nobody": "This course is for ages 9 to 17, and there is no student of a fitting age in your account."
+    }
   },
   "instapay": {
     "stepsTitle": "Pay with InstaPay in 4 steps",

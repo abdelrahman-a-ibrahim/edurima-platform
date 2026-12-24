@@ -26,6 +26,7 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - `router.py`: the public `/catalog` endpoints.
 - `young_router.py`: public list and pages of courses for ages 9 to 17, and their admin endpoints (#370). Rules are in `catalog/young.py`.
 - `student_router.py`: `GET/POST/DELETE /cohorts/{id}/waitlist` (logged-in students): place, join, leave; `GET /sessions/{id}/recording` (signed playback URL, #163).
+  A guardian adds `?student_id=` to act for their child; joining the list of a course for ages 9 to 17 follows the same age rules as checkout (#374).
 - `webhook_router.py`: `POST /integrations/jitsi/events/occupant/joined`, `/occupant/left`, `/room/created`, `/room/destroyed` (#176). Called by Prosody, not browsers: bearer `JITSI_WEBHOOK_SECRET`, compared in constant time; 401 otherwise. Hidden from OpenAPI. Every accepted call returns 204, also for ignored events (unknown room, guest, unknown user), so Prosody never retries them.
 - `events.py`: domain events published through the outbox (to be added).
 

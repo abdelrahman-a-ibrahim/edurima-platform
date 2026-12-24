@@ -17,6 +17,7 @@ import { CohortStatus } from "@/components/catalog/cohort-status";
 import { SeriesBadge } from "@/components/catalog/series-badge";
 import { SeatsMeter } from "@/components/catalog/seats-meter";
 import { WaitlistPanel } from "@/components/catalog/waitlist-panel";
+import { YoungWaitlist } from "@/components/catalog/young-waitlist";
 import { ArrowForwardIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
@@ -213,13 +214,24 @@ async function CohortView({ params }: { params: Params }) {
             </ButtonLink>
           ) : isAvailable("booking") && state === "full" ? (
             // Full: join the waitlist (or book a seat held for you).
-            <WaitlistPanel
-              locale={locale}
-              cohortId={c.id}
-              slug={c.slug}
-              timezone={tz}
-              t={{ waitlist: t.waitlist, errors: t.errors }}
-            />
+            c.audience === "young" ? (
+              <YoungWaitlist
+                locale={locale}
+                cohortId={c.id}
+                slug={c.slug}
+                timezone={tz}
+                t={{ waitlist: t.waitlist, errors: t.errors }}
+                studentText={t.checkout.student}
+              />
+            ) : (
+              <WaitlistPanel
+                locale={locale}
+                cohortId={c.id}
+                slug={c.slug}
+                timezone={tz}
+                t={{ waitlist: t.waitlist, errors: t.errors }}
+              />
+            )
           ) : isAvailable("booking") ? (
             <>
               {/* Closed or already running: point to the other groups. */}

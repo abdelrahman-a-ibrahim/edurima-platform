@@ -37,7 +37,10 @@ PROOF_STATUSES = ("scanning", "clean", "infected", "invalid")
 
 
 class Order(IdMixin, TimestampMixin, TenantMixin, Base):
-    """A purchase attempt for one cohort seat, one course or a full series."""
+    """A purchase attempt for one cohort seat, one course or a full series.
+
+    ``user_id`` pays and owns the order; ``learner_id`` gets the course.
+    """
 
     __tablename__ = "orders"
     __table_args__ = (
@@ -66,6 +69,10 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     )
 
     user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    # The guardian's child who gets the course (#374). Empty: the payer is the student.
+    student_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), index=True
     )
     item_type: Mapped[str] = mapped_column(String(16))
@@ -104,6 +111,11 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     # Seat hold expiry for pending orders (e.g. 15 minutes after checkout).
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def learner_id(self) -> UUID:
+        """Who gets the course: ``user_id`` is who pays, and owns the order."""
+        return self.student_id or self.user_id
 
 
 class OrderItem(IdMixin, TimestampMixin, TenantMixin, Base):

@@ -206,7 +206,9 @@ async def offer_next_seat(
                 "cohort_starts_on": cohort.starts_on.isoformat(),
                 "timezone": cohort.timezone,
                 "offer_expires_at": expires_at.isoformat(),
-                "link": f"{settings.web_base_url}/{contact.locale}/checkout/{cohort.slug}",
+                "link": f"{settings.web_base_url}/{contact.locale}/checkout/{cohort.slug}"
+                # A child's guardian gets this email, and buys for the child (#374).
+                + (f"?student={entry.user_id}" if contact.guardian_id else ""),
             },
             tenant_id=current_tenant(),
             # One email per offer, however often the job is retried.

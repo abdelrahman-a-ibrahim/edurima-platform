@@ -20,7 +20,7 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, or_, select, update
+from sqlalchemy import ColumnElement, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
@@ -29,6 +29,7 @@ from edurima.core.logging import get_logger
 from edurima.core.queue.jobs import enqueue_job
 from edurima.core.queue.outbox import publish_event
 from edurima.core.tenancy import current_tenant
+from edurima.modules.auth.managed import get_child
 from edurima.modules.auth.service import get_user_contact
 from edurima.modules.billing import items
 from edurima.modules.billing.models import Coupon, Order
@@ -36,6 +37,7 @@ from edurima.modules.billing.ports import CheckoutRequest, CheckoutResult, Payme
 from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.providers.registry import get_provider
 from edurima.modules.billing.state import check_transition
+from edurima.modules.family.places import student_for
 
 log = get_logger(__name__)
 
@@ -105,12 +107,19 @@ def hold_until(now: datetime, hold_minutes: int, booking_closes_at: datetime | N
     return min(until, max(booking_closes_at, now + MIN_HOLD))
 
 
-async def _pending_order_for(session: AsyncSession, user_id: UUID, item_id: UUID) -> Order | None:
-    """Return the buyer's still-valid pending order for this item, if any."""
+def _for_student(student_id: UUID) -> ColumnElement[bool]:
+    """Orders whose course goes to this student, whoever pays (see ``Order.learner_id``)."""
+    return func.coalesce(Order.student_id, Order.user_id) == student_id
+
+
+async def _pending_order_for(
+    session: AsyncSession, student_id: UUID, item_id: UUID
+) -> Order | None:
+    """Return the student's still-valid pending order for this item, if any."""
     order: Order | None = await session.scalar(
         select(Order).where(
             Order.tenant_id == current_tenant(),
-            Order.user_id == user_id,
+            _for_student(student_id),
             Order.item_id == item_id,
             Order.status == "pending",
             Order.expires_at > _now(),
@@ -120,7 +129,7 @@ async def _pending_order_for(session: AsyncSession, user_id: UUID, item_id: UUID
 
 
 async def _refuse_overlap(
-    session: AsyncSession, user_id: UUID, item_type: str, lines: list[items.Line]
+    session: AsyncSession, student_id: UUID, item_type: str, lines: list[items.Line]
 ) -> None:
     """Stop a student from holding, and then paying for, the same course twice.
 
@@ -132,7 +141,7 @@ async def _refuse_overlap(
         await session.scalars(
             select(Order).where(
                 Order.tenant_id == current_tenant(),
-                Order.user_id == user_id,
+                _for_student(student_id),
                 Order.status == "pending",
                 Order.expires_at > _now(),
             )
@@ -154,6 +163,7 @@ async def checkout(
     item_type: str,
     item_id: UUID,
     cohort_ids: set[UUID] | None = None,
+    student_id: UUID | None = None,
     currency: str,
     provider_name: str,
     coupon_code: str | None,
@@ -162,10 +172,11 @@ async def checkout(
     """Start buying a seat in a cohort, a recorded course or a full series.
 
     ``cohort_ids`` are the groups chosen for the live courses of a series.
+    ``student_id`` is the buyer's child who gets the course (#374).
 
     Raises:
         AlreadyEnrolledError, UnpaidOrderError, SoldOutError, BookingClosedError, CouponError,
-        BadRequestError, NotFoundError.
+        NotEligibleError, BadRequestError, NotFoundError.
     """
     # 1. Same request retried (network glitch, double click): return the same order.
     existing = await session.scalar(
@@ -179,13 +190,30 @@ async def checkout(
         return CheckoutOutcome(existing, None)
 
     # 2. Bought once: refuse if already enrolled, reuse a live pending order.
-    lines = await items.plan(session, item_type, item_id, buyer.user_id, cohort_ids or set())
+    #    Every course in the order must be one this student may take.
+    learner = student_id or buyer.user_id
+    if learner != buyer.user_id:
+        # Before anything about the student is said: is it the buyer's child?
+        await get_child(session, buyer.user_id, learner, lock=False)
+    lines = await items.plan(session, item_type, item_id, learner, cohort_ids or set())
     if not lines:
         raise AlreadyEnrolledError()
-    pending = await _pending_order_for(session, buyer.user_id, item_id)
+    for course_id, starts_on in (await items.starts_on(session, lines)).items():
+        await student_for(
+            session,
+            settings,
+            caller_id=buyer.user_id,
+            student_id=learner,
+            course_id=course_id,
+            starts_on=starts_on,
+        )
+    pending = await _pending_order_for(session, learner, item_id)
     if pending is not None:
+        # The student and their guardian may both start: one of them is enough.
+        if pending.user_id != buyer.user_id:
+            raise UnpaidOrderError()
         return CheckoutOutcome(pending, None)
-    await _refuse_overlap(session, buyer.user_id, item_type, lines)
+    await _refuse_overlap(session, learner, item_type, lines)
 
     provider = get_provider(provider_name, settings)
     if currency not in provider.currencies:
@@ -213,10 +241,11 @@ async def checkout(
     # 4. Hold the seats (refused when a group is full or closed; a waitlist offer uses its
     #    held seat; recorded courses have no seats) and create the pending order.
     #    One transaction: if one group of a series is full, no seat stays held.
-    await items.reserve(session, lines, buyer.user_id)
+    await items.reserve(session, lines, learner)
     order = Order(
         tenant_id=current_tenant(),
         user_id=buyer.user_id,
+        student_id=learner if learner != buyer.user_id else None,
         item_type=item_type,
         item_id=item_id,
         currency=currency,
@@ -430,7 +459,9 @@ async def mark_paid(
     # Late payment: the seats were released when the hold expired, so take them again
     # (all of them, or the error undoes everything and the admin sees why).
     if order.status == "expired":
-        await items.reserve(session, await items.contents(session, order), order.user_id, late=True)
+        await items.reserve(
+            session, await items.contents(session, order), order.learner_id, late=True
+        )
 
     order.status = "paid"
     order.paid_at = _now()
@@ -459,6 +490,7 @@ async def mark_paid(
         {
             "order_id": str(order.id),
             "user_id": str(order.user_id),
+            "student_id": str(order.learner_id),
             "item_type": order.item_type,
             "item_id": str(order.item_id),
             "amount_minor": order.amount_minor,
@@ -473,6 +505,14 @@ async def mark_paid(
 def order_number(order_id: UUID) -> str:
     """Short order number shown to students and support (last 8 hex digits)."""
     return order_id.hex[-8:].upper()
+
+
+async def student_name(session: AsyncSession, order: Order) -> str | None:
+    """Name of the child the order is for; None when the payer is the student."""
+    if order.student_id is None:
+        return None
+    contact = await get_user_contact(session, order.student_id)
+    return contact.full_name if contact else None
 
 
 def _item_payload(order: Order, item: items.ItemInfo | None, locale: str) -> dict[str, Any]:
@@ -523,6 +563,9 @@ async def _enqueue_receipt(session: AsyncSession, order: Order) -> None:
             "currency": order.currency,
             "paid_at": (order.paid_at or _now()).isoformat(),
             "schedule": await items.schedule(session, order),
+            "student": await student_name(session, order) or "",
+            # Erasing the student finds this email too (#373).
+            "user_id": str(order.learner_id),
         },
         tenant_id=current_tenant(),
         dedupe_key=f"receipt:{order.id}",
@@ -556,6 +599,9 @@ async def _enqueue_instapay_email(
             "currency": order.currency,
             "reference_code": order.provider_ref or "",
             "expires_at": order.expires_at.isoformat(),
+            "student": await student_name(session, order) or "",
+            # Erasing the student finds this email too (#373).
+            "user_id": str(order.learner_id),
         },
         tenant_id=current_tenant(),
         dedupe_key=f"instapay:{order.id}",

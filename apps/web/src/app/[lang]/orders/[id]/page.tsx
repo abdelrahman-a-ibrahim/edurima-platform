@@ -183,6 +183,15 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
       <section className="border-stroke bg-surface rounded-3xl border-2 p-6">
         <h2 className="font-display text-lg font-bold">{t.checkout.summaryTitle}</h2>
         <dl className="mt-4 grid grid-cols-[auto_1fr] gap-x-6 gap-y-2 text-sm">
+          {/* A guardian's order: which child it is for (#374). */}
+          {order.student_name && (
+            <>
+              <dt className="text-ink-muted">{t.checkout.student.label}</dt>
+              <dd className="font-semibold">
+                <bdi>{order.student_name}</bdi>
+              </dd>
+            </>
+          )}
           {order.item && (
             <>
               <dt className="text-ink-muted">

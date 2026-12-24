@@ -140,6 +140,8 @@ async def paid_before(session: AsyncSession, series_id: UUID, user_id: UUID, cur
                 Order.user_id == user_id,
                 Order.status == "paid",
                 Order.item_type != "series",
+                # What they paid for their children isn't their own.
+                Order.student_id.is_(None),
                 Order.currency == currency,
             )
         )
@@ -227,6 +229,16 @@ async def load(session: AsyncSession, item_type: str, item_id: UUID, lines: list
     )
 
 
+async def is_young(session: AsyncSession, line: Line) -> bool:
+    """Whether the course is for ages 9 to 17.
+
+    Raises:
+        NotFoundError: Unknown group.
+    """
+    [course_id] = await starts_on(session, [line])
+    return (await get_courses(session, {course_id}))[course_id].audience == "young"
+
+
 async def course_ids(session: AsyncSession, lines: list[Line]) -> set[UUID]:
     """The courses that ``lines`` give, whichever groups they are in."""
     cohorts = {line.item_id for line in lines if line.item_type == "cohort"}
@@ -234,6 +246,18 @@ async def course_ids(session: AsyncSession, lines: list[Line]) -> set[UUID]:
         *(line.item_id for line in lines if line.item_type == "course"),
         *(await courses_of(session, cohorts)).values(),
     }
+
+
+async def starts_on(session: AsyncSession, lines: list[Line]) -> dict[UUID, date | None]:
+    """First day of each course in ``lines``; None for a recorded one."""
+    found: dict[UUID, date | None] = {}
+    for line in lines:
+        if line.item_type == "course":
+            found[line.item_id] = None
+        else:
+            cohort = await get_cohort(session, line.item_id)
+            found[cohort.course_id] = cohort.starts_on
+    return found
 
 
 # --- The lines of an order -------------------------------------------------------------------
@@ -292,22 +316,26 @@ async def release(session: AsyncSession, lines: list[Line]) -> None:
 
 
 async def grant(session: AsyncSession, order: Order, *, source: str) -> None:
-    """Enroll the buyer of a paid order in everything it contains. Safe to repeat."""
+    """Enroll the student of a paid order in everything it contains. Safe to repeat."""
     for item_type, item_id in await contents(session, order):
         if item_type == "course":
             await grant_course_access(
-                session, user_id=order.user_id, course_id=item_id, source=source, order_id=order.id
+                session,
+                user_id=order.learner_id,
+                course_id=item_id,
+                source=source,
+                order_id=order.id,
             )
             continue
         await grant_cohort_access(
-            session, user_id=order.user_id, cohort_id=item_id, source=source, order_id=order.id
+            session, user_id=order.learner_id, cohort_id=item_id, source=source, order_id=order.id
         )
         # Enrolled now: off the waitlist (a seat held for them there goes to the next person).
-        await leave_waitlist(session, item_id, order.user_id)
+        await leave_waitlist(session, item_id, order.learner_id)
 
 
 # --- Texts -----------------------------------------------------------------------------------
-async def _describe(session: AsyncSession, line: Line) -> ItemInfo | None:
+async def describe(session: AsyncSession, line: Line) -> ItemInfo | None:
     """Names of one group or recorded course; None if it is gone."""
     if line.item_type == "course":
         found = (await get_courses(session, {line.item_id})).get(line.item_id)
@@ -341,7 +369,7 @@ async def describe_orders(session: AsyncSession, orders: list[Order]) -> dict[UU
         parts = []
         for line in await contents(session, order):
             if line not in known:
-                known[line] = await _describe(session, line)
+                known[line] = await describe(session, line)
             if (part := known[line]) is not None:
                 parts.append(part)
         if order.item_type != "series":
@@ -367,7 +395,7 @@ async def schedule(session: AsyncSession, order: Order) -> list[dict[str, str]]:
         # A series has lectures of several courses, so each one names its course.
         en = ar = ""
         if order.item_type == "series" and (
-            info := await _describe(session, Line("cohort", cohort_id))
+            info := await describe(session, Line("cohort", cohort_id))
         ):
             en, ar = f"{info.course_title_en}: ", f"{info.course_title_ar}: "
         rows += [

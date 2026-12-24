@@ -61,6 +61,11 @@ function OrderCard({ order, locale, t }: { order: AdminOrder; locale: Locale; t:
           <p className="text-ink-muted text-sm">
             <bdi dir="ltr">{order.customer_email}</bdi>
           </p>
+          {order.student_name && (
+            <p className="text-sm">
+              {t.checkout.student.label}: <bdi>{order.student_name}</bdi>
+            </p>
+          )}
           {order.item && (
             <p className="mt-1 text-sm">
               {ar ? order.item.course_title_ar : order.item.course_title_en} ·{" "}

@@ -28,7 +28,7 @@ from edurima.modules.auth.deps import (
     require_role,
 )
 from edurima.modules.auth.service import UserContact, get_user_contact, get_user_contacts
-from edurima.modules.billing import coupons_admin, items, proofs, service
+from edurima.modules.billing import coupons_admin, items, proofs, service, students
 from edurima.modules.billing.models import ORDER_STATUSES, Coupon, Order
 from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.schemas import (
@@ -36,7 +36,9 @@ from edurima.modules.billing.schemas import (
     AdminCouponOut,
     AdminCouponPatch,
     AdminOrderOut,
+    AskGuardianIn,
     CheckoutIn,
+    CheckoutStudentsOut,
     MarkPaidOut,
     OrderItemOut,
     OrderOut,
@@ -99,6 +101,7 @@ async def _order_out(session: AsyncSession, order: Order, settings: Settings) ->
         can_cancel=service.can_cancel(order),
         payment=_payment(order, settings),
         item=await _item_out(session, order),
+        student_name=await service.student_name(session, order),
     )
 
 
@@ -129,12 +132,39 @@ async def checkout(
         item_type=body.item_type,
         item_id=body.item_id,
         cohort_ids=set(body.cohort_ids),
+        student_id=body.student_id,
         currency=body.currency,
         provider_name=body.provider,
         coupon_code=body.coupon_code,
         idempotency_key=idempotency_key,
     )
     return await _order_out(session, outcome.order, settings)
+
+
+@router.get("/checkout/students")
+async def checkout_students(
+    cohort_id: UUID, user: CurrentUser, session: ReadSession, settings: AppSettings
+) -> CheckoutStudentsOut:
+    """Who the caller could take a place in this group for, and why not (#374).
+
+    For display: checkout checks again.
+    """
+    return await students.options(session, settings, user.user_id, cohort_id)
+
+
+@router.post("/checkout/ask-guardian", status_code=202)
+async def ask_guardian(
+    body: AskGuardianIn,
+    request: Request,
+    user: CurrentUser,
+    session: WriteSession,
+    settings: AppSettings,
+) -> None:
+    """A child asks their guardian, by email, to buy a place (#374)."""
+    await enforce_rate_limit(
+        request, f"ask-guardian:user:{user.user_id}", limit=10, window_seconds=86400
+    )
+    await students.ask_guardian(session, settings, user.user_id, body.cohort_id)
 
 
 @router.get("/me/series/{series_id}/quote")
@@ -283,6 +313,7 @@ def _admin_order_out(
 ) -> AdminOrderOut:
     """One row of the admin orders table."""
     contact = contacts.get(o.user_id)
+    student = contacts.get(o.student_id) if o.student_id else None
     item = names.get(o.id)
     return AdminOrderOut(
         id=o.id,
@@ -302,6 +333,7 @@ def _admin_order_out(
         order_number=service.order_number(o.id),
         customer_name=contact.full_name if contact else None,
         customer_email=contact.email if contact else None,
+        student_name=student.full_name if student else None,
         item=OrderItemOut(**asdict(item)) if item else None,
     )
 
@@ -328,7 +360,9 @@ async def admin_list_orders(
         query = query.where(Order.status == status)
     rows = list(await session.scalars(query.order_by(order_by).limit(limit)))
     # Names, emails and cohort titles in a few batched lookups (not per row).
-    contacts = await get_user_contacts(session, {o.user_id for o in rows})
+    contacts = await get_user_contacts(
+        session, {o.user_id for o in rows} | {o.learner_id for o in rows}
+    )
     names = await items.describe_orders(session, rows)
     return [_admin_order_out(o, contacts, names) for o in rows]
 

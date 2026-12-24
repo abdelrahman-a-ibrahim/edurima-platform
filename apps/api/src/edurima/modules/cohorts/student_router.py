@@ -13,15 +13,18 @@ from uuid import UUID
 
 from fastapi import APIRouter, Response
 from pydantic import BaseModel
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.errors import ForbiddenError, NotFoundError, UnauthorizedError
 from edurima.core.storage import Storage
 from edurima.modules.auth.deps import AppSettings, CurrentUser, Principal
+from edurima.modules.auth.managed import get_child
 from edurima.modules.auth.service import get_user_contact
 from edurima.modules.catalog.service import get_courses
 from edurima.modules.cohorts import alerts, live, service
 from edurima.modules.cohorts.ics import build_calendar
+from edurima.modules.family.places import student_for
 from edurima.modules.learning.service import has_cohort_access, list_user_cohorts
 from edurima.modules.media import service as media
 
@@ -276,28 +279,59 @@ def _waitlist_out(status: service.WaitlistStatus) -> WaitlistOut:
     )
 
 
+async def _learner(session: AsyncSession, user: Principal, student_id: UUID | None) -> UUID:
+    """The caller, or their own child; somebody else's child is a 404 (#374)."""
+    if student_id is None or student_id == user.user_id:
+        return user.user_id
+    return (await get_child(session, user.user_id, student_id, lock=False)).id
+
+
 @router.get("/cohorts/{cohort_id}/waitlist")
 async def my_waitlist_place(
-    cohort_id: UUID, user: CurrentUser, session: ReadSession
+    cohort_id: UUID, user: CurrentUser, session: ReadSession, student_id: UUID | None = None
 ) -> WaitlistOut | None:
-    """The student's place on this cohort's waitlist (null = not on it)."""
-    status = await service.get_waitlist_status(session, cohort_id, user.user_id)
+    """The place of the caller, or of their child, on this cohort's waitlist (null = not on it)."""
+    learner = await _learner(session, user, student_id)
+    status = await service.get_waitlist_status(session, cohort_id, learner)
     return _waitlist_out(status) if status else None
 
 
 @router.post("/cohorts/{cohort_id}/waitlist")
-async def join_waitlist(cohort_id: UUID, user: CurrentUser, session: WriteSession) -> WaitlistOut:
-    """Join a full cohort's waitlist (calling again returns the same place)."""
+async def join_waitlist(
+    cohort_id: UUID,
+    user: CurrentUser,
+    session: WriteSession,
+    settings: AppSettings,
+    student_id: UUID | None = None,
+) -> WaitlistOut:
+    """Join a full cohort's waitlist (calling again returns the same place).
+
+    A guardian names the child (``student_id``) for a course for ages 9 to 17 (#374).
+    """
+    learner = await _learner(session, user, student_id)
     # Students who already have a seat don't queue for another one.
-    if await has_cohort_access(session, user.user_id, cohort_id):
+    if await has_cohort_access(session, learner, cohort_id):
         raise service.AlreadyInCohortError()
-    return _waitlist_out(await service.join_waitlist(session, cohort_id, user.user_id))
+    cohort = await service.get_cohort(session, cohort_id)
+    await student_for(
+        session,
+        settings,
+        caller_id=user.user_id,
+        student_id=learner,
+        course_id=cohort.course_id,
+        starts_on=cohort.starts_on,
+        # Waiting costs nothing; the guardian pays when a seat comes.
+        paying=False,
+    )
+    return _waitlist_out(await service.join_waitlist(session, cohort_id, learner))
 
 
 @router.delete("/cohorts/{cohort_id}/waitlist", status_code=204)
-async def leave_waitlist(cohort_id: UUID, user: CurrentUser, session: WriteSession) -> None:
+async def leave_waitlist(
+    cohort_id: UUID, user: CurrentUser, session: WriteSession, student_id: UUID | None = None
+) -> None:
     """Leave the waitlist; a seat held for the student moves to the next person."""
-    await service.leave_waitlist(session, cohort_id, user.user_id)
+    await service.leave_waitlist(session, cohort_id, await _learner(session, user, student_id))
 
 
 # ------------------------------------------------------------------ Group alerts (#371)

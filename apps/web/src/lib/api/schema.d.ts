@@ -1657,6 +1657,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/checkout/ask-guardian": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Guardian
+         * @description A child asks their guardian, by email, to buy a place (#374).
+         */
+        post: operations["ask_guardian_checkout_ask_guardian_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checkout Students
+         * @description Who the caller could take a place in this group for, and why not (#374).
+         *
+         *     For display: checkout checks again.
+         */
+        get: operations["checkout_students_checkout_students_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cohorts/{cohort_id}/waitlist": {
         parameters: {
             query?: never;
@@ -1666,13 +1708,15 @@ export interface paths {
         };
         /**
          * My Waitlist Place
-         * @description The student's place on this cohort's waitlist (null = not on it).
+         * @description The place of the caller, or of their child, on this cohort's waitlist (null = not on it).
          */
         get: operations["my_waitlist_place_cohorts__cohort_id__waitlist_get"];
         put?: never;
         /**
          * Join Waitlist
          * @description Join a full cohort's waitlist (calling again returns the same place).
+         *
+         *     A guardian names the child (``student_id``) for a course for ages 9 to 17 (#374).
          */
         post: operations["join_waitlist_cohorts__cohort_id__waitlist_post"];
         /**
@@ -2353,6 +2397,26 @@ export interface paths {
          * @description Update the caller's own name or email language (needs CSRF header).
          */
         patch: operations["update_me_me_patch"];
+        trace?: never;
+    };
+    "/me/birth-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set My Birth Date
+         * @description A student with their own account tells their age, before a course for ages 9 to 17.
+         */
+        put: operations["set_my_birth_date_me_birth_date_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/me/capture-events": {
@@ -3394,6 +3458,8 @@ export interface components {
             provider_ref: string | null;
             /** Status */
             status: string;
+            /** Student Name */
+            student_name?: string | null;
             /**
              * User Id
              * Format: uuid
@@ -3809,6 +3875,17 @@ export interface components {
             comment_id: string | null;
         };
         /**
+         * AskGuardianIn
+         * @description The group the student would like to join.
+         */
+        AskGuardianIn: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+        };
+        /**
          * AttachmentIn
          * @description A finished upload.
          */
@@ -3917,6 +3994,17 @@ export interface components {
             staff: boolean;
         };
         /**
+         * BirthDateIn
+         * @description The caller's own date of birth.
+         */
+        BirthDateIn: {
+            /**
+             * Birth Date
+             * Format: date
+             */
+            birth_date: string;
+        };
+        /**
          * CaptureIn
          * @description What the app noticed.
          */
@@ -3985,6 +4073,36 @@ export interface components {
             provider: "instapay" | "paymob";
             /** Series Id */
             series_id?: string | null;
+            /** Student Id */
+            student_id?: string | null;
+        };
+        /**
+         * CheckoutStudentOut
+         * @description Somebody the caller could buy this place for.
+         */
+        CheckoutStudentOut: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Problem */
+            problem: string | null;
+        };
+        /**
+         * CheckoutStudentsOut
+         * @description Who a place in this group can be for (#374), so the page can ask.
+         */
+        CheckoutStudentsOut: {
+            /** Children */
+            children: components["schemas"]["CheckoutStudentOut"][];
+            /** Has Guardian */
+            has_guardian: boolean;
+            me: components["schemas"]["CheckoutStudentOut"];
+            /** Young */
+            young: boolean;
         };
         /**
          * ChildDeleteIn
@@ -4960,6 +5078,8 @@ export interface components {
             provider: string;
             /** Status */
             status: string;
+            /** Student Name */
+            student_name?: string | null;
             /** Subtotal Minor */
             subtotal_minor: number;
         };
@@ -8907,9 +9027,75 @@ export interface operations {
             };
         };
     };
-    my_waitlist_place_cohorts__cohort_id__waitlist_get: {
+    ask_guardian_checkout_ask_guardian_post: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskGuardianIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checkout_students_checkout_students_get: {
+        parameters: {
+            query: {
+                cohort_id: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutStudentsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_waitlist_place_cohorts__cohort_id__waitlist_get: {
+        parameters: {
+            query?: {
+                student_id?: string | null;
+            };
             header?: never;
             path: {
                 cohort_id: string;
@@ -8940,7 +9126,9 @@ export interface operations {
     };
     join_waitlist_cohorts__cohort_id__waitlist_post: {
         parameters: {
-            query?: never;
+            query?: {
+                student_id?: string | null;
+            };
             header?: never;
             path: {
                 cohort_id: string;
@@ -8971,7 +9159,9 @@ export interface operations {
     };
     leave_waitlist_cohorts__cohort_id__waitlist_delete: {
         parameters: {
-            query?: never;
+            query?: {
+                student_id?: string | null;
+            };
             header?: never;
             path: {
                 cohort_id: string;
@@ -10277,6 +10467,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_my_birth_date_me_birth_date_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BirthDateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

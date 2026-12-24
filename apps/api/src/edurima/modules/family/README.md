@@ -3,7 +3,7 @@
 > Status: done (#373).
 
 ## Purpose
-Children's accounts for Edurima NextGen: a guardian creates and looks after them, and agrees before a young child can use one. Buying a place for a child is #374.
+Children's accounts for Edurima NextGen: a guardian creates and looks after them, and agrees before a young child can use one.
 
 ## Features
 - A guardian adds up to 10 children aged 9 to 17: name, date of birth, username and password. No email is asked for the child; messages about them go to the guardian.
@@ -23,11 +23,27 @@ Children's accounts for Edurima NextGen: a guardian creates and looks after them
 | `GET /family/children/{id}/export` | Guardian | The child's data as a file |
 | `POST /family/children/{id}/delete` | Guardian | Erase the account |
 | `GET /admin/young-students?before=&limit=` | Admin | The list, newest first |
+| `PUT /me/birth-date` | Student with their own account | Tells their age once, before a course for ages 9 to 17 |
 
 Somebody else's child is always `404`. `service.ages_of()` gives other modules the ages they may need.
 
+## Who a place may be for
+`places.student_for()` is the one rule, used by checkout and the waitlist (#374):
+
+| Course | Caller | Answer |
+| --- | --- | --- |
+| Adults' | An own account | The caller |
+| Adults' | A child's account, or a guardian for a child | Refused: `adult_course` |
+| Ages 9 to 17 | A guardian, for their child | The child, if the age fits and the agreement is in force |
+| Ages 9 to 17 | A student from the consent age on | The student, if the age fits |
+| Ages 9 to 17 | A student under it | Refused: `guardian_buys`. They can join the waitlist and ask the guardian |
+| Ages 9 to 17 | Anybody else | Refused: `birth_date_needed` or `choose_student` |
+
+The age fits if it does today or on the group's first day.
+
 ## Connections
-- Depends on: `edurima.core`, `auth` (`auth/managed.py` keeps the account: username, password, sessions, erasure).
+- Depends on: `edurima.core`, `auth` (`auth/managed.py` keeps the account: username, password, sessions, erasure), `catalog` (the course's ages).
+- Used by: `billing` and `cohorts` (`places.student_for`).
 
 ## Data
 - `young_students`: date of birth per student.

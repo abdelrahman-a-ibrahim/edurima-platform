@@ -7,6 +7,9 @@
 - {{ x.course_title }}{% if x.cohort_name %} (المجموعة: {{ x.cohort_name }}){% endif %}
 
 {% endfor %}
+{% if student %}
+الطالب: {{ student }}
+{% endif %}
 {% if cohort_name %}
 المجموعة: {{ cohort_name }}
 {% endif %}

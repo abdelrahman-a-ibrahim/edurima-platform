@@ -1,0 +1,11 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}طلب من {{ student }} للانضمام إلى دورة{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>وصلنا من حساب {{ student }} طلب بإرسال هذه الدورة إليك. لم نحجز شيئًا بعد، فالقرار والدفع لك.</p>
+{{ facts([("الطالب", student), ("الدورة", course_title), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts)]) }}
+<p>افتح الرابط لترى المواعيد والسعر، وتحجز إن وافقت.</p>
+{{ button(link, "اطّلع وقرّر") }}
+<p style="font-size:13px;color:#5b6b80;">إن لم تكن الدورة مناسبة، فلا يلزمك فعل أي شيء.</p>
+{% endblock %}
