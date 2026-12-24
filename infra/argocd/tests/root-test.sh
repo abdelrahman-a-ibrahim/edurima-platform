@@ -121,6 +121,13 @@ pass "git server serves this checkout"
 # ---------------------------------------------------------------------------
 # 3. The one manual step after bootstrap.
 # ---------------------------------------------------------------------------
+# Argo CD creates the "default" project moments after it starts. An Application
+# applied before that stays in InvalidSpecError, so wait for the project.
+for _ in $(seq 1 60); do
+  k -n argocd get appproject default >/dev/null 2>&1 && break
+  sleep 2
+done
+k -n argocd get appproject default >/dev/null || fail "the default project was never created"
 k apply -f - < "$WORK/repo/infra/argocd/root.yaml" >/dev/null
 
 # ---------------------------------------------------------------------------
