@@ -71,3 +71,30 @@ export async function getRecordedCourse(slug: string): Promise<Loaded<RecordedCo
     return { ok: false, reason: "unavailable" };
   }
 }
+
+export type SeriesSummary = components["schemas"]["SeriesOut"];
+export type SeriesDetail = components["schemas"]["SeriesDetailOut"];
+export type SeriesBadge = components["schemas"]["SeriesBadgeOut"];
+
+/** Series of courses on sale (#325). */
+export async function listSeries(): Promise<Loaded<SeriesSummary[]>> {
+  try {
+    const { data, response } = await publicApi.GET("/catalog/series");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** One series with its courses and their groups, by slug. */
+export async function getSeries(slug: string): Promise<Loaded<SeriesDetail>> {
+  try {
+    const { data, response } = await publicApi.GET("/catalog/series/{slug}", {
+      params: { path: { slug } },
+    });
+    if (response.status === 404) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}

@@ -1,4 +1,4 @@
-"""Request and response bodies for series of courses (#324)."""
+"""Request and response bodies for series of courses (#324), and the public badge (#325)."""
 
 from typing import Annotated, Literal
 from uuid import UUID
@@ -12,6 +12,17 @@ Summary = Annotated[str, Field(max_length=300)]
 Description = Annotated[str, Field(max_length=20_000)]
 Level = Annotated[str, Field(max_length=80)]
 Money = Annotated[int, Field(ge=0, le=100_000_000)]
+
+
+class SeriesBadgeOut(BaseModel):
+    """Where a course sits in its series, e.g. "Level 1" of "Kubernetes" (#325)."""
+
+    slug: str
+    title_en: str
+    title_ar: str
+    # Empty when the course has no level name.
+    level_en: str
+    level_ar: str
 
 
 class AdminSeriesIn(BaseModel):

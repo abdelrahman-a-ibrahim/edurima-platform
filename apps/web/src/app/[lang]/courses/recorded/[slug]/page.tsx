@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { SeriesBadge } from "@/components/catalog/series-badge";
 import { ArrowForwardIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
@@ -87,6 +88,7 @@ async function CourseView({ params }: { params: Params }) {
           <h1 className="font-display text-4xl font-extrabold sm:text-5xl">
             {ar ? c.title_ar : c.title_en}
           </h1>
+          <SeriesBadge badge={c.series} locale={locale} t={t} link />
           <p className="text-ink-muted max-w-2xl text-lg">{ar ? c.summary_ar : c.summary_en}</p>
           <p className="text-sm">
             <span className="text-ink-muted">{t.cohort.language}: </span>

@@ -2601,6 +2601,16 @@
             "title": "Seats Left",
             "type": "integer"
           },
+          "series": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeriesBadgeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "sessions": {
             "items": {
               "$ref": "#/components/schemas/SessionOut"
@@ -2657,6 +2667,7 @@
           "seats_left",
           "booking_closes_at",
           "price",
+          "series",
           "description_en",
           "description_ar",
           "sessions"
@@ -2748,6 +2759,16 @@
             "title": "Seats Left",
             "type": "integer"
           },
+          "series": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeriesBadgeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -2796,7 +2817,8 @@
           "seat_limit",
           "seats_left",
           "booking_closes_at",
-          "price"
+          "price",
+          "series"
         ],
         "title": "CohortSummaryOut",
         "type": "object"
@@ -4088,6 +4110,16 @@
             "title": "Price Usd Minor",
             "type": "integer"
           },
+          "series": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeriesBadgeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "slug": {
             "title": "Slug",
             "type": "string"
@@ -4124,6 +4156,7 @@
           "price_egp_minor",
           "price_usd_minor",
           "lesson_count",
+          "series",
           "description_en",
           "description_ar",
           "lessons"
@@ -4150,6 +4183,16 @@
           "price_usd_minor": {
             "title": "Price Usd Minor",
             "type": "integer"
+          },
+          "series": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/SeriesBadgeOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "slug": {
             "title": "Slug",
@@ -4186,7 +4229,8 @@
           "teaching_language",
           "price_egp_minor",
           "price_usd_minor",
-          "lesson_count"
+          "lesson_count",
+          "series"
         ],
         "title": "RecordedCourseOut",
         "type": "object"
@@ -4238,6 +4282,246 @@
           "new_password"
         ],
         "title": "ResetConfirmIn",
+        "type": "object"
+      },
+      "SeriesBadgeOut": {
+        "description": "Where a course sits in its series, e.g. \"Level 1\" of \"Kubernetes\" (#325).",
+        "properties": {
+          "level_ar": {
+            "title": "Level Ar",
+            "type": "string"
+          },
+          "level_en": {
+            "title": "Level En",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "title_en",
+          "title_ar",
+          "level_en",
+          "level_ar"
+        ],
+        "title": "SeriesBadgeOut",
+        "type": "object"
+      },
+      "SeriesCourseOut": {
+        "description": "One course of a series, in order.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/CohortSummaryOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "level_ar": {
+            "title": "Level Ar",
+            "type": "string"
+          },
+          "level_en": {
+            "title": "Level En",
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "kind",
+          "title_en",
+          "title_ar",
+          "summary_en",
+          "summary_ar",
+          "level_en",
+          "level_ar",
+          "price",
+          "available",
+          "groups"
+        ],
+        "title": "SeriesCourseOut",
+        "type": "object"
+      },
+      "SeriesDetailOut": {
+        "description": "The series page.",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "course_count": {
+            "title": "Course Count",
+            "type": "integer"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/SeriesCourseOut"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "description_ar": {
+            "title": "Description Ar",
+            "type": "string"
+          },
+          "description_en": {
+            "title": "Description En",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "separate_price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title_en",
+          "title_ar",
+          "summary_en",
+          "summary_ar",
+          "course_count",
+          "price",
+          "separate_price",
+          "available",
+          "description_en",
+          "description_ar",
+          "courses"
+        ],
+        "title": "SeriesDetailOut",
+        "type": "object"
+      },
+      "SeriesOut": {
+        "description": "A series card: courses of one topic, sold one by one or together (#325).",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          },
+          "course_count": {
+            "title": "Course Count",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "separate_price": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title_en",
+          "title_ar",
+          "summary_en",
+          "summary_ar",
+          "course_count",
+          "price",
+          "separate_price",
+          "available"
+        ],
+        "title": "SeriesOut",
         "type": "object"
       },
       "SessionOut": {
@@ -8142,6 +8426,75 @@
           }
         },
         "summary": "Get Recorded Course",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/catalog/series": {
+      "get": {
+        "description": "Series on sale, newest first.",
+        "operationId": "list_series_catalog_series_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SeriesOut"
+                  },
+                  "title": "Response List Series Catalog Series Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Series",
+        "tags": [
+          "catalog"
+        ]
+      }
+    },
+    "/catalog/series/{slug}": {
+      "get": {
+        "description": "One series with its courses and their open groups.",
+        "operationId": "get_series_catalog_series__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Series",
         "tags": [
           "catalog"
         ]

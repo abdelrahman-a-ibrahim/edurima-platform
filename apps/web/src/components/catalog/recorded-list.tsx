@@ -2,6 +2,7 @@
 import Link from "next/link";
 import { connection } from "next/server";
 
+import { SeriesBadge } from "@/components/catalog/series-badge";
 import { ArrowForwardIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
@@ -42,6 +43,7 @@ export async function RecordedList({ locale, t }: { locale: Locale; t: Dictionar
           className="border-ink bg-surface flex flex-col gap-2 rounded-2xl border-2 p-6 shadow-[var(--shadow-chunky-sm)] transition hover:-translate-y-1 hover:shadow-[var(--shadow-chunky)]"
         >
           <h3 className="font-display text-xl font-bold">{ar ? c.title_ar : c.title_en}</h3>
+          <SeriesBadge badge={c.series} locale={locale} t={t} />
           <p className="text-ink-muted text-sm">{ar ? c.summary_ar : c.summary_en}</p>
           <p className="text-teal-ink text-xs font-semibold">
             {interpolate(t.recordedCourse.lessons, { n: formatNumber(c.lesson_count, locale) })}

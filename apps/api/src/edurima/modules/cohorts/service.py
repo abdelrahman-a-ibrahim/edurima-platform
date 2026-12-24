@@ -98,6 +98,16 @@ class CohortInfo:
         """Seats still available."""
         return max(0, self.seat_limit - self.seats_taken)
 
+    @property
+    def bookable(self) -> bool:
+        """Whether checkout would accept a new student now (for display; see ``reserve_seat``)."""
+        closes_at = self.booking_closes_at
+        return (
+            self.status == "open"
+            and self.seats_left > 0
+            and (closes_at is None or closes_at > datetime.now(UTC))
+        )
+
 
 @dataclass(frozen=True)
 class SessionInfo:

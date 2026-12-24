@@ -1032,5 +1032,27 @@
     "preparing": "Video coming soon",
     "buy": "Buy the course",
     "anytime": "Watch whenever you like, as often as you like."
+  },
+  "series": {
+    "sectionTitle": "Learn a topic from start to finish",
+    "sectionBody": "Several courses in one topic, in order, for one price.",
+    "badge": "Series",
+    "level": "{level} of {series}",
+    "partOf": "Part of {series}",
+    "courses": "Courses: {n}",
+    "coursesTitle": "Courses in this series",
+    "coursesBody": "Take the full series, or only the course you need.",
+    "startsOn": "Next group starts {date}",
+    "noGroup": "No open group right now",
+    "soon": "Opens soon",
+    "openCourse": "View this course",
+    "together": "Full series",
+    "separate": "Bought one by one: {price}",
+    "saving": "You save {price}",
+    "buy": "Buy the full series",
+    "orOne": "Or open one course from the list.",
+    "notAvailableTitle": "The full series isn't open for booking right now",
+    "notAvailableBody": "One of its courses can't be booked yet. You can still take the other courses.",
+    "viewSeries": "View the series"
   }
 }

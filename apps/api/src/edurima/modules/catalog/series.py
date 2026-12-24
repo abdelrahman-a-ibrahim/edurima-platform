@@ -14,6 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.catalog.models import Series, SeriesCourse
+from edurima.modules.catalog.schemas import SeriesBadgeOut
 from edurima.modules.catalog.service import CourseInfo, get_courses
 
 # One course is not a series.
@@ -104,6 +105,20 @@ async def list_on_sale(session: AsyncSession) -> list[SeriesInfo]:
         .order_by(Series.id.desc())
     )
     return [info for info in await _load(session, list(rows)) if info.on_sale]
+
+
+async def badges(session: AsyncSession, course_ids: set[UUID]) -> dict[UUID, SeriesBadgeOut]:
+    """The badge of each course that is in a series on sale, keyed by course id."""
+    return {
+        course_id: SeriesBadgeOut(
+            slug=info.slug,
+            title_en=info.title_en,
+            title_ar=info.title_ar,
+            level_en=member.level_en,
+            level_ar=member.level_ar,
+        )
+        for course_id, (info, member) in (await series_of_courses(session, course_ids)).items()
+    }
 
 
 async def series_of_courses(

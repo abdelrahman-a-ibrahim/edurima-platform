@@ -10,7 +10,7 @@
 export type ProductKey = "liveCourses" | "recordedCourses" | "workshops" | "labs" | "consulting";
 
 /** Everything that can be switched on: products plus capabilities such as online booking. */
-export type FeatureKey = ProductKey | "booking" | "paymob";
+export type FeatureKey = ProductKey | "booking" | "paymob" | "series";
 export type FeatureStatus = "available" | "soon";
 
 export const features: Record<FeatureKey, FeatureStatus> = {
@@ -21,6 +21,8 @@ export const features: Record<FeatureKey, FeatureStatus> = {
   recordedCourses: "soon",
   // One-time short live events (e.g. "Build an MCP server" in 2 hours), sold as cohorts (#194).
   workshops: "available",
+  // Courses of one topic sold together (#322): waiting for their checkout (#326).
+  series: "soon",
   // Phase 3: hands-on labs in the browser.
   labs: "soon",
   // Expertise on request: consultations, reviews, team training, through a form (#32).
