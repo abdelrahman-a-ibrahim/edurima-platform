@@ -199,10 +199,16 @@ async def student_group(session: AsyncSession, user_id: UUID) -> tuple[int, int]
     return group
 
 
-async def totals_of(session: AsyncSession, user_id: UUID) -> tuple[int, int]:
-    """The student's points this week, and altogether."""
+async def totals_of(
+    session: AsyncSession, user_id: UUID, *, weeks_back: int = 0
+) -> tuple[int, int]:
+    """The student's points this week (or ``weeks_back`` weeks ago), and altogether."""
     this_week = func.coalesce(
-        func.sum(PointEntry.points).filter(PointEntry.earned_at >= week_start()), 0
+        func.sum(PointEntry.points).filter(
+            PointEntry.earned_at >= week_start(back=weeks_back),
+            PointEntry.earned_at < week_start(back=weeks_back - 1),
+        ),
+        0,
     )
     row = (
         await session.execute(

@@ -1,0 +1,21 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}أسبوع {{ who }} على إديوريما{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>هذا ملخّص الأسبوع الماضي، من السبت إلى الجمعة.</p>
+{% for child in children %}
+<p style="margin:24px 0 0;font-weight:700;">{{ child.name }}</p>
+{{ facts([
+  ("حضور المحاضرات", child.attended ~ " من " ~ child.held if child.held else ""),
+  ("دروس مكتملة", child.lessons|string if child.lessons else ""),
+  ("تمارين محلولة", child.exercises|string if child.exercises else ""),
+  ("نقاط الأسبوع", child.points|string if child.points else ""),
+  ("المحاضرة القادمة", child.next.title if child.next else ""),
+  ("الدورة", child.next.course_title if child.next else ""),
+  ("الموعد", child.next.when if child.next else ""),
+]) }}
+{% endfor %}
+{{ button(link, "تابع التفاصيل") }}
+<p style="font-size:13px;color:#5b6b80;">نرسل هذا الملخّص كل سبت. <a href="{{ settings_link }}" style="color:#0b3a63;">أوقف هذه الرسائل</a></p>
+{% endblock %}

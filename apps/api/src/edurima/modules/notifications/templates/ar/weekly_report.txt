@@ -1,0 +1,27 @@
+أهلًا {{ name }}،
+
+هذا ملخّص الأسبوع الماضي، من السبت إلى الجمعة.
+
+{% for child in children %}
+{{ child.name }}
+{% if child.held %}
+- حضور المحاضرات: {{ child.attended }} من {{ child.held }}
+{% endif %}
+{% if child.lessons %}
+- دروس مكتملة: {{ child.lessons }}
+{% endif %}
+{% if child.exercises %}
+- تمارين محلولة: {{ child.exercises }}
+{% endif %}
+{% if child.points %}
+- نقاط الأسبوع: {{ child.points }}
+{% endif %}
+{% if child.next %}
+- المحاضرة القادمة: {{ child.next.title }} ({{ child.next.course_title }})، {{ child.next.when }}
+{% endif %}
+
+{% endfor %}
+تابع التفاصيل: {{ link }}
+
+نرسل هذا الملخّص كل سبت.
+أوقف هذه الرسائل: {{ settings_link }}

@@ -71,6 +71,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "{student} would like to join {course_title}",
         "ar": "طلب من {student}: الانضمام إلى {course_title}",
     },
+    "weekly_report": {
+        "en": "{who}: the week on Edurima",
+        "ar": "أسبوع {who} على إديوريما",
+    },
     "group_open": {
         "en": "Booking is open: {course_title}",
         "ar": "فُتح الحجز في {course_title}",

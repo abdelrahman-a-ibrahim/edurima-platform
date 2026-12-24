@@ -207,6 +207,32 @@ async def send_guardian_request(ctx: JobContext, payload: dict[str, Any]) -> Non
     )
 
 
+@job_handler("notifications.send_weekly_report")
+async def send_weekly_report(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email a guardian about their children's last week (enqueued by reports, #378)."""
+    locale = "en" if payload.get("locale") == "en" else "ar"
+    children = [
+        {
+            **{k: child[k] for k in ("name", "attended", "held", "lessons", "exercises", "points")},
+            "next": child["next"]
+            and {
+                "course_title": child["next"]["course_title"][locale],
+                "title": child["next"]["title"][locale],
+                "when": format_when(child["next"]["starts_at"], child["next"]["timezone"], locale),
+            },
+        }
+        for child in payload["children"]
+    ]
+    names = [child["name"].split()[0] for child in children]
+    who = "، ".join(names) if locale == "ar" else ", ".join(names)
+    await _send(
+        "weekly_report",
+        payload,
+        {"who": who, "children": children}
+        | {k: payload[k] for k in ("name", "link", "settings_link")},
+    )
+
+
 @job_handler("notifications.send_group_open")
 async def send_group_open(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email that a course has a group open for booking (enqueued by cohorts, #371)."""

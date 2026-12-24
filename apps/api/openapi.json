@@ -4551,6 +4551,73 @@
         "title": "ExerciseOut",
         "type": "object"
       },
+      "ExerciseReport": {
+        "description": "An exercise that is open, or was answered. The answers themselves stay with the student.",
+        "properties": {
+          "best": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Best"
+          },
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "finished": {
+            "title": "Finished",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "max_tries": {
+            "title": "Max Tries",
+            "type": "integer"
+          },
+          "questions": {
+            "title": "Questions",
+            "type": "integer"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          },
+          "tries_used": {
+            "title": "Tries Used",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title_en",
+          "title_ar",
+          "course_title_en",
+          "course_title_ar",
+          "questions",
+          "best",
+          "tries_used",
+          "max_tries",
+          "finished"
+        ],
+        "title": "ExerciseReport",
+        "type": "object"
+      },
       "ExerciseResultsOut": {
         "description": "The results page of one exercise.",
         "properties": {
@@ -4705,6 +4772,64 @@
           "cohort_id"
         ],
         "title": "FromCohortIn",
+        "type": "object"
+      },
+      "GroupReport": {
+        "description": "A live course: attendance and every lecture.",
+        "properties": {
+          "attended": {
+            "title": "Attended",
+            "type": "integer"
+          },
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "held": {
+            "title": "Held",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lectures": {
+            "items": {
+              "$ref": "#/components/schemas/LectureOut"
+            },
+            "title": "Lectures",
+            "type": "array"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "course_title_en",
+          "course_title_ar",
+          "name_en",
+          "name_ar",
+          "timezone",
+          "attended",
+          "held",
+          "lectures"
+        ],
+        "title": "GroupReport",
         "type": "object"
       },
       "GuardianChoiceIn": {
@@ -5129,6 +5254,65 @@
           }
         },
         "title": "LeadReceivedOut",
+        "type": "object"
+      },
+      "LectureOut": {
+        "description": "One live lecture, and whether the student was there.",
+        "properties": {
+          "duration_minutes": {
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "coming",
+              "open",
+              "attended",
+              "missed",
+              "cancelled",
+              "unknown"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "title_en",
+          "title_ar",
+          "starts_at",
+          "duration_minutes",
+          "state",
+          "minutes"
+        ],
+        "title": "LectureOut",
         "type": "object"
       },
       "LikesOut": {
@@ -5857,6 +6041,80 @@
         "title": "MySeriesOut",
         "type": "object"
       },
+      "NextLectureOut": {
+        "description": "The soonest lecture of all groups, with what is needed to show its time.",
+        "properties": {
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "duration_minutes": {
+            "title": "Duration Minutes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "minutes": {
+            "title": "Minutes",
+            "type": "integer"
+          },
+          "position": {
+            "title": "Position",
+            "type": "integer"
+          },
+          "starts_at": {
+            "format": "date-time",
+            "title": "Starts At",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "coming",
+              "open",
+              "attended",
+              "missed",
+              "cancelled",
+              "unknown"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "position",
+          "title_en",
+          "title_ar",
+          "starts_at",
+          "duration_minutes",
+          "state",
+          "minutes",
+          "course_title_en",
+          "course_title_ar",
+          "timezone"
+        ],
+        "title": "NextLectureOut",
+        "type": "object"
+      },
       "NoticeOut": {
         "description": "Something that happened to the caller's post or comment.",
         "properties": {
@@ -6372,6 +6630,25 @@
           "exercise"
         ],
         "title": "PointValues",
+        "type": "object"
+      },
+      "PointsReport": {
+        "description": "Points this week and altogether.",
+        "properties": {
+          "this_week": {
+            "title": "This Week",
+            "type": "integer"
+          },
+          "total": {
+            "title": "Total",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "this_week",
+          "total"
+        ],
+        "title": "PointsReport",
         "type": "object"
       },
       "PostEditIn": {
@@ -7173,6 +7450,46 @@
         "title": "RecordedCourseOut",
         "type": "object"
       },
+      "RecordedReport": {
+        "description": "A recorded course and how much of it is complete.",
+        "properties": {
+          "done": {
+            "title": "Done",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "lessons": {
+            "title": "Lessons",
+            "type": "integer"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title_en",
+          "title_ar",
+          "done",
+          "lessons",
+          "percent"
+        ],
+        "title": "RecordedReport",
+        "type": "object"
+      },
       "RecordingOut": {
         "description": "A short-lived URL to stream a lecture recording (#163).\n\nFetch a new one after ``renew_after`` (and whenever playback fails). The\nlifetime is minutes, never the video length.",
         "properties": {
@@ -7927,6 +8244,72 @@
         "title": "StatusOut",
         "type": "object"
       },
+      "StudentReport": {
+        "description": "Everything about one student's learning.",
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/RecordedReport"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "exercises": {
+            "items": {
+              "$ref": "#/components/schemas/ExerciseReport"
+            },
+            "title": "Exercises",
+            "type": "array"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/GroupReport"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "next_lecture": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/NextLectureOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "points": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/PointsReport"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "next_lecture",
+          "groups",
+          "courses",
+          "exercises",
+          "points"
+        ],
+        "title": "StudentReport",
+        "type": "object"
+      },
       "StudentResultOut": {
         "description": "One student's tries.",
         "properties": {
@@ -8392,6 +8775,20 @@
           "offer_expires_at"
         ],
         "title": "WaitlistOut",
+        "type": "object"
+      },
+      "WeeklyEmailChoice": {
+        "description": "Whether the guardian gets the weekly email.",
+        "properties": {
+          "wanted": {
+            "title": "Wanted",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "wanted"
+        ],
+        "title": "WeeklyEmailChoice",
         "type": "object"
       },
       "YoungCourseDetailOut": {
@@ -15170,6 +15567,50 @@
         ]
       }
     },
+    "/family/children/{child_id}/progress": {
+      "get": {
+        "description": "Lectures, attendance, lessons, exercises and points of the caller's own child.",
+        "operationId": "child_progress_family_children__child_id__progress_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "child_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Child Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StudentReport"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Child Progress",
+        "tags": [
+          "family"
+        ]
+      }
+    },
     "/family/rules": {
       "get": {
         "description": "Ages and the consent text in force (public: sign-up shows them).",
@@ -15187,6 +15628,68 @@
           }
         },
         "summary": "Family Rules",
+        "tags": [
+          "family"
+        ]
+      }
+    },
+    "/family/weekly-email": {
+      "get": {
+        "description": "Whether the caller gets the weekly email about their children (yes by default).",
+        "operationId": "weekly_email_family_weekly_email_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyEmailChoice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Weekly Email",
+        "tags": [
+          "family"
+        ]
+      },
+      "put": {
+        "description": "Switch the weekly email on or off.",
+        "operationId": "choose_weekly_email_family_weekly_email_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WeeklyEmailChoice"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WeeklyEmailChoice"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Choose Weekly Email",
         "tags": [
           "family"
         ]

@@ -1777,5 +1777,42 @@
     "boardBody": "Students see nicknames only; the names here are for you. Students who left the board, or whose guardian chose that, aren't listed.",
     "empty": "No points in this week yet.",
     "student": "Student"
+  },
+  "progress": {
+    "title": "{name}'s progress",
+    "meta": "Progress",
+    "back": "Family",
+    "see": "See progress",
+    "unavailable": "We can't load the progress right now. Refresh in a moment.",
+    "empty": "No courses yet. Lectures, exercises and progress will show here.",
+    "find": "See courses for ages 9 to 17",
+    "next": "Next lecture",
+    "noNext": "No lectures planned right now.",
+    "attendance": "Attendance",
+    "attended": "{n} of {total} lectures",
+    "noneHeld": "No lectures yet",
+    "points": "Points this week",
+    "pointsTotal": "{n} altogether",
+    "groups": "Live courses",
+    "lectures": "Lectures",
+    "recorded": "Recorded courses",
+    "exercises": "Exercises",
+    "states": {
+      "coming": "Coming",
+      "open": "Now",
+      "attended": "Attended",
+      "missed": "Missed",
+      "cancelled": "Cancelled",
+      "unknown": "No record"
+    },
+    "minutes": "{n} min in the room",
+    "unknownNote": "“No record” means the lecture was not started on the platform, so we can't tell.",
+    "notTried": "Not answered yet",
+    "best": "Best result: {n} of {total}",
+    "tries": "Tries: {n} of {total}",
+    "emailTitle": "Weekly email",
+    "emailLabel": "Send me a summary every Saturday",
+    "emailHint": "Attendance, lessons, exercises and the next lecture of each child. We send nothing in a week without news.",
+    "emailSaved": "Saved."
   }
 }

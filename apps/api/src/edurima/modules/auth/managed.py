@@ -10,6 +10,7 @@ from uuid import UUID
 from sqlalchemy import Select, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from edurima.core.config import Settings
 from edurima.core.errors import ConflictError, NotFoundError
@@ -154,6 +155,23 @@ def active_ids() -> Select[UUID]:
         User.tenant_id == current_tenant(),
         User.is_active.is_(True),
         User.awaiting_consent.is_(False),
+    )
+
+
+def guardian_ids() -> Select[UUID]:
+    """Ids of guardians we can write to who have a child that may log in, as a query to join."""
+    guardian = aliased(User)
+    return (
+        select(guardian.id.label("guardian_id"))
+        .join(User, User.guardian_id == guardian.id)
+        .where(
+            User.tenant_id == current_tenant(),
+            User.is_active.is_(True),
+            User.awaiting_consent.is_(False),
+            guardian.is_active.is_(True),
+            guardian.email_verified_at.is_not(None),
+        )
+        .distinct()
     )
 
 

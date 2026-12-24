@@ -106,6 +106,19 @@ async def list_user_cohorts(session: AsyncSession, user_id: UUID) -> list[UUID]:
     return [r for r in rows if r is not None]
 
 
+async def list_enrollment_dates(session: AsyncSession, user_id: UUID) -> dict[UUID, datetime]:
+    """When the user got their place in each group they are in now."""
+    rows = await session.execute(
+        select(Enrollment.cohort_id, Enrollment.created_at).where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.user_id == user_id,
+            Enrollment.status == "active",
+            Enrollment.cohort_id.is_not(None),
+        )
+    )
+    return {cohort_id: since for cohort_id, since in rows if cohort_id is not None}
+
+
 async def list_user_courses(session: AsyncSession, user_id: UUID) -> list[UUID]:
     """Return the recorded courses the user is actively enrolled in, newest first."""
     rows = await session.scalars(

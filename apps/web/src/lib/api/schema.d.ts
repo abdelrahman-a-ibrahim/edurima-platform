@@ -2369,6 +2369,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/family/children/{child_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Child Progress
+         * @description Lectures, attendance, lessons, exercises and points of the caller's own child.
+         */
+        get: operations["child_progress_family_children__child_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/family/rules": {
         parameters: {
             query?: never;
@@ -2382,6 +2402,30 @@ export interface paths {
          */
         get: operations["family_rules_family_rules_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/weekly-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Weekly Email
+         * @description Whether the caller gets the weekly email about their children (yes by default).
+         */
+        get: operations["weekly_email_family_weekly_email_get"];
+        /**
+         * Choose Weekly Email
+         * @description Switch the weekly email on or off.
+         */
+        put: operations["choose_weekly_email_family_weekly_email_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -4962,6 +5006,35 @@ export interface components {
             tries_used: number;
         };
         /**
+         * ExerciseReport
+         * @description An exercise that is open, or was answered. The answers themselves stay with the student.
+         */
+        ExerciseReport: {
+            /** Best */
+            best: number | null;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Max Tries */
+            max_tries: number;
+            /** Questions */
+            questions: number;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Tries Used */
+            tries_used: number;
+        };
+        /**
          * ExerciseResultsOut
          * @description The results page of one exercise.
          */
@@ -5032,6 +5105,33 @@ export interface components {
              * Format: uuid
              */
             cohort_id: string;
+        };
+        /**
+         * GroupReport
+         * @description A live course: attendance and every lecture.
+         */
+        GroupReport: {
+            /** Attended */
+            attended: number;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Held */
+            held: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lectures */
+            lectures: components["schemas"]["LectureOut"][];
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Timezone */
+            timezone: string;
         };
         /**
          * GuardianChoiceIn
@@ -5236,6 +5336,37 @@ export interface components {
              * @constant
              */
             status: "received";
+        };
+        /**
+         * LectureOut
+         * @description One live lecture, and whether the student was there.
+         */
+        LectureOut: {
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Minutes */
+            minutes: number;
+            /** Position */
+            position: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "coming" | "open" | "attended" | "missed" | "cancelled" | "unknown";
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
         };
         /**
          * LikesOut
@@ -5561,6 +5692,43 @@ export interface components {
             title_en: string;
         };
         /**
+         * NextLectureOut
+         * @description The soonest lecture of all groups, with what is needed to show its time.
+         */
+        NextLectureOut: {
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Minutes */
+            minutes: number;
+            /** Position */
+            position: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "coming" | "open" | "attended" | "missed" | "cancelled" | "unknown";
+            /** Timezone */
+            timezone: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
          * NoticeOut
          * @description Something that happened to the caller's post or comment.
          */
@@ -5784,6 +5952,16 @@ export interface components {
             lecture: number;
             /** Lesson */
             lesson: number;
+        };
+        /**
+         * PointsReport
+         * @description Points this week and altogether.
+         */
+        PointsReport: {
+            /** This Week */
+            this_week: number;
+            /** Total */
+            total: number;
         };
         /**
          * PostEditIn
@@ -6141,6 +6319,27 @@ export interface components {
             summary_en: string;
             /** Teaching Language */
             teaching_language: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * RecordedReport
+         * @description A recorded course and how much of it is complete.
+         */
+        RecordedReport: {
+            /** Done */
+            done: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lessons */
+            lessons: number;
+            /** Percent */
+            percent: number;
             /** Title Ar */
             title_ar: string;
             /** Title En */
@@ -6513,6 +6712,27 @@ export interface components {
             status: string;
         };
         /**
+         * StudentReport
+         * @description Everything about one student's learning.
+         */
+        StudentReport: {
+            /** Courses */
+            courses: components["schemas"]["RecordedReport"][];
+            /** Exercises */
+            exercises: components["schemas"]["ExerciseReport"][];
+            /** Full Name */
+            full_name: string;
+            /** Groups */
+            groups: components["schemas"]["GroupReport"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            next_lecture: components["schemas"]["NextLectureOut"] | null;
+            points: components["schemas"]["PointsReport"] | null;
+        };
+        /**
          * StudentResultOut
          * @description One student's tries.
          */
@@ -6716,6 +6936,14 @@ export interface components {
             position: number | null;
             /** Status */
             status: string;
+        };
+        /**
+         * WeeklyEmailChoice
+         * @description Whether the guardian gets the weekly email.
+         */
+        WeeklyEmailChoice: {
+            /** Wanted */
+            wanted: boolean;
         };
         /**
          * YoungCourseDetailOut
@@ -11246,6 +11474,37 @@ export interface operations {
             };
         };
     };
+    child_progress_family_children__child_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     family_rules_family_rules_get: {
         parameters: {
             query?: never;
@@ -11262,6 +11521,59 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RulesOut"];
+                };
+            };
+        };
+    };
+    weekly_email_family_weekly_email_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyEmailChoice"];
+                };
+            };
+        };
+    };
+    choose_weekly_email_family_weekly_email_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklyEmailChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyEmailChoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

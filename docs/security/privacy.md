@@ -19,6 +19,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Children's accounts: username, guardian, date of birth | `users` (auth), `young_students` (family) | While the account is open | Anonymised or deleted at once when the guardian deletes the child's account or their own |
 | Tries at exercises: answers, right or wrong, time | `exercise_attempts` (exercises) | While the account is open | Deleted at once with the account |
 | Points, nickname and board choices of students aged 9 to 17 | `point_entries`, `point_profiles` (points) | While the account is open | Deleted at once with the account |
+| A guardian's choice about the weekly email, and the last week sent | `weekly_emails` (reports) | While the account is open | Deleted at once with the account |
 | Guardians' answers: given or withdrawn, time, text version, language, IP | `guardian_consents` (family) | While the child's account is open | Deleted at once with the child's account |
 | Orders: item, amount, provider reference, transfer reference | `orders` (billing) | As long as tax and accounting law requires | Kept after deletion, but the account they point to is anonymised |
 | Courses inside a series order | `order_items` (billing) | Same as the order | Kept with the order |
@@ -47,13 +48,15 @@ confirmed by the lawyer; until then nothing purges orders.
   `orders`, `order_items`, `enrollments`, `lesson_progress`, `waitlist`, `group_alerts`, `team_requests`,
   `community_posts`, `community_comments`, `community_images`, `community_likes`,
   `community_reports`, `community_suspension`, `community_notices`,
-  `young_student`, `guardian_consents`, plus `exported_at`.
+  `young_student`, `guardian_consents`, `exercise_attempts`, `points`, `weekly_email`, plus `exported_at`.
 - Each module registers its own exporter (`core/privacy.py`), so a new table
   with personal data adds a section in its module's `privacy.py`.
 - Never exported: password hash, MFA secret, token hashes.
 - A child's account holds a name, a date of birth and a username, nothing else. In the live
   rooms of students under 18 others see a first name and one letter, and no email. They have no community (#375). The
   weekly board shows a made-up nickname (#377).
+- A guardian reads a child's attendance, lessons, exercise results and points on
+  `/family/[childId]` (#378); a weekly email repeats the numbers and can be switched off.
 - A guardian downloads a child's file from the Family page (`GET /family/children/{id}/export`).
 - Login required; 5 exports an hour per user; `Cache-Control: no-store`.
 

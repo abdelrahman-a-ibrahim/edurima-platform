@@ -8,9 +8,11 @@ import { formatNumber, interpolate } from "@/lib/format";
 import type { MyCourse } from "@/lib/learning";
 
 type Props = { course: MyCourse; locale: Locale; t: Dictionary["learn"] };
+/** The bar needs the numbers only, so a guardian's report can use it too (#378). */
+type Numbers = Pick<MyCourse, "lessons_done" | "lessons_total" | "percent">;
 
 /** "Completed 3 of 12" with a bar. */
-export function CourseProgress({ course, locale, t }: Props) {
+export function CourseProgress({ course, locale, t }: Omit<Props, "course"> & { course: Numbers }) {
   const label = interpolate(t.progress, {
     done: formatNumber(course.lessons_done, locale),
     total: formatNumber(course.lessons_total, locale),

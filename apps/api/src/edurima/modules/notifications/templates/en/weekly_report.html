@@ -1,0 +1,21 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}{{ who }}: the week on Edurima{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>Here is last week, from Saturday to Friday.</p>
+{% for child in children %}
+<p style="margin:24px 0 0;font-weight:700;">{{ child.name }}</p>
+{{ facts([
+  ("Lectures attended", child.attended ~ " of " ~ child.held if child.held else ""),
+  ("Lessons completed", child.lessons|string if child.lessons else ""),
+  ("Exercises answered", child.exercises|string if child.exercises else ""),
+  ("Points this week", child.points|string if child.points else ""),
+  ("Next lecture", child.next.title if child.next else ""),
+  ("Course", child.next.course_title if child.next else ""),
+  ("When", child.next.when if child.next else ""),
+]) }}
+{% endfor %}
+{{ button(link, "See the details") }}
+<p style="font-size:13px;color:#5b6b80;">We send this every Saturday. <a href="{{ settings_link }}" style="color:#0b3a63;">Stop these emails</a></p>
+{% endblock %}
