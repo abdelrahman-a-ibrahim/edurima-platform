@@ -22,6 +22,7 @@ export type AdminSection = {
     | "leads"
     | "videos"
     | "series"
+    | "community"
     | "protection"
     | "audit";
   tone: string;
@@ -91,6 +92,14 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ready: true,
     icon: "leads",
     tone: "bg-coral",
+  },
+  {
+    path: "/community",
+    label: "community",
+    body: "communityBody",
+    ready: isAvailable("community"),
+    icon: "community",
+    tone: "bg-teal",
   },
   {
     path: "/protection",

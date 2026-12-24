@@ -1,6 +1,6 @@
 # `community` module
 
-> Status: spaces, posts, comments, answers, likes and basic moderation (#356), images (#357), reports and suspensions (#358), notices (#359). Part of epic #355.
+> Status: spaces, posts, comments, answers, likes and basic moderation (#356), images (#357), reports and suspensions (#358), notices (#359), member pages (#360) and admin pages (#361) in `apps/web`. Part of epic #355.
 
 ## Purpose
 A place where members talk and help each other. Everything is behind login.

@@ -2,6 +2,7 @@
 import {
   BookIcon,
   CalendarIcon,
+  ChatIcon,
   LayersIcon,
   LockIcon,
   MailIcon,
@@ -24,6 +25,7 @@ const ICONS = {
   leads: MailIcon,
   videos: VideoIcon,
   series: LayersIcon,
+  community: ChatIcon,
   protection: LockIcon,
   audit: ShieldIcon,
 } as const;
