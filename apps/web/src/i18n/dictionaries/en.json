@@ -106,7 +106,8 @@
     "google_link": "You already have an Edurima account with this email. Log in with your password.",
     "google_staff": "This account uses two-step sign-in. Log in with your password.",
     "payment_unavailable": "The payment page can't be opened right now. Your order is saved; try again in a moment.",
-    "unpaid_order": "You have an unpaid order that includes this course. Pay it, or wait until its time ends.",
+    "unpaid_order": "You have an unpaid order that includes this course. Open it to pay or cancel it.",
+    "payment_started": "You already started paying for this order, so it can't be cancelled here. Write to us with your order number and we'll help.",
     "bad_request_choose_groups": "Choose one group for each live course.",
     "bad_request_unknown_group": "One of the groups changed. Refresh the page and choose again.",
     "series_bought": "You already bought this series. Courses added to it later are sold on their own."
@@ -351,6 +352,9 @@
       "expiredBody": "We didn't receive the payment in time. Already paid? Write to us with your order number and we'll sort it out. Otherwise, order again."
     },
     "openOrder": "Open that order",
+    "cancel": "Cancel this order",
+    "cancelNote": "Want another payment method, group or coupon? Cancel this order and book again.",
+    "cancelConfirm": "Cancel this order? Your booking ends now. If you already sent the money, don't cancel: send us the transfer reference instead.",
     "series": {
       "name": "Series",
       "title": "Buy the full series",

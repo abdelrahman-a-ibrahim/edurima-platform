@@ -55,7 +55,7 @@ export function CheckoutForm({ locale, item, blocked, paymobAvailable, t }: Prop
 
   const router = useRouter();
   // One key per page visit: retries reuse it (see the API's idempotency rules).
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [problem, setProblem] = useState<Problem | null>(null);
   const { register, handleSubmit, formState, control, setError } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -80,6 +80,9 @@ export function CheckoutForm({ locale, item, blocked, paymobAvailable, t }: Prop
       }),
     );
     if (response.ok && data) {
+      // The browser can bring this form back as it was. Booking again after this
+      // order was cancelled or ended must not return the old order.
+      setIdempotencyKey(crypto.randomUUID());
       // Cards and wallets are paid on Paymob's page. If it can't open now, the
       // order page has a button to try again.
       if (

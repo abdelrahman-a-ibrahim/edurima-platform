@@ -22,7 +22,7 @@ from edurima.modules.auth.tokens import issue_access_token
 from edurima.modules.billing import service
 from edurima.modules.billing.handlers import sample_order_metrics
 from edurima.modules.billing.models import Coupon, Order
-from edurima.modules.cohorts.models import CohortSession
+from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.learning.models import Enrollment
 from tests.conftest import TEST_DATABASE_URL, requires_db
 from tests.modules.test_auth import _email, _ensure_default_tenant, _login, _signup_and_verify
@@ -117,6 +117,66 @@ def test_retries_and_repeat_checkouts_never_take_a_second_seat(student: TestClie
     retry = _buy(student, cohort_id, key="same-key-12345").json()
     other_key = _buy(student, cohort_id).json()
     assert first["id"] == retry["id"] == other_key["id"]
+
+
+def test_cancel_releases_the_seat_once(student: TestClient, app_settings: Settings) -> None:
+    _, cohort_id = asyncio.run(_make_cohort(seats=1))
+
+    def seats() -> int:
+        """Seats taken in the group right now."""
+        taken: int = _db(
+            lambda s: s.scalar(select(Cohort.seats_taken).where(Cohort.id == cohort_id))
+        )
+        return taken
+
+    order = _buy(student, cohort_id).json()
+    url = f"/orders/{order['id']}/cancel"
+    assert order["can_cancel"] is True and seats() == 1
+    # Someone else's order looks like it doesn't exist.
+    other = _student(app_settings)
+    assert other.post(url).status_code == 404
+
+    first = student.post(url).json()
+    assert (first["status"], first["can_cancel"], seats()) == ("expired", False, 0)
+    # The seat is on sale again, and a second click must not release it from its new owner.
+    assert _buy(other, cohort_id).status_code == 201
+    assert student.post(url).status_code == 200 and seats() == 1
+    other.__exit__(None, None, None)
+
+
+def test_cancel_then_book_again_is_a_new_order(student: TestClient) -> None:
+    _, cohort_id = asyncio.run(_make_cohort(seats=5))
+    old = _buy(student, cohort_id).json()["id"]
+    student.post(f"/orders/{old}/cancel")
+    new = _buy(student, cohort_id).json()
+    assert new["id"] != old and new["status"] == "pending"
+
+
+def test_no_cancel_once_money_may_be_on_its_way(
+    student: TestClient, app_settings: Settings
+) -> None:
+    _, cohort_id = asyncio.run(_make_cohort(seats=5))
+    order_id = _buy(student, cohort_id).json()["id"]
+    sent = student.post(f"/orders/{order_id}/payment-reference", json={"reference": "TX-998877"})
+    assert sent.json()["can_cancel"] is False
+    r = student.post(f"/orders/{order_id}/cancel")
+    assert (r.status_code, r.json()["code"]) == (409, "payment_started")
+    # A paid order can't be cancelled either.
+    admin = _admin_headers(app_settings)
+    assert student.post(f"/admin/orders/{order_id}/mark-paid", headers=admin).status_code == 200
+    r = student.post(f"/orders/{order_id}/cancel")
+    assert (r.status_code, r.json()["code"]) == (409, "invalid_order_transition")
+
+
+def test_money_that_arrives_after_a_cancel_is_not_lost(
+    student: TestClient, app_settings: Settings
+) -> None:
+    _, cohort_id = asyncio.run(_make_cohort(seats=5))
+    order_id = _buy(student, cohort_id).json()["id"]
+    student.post(f"/orders/{order_id}/cancel")
+    admin = _admin_headers(app_settings)
+    assert student.post(f"/admin/orders/{order_id}/mark-paid", headers=admin).status_code == 200
+    assert student.get(f"/orders/{order_id}").json()["status"] == "paid"
 
 
 def test_idempotency_key_is_required(student: TestClient) -> None:

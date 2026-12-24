@@ -143,6 +143,8 @@ class OrderOut(BaseModel):
     proof_status: str | None = None
     expires_at: datetime | None
     paid_at: datetime | None
+    # Unpaid and no payment started: the student may cancel it.
+    can_cancel: bool
     payment: PaymentOut | None
     # None only if the item no longer exists.
     item: OrderItemOut | None = None

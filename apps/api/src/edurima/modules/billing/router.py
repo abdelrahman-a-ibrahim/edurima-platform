@@ -96,6 +96,7 @@ async def _order_out(session: AsyncSession, order: Order, settings: Settings) ->
         proof_status=order.proof_status,
         expires_at=order.expires_at,
         paid_at=order.paid_at,
+        can_cancel=service.can_cancel(order),
         payment=_payment(order, settings),
         item=await _item_out(session, order),
     )
@@ -196,6 +197,15 @@ async def start_payment(
         session, settings, order_id, user_id=user.user_id, locale=body.locale
     )
     return PaymentOut(redirect_url=url)
+
+
+@router.post("/orders/{order_id}/cancel")
+async def cancel_order(
+    order_id: UUID, user: CurrentUser, session: WriteSession, settings: AppSettings
+) -> OrderOut:
+    """Cancel an unpaid order and release its seats, e.g. to pay in another way."""
+    order = await service.cancel_order(session, order_id, user_id=user.user_id)
+    return await _order_out(session, order, settings)
 
 
 @router.post("/orders/{order_id}/payment-reference")
