@@ -1973,6 +1973,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/courses/{course_id}/alert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Alert
+         * @description Whether the student asked to hear when a group opens.
+         */
+        get: operations["my_alert_courses__course_id__alert_get"];
+        /**
+         * Turn Alert On
+         * @description Ask for one email when a group of this course opens.
+         */
+        put: operations["turn_alert_on_courses__course_id__alert_put"];
+        post?: never;
+        /**
+         * Turn Alert Off
+         * @description Take the request back.
+         */
+        delete: operations["turn_alert_off_courses__course_id__alert_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/healthz": {
         parameters: {
             query?: never;
@@ -3568,6 +3596,14 @@ export interface components {
             profile: components["schemas"]["YoungProfileBody"] | null;
             /** Units */
             units: components["schemas"]["UnitBody"][];
+        };
+        /**
+         * AlertOut
+         * @description Whether the student is told when a group of the course opens (#371).
+         */
+        AlertOut: {
+            /** On */
+            on: boolean;
         };
         /**
          * AnswerIn
@@ -9254,6 +9290,99 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SpaceOut"][];
+                };
+            };
+        };
+    };
+    my_alert_courses__course_id__alert_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turn_alert_on_courses__course_id__alert_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turn_alert_off_courses__course_id__alert_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

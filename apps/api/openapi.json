@@ -2556,6 +2556,20 @@
         "title": "AdminYoungOut",
         "type": "object"
       },
+      "AlertOut": {
+        "description": "Whether the student is told when a group of the course opens (#371).",
+        "properties": {
+          "on": {
+            "title": "On",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "on"
+        ],
+        "title": "AlertOut",
+        "type": "object"
+      },
       "AnswerIn": {
         "description": "The accepted comment; null takes the answer back.",
         "properties": {
@@ -12391,6 +12405,134 @@
         "summary": "List Spaces",
         "tags": [
           "community"
+        ]
+      }
+    },
+    "/courses/{course_id}/alert": {
+      "delete": {
+        "description": "Take the request back.",
+        "operationId": "turn_alert_off_courses__course_id__alert_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Turn Alert Off",
+        "tags": [
+          "live sessions"
+        ]
+      },
+      "get": {
+        "description": "Whether the student asked to hear when a group opens.",
+        "operationId": "my_alert_courses__course_id__alert_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Alert",
+        "tags": [
+          "live sessions"
+        ]
+      },
+      "put": {
+        "description": "Ask for one email when a group of this course opens.",
+        "operationId": "turn_alert_on_courses__course_id__alert_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AlertOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Turn Alert On",
+        "tags": [
+          "live sessions"
         ]
       }
     },

@@ -29,7 +29,8 @@
     "consulting": "For teams",
     "account": "Your account",
     "settings": "Settings",
-    "community": "Community"
+    "community": "Community",
+    "nextgen": "NextGen"
   },
   "home": {
     "eyebrow": "Courses, workshops, labs and team training in AI, Cloud, DevOps and Infrastructure",
@@ -151,6 +152,10 @@
     "consulting": {
       "name": "For teams",
       "body": "Consultations, infrastructure reviews and private team training."
+    },
+    "nextgen": {
+      "name": "Edurima NextGen",
+      "body": "Programming and AI for ages 9 to 17: choose an age and see the full curriculum."
     }
   },
   "soon": {
@@ -179,7 +184,8 @@
       "recordedCourses": "Learn at your own pace",
       "workshops": "Build it in a few hours",
       "labs": "Real environments in your browser",
-      "consulting": "Private training for your team"
+      "consulting": "Private training for your team",
+      "nextgen": "Programming and AI for ages 9 to 17"
     }
   },
   "auth": {
@@ -1385,5 +1391,83 @@
     "orderIs": "Order: {n}",
     "onlyCourse": "Only for: {course}",
     "created": "The space is ready."
+  },
+  "nextgen": {
+    "name": "Edurima NextGen",
+    "titleBefore": "Write real programs,",
+    "titleHighlight": "understand",
+    "titleAfter": "how AI works.",
+    "body": "Live programming and AI courses for ages 9 to 17. Each course is written for one age group and ends with a project the student built.",
+    "chooseTitle": "Choose an age",
+    "ages": "Ages {min} to {max}",
+    "oneAge": "Age {min}",
+    "seeCourses": "See the courses",
+    "subjectsShort": "Programming and AI",
+    "groups": {
+      "9-11": {
+        "card": "From moving blocks to first lines of Python, and a first look at how computers learn from examples.",
+        "intro": "First steps, without any experience. Students build games and stories, and find out how a computer learns from examples."
+      },
+      "12-14": {
+        "card": "Python from the start, small games and tools, and training simple models on real data.",
+        "intro": "Students write Python themselves, and use it to build games, tools and simple AI models."
+      },
+      "15-17": {
+        "card": "Complete applications with Python, and AI projects from data to a working result.",
+        "intro": "Projects that look like an engineer's work: full applications, real data, and AI models that are measured and improved."
+      }
+    },
+    "secondaryName": "Secondary school track",
+    "secondaryCard": "For students who study programming and AI at school: we explain it, practise it, and go one step further.",
+    "secondaryOpen": "Open the track",
+    "secondaryIntro": "Support for the programming and AI subject in Egyptian secondary schools: clear explanations, plenty of practice, and projects. This is extra help from Edurima, not an official ministry course.",
+    "programming": "Programming",
+    "ai": "Artificial intelligence",
+    "subjectBody": {
+      "programming": "Think step by step, then turn the idea into a program that works.",
+      "ai": "How models learn, how to check their answers, and how to use them safely."
+    },
+    "noCourses": "Courses for this subject are being prepared.",
+    "groupOpen": "Booking open",
+    "groupSoon": "No open group yet",
+    "unitCount": "Units: {n}",
+    "seeCurriculum": "See the curriculum",
+    "howTitle": "How the courses are taught",
+    "how": [
+      {
+        "title": "Live, in small groups",
+        "body": "A teacher explains, answers and looks at every student's work. It isn't a video to watch alone."
+      },
+      {
+        "title": "Practice in every lecture",
+        "body": "Students write and run code during the lecture, then finish an exercise before the next one."
+      },
+      {
+        "title": "A project at the end",
+        "body": "Every course ends with something the student built and can show to family and friends."
+      }
+    ],
+    "parentsTitle": "What parents see before paying",
+    "parents": [
+      "The full curriculum, unit by unit",
+      "What the student will build",
+      "What is needed before starting",
+      "Lecture dates, times and seats left",
+      "The final price, with nothing added later",
+      "Our refund policy"
+    ],
+    "backToCourses": "All courses for this age",
+    "projectTitle": "What you build",
+    "needsTitle": "Before you start",
+    "curriculumTitle": "Curriculum",
+    "timesAndBooking": "Times and booking",
+    "alertTitle": "No group is open for booking now",
+    "alertBody": "We can email you once, when the next group opens.",
+    "alertOn": "Tell me when a group opens",
+    "alertLogin": "Log in to be told",
+    "alertOnTitle": "We'll email you when a group opens",
+    "alertOnBody": "You get one email, and nothing else about it.",
+    "alertOff": "Cancel the alert",
+    "priceLater": "Price announced with the group"
   }
 }

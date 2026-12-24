@@ -98,3 +98,29 @@ export async function getSeries(slug: string): Promise<Loaded<SeriesDetail>> {
     return { ok: false, reason: "unavailable" };
   }
 }
+
+export type YoungCourse = components["schemas"]["YoungCourseOut"];
+export type YoungCourseDetail = components["schemas"]["YoungCourseDetailOut"];
+
+/** Courses for ages 9 to 17 (#370). */
+export async function listYoungCourses(): Promise<Loaded<YoungCourse[]>> {
+  try {
+    const { data, response } = await publicApi.GET("/catalog/young-courses");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** One of them with its curriculum and groups, by slug. */
+export async function getYoungCourse(slug: string): Promise<Loaded<YoungCourseDetail>> {
+  try {
+    const { data, response } = await publicApi.GET("/catalog/young-courses/{slug}", {
+      params: { path: { slug } },
+    });
+    if (response.status === 404) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}

@@ -19,6 +19,7 @@ const ORDER: { key: ProductKey; tone: string }[] = [
   { key: "workshops", tone: "bg-coral" },
   { key: "labs", tone: "bg-teal" },
   { key: "consulting", tone: "bg-sun" },
+  { key: "nextgen", tone: "bg-slogan-3" },
 ];
 
 export function ProductsGrid({ locale, t }: { locale: Locale; t: Dictionary }) {
@@ -36,6 +37,8 @@ export function ProductsGrid({ locale, t }: { locale: Locale; t: Dictionary }) {
               "shadow-[var(--shadow-chunky-sm)] hover:-translate-y-1 hover:shadow-[var(--shadow-chunky)]",
               // The first (available) product spans two columns and two rows.
               i === 0 && "md:col-span-2 md:row-span-2 md:p-8",
+              // Another audience: its own row under the grid.
+              key === "nextgen" && "md:col-span-4",
             )}
           >
             {/* A coloured block as the product's icon. */}

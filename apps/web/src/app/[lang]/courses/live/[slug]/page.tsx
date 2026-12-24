@@ -84,6 +84,11 @@ async function CohortView({ params }: { params: Params }) {
   const paragraphs = (ar ? c.description_ar : c.description_en).split(/\n\s*\n/).filter(Boolean);
   // Open, full, running, or closed (an hour before the first lecture).
   const state = bookingState(c);
+  // A NextGen course has its own page, with the curriculum (#371).
+  const back =
+    c.audience === "young"
+      ? { href: `/${locale}/nextgen/courses/${c.course_slug}`, label: t.nextgen.curriculumTitle }
+      : { href: `/${locale}/courses`, label: t.cohort.backToCourses };
   const bookingOpen = isAvailable("booking") && state === "open";
 
   return (
@@ -91,8 +96,8 @@ async function CohortView({ params }: { params: Params }) {
       {/* Main column: title, about, schedule. */}
       <div className="flex flex-col gap-10">
         <header className="flex flex-col gap-3">
-          <Link href={`/${locale}/courses`} className="text-accent text-sm font-semibold">
-            {t.cohort.backToCourses}
+          <Link href={back.href} className="text-accent text-sm font-semibold">
+            {back.label}
           </Link>
           <div className="flex flex-wrap items-center gap-2">
             <span className="bg-ink text-page rounded-full px-2.5 py-0.5 text-xs font-bold">
@@ -221,8 +226,8 @@ async function CohortView({ params }: { params: Params }) {
               <p className="border-stroke bg-surface-2 rounded-xl border-2 px-4 py-2.5 text-center text-sm font-bold">
                 {t.checkout.notOpenTitle}
               </p>
-              <ButtonLink href={`/${locale}/courses`} variant="secondary">
-                {t.cohort.backToCourses}
+              <ButtonLink href={back.href} variant="secondary">
+                {back.label}
               </ButtonLink>
             </>
           ) : (

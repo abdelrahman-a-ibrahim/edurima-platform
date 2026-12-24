@@ -20,7 +20,7 @@ from edurima.core.storage import Storage
 from edurima.modules.auth.deps import AppSettings, CurrentUser, Principal
 from edurima.modules.auth.service import get_user_contact
 from edurima.modules.catalog.service import get_courses
-from edurima.modules.cohorts import live, service
+from edurima.modules.cohorts import alerts, live, service
 from edurima.modules.cohorts.ics import build_calendar
 from edurima.modules.learning.service import has_cohort_access, list_user_cohorts
 from edurima.modules.media import service as media
@@ -68,6 +68,12 @@ class WaitlistOut(BaseModel):
     position: int | None
     # Start checkout before this moment to keep the held seat; null unless offered.
     offer_expires_at: datetime | None
+
+
+class AlertOut(BaseModel):
+    """Whether the student is told when a group of the course opens (#371)."""
+
+    on: bool
 
 
 class RecordingOut(BaseModel):
@@ -292,3 +298,24 @@ async def join_waitlist(cohort_id: UUID, user: CurrentUser, session: WriteSessio
 async def leave_waitlist(cohort_id: UUID, user: CurrentUser, session: WriteSession) -> None:
     """Leave the waitlist; a seat held for the student moves to the next person."""
     await service.leave_waitlist(session, cohort_id, user.user_id)
+
+
+# ------------------------------------------------------------------ Group alerts (#371)
+@router.get("/courses/{course_id}/alert")
+async def my_alert(course_id: UUID, user: CurrentUser, session: ReadSession) -> AlertOut:
+    """Whether the student asked to hear when a group opens."""
+    return AlertOut(on=await alerts.is_on(session, course_id, user.user_id))
+
+
+@router.put("/courses/{course_id}/alert")
+async def turn_alert_on(course_id: UUID, user: CurrentUser, session: WriteSession) -> AlertOut:
+    """Ask for one email when a group of this course opens."""
+    await alerts.turn_on(session, course_id, user.user_id)
+    return AlertOut(on=True)
+
+
+@router.delete("/courses/{course_id}/alert")
+async def turn_alert_off(course_id: UUID, user: CurrentUser, session: WriteSession) -> AlertOut:
+    """Take the request back."""
+    await alerts.turn_off(session, course_id, user.user_id)
+    return AlertOut(on=False)
