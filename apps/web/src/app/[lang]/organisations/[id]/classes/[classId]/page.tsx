@@ -7,12 +7,14 @@ import { Suspense } from "react";
 
 import { AccountsForm } from "@/components/organisations/accounts-form";
 import { AddMembers } from "@/components/organisations/add-members";
+import { ClassGroups } from "@/components/organisations/class-groups";
 import { ClassForm } from "@/components/organisations/class-form";
 import { InvitationList } from "@/components/organisations/invitation-list";
 import { InviteForm } from "@/components/organisations/invite-form";
 import { PeopleTable } from "@/components/organisations/people-table";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { listCohorts } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
 import { getClass, getOrganisationHome } from "@/lib/organisations";
 import { requireUser } from "@/lib/session";
@@ -49,7 +51,12 @@ async function OneClass({ params }: { params: Params }) {
     : [];
   const agreement = home?.ok ? home.data.agreements.filter((a) => a.id === found.agreement_id) : [];
   const open = found.state === "running" || found.state === "upcoming";
-  const text = { organisation: o, errors: t.errors };
+  // Our admins also choose who teaches the live courses (#383).
+  const live = found.courses.filter((c) => c.kind === "live");
+  const cohorts = found.admin && live.length > 0 ? await listCohorts() : null;
+  const groups = cohorts?.ok ? cohorts.data.filter((g) => g.status === "private") : [];
+  const chosen = Object.fromEntries(found.groups.map((g) => [g.course_id, g.cohort_id]));
+  const text = { organisation: o, errors: t.errors, adminCohorts: t.adminCohorts };
   return (
     <div className="flex flex-col gap-10">
       <header>
@@ -68,6 +75,14 @@ async function OneClass({ params }: { params: Params }) {
             {found.courses.map((c) => (
               <li key={c.id} className="bg-surface-2 rounded-full px-3 py-1 text-sm">
                 {lang === "ar" ? c.title_ar : c.title_en}
+                {found.groups
+                  .filter((g) => g.course_id === c.id)
+                  .map((g) => (
+                    <span key={g.cohort_id} className="text-ink-muted">
+                      {" "}
+                      · {interpolate(o.group, { name: lang === "ar" ? g.name_ar : g.name_en })}
+                    </span>
+                  ))}
               </li>
             ))}
           </ul>
@@ -127,6 +142,16 @@ async function OneClass({ params }: { params: Params }) {
           )}
           {open && others.length > 0 && (
             <AddMembers classId={classId} people={others} locale={lang} t={text} />
+          )}
+          {cohorts?.ok && (
+            <ClassGroups
+              classId={classId}
+              courses={live}
+              chosen={chosen}
+              groups={groups}
+              locale={lang}
+              t={text}
+            />
           )}
           <ClassForm
             organisationId={id}

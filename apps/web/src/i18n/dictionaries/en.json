@@ -166,7 +166,9 @@
     "conflict_username_twice": "These usernames are in the list twice:",
     "forbidden_schools_only": "Only schools can create accounts. Invite people by email instead.",
     "forbidden_not_school_account": "This person manages their own account.",
-    "bad_request_class_missing": "Choose a class first."
+    "bad_request_class_missing": "Choose a class first.",
+    "conflict_private_group": "A private group can't go on sale or change its course. Only a draft can become private.",
+    "conflict_wrong_group": "Choose a private group of this course."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -735,7 +737,10 @@
     "errRecordingType": "Choose an MP4 video up to 10 GB.",
     "errUploadFailed": "The upload failed. Check your connection and try again.",
     "errAlreadyAssigned": "This instructor already teaches this cohort.",
-    "attendance": "Attendance"
+    "attendance": "Attendance",
+    "statusPrivate": "Private",
+    "makePrivate": "Make private (for a school)",
+    "privateHint": "A private group is for the classes of a school or a company. It never appears on the site and can't be sold later. Link it to a class from the class page."
   },
   "adminEnrollments": {
     "title": "Enrollments",
@@ -758,7 +763,8 @@
     "statusRefunded": "Refunded",
     "sourcePaid": "Paid",
     "sourceManual": "Added by admin",
-    "sourceComp": "Free"
+    "sourceComp": "Free",
+    "sourceOrganisation": "Through an organisation"
   },
   "adminAttendance": {
     "title": "Attendance",
@@ -1082,7 +1088,8 @@
       "organisation_add_class": "Added a class",
       "organisation_save_class": "Changed a class",
       "organisation_delete_class": "Deleted a class",
-      "organisation_add_accounts": "Created accounts for a school"
+      "organisation_add_accounts": "Created accounts for a school",
+      "organisation_set_group": "Class group chosen"
     },
     "emptyValue": "(empty)"
   },
@@ -2201,7 +2208,18 @@
     "addExisting": "People already in the organisation",
     "addExistingBody": "Students without a class, and your managers and teachers.",
     "addChosen": "Add to this class ({n})",
-    "wrongAge": "Students must be 9 to 20 years old. Check these dates of birth:"
+    "wrongAge": "Students must be 9 to 20 years old. Check these dates of birth:",
+    "groupsTitle": "Lectures by Edurima",
+    "groupsBody": "Choose the private group that teaches each live course to this class. Without one, the organisation's own teacher gives the lessons.",
+    "noGroup": "No group: their own teacher",
+    "noPrivateGroups": "There is no private group for this course yet. Create a group, then make it private from its page.",
+    "group": "Group: {name}",
+    "myClass": "Your class at {name}",
+    "openUntil": "Open until {date}",
+    "opensOn": "Opens on {date}",
+    "openCourse": "Open",
+    "seeLectures": "Lectures",
+    "ownTeacher": "With your teacher"
   },
   "join": {
     "title": "Your invitations",

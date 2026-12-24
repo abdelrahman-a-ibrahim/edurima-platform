@@ -1,6 +1,6 @@
 # `organisations` module
 
-> Status: in progress. Organisations and agreements (#381) and their classes and people (#382) are done; members open the courses with #383.
+> Status: in progress. Organisations and agreements (#381), their classes and people (#382) and access to the courses (#383) are done; the dashboard with progress is #384.
 
 ## Purpose
 Schools, universities and companies that bring their own students or staff, and what we agreed with each. An organisation is a customer inside our platform. It is not a tenant.
@@ -8,10 +8,11 @@ Schools, universities and companies that bring their own students or staff, and 
 ## Features
 - Organisations with a contact person and notes for the admins. They can be archived, never deleted.
 - Agreements: which courses, how many seats, from which day to which day.
-
 - Classes: which of the agreed courses each one studies, its teachers and its students.
 - Joining by email invitation. For a young student the guardian can be invited, and chooses the child.
 - Accounts a school makes for students without an email, with passwords shown once.
+- The people of a class open its courses while the agreement runs.
+- Private groups: we can teach a live course to a class ourselves.
 
 ## Who may do what
 | Who | What |
@@ -27,6 +28,7 @@ Managers and teachers have ordinary accounts (`users.role` is `student`). `permi
 | Endpoint | Who | What |
 | --- | --- | --- |
 | `GET /me/organisations` | The caller | Where they manage or teach |
+| `GET /me/classes` | The caller | The classes they study or teach in, with the courses and dates |
 | `GET /me/invitations`, `POST .../{id}/accept`, `DELETE .../{id}` | The caller | Invitations to their own confirmed email |
 | `GET /organisations/{id}` | Staff | Agreements with seats, classes, people (a teacher: own classes only) |
 | `POST /organisations/{id}/classes`, `PUT, DELETE /classes/{id}` | Manager | Classes; only an empty one can be deleted |
@@ -46,6 +48,7 @@ The admin endpoints need the admin role, and every change is in the audit log.
 | `POST /admin/organisations/{id}/agreements` | Write a draft agreement |
 | `PUT /admin/agreements/{id}` | Change title, seats, dates, courses or notes, also while it runs |
 | `POST /admin/agreements/{id}/activate` | Both sides agreed |
+| `PUT /admin/classes/{id}/courses/{course}/group` | Choose the private group for a live course of a class, or none (`cohort_id: null`) |
 | `POST /admin/agreements/{id}/end` | Stop it now, before its last day. This can't be undone |
 
 ## States of an agreement
@@ -57,7 +60,7 @@ The admin endpoints need the admin role, and every change is in the audit log.
 | `finished` | Its last day passed. A later last day opens it again | No |
 | `ended` | Stopped early. It can't be changed any more | No |
 
-The state is never stored. `state_of()` works it out from the status and the dates, and `running()` is the same rule for SQL, so no job has to run at midnight.
+The state is never stored. `dates.py` works it out: `state_of()` in Python, and `running()` as the same rule for SQL, so no job has to run at midnight.
 
 ## Rules
 - An active agreement needs at least one course, and all its courses must be published (`courses_missing`, `course_not_published`).
@@ -66,6 +69,14 @@ The state is never stored. `state_of()` works it out from the status and the dat
 
 ## Seats
 A student of an agreement takes one seat, however many classes they are in. An invitation of a student that waits for an answer holds one too, so accepting never fails for lack of room. Whatever adds a student locks the agreement's row first and counts after (`seats.py`): two requests at the same moment take turns.
+
+## Access (#383)
+`access.py` answers one question: what do running agreements open to this person today? Nothing is copied into enrollments, so access closes by itself after the last day. It closes at once when we end the agreement, when the class or the agreement loses the course, or when the person leaves the class.
+
+- **Who:** students and teachers of the class, and the managers of the organisation. Only students are counted in seats, attendance and reminders. The number of teachers isn't limited, so look at the staff list if a school has suspiciously many.
+- **How:** `learning.service` adds these answers to the student's own enrollments. Every course, lesson, file, exercise, lecture and recording asks there, on every request.
+- **Not owned:** selling and series count only what the student has themselves (`owns_*`, `list_own_*`). They can buy a course their school lends them, and then it stays.
+- **Live courses:** without a group the organisation's own teacher gives the lessons, and all exercises of the course are open. When we teach, an admin makes a group *private* and links it to the class; the students get its lectures, recordings, reminders and calendar.
 
 ## Joining
 - An invitation has no secret link. Only an account that confirmed the invited address sees it, on `/join`.
@@ -85,14 +96,14 @@ A student of an agreement takes one seat, however many classes they are in. An i
 | `organisations` | Name, type, contact person, notes |
 | `agreements` | Title, seats, dates, status, notes (price and payments are written there: we invoice outside the platform) |
 | `agreement_courses` | The courses of an agreement |
-| `organisation_classes`, `organisation_class_courses` | Classes and their part of the agreed courses |
+| `organisation_classes`, `organisation_class_courses` | Classes, their part of the agreed courses, and the private group of a live one |
 | `organisation_members`, `organisation_class_members` | People with their role, and their classes |
 | `organisation_invitations` | Invitations that wait for an answer |
 
 The contact person is personal data: see `docs/security/privacy.md`.
 
 ## Connections
-Reads courses through `catalog.service`; accounts through `auth.managed`; ages through `family`. Queues `notifications.send_organisation_invitation`. Screens: `/admin/organisations`, `/organisations` and `/join` in the web app.
+Reads courses through `catalog.service` and groups through `cohorts.service`; `learning.service` reads `access`; accounts through `auth.managed`; ages through `family`. Queues `notifications.send_organisation_invitation`. Screens: `/admin/organisations`, `/organisations` and `/join` in the web app.
 
 ## Tests
-`tests/modules/test_organisations.py`, `tests/modules/test_organisation_people.py`
+`tests/modules/test_organisations.py`, `tests/modules/test_organisation_people.py`, `tests/modules/test_organisation_access.py`

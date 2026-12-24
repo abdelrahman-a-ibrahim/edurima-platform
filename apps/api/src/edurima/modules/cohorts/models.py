@@ -26,7 +26,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from edurima.core.db.base import Base, IdMixin, TenantMixin, TimestampMixin
 from edurima.core.db.types import one_of
 
-COHORT_STATUSES = ("draft", "open", "full", "running", "completed", "cancelled")
+# private: for the classes of an organisation (#383). Never listed and never sold.
+COHORT_STATUSES = ("draft", "open", "full", "running", "private", "completed", "cancelled")
 SESSION_STATUSES = ("scheduled", "live", "ended", "cancelled")
 # waiting: in the queue; offered: a freed seat is held for them until offer_expires_at;
 # claimed: they started checkout with the held seat; left / expired: no longer queued.

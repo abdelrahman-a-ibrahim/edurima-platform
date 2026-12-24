@@ -4,7 +4,7 @@ import asyncio
 from collections.abc import Awaitable, Callable
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from fastapi.testclient import TestClient
@@ -430,11 +430,11 @@ def test_refused_accounts_leave_nothing(school: School) -> None:
     too_young = send(good, {"full_name": "Nour", "birth_date": _born(7)})
     assert reason(too_young, 400) == "age_out_of_range"
     assert too_young.json()["students"] == ["Nour"]
-    name = {"username": "omar.nile.7a"}
+    name = {"username": f"omar.{uuid4().hex[:10]}"}
     assert reason(send({**good, **name}, {**good, **name})) == "username_twice"
     assert send({**good, **name}).status_code == 201
     taken = send(good, {**good, **name})
-    assert reason(taken) == "username_taken" and taken.json()["usernames"] == ["omar.nile.7a"]
+    assert reason(taken) == "username_taken" and taken.json()["usernames"] == [name["username"]]
     assert client.post(url, json={"students": [good]}).status_code == 422
     assert school.used() == 1
 

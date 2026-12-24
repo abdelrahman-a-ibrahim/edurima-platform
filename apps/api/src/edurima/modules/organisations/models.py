@@ -115,6 +115,11 @@ class ClassCourse(IdMixin, TimestampMixin, TenantMixin, Base):
     agreement_course_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("agreement_courses.id", ondelete="CASCADE"), index=True
     )
+    # The private group in which we teach this live course to the class (#383). Empty:
+    # a recorded course, or the school's own teacher gives the lessons.
+    cohort_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("cohorts.id", ondelete="RESTRICT"), index=True
+    )
 
 
 class OrganisationMember(IdMixin, TimestampMixin, TenantMixin, Base):

@@ -3948,6 +3948,10 @@
       "ClassDetailOut": {
         "description": "One class with its people.",
         "properties": {
+          "admin": {
+            "title": "Admin",
+            "type": "boolean"
+          },
           "agreement_id": {
             "format": "uuid",
             "title": "Agreement Id",
@@ -3970,6 +3974,13 @@
               "$ref": "#/components/schemas/CourseOut"
             },
             "title": "Courses",
+            "type": "array"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/ClassGroupOut"
+            },
+            "title": "Groups",
             "type": "array"
           },
           "id": {
@@ -4052,12 +4063,45 @@
           "organisation_name",
           "org_type",
           "manager",
+          "admin",
           "courses",
+          "groups",
           "people",
           "invitations",
           "consent_version"
         ],
         "title": "ClassDetailOut",
+        "type": "object"
+      },
+      "ClassGroupOut": {
+        "description": "The private group in which we teach a live course to a class (#383).",
+        "properties": {
+          "cohort_id": {
+            "format": "uuid",
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "course_id",
+          "cohort_id",
+          "name_en",
+          "name_ar"
+        ],
+        "title": "ClassGroupOut",
         "type": "object"
       },
       "ClassIn": {
@@ -5260,6 +5304,28 @@
         "title": "FromCohortIn",
         "type": "object"
       },
+      "GroupIn": {
+        "description": "The group for a live course of a class, or none.",
+        "properties": {
+          "cohort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id"
+          }
+        },
+        "required": [
+          "cohort_id"
+        ],
+        "title": "GroupIn",
+        "type": "object"
+      },
       "GroupReport": {
         "description": "A live course: attendance and every lecture.",
         "properties": {
@@ -6284,6 +6350,103 @@
           }
         },
         "title": "MyChoiceIn",
+        "type": "object"
+      },
+      "MyClassCourseOut": {
+        "description": "A course of my class. ``cohort_id``: the group with its lectures, if we teach it.",
+        "properties": {
+          "cohort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "live",
+              "recorded"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title_en",
+          "title_ar",
+          "kind",
+          "cohort_id"
+        ],
+        "title": "MyClassCourseOut",
+        "type": "object"
+      },
+      "MyClassOut": {
+        "description": "A class the caller studies or teaches in, for their first page (#383).",
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/MyClassCourseOut"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "ends_on": {
+            "format": "date",
+            "title": "Ends On",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "organisation_name": {
+            "title": "Organisation Name",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "organisation_name",
+          "open",
+          "starts_on",
+          "ends_on",
+          "courses"
+        ],
+        "title": "MyClassOut",
         "type": "object"
       },
       "MyCohortOut": {
@@ -10800,6 +10963,64 @@
         "summary": "Admin Capture Reviewed",
         "tags": [
           "protection"
+        ]
+      }
+    },
+    "/admin/classes/{class_id}/courses/{course_id}/group": {
+      "put": {
+        "description": "Choose the private group in which we teach a live course to a class (#383); audited.",
+        "operationId": "set_class_group_admin_classes__class_id__courses__course_id__group_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "class_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Class Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GroupIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Class Group",
+        "tags": [
+          "organisations",
+          "admin"
         ]
       }
     },
@@ -18218,6 +18439,32 @@
         ]
       }
     },
+    "/me/classes": {
+      "get": {
+        "description": "The caller's classes with their courses, and until when they are open (#383).",
+        "operationId": "my_classes_me_classes_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyClassOut"
+                  },
+                  "title": "Response My Classes Me Classes Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Classes",
+        "tags": [
+          "organisations"
+        ]
+      }
+    },
     "/me/cohorts": {
       "get": {
         "description": "The caller's cohorts with their full schedule and join status.\n\nStudents see the cohorts they are enrolled in; instructors also see the\ncohorts they teach (#255).",
@@ -18641,7 +18888,7 @@
     },
     "/me/series": {
       "get": {
-        "description": "Series the student has a course of, with progress and what is missing.\n\nAn archived series still groups the student's courses. Courses that are not\npublished are listed only if the student has them.",
+        "description": "Series the student has a course of, with progress and what is missing.\n\nAn archived series still groups the student's courses. Courses that are not\npublished are listed only if the student has them. Courses of a school's class\naren't theirs, so they don't count here (#383).",
         "operationId": "my_series_me_series_get",
         "responses": {
           "200": {

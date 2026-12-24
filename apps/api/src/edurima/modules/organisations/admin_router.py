@@ -14,6 +14,7 @@ from edurima.modules.admin.service import record as audit
 from edurima.modules.auth.deps import Principal, require_role
 from edurima.modules.organisations import agreements as service
 from edurima.modules.organisations.agreements import AGREEMENT_FIELDS, ORG_FIELDS
+from edurima.modules.organisations.dates import state_of
 from edurima.modules.organisations.models import Agreement, Organisation, OrgType
 from edurima.modules.organisations.schemas import State
 
@@ -94,7 +95,7 @@ async def _agreements_out(session: AsyncSession, agreements: list[Agreement]) ->
             ends_on=a.ends_on,
             notes=a.notes,
             course_ids=courses[a.id],
-            state=service.state_of(a),
+            state=state_of(a),
         )
         for a in agreements
     ]
@@ -135,7 +136,7 @@ async def admin_organisations(
     )
     counts: dict[UUID, int] = {}
     for a in await service.list_agreements(session, {r.id for r in rows}):
-        running = service.state_of(a) == "running"
+        running = state_of(a) == "running"
         counts[a.organisation_id] = counts.get(a.organisation_id, 0) + running
     return [OrganisationOut(**_fields(r), running=counts.get(r.id, 0)) for r in rows]
 

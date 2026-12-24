@@ -100,6 +100,15 @@ class OrganisationHomeOut(MyOrganisationOut):
     consent_version: str
 
 
+class ClassGroupOut(BaseModel):
+    """The private group in which we teach a live course to a class (#383)."""
+
+    course_id: UUID
+    cohort_id: UUID
+    name_en: str
+    name_ar: str
+
+
 class ClassDetailOut(ClassOut):
     """One class with its people."""
 
@@ -108,10 +117,38 @@ class ClassDetailOut(ClassOut):
     org_type: OrgType
     # Whether the caller can change the class, or only see it.
     manager: bool
+    # One of our admins, who also chooses the groups.
+    admin: bool
     courses: list[CourseOut]
+    groups: list[ClassGroupOut]
     people: list[PersonOut]
     invitations: list[InvitationOut]
     consent_version: str
+
+
+class MyClassCourseOut(CourseOut):
+    """A course of my class. ``cohort_id``: the group with its lectures, if we teach it."""
+
+    cohort_id: UUID | None
+
+
+class MyClassOut(BaseModel):
+    """A class the caller studies or teaches in, for their first page (#383)."""
+
+    id: UUID
+    name: str
+    organisation_name: str
+    # Before the first day the courses are listed, but closed.
+    open: bool
+    starts_on: date
+    ends_on: date
+    courses: list[MyClassCourseOut]
+
+
+class GroupIn(BaseModel):
+    """The group for a live course of a class, or none."""
+
+    cohort_id: UUID | None
 
 
 class ClassIn(BaseModel):

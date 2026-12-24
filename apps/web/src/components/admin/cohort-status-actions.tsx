@@ -22,6 +22,7 @@ type Action = { to: string; label: keyof Dictionary["adminCohorts"]; danger?: bo
 const ACTIONS: Record<string, Action[]> = {
   draft: [
     { to: "open", label: "publish" },
+    { to: "private", label: "makePrivate" },
     { to: "cancelled", label: "cancelCohort", danger: true },
   ],
   open: [
@@ -34,6 +35,11 @@ const ACTIONS: Record<string, Action[]> = {
     { to: "cancelled", label: "cancelCohort", danger: true },
   ],
   running: [{ to: "completed", label: "markCompleted" }],
+  // For the classes of an organisation (#383): never on sale, before or after.
+  private: [
+    { to: "completed", label: "markCompleted" },
+    { to: "cancelled", label: "cancelCohort", danger: true },
+  ],
   completed: [],
   cancelled: [],
 };
@@ -100,6 +106,9 @@ export function CohortStatusActions({
             </Button>
           ))}
         </div>
+      )}
+      {(status === "draft" || status === "private") && (
+        <p className="text-ink-muted max-w-2xl text-sm">{a.privateHint}</p>
       )}
     </div>
   );

@@ -1,26 +1,21 @@
 """Rules of organisations and agreements (#381). Admin only: the router checks.
 
 An agreement gives access while it is ``active`` and today is between its two
-dates. Nothing has to run at midnight to open or close it: whoever asks compares
-the dates (``state_of`` here, ``running`` in SQL).
+dates (``dates.py``); ``access.py`` says to whom.
 """
 
-from datetime import date, datetime
 from typing import Any
 from uuid import UUID
-from zoneinfo import ZoneInfo
 
-from sqlalchemy import ColumnElement, and_, delete, select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.catalog.service import get_courses
+from edurima.modules.organisations.dates import state_of
 from edurima.modules.organisations.models import Agreement, AgreementCourse, Organisation
-from edurima.modules.organisations.schemas import State
 from edurima.modules.organisations.seats import check_room
-
-CAIRO = ZoneInfo("Africa/Cairo")
 
 ORG_FIELDS = (
     "name",
@@ -32,34 +27,6 @@ ORG_FIELDS = (
     "archived",
 )
 AGREEMENT_FIELDS = ("title", "seats", "starts_on", "ends_on", "status", "notes")
-
-
-def today() -> date:
-    """The date in Cairo, which the agreements are written in (tests move it here)."""
-    return datetime.now(CAIRO).date()
-
-
-def state_of(agreement: Agreement, day: date | None = None) -> State:
-    """What an agreement is today: its status and its dates together."""
-    day = day or today()
-    if agreement.status == "draft":
-        return "draft"
-    if agreement.status == "ended":
-        return "ended"
-    if day < agreement.starts_on:
-        return "upcoming"
-    return "running" if day <= agreement.ends_on else "finished"
-
-
-def running() -> ColumnElement[bool]:
-    """The same rule as a condition on ``Agreement``, for queries that give access."""
-    day = today()
-    return and_(
-        Agreement.tenant_id == current_tenant(),
-        Agreement.status == "active",
-        Agreement.starts_on <= day,
-        Agreement.ends_on >= day,
-    )
 
 
 # --- Organisations ---------------------------------------------------------------------------

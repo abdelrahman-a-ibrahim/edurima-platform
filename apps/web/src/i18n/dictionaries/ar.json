@@ -166,7 +166,9 @@
     "conflict_username_twice": "أسماء مستخدمين مكررة في القائمة:",
     "forbidden_schools_only": "إنشاء الحسابات للمدارس فقط. ادعُ الأشخاص بالبريد الإلكتروني.",
     "forbidden_not_school_account": "يدير هذا الشخص حسابه بنفسه.",
-    "bad_request_class_missing": "اختر فصلًا أولًا."
+    "bad_request_class_missing": "اختر فصلًا أولًا.",
+    "conflict_private_group": "لا يمكن بيع مجموعة خاصة ولا تغيير دورتها. والمسودة وحدها يمكن تحويلها إلى خاصة.",
+    "conflict_wrong_group": "اختر مجموعة خاصة من هذه الدورة."
   },
   "products": {
     "title": "كل ما تحتاجه لتتطوّر كمهندس",
@@ -735,7 +737,10 @@
     "errRecordingType": "اختر فيديو MP4 بحجم أقصاه 10 GB.",
     "errUploadFailed": "تعذّر رفع الملف. تأكّد من اتصالك وحاول مرة أخرى.",
     "errAlreadyAssigned": "هذا المدرّب مُضاف إلى المجموعة بالفعل.",
-    "attendance": "الحضور"
+    "attendance": "الحضور",
+    "statusPrivate": "خاصة",
+    "makePrivate": "تحويل إلى خاصة (لمدرسة)",
+    "privateHint": "المجموعة الخاصة لفصول مدرسة أو شركة. لا تظهر في الموقع ولا يمكن بيعها لاحقًا. اربطها بفصل من صفحة الفصل."
   },
   "adminEnrollments": {
     "title": "المشتركون",
@@ -758,7 +763,8 @@
     "statusRefunded": "مسترد",
     "sourcePaid": "مدفوع",
     "sourceManual": "أضافه المسؤول",
-    "sourceComp": "مجاني"
+    "sourceComp": "مجاني",
+    "sourceOrganisation": "عن طريق مؤسسة"
   },
   "adminAttendance": {
     "title": "الحضور",
@@ -1082,7 +1088,8 @@
       "organisation_add_class": "أضاف فصلًا",
       "organisation_save_class": "عدّل فصلًا",
       "organisation_delete_class": "حذف فصلًا",
-      "organisation_add_accounts": "أنشأ حسابات لمدرسة"
+      "organisation_add_accounts": "أنشأ حسابات لمدرسة",
+      "organisation_set_group": "اختيار مجموعة لفصل"
     },
     "emptyValue": "(فارغ)"
   },
@@ -2195,7 +2202,18 @@
     "addExisting": "أشخاص في المؤسسة بالفعل",
     "addExistingBody": "الطلاب الذين بلا فصل، والمديرون والمعلّمون.",
     "addChosen": "إضافة إلى هذا الفصل ({n})",
-    "wrongAge": "يجب أن يكون عمر الطالب من ٩ إلى ٢٠ سنة. راجع تواريخ ميلاد:"
+    "wrongAge": "يجب أن يكون عمر الطالب من ٩ إلى ٢٠ سنة. راجع تواريخ ميلاد:",
+    "groupsTitle": "محاضرات إديوريما",
+    "groupsBody": "اختر المجموعة الخاصة التي تدرّس كل دورة مباشرة لهذا الفصل. وبدونها يشرح معلّم المؤسسة الدروس.",
+    "noGroup": "بلا مجموعة: معلّم المؤسسة",
+    "noPrivateGroups": "لا توجد مجموعة خاصة لهذه الدورة بعد. أنشئ مجموعة، ثم حوّلها إلى خاصة من صفحتها.",
+    "group": "المجموعة: {name}",
+    "myClass": "فصلك في {name}",
+    "openUntil": "مفتوحة حتى {date}",
+    "opensOn": "تُفتح في {date}",
+    "openCourse": "افتح",
+    "seeLectures": "المحاضرات",
+    "ownTeacher": "مع معلّمك"
   },
   "join": {
     "title": "دعواتك",

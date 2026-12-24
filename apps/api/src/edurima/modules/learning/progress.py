@@ -100,11 +100,13 @@ async def course_view(session: AsyncSession, course: CourseInfo, user_id: UUID) 
 
 
 async def my_courses(session: AsyncSession, user_id: UUID) -> list[CourseView]:
-    """Every recorded course of the user, newest purchase first."""
+    """Every recorded course of the user: newest purchase first, then their classes'."""
     ids = await list_user_courses(session, user_id)
     courses = await get_courses(session, set(ids))
+    # A class can study a live course too; that one has no lessons to list.
+    recorded = [courses[i] for i in ids if i in courses and courses[i].kind == "recorded"]
     # A student owns a handful of courses, so one small set of queries each is fine.
-    return [await course_view(session, courses[i], user_id) for i in ids if i in courses]
+    return [await course_view(session, course, user_id) for course in recorded]
 
 
 async def save_progress(

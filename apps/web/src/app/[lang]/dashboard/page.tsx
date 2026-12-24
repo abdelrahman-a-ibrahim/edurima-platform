@@ -9,6 +9,7 @@
  * - One card per recorded course, with the progress and "Continue" (#15).
  * - Courses of a series sit together under its name, in order, with the
  *   progress of the whole series and the missing courses (#328).
+ * - One card per class of a school or company, with its courses (#383).
  * - Empty state with a way to the catalog.
  *
  * Everything is per-visitor, so it renders inside <Suspense>. While a lecture
@@ -28,6 +29,7 @@ import { Countdown } from "@/components/learning/countdown";
 import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
 import { TrophyIcon } from "@/components/icons";
 import { JoinButton } from "@/components/learning/join-button";
+import { MyClasses } from "@/components/organisations/my-classes";
 import { OrganisationNotices } from "@/components/organisations/notices";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
@@ -38,6 +40,7 @@ import { formatDate, formatNumber, formatTime, interpolate } from "@/lib/format"
 import { endsAt, type MyCohort, nextLecture, upcoming } from "@/lib/learning";
 import { getMyCohorts, getMyCourses, getMySeries, requestTime } from "@/lib/learning";
 import { getMyExercises } from "@/lib/exercises";
+import { getMyClasses } from "@/lib/organisations";
 import { getMyPoints } from "@/lib/points";
 import { requireUser } from "@/lib/session";
 import { publicApiUrl } from "@/lib/runtime-config";
@@ -170,13 +173,14 @@ function CohortCard({
 async function Dashboard({ locale }: { locale: Locale }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/dashboard`);
-  const [t, result, recorded, series, exercises, points] = await Promise.all([
+  const [t, result, recorded, series, exercises, points, mine] = await Promise.all([
     getDictionary(locale),
     getMyCohorts(),
     getMyCourses(),
     getMySeries(),
     getMyExercises(),
     getMyPoints(),
+    getMyClasses(),
   ]);
   const firstName = user.full_name.split(" ")[0] ?? user.full_name;
   const now = requestTime();
@@ -208,8 +212,11 @@ async function Dashboard({ locale }: { locale: Locale }) {
   const cohorts = result.data;
   const courses = recorded.data;
 
+  // The courses a school opened to the visitor (#383).
+  const classes = mine.ok ? mine.data : [];
+
   // Nothing booked yet: point to the catalog.
-  if (cohorts.length === 0 && courses.length === 0) {
+  if (cohorts.length === 0 && courses.length === 0 && classes.length === 0) {
     return (
       <div className="flex flex-col gap-8">
         {heading}
@@ -271,6 +278,8 @@ async function Dashboard({ locale }: { locale: Locale }) {
         cohorts.length > 0 && <p className="text-ink-muted">{t.learning.noNext}</p>
       )}
       {soon && <AutoRefresh seconds={30} />}
+
+      {classes.length > 0 && <MyClasses classes={classes} locale={locale} t={t.organisation} />}
 
       {/* Points of students aged 9 to 17 (#377). */}
       {points && (
