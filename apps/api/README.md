@@ -20,6 +20,7 @@ apps/api/
 │   ├── worker.py         Background worker (python -m edurima.worker)
 │   ├── transcoder.py     Video transcoder (python -m edurima.transcoder), needs ffmpeg
 │   ├── handlers.py       Registers every module's job handlers
+│   ├── preflight.py      Checks a deployment before launch (python -m edurima.preflight)
 │   ├── seed.py           Dev/staging seed data
 │   ├── core/             Config, database, tenancy, errors, logging, metrics, health (see core/README.md)
 │   └── modules/          One folder per business module (auth, catalog, cohorts, billing,
