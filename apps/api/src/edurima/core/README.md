@@ -15,13 +15,15 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `db/session.py` | Async engines for write (primary) and read (replica or primary) |
 | `db/wait.py` | `connect_with_retry`: first database connection of one-shot jobs (migrations); retries network errors for up to 60 s, because k3s may refuse a new pod's first connections (#309) |
 | `db/deps.py` | FastAPI dependencies `WriteSession`, `ReadSession` (one transaction per request) |
-| `tenancy.py` | Current-tenant context variable; `current_tenant()` raises if missing |
+| `tenancy.py` | Current-tenant context variable; `current_tenant()` raises if missing. `all_tenants()` for system tasks |
+| `db/rls.py` | Row-level security: PostgreSQL shows and accepts only the current tenant's rows (#37) |
 | `repository.py` | `TenantRepository`: every query and insert is scoped to the current tenant; keyset pagination |
 | `pagination.py` | Opaque cursors and `Page` |
 | `errors.py` | `AppError` hierarchy and RFC 7807 problem+json handlers (no internals leaked) |
 | `middleware.py` | Request ID (`X-Request-ID`) and tenant binding for every request |
 | `security.py` | Origin guard (403 `origin_not_allowed` for any browser `Origin` outside `CORS_ORIGINS`) and security headers on every response: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a `default-src 'none'` CSP, COOP/CORP, HSTS when `COOKIE_SECURE`, `Cache-Control: no-store` unless an endpoint sets its own (#121) |
 | `observability.py` | Prometheus RED metrics, `/metrics` (on the internal `METRICS_PORT` listener when set, #116), optional OpenTelemetry tracing |
+| `tenants/resolver.py` | Finds the tenant from the request's host name (#37) |
 | `tenants/models.py` | `Tenant`: the academies using the platform (Edurima = tenant #1) |
 | `db/types.py` | `CaseInsensitiveText` (citext) and `one_of()` CHECK-constraint helper |
 | `queue/` | Transactional outbox, PostgreSQL job queue, handler registry, retention purge (see `queue/README.md`) |
@@ -50,6 +52,21 @@ from edurima.core.errors import NotFoundError
 ## Data
 Owns the `tenants` table. Every other table references it through `TenantMixin` (`tenant_id`, `ON DELETE RESTRICT`).
 
+## Tenants: how one academy's data stays its own (#37)
+1. **Host name:** `academy.com` as a tenant's `primary_domain` also answers for `www.` and `api.academy.com`. Every other host is Edurima. The map is kept in memory for a minute. A session works only in the tenant that issued it.
+2. **Queries** filter by `current_tenant()`, as before.
+3. **PostgreSQL** checks again. Each transaction names its tenant (`app.tenant_id`), and the policy `tenant_isolation` hides and refuses every other row. A query that forgets its filter returns only our own rows; without a tenant it returns none.
+
+Rules for new code:
+
+- **A new table** with a `tenant_id` needs `enable_rls(table)` in its migration. `tests/core/test_rls.py` fails without it.
+- **Periodic tasks** run once per tenant. `per_tenant=False` is for metrics and system cleaning.
+- **Work for every tenant** (the transcoder) goes inside `all_tenants()`. Never in a request.
+- **A connection without a session** (`engine.connect()`) names no tenant and sees nothing.
+- The queue's tables (`jobs`, `outbox_events`) have no policy: only the queue's code reads them, for everyone.
+
+The policies don't bind a **superuser**. Docker's local Postgres makes one, so locally they do nothing; production's role is an ordinary one, and the tests create their own.
+
 ## Configuration
 | Variable | Default | Meaning |
 | --- | --- | --- |
@@ -59,7 +76,7 @@ Owns the `tenants` table. Every other table references it through `TenantMixin` 
 | `DATABASE_READ_URL` | unset | Optional read replica |
 | `MIGRATION_DATABASE_URL` | unset | Direct Postgres URL for Alembic when `DATABASE_URL` goes through PgBouncer (#136); falls back to `DATABASE_URL` |
 | `DB_POOL_SIZE` / `DB_MAX_OVERFLOW` | `5` / `5` | Per-pod pool (kept small on purpose) |
-| `DEFAULT_TENANT_ID` | Edurima's tenant | Tenant for every request until #37 |
+| `DEFAULT_TENANT_ID` | Edurima's tenant | Tenant for hosts that no tenant has claimed |
 | `REDIS_URL` | unset | Valkey/Redis; required in production |
 | `CORS_ORIGINS` | `["http://localhost:3000"]` | Browser origins allowed to call the API with cookies; any other `Origin` gets 403. Production requires exact `https://` origins (no `*`) |
 | `OTEL_EXPORTER_OTLP_ENDPOINT` | unset | Enables tracing when set |

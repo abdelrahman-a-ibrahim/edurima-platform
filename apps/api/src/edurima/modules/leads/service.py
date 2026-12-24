@@ -69,7 +69,7 @@ async def get_lead(session: AsyncSession, lead_id: UUID) -> Lead:
 
 
 async def purge_old(session: AsyncSession, settings: Settings) -> int:
-    """Delete requests older than ``RETENTION_LEADS_DAYS`` (every tenant)."""
+    """Delete requests older than ``RETENTION_LEADS_DAYS``."""
     cutoff = datetime.now(UTC) - timedelta(days=settings.retention_leads_days)
     ids = await session.scalars(delete(Lead).where(Lead.created_at < cutoff).returning(Lead.id))
     return len(list(ids))

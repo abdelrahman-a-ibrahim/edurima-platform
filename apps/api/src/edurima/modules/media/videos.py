@@ -197,7 +197,7 @@ async def delete_video(session: AsyncSession, storage: ObjectStorage, video: Vid
 async def drop_abandoned_uploads(
     session: AsyncSession, storage: ObjectStorage, settings: Settings
 ) -> int:
-    """Delete uploads nobody finished: their parts cost storage. Every tenant."""
+    """Delete uploads nobody finished: their parts cost storage."""
     cutoff = datetime.now(UTC) - timedelta(hours=settings.video_upload_expiry_hours)
     videos = await session.scalars(
         select(Video)

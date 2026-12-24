@@ -78,16 +78,23 @@ class PeriodicTask:
     name: str
     every_seconds: int
     func: PeriodicFunc
+    per_tenant: bool = True
 
 
 _periodic: dict[str, PeriodicTask] = {}
 
 
-def periodic_task(name: str, every_seconds: int) -> Callable[[PeriodicFunc], PeriodicFunc]:
-    """Register the decorated coroutine ``func(session) -> processed_count`` as periodic."""
+def periodic_task(
+    name: str, every_seconds: int, *, per_tenant: bool = True
+) -> Callable[[PeriodicFunc], PeriodicFunc]:
+    """Register the decorated coroutine ``func(session) -> processed_count`` as periodic.
+
+    It runs once for each tenant, inside that tenant. ``per_tenant=False`` runs it
+    once and shows it every tenant's rows (metrics, the queue's own cleaning).
+    """
 
     def decorator(func: PeriodicFunc) -> PeriodicFunc:
-        _periodic[name] = PeriodicTask(name, every_seconds, func)
+        _periodic[name] = PeriodicTask(name, every_seconds, func, per_tenant)
         return func
 
     return decorator

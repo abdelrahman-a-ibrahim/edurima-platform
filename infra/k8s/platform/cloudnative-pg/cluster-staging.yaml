@@ -37,6 +37,14 @@ spec:
     initdb:
       database: edurima
       owner: edurima
+      # Row-level security (#37) lets a condition use an index only if its function
+      # is marked "leakproof", and citext's are not. Without this, finding a user by
+      # email reads every user of the academy (52 ms instead of 1 ms at 40,000
+      # users). Only a superuser may mark them, so it is done once, here.
+      postInitApplicationSQL:
+        - CREATE EXTENSION IF NOT EXISTS citext
+        - ALTER FUNCTION citext_eq(citext, citext) LEAKPROOF
+        - ALTER FUNCTION citext_cmp(citext, citext) LEAKPROOF
 
   # No superuser login over the network; the operator still manages Postgres
   # through the local socket.

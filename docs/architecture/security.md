@@ -29,6 +29,7 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 
 - **Authentication:** argon2id hashing, email verification, breached-password check (HIBP k-anonymity), lockout and rate limits, **TOTP MFA required for admins and instructors**.
 - **Sessions:** short-lived access token + rotating refresh token in `HttpOnly; Secure; SameSite=Lax` cookies; refresh-token reuse detection; "log out all devices".
+- **Tenants:** PostgreSQL row-level security on every tenant table is a second lock behind the query filters (#37, `apps/api/src/edurima/core/README.md`). It fails closed.
 - **Authorization:** every query scoped by `tenant_id` and owner. Object-level checks on every endpoint prevent IDOR (one student reading another's data); tests cover them.
 - **Input/output:** Pydantic validation on every input; ORM-parameterised SQL only; strict CSP, no inline scripts; output encoding by React.
 - **CSRF** protection on cookie-authenticated writes; strict CORS allow-list.

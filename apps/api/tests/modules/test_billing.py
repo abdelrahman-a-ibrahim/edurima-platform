@@ -307,7 +307,7 @@ def test_periodic_task_runs_on_one_worker_at_a_time() -> None:
     async def race() -> list[int]:
         engine = create_async_engine(TEST_DATABASE_URL)
         maker = async_sessionmaker(engine)
-        task = PeriodicTask(f"test.lock.{uuid4().hex}", 0, slow_task)
+        task = PeriodicTask(f"test.lock.{uuid4().hex}", 0, slow_task, per_tenant=False)
         runners = [PeriodicRunner([task], DEFAULT_TENANT_ID) for _ in range(3)]
         results = await asyncio.gather(*(r.run_due(maker) for r in runners))
         await engine.dispose()
