@@ -1,0 +1,216 @@
+# -----------------------------------------------------------------------------
+# Cloudflare Tunnel (#142): cloudflared opens connections from the cluster out
+# to Cloudflare, and visitors arrive through them. The server needs no open
+# port for the website, so its address can stay unknown and closed.
+#
+#   visitor -> Cloudflare -> cloudflared -> Traefik -> web / api / ...
+#
+# The routes are here in git ("locally managed" tunnel), not in Cloudflare's
+# dashboard. Setup and test steps: README.md.
+# -----------------------------------------------------------------------------
+apiVersion: v1
+kind: Namespace
+metadata:
+  name: cloudflared
+  labels:
+    app.kubernetes.io/part-of: edurima
+    pod-security.kubernetes.io/enforce: restricted
+    pod-security.kubernetes.io/warn: restricted
+    pod-security.kubernetes.io/audit: restricted
+---
+apiVersion: v1
+kind: ConfigMap
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+  labels:
+    app.kubernetes.io/name: cloudflared
+    app.kubernetes.io/part-of: edurima
+data:
+  config.yaml: |
+    # The tunnel's id comes from the sealed Secret (TUNNEL_ID below).
+    credentials-file: /etc/cloudflared/creds/credentials.json
+    metrics: 0.0.0.0:2000
+    # Updates come with a new image digest in git, never by itself.
+    no-autoupdate: true
+    # Each host goes to Traefik over HTTPS. The certificate is checked against
+    # the public host name, like a browser would.
+    # meet.edurima.com is missing on purpose: lecture video needs UDP straight
+    # to the server (infra/k8s/platform/jitsi/README.md).
+    ingress:
+      - hostname: www.edurima.com
+        service: https://traefik.kube-system.svc.cluster.local:443
+        originRequest: {originServerName: www.edurima.com}
+      - hostname: api.edurima.com
+        service: https://traefik.kube-system.svc.cluster.local:443
+        originRequest: {originServerName: api.edurima.com}
+      - hostname: staging.edurima.com
+        service: https://traefik.kube-system.svc.cluster.local:443
+        originRequest: {originServerName: staging.edurima.com}
+      - hostname: staging-api.edurima.com
+        service: https://traefik.kube-system.svc.cluster.local:443
+        originRequest: {originServerName: staging-api.edurima.com}
+      - hostname: argocd.edurima.com
+        service: https://traefik.kube-system.svc.cluster.local:443
+        originRequest: {originServerName: argocd.edurima.com}
+      - hostname: grafana.edurima.com
+        service: https://traefik.kube-system.svc.cluster.local:443
+        originRequest: {originServerName: grafana.edurima.com}
+      # Any other name: refuse.
+      - service: http_status:404
+---
+# Two pods: visitors stay connected while one restarts or updates.
+apiVersion: apps/v1
+kind: Deployment
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+  labels:
+    app.kubernetes.io/name: cloudflared
+    app.kubernetes.io/part-of: edurima
+spec:
+  replicas: 2
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudflared
+  template:
+    metadata:
+      labels:
+        app.kubernetes.io/name: cloudflared
+        app.kubernetes.io/part-of: edurima
+      annotations:
+        # Restart the pods when the config changes (bump by hand with the config).
+        edurima.com/config-version: "1"
+    spec:
+      # Without it nobody reaches the site: last to be evicted (#298).
+      priorityClassName: edurima-critical
+      automountServiceAccountToken: false
+      enableServiceLinks: false
+      # Pod Security "restricted": the image's nonroot user, no privileges.
+      securityContext:
+        runAsNonRoot: true
+        runAsUser: 65532
+        runAsGroup: 65532
+        fsGroup: 65532
+        seccompProfile:
+          type: RuntimeDefault
+      # Let open requests finish before the pod stops.
+      terminationGracePeriodSeconds: 40
+      containers:
+        - name: cloudflared
+          # cloudflared 2026.9.3 (multi-arch, ARM included), pinned by digest.
+          image: cloudflare/cloudflared:2026.9.3@sha256:072c067d25ccbe61d46e18f0d0723255f2bb5304f7317caa95b27031520ff92c
+          args: ["tunnel", "--config", "/etc/cloudflared/config/config.yaml", "run", "$(TUNNEL_ID)"]
+          env:
+            - name: TUNNEL_ID
+              valueFrom:
+                secretKeyRef:
+                  name: cloudflared
+                  key: TUNNEL_ID
+          ports:
+            - name: metrics
+              containerPort: 2000
+          securityContext:
+            allowPrivilegeEscalation: false
+            readOnlyRootFilesystem: true
+            capabilities:
+              drop: ["ALL"]
+          # No CPU limit (throttling, see the chart README).
+          resources:
+            requests:
+              cpu: 10m
+              memory: 48Mi
+            limits:
+              memory: 256Mi
+          # /ready answers 200 only while a connection to Cloudflare is up. No
+          # liveness probe on it: when Cloudflare is unreachable a restart does
+          # not help, and cloudflared reconnects by itself.
+          readinessProbe:
+            httpGet:
+              path: /ready
+              port: metrics
+            periodSeconds: 10
+          volumeMounts:
+            - name: config
+              mountPath: /etc/cloudflared/config
+              readOnly: true
+            - name: creds
+              mountPath: /etc/cloudflared/creds
+              readOnly: true
+      volumes:
+        - name: config
+          configMap:
+            name: cloudflared
+        # The tunnel's key, only the file cloudflared needs.
+        - name: creds
+          secret:
+            secretName: cloudflared
+            items:
+              - key: credentials.json
+                path: credentials.json
+---
+# Keep one pod during node maintenance.
+apiVersion: policy/v1
+kind: PodDisruptionBudget
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  minAvailable: 1
+  selector:
+    matchLabels:
+      app.kubernetes.io/name: cloudflared
+---
+# Nobody connects to these pods. They may reach DNS, Traefik and Cloudflare's
+# tunnel port, and nothing else in the cluster.
+apiVersion: networking.k8s.io/v1
+kind: NetworkPolicy
+metadata:
+  name: cloudflared
+  namespace: cloudflared
+  labels:
+    app.kubernetes.io/part-of: edurima
+spec:
+  podSelector: {}
+  policyTypes: ["Ingress", "Egress"]
+  ingress: []
+  egress:
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              k8s-app: kube-dns
+      ports:
+        - port: 53
+          protocol: UDP
+        - port: 53
+          protocol: TCP
+    # The policy sees Traefik's own HTTPS port, not the Service's 443.
+    - to:
+        - namespaceSelector:
+            matchLabels:
+              kubernetes.io/metadata.name: kube-system
+          podSelector:
+            matchLabels:
+              app.kubernetes.io/name: traefik
+      ports:
+        - port: 8443
+          protocol: TCP
+    # Cloudflare's edge: QUIC, or HTTP/2 when UDP is blocked.
+    - to:
+        - ipBlock:
+            cidr: 0.0.0.0/0
+            except:
+              - 10.0.0.0/8
+              - 172.16.0.0/12
+              - 192.168.0.0/16
+              - 169.254.0.0/16
+      ports:
+        - port: 7844
+          protocol: UDP
+        - port: 7844
+          protocol: TCP
