@@ -4,15 +4,18 @@
  * 1. Locale: sends visitors without a locale in the URL to /ar or /en. An
  *    explicit choice (cookie set by the language switcher) wins; otherwise the
  *    browser's Accept-Language decides; Arabic is the fallback.
- * 2. Content-Security-Policy (#120): a fresh nonce per request. Next.js reads
+ * 2. Session: private pages without one go to login, or to its renewal, with a
+ *    real HTTP redirect (lib/session-gate.ts says why).
+ * 3. Content-Security-Policy (#120): a fresh nonce per request. Next.js reads
  *    it from the request's CSP header and stamps it on its own scripts.
- * 3. Permissions-Policy (#58): names this environment's Jitsi host, so it is
+ * 4. Permissions-Policy (#58): names this environment's Jitsi host, so it is
  *    set here at runtime rather than baked into next.config at build time.
  */
 import { type NextRequest, NextResponse } from "next/server";
 
 import { buildCsp, permissionsPolicy } from "./lib/csp";
 import { isLocale, LOCALE_COOKIE, negotiateLocale } from "./i18n/config";
+import { sessionRedirect } from "./lib/session-gate";
 import { jitsiDomain, publicApiUrl, storageOrigin } from "./lib/runtime-config";
 
 // Read once per server process from its runtime environment (#58).
@@ -34,6 +37,12 @@ export function proxy(request: NextRequest) {
     request.nextUrl.pathname = `/${locale}${pathname === "/" ? "" : pathname}`;
     return NextResponse.redirect(request.nextUrl);
   }
+
+  // Private page without a session: leave before anything is rendered.
+  const elsewhere = sessionRedirect(pathname, request.nextUrl.search, (name) =>
+    request.cookies.has(name),
+  );
+  if (elsewhere) return NextResponse.redirect(new URL(elsewhere, request.nextUrl));
 
   // Fresh, unguessable nonce for this response only.
   const nonce = btoa(crypto.randomUUID());
