@@ -9,8 +9,8 @@ replicaCount: 1
 
 image:
   repository: ghcr.io/abdelrahman-a-ibrahim/edurima-api
-  tag: 334a522fc8787a22edbb07016b54af2aec884a7c
-  digest: sha256:ea64faed2376a0a1a86ccc50cf5f9c4c993ec2b86f62c3315cfe0d52845b1563
+  tag: 4c36216d73921b621d5d7e155409062bdaad341c
+  digest: sha256:473423f9afbc86ebc61d8c86ab445be28e9ad7742a12b7e4e8b8713f0f1a1cf1
 
 imagePullSecrets:
   - name: ghcr
