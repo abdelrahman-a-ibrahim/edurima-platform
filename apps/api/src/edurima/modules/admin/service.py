@@ -35,6 +35,9 @@ TARGET_TYPES = (
     "lesson",
     "series",
     "user",
+    "community_space",
+    "community_post",
+    "community_comment",
 )
 
 # Long texts (course descriptions) are cut to this many characters in the log:

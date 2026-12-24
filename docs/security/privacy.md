@@ -20,6 +20,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Courses inside a series order | `order_items` (billing) | Same as the order | Kept with the order |
 | Enrollments | `enrollments` (learning) | Same as orders (they link to them) | Kept, anonymised through the account |
 | Lesson progress: where the student stopped, what is complete | `lesson_progress` (learning) | While the account is open | Deleted at once with the account |
+| Community posts, comments and likes | `community_posts`, `community_comments`, `community_likes` (community) | While the account is open | With the account, at once: texts emptied and taken down, likes deleted. Replies by others stay |
 | Waitlist places | `cohort_waitlist` (cohorts) | While the account is open | Deleted with the account; a held seat moves to the next person |
 | Consulting and training requests: name, email, company, phone, message | `leads` (leads) | 12 months | `leads.purge_old` (hourly); deleted at once with the account that uses the same email |
 | Attempts to record paid videos: screenshot or recording, platform, which lesson | `capture_events` (protection) | 12 months | `protection.purge_old` (hourly); deleted at once with the account. Only our apps report them, so nothing is collected until the apps exist |
@@ -35,7 +36,8 @@ confirmed by the lawyer; until then nothing purges orders.
 ## Export (right of access)
 - Settings, "Download my data", calls `GET /me/export`.
 - The file is JSON with one section per module: `account`, `sign_ins`,
-  `orders`, `order_items`, `enrollments`, `lesson_progress`, `waitlist`, `team_requests`, plus `exported_at`.
+  `orders`, `order_items`, `enrollments`, `lesson_progress`, `waitlist`, `team_requests`,
+  `community_posts`, `community_comments`, `community_likes`, plus `exported_at`.
 - Each module registers its own exporter (`core/privacy.py`), so a new table
   with personal data adds a section in its module's `privacy.py`.
 - Never exported: password hash, MFA secret, token hashes.

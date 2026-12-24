@@ -1,0 +1,202 @@
+"""What the community endpoints take and return (#356)."""
+
+from datetime import datetime
+from typing import Annotated, Literal
+from uuid import UUID
+
+from pydantic import BaseModel, Field, StringConstraints
+
+PostKind = Literal["discussion", "question"]
+Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=150)]
+PostBody = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10_000)]
+CommentBody = Annotated[
+    str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5_000)
+]
+
+
+# --- Members ---------------------------------------------------------------------------------
+class SpaceOut(BaseModel):
+    """A space the caller sees."""
+
+    id: UUID
+    slug: str
+    title_en: str
+    title_ar: str
+    description_en: str
+    description_ar: str
+    # Set for the space of a course.
+    course_id: UUID | None
+    # Whether the caller may write posts here (comments are open to all who see it).
+    can_post: bool
+
+
+class AuthorOut(BaseModel):
+    """Who wrote it. Never an email, a phone or a student's full name."""
+
+    # "Mona A." for students, the full name for staff; empty for a deleted account.
+    name: str
+    # Shown as a badge.
+    staff: bool
+
+
+class PostSummaryOut(BaseModel):
+    """A post in the feed."""
+
+    id: UUID
+    space_id: UUID
+    kind: PostKind
+    title: str
+    # The start of the text.
+    excerpt: str
+    author: AuthorOut
+    answered: bool
+    pinned: bool
+    locked: bool
+    comment_count: int
+    like_count: int
+    liked: bool
+    created_at: datetime
+    last_activity_at: datetime
+
+
+class FeedOut(BaseModel):
+    """One page of the feed."""
+
+    # Only on the first page of one space without a filter.
+    pinned: list[PostSummaryOut]
+    items: list[PostSummaryOut]
+    next_cursor: str | None
+
+
+class CommentOut(BaseModel):
+    """A comment, or the place of a removed one that still has replies."""
+
+    id: UUID
+    parent_id: UUID | None
+    # Both empty when removed.
+    author: AuthorOut | None
+    body: str
+    removed: bool
+    is_answer: bool
+    like_count: int
+    liked: bool
+    created_at: datetime
+    edited_at: datetime | None
+    can_edit: bool
+    can_delete: bool
+
+
+class PostOut(PostSummaryOut):
+    """A post with its full text and what the caller may do."""
+
+    body: str
+    edited_at: datetime | None
+    can_edit: bool
+    can_delete: bool
+    can_accept: bool
+    # Pin and lock.
+    can_moderate: bool
+    comments: list[CommentOut]
+
+
+class PostIn(BaseModel):
+    """A new post."""
+
+    space_id: UUID
+    kind: PostKind
+    title: Title
+    body: PostBody
+
+
+class PostEditIn(BaseModel):
+    """The author's new text."""
+
+    title: Title
+    body: PostBody
+
+
+class CommentIn(BaseModel):
+    """A new comment, or a reply when ``parent_id`` is set."""
+
+    body: CommentBody
+    parent_id: UUID | None = None
+
+
+class CommentEditIn(BaseModel):
+    """The author's new text."""
+
+    body: CommentBody
+
+
+class CreatedOut(BaseModel):
+    """The id of what was written."""
+
+    id: UUID
+
+
+class AnswerIn(BaseModel):
+    """The accepted comment; null takes the answer back."""
+
+    comment_id: UUID | None
+
+
+class FlagsIn(BaseModel):
+    """What staff change; the fields left out stay."""
+
+    pinned: bool | None = None
+    locked: bool | None = None
+
+
+class LikesOut(BaseModel):
+    """The count after a like or unlike."""
+
+    like_count: int
+
+
+# --- Admin: spaces ---------------------------------------------------------------------------
+Slug = Annotated[str, Field(min_length=2, max_length=80, pattern=r"^[a-z0-9]+(-[a-z0-9]+)*$")]
+SpaceTitle = Annotated[str, StringConstraints(strip_whitespace=True, min_length=2, max_length=80)]
+SpaceText = Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)]
+
+
+class AdminSpaceIn(BaseModel):
+    """A new space."""
+
+    slug: Slug
+    title_en: SpaceTitle
+    title_ar: SpaceTitle
+    description_en: SpaceText = ""
+    description_ar: SpaceText = ""
+    # Only people with this course see the space. Fixed once created, so posts
+    # written for one course can never open to another one's students.
+    course_id: UUID | None = None
+    staff_posts_only: bool = False
+    position: int = Field(default=0, ge=0, le=1000)
+
+
+class AdminSpacePatch(BaseModel):
+    """Fields to change; the ones left out stay."""
+
+    title_en: SpaceTitle = ""
+    title_ar: SpaceTitle = ""
+    description_en: SpaceText = ""
+    description_ar: SpaceText = ""
+    staff_posts_only: bool = False
+    position: int = Field(default=0, ge=0, le=1000)
+    archived: bool = False
+
+
+class AdminSpaceOut(BaseModel):
+    """A space in the admin list."""
+
+    id: UUID
+    slug: str
+    title_en: str
+    title_ar: str
+    description_en: str
+    description_ar: str
+    course_id: UUID | None
+    staff_posts_only: bool
+    position: int
+    archived: bool
+    post_count: int

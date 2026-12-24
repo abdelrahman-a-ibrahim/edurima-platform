@@ -1,0 +1,119 @@
+"""Personal data held by ``community`` (#356): what a member wrote and liked."""
+
+from typing import Any
+from uuid import UUID
+
+from sqlalchemy import delete, func, select, update
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from edurima.core.privacy import personal_data_eraser, personal_data_exporter, rows_to_json
+from edurima.core.tenancy import current_tenant
+from edurima.modules.community.models import CommunityComment, CommunityLike, CommunityPost
+
+POST_FIELDS = ("id", "kind", "title", "body", "created_at", "edited_at", "removed_at")
+COMMENT_FIELDS = ("id", "post_id", "body", "created_at", "edited_at", "removed_at")
+
+
+@personal_data_exporter("community_posts")
+async def export_posts(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """Every post of the user, removed ones too, oldest first."""
+    rows = await session.scalars(
+        select(CommunityPost)
+        .where(CommunityPost.tenant_id == current_tenant(), CommunityPost.author_id == user_id)
+        .order_by(CommunityPost.id)
+    )
+    return rows_to_json(list(rows), POST_FIELDS)
+
+
+@personal_data_exporter("community_comments")
+async def export_comments(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """Every comment of the user, removed ones too, oldest first."""
+    rows = await session.scalars(
+        select(CommunityComment)
+        .where(
+            CommunityComment.tenant_id == current_tenant(), CommunityComment.author_id == user_id
+        )
+        .order_by(CommunityComment.id)
+    )
+    return rows_to_json(list(rows), COMMENT_FIELDS)
+
+
+@personal_data_exporter("community_likes")
+async def export_likes(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """What the user likes, oldest first."""
+    rows = await session.scalars(
+        select(CommunityLike)
+        .where(CommunityLike.tenant_id == current_tenant(), CommunityLike.user_id == user_id)
+        .order_by(CommunityLike.id)
+    )
+    return rows_to_json(list(rows), ("post_id", "comment_id", "created_at"))
+
+
+@personal_data_eraser("community")
+async def erase_community(session: AsyncSession, user_id: UUID) -> None:
+    """Empty and take down what the user wrote, and forget their likes.
+
+    The rows stay without any text, so replies by other people keep their place
+    under a removed comment. A removed post takes its comments out of view.
+    """
+    tenant = current_tenant()
+    # Likes first, with the counts they were part of.
+    for target, column in (
+        (CommunityPost, CommunityLike.post_id),
+        (CommunityComment, CommunityLike.comment_id),
+    ):
+        mine = select(column).where(
+            CommunityLike.tenant_id == tenant, CommunityLike.user_id == user_id, column.is_not(None)
+        )
+        await session.execute(
+            update(target)
+            .where(target.tenant_id == tenant, target.id.in_(mine))
+            .values(like_count=target.like_count - 1)
+            .execution_options(synchronize_session=False)
+        )
+    await session.execute(
+        delete(CommunityLike).where(
+            CommunityLike.tenant_id == tenant, CommunityLike.user_id == user_id
+        )
+    )
+
+    # Comments: fix the counts of the posts they were on, then empty them.
+    removed = (
+        select(CommunityComment.post_id, func.count().label("n"))
+        .where(
+            CommunityComment.tenant_id == tenant,
+            CommunityComment.author_id == user_id,
+            CommunityComment.removed_at.is_(None),
+        )
+        .group_by(CommunityComment.post_id)
+        .subquery()
+    )
+    await session.execute(
+        update(CommunityPost)
+        .where(CommunityPost.tenant_id == tenant, CommunityPost.id == removed.c.post_id)
+        .values(comment_count=CommunityPost.comment_count - removed.c.n)
+        .execution_options(synchronize_session=False)
+    )
+    own_comments = select(CommunityComment.id).where(
+        CommunityComment.tenant_id == tenant, CommunityComment.author_id == user_id
+    )
+    await session.execute(
+        update(CommunityPost)
+        .where(CommunityPost.tenant_id == tenant, CommunityPost.answer_id.in_(own_comments))
+        .values(answer_id=None)
+        .execution_options(synchronize_session=False)
+    )
+    for model, values in (
+        (CommunityComment, {"body": ""}),
+        (CommunityPost, {"title": "", "body": "", "pinned": False}),
+    ):
+        await session.execute(
+            update(model)
+            .where(model.tenant_id == tenant, model.author_id == user_id)
+            .values(
+                **values,
+                removed_at=func.coalesce(model.removed_at, func.now()),
+                removed_by=func.coalesce(model.removed_by, "author"),
+            )
+            .execution_options(synchronize_session=False)
+        )

@@ -870,6 +870,9 @@
       "video": "الفيديوهات",
       "lesson": "الدروس",
       "series": "السلاسل",
+      "community_space": "مساحات المجتمع",
+      "community_post": "منشورات المجتمع",
+      "community_comment": "تعليقات المجتمع",
       "user": "الحسابات"
     },
     "actions": {
@@ -896,6 +899,11 @@
       "series_create": "أنشأ سلسلة",
       "series_update": "عدّل سلسلة",
       "series_courses": "عدّل دورات سلسلة",
+      "community_space_create": "أنشأ مساحة في المجتمع",
+      "community_space_update": "عدّل مساحة في المجتمع",
+      "community_post_flags": "ثبّت منشورًا أو أغلقه",
+      "community_post_remove": "أزال منشورًا",
+      "community_comment_remove": "أزال تعليقًا",
       "capture_review": "راجع محاولات تسجيل"
     },
     "emptyValue": "(فارغ)"
