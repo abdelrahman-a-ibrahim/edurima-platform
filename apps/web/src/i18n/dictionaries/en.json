@@ -2338,5 +2338,11 @@
     "check": "How to know it worked",
     "askTitle": "Want a plan for your school?",
     "askBody": "Tell us which grades and how many lessons a week you have."
+  },
+  "notFound": {
+    "title": "We can't find this page",
+    "body": "The address may be wrong, or the page isn't open to your account. If you expected to see something here, check that you are logged in with the right account.",
+    "home": "Go to the home page",
+    "courses": "See the courses"
   }
 }
