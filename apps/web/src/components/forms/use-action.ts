@@ -1,5 +1,5 @@
 "use client";
-/** Runs one API call at a time and keeps its problem, for the community's buttons and forms. */
+/** Runs one API call at a time and keeps its problem. */
 import { useState } from "react";
 
 import { withRefresh } from "@/lib/api/client";

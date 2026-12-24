@@ -109,6 +109,9 @@ class Settings(BaseSettings):
     retention_capture_days: int = 365
     # Sent events and finished jobs carry email addresses: kept 30 days.
     retention_queue_days: int = 30
+    # Under this age a student's account needs a guardian's agreement (#373). Egypt's data
+    # law asks for it under 15; have a lawyer confirm before changing it.
+    guardian_consent_age: int = Field(default=15, ge=13, le=18)
     # Cookies are Secure (HTTPS-only) everywhere except local/test over plain HTTP.
     cookie_secure: bool = True
     cookie_domain: str | None = None

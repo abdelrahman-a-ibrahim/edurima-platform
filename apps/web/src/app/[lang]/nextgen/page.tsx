@@ -10,6 +10,7 @@ import { notFound } from "next/navigation";
 
 import { ArrowForwardIcon, CheckIcon } from "@/components/icons";
 import { agesText } from "@/components/nextgen/ages";
+import { ButtonLink } from "@/components/ui/button";
 import { AGE_GROUPS, SECONDARY } from "@/config/nextgen";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -127,6 +128,14 @@ export default async function NextGenPage({ params }: PageProps<"/[lang]/nextgen
             </li>
           ))}
         </ul>
+        {/* A parent creates the account and looks after it. */}
+        <div className="border-ink bg-surface mt-10 flex flex-col items-start gap-4 rounded-2xl border-2 p-6 shadow-[var(--shadow-chunky-sm)] sm:flex-row sm:items-center sm:justify-between">
+          <div>
+            <h3 className="font-display text-xl font-bold">{n.familyTitle}</h3>
+            <p className="text-ink-muted mt-1 max-w-2xl text-sm">{n.familyBody}</p>
+          </div>
+          <ButtonLink href={`/${lang}/family`}>{n.familyOpen}</ButtonLink>
+        </div>
       </section>
     </>
   );

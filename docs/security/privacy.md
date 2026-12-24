@@ -16,6 +16,8 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Sign-in records: time, browser, IP, country | `auth_refresh_tokens` (auth) | 12 months after the session ended | `auth.purge_old_records` (hourly); deleted at once with the account |
 | One-time links (verify email, reset password) | `auth_one_time_tokens` (auth) | 7 days after expiry | `auth.purge_old_records`; deleted with the account |
 | MFA recovery codes (hashed) | `auth_mfa_recovery_codes` (auth) | While MFA is on | Deleted with the account |
+| Children's accounts: username, guardian, date of birth | `users` (auth), `young_students` (family) | While the account is open | Anonymised or deleted at once when the guardian deletes the child's account or their own |
+| Guardians' answers: given or withdrawn, time, text version, language, IP | `guardian_consents` (family) | While the child's account is open | Deleted at once with the child's account |
 | Orders: item, amount, provider reference, transfer reference | `orders` (billing) | As long as tax and accounting law requires | Kept after deletion, but the account they point to is anonymised |
 | Courses inside a series order | `order_items` (billing) | Same as the order | Kept with the order |
 | Enrollments | `enrollments` (learning) | Same as orders (they link to them) | Kept, anonymised through the account |
@@ -42,15 +44,19 @@ confirmed by the lawyer; until then nothing purges orders.
 - The file is JSON with one section per module: `account`, `sign_ins`,
   `orders`, `order_items`, `enrollments`, `lesson_progress`, `waitlist`, `group_alerts`, `team_requests`,
   `community_posts`, `community_comments`, `community_images`, `community_likes`,
-  `community_reports`, `community_suspension`, `community_notices`, plus `exported_at`.
+  `community_reports`, `community_suspension`, `community_notices`,
+  `young_student`, `guardian_consents`, plus `exported_at`.
 - Each module registers its own exporter (`core/privacy.py`), so a new table
   with personal data adds a section in its module's `privacy.py`.
 - Never exported: password hash, MFA secret, token hashes.
+- A guardian downloads a child's file from the Family page (`GET /family/children/{id}/export`).
 - Login required; 5 exports an hour per user; `Cache-Control: no-store`.
 
 ## Deletion (right of erasure)
 - Settings, "Delete my account", calls `POST /me/delete` with the password and a
   ticked confirmation. CSRF header required; 5 tries per 15 minutes.
+- A child can't delete the account: the guardian does it from the Family page with
+  their own password. A guardian's deletion erases the children first (#373).
 - Order of work:
   1. Each module's eraser runs (leave and delete waitlist places, delete
      payment screenshots, delete consulting requests).

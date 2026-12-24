@@ -27,6 +27,7 @@ const ICONS = {
   series: LayersIcon,
   community: ChatIcon,
   protection: LockIcon,
+  young: UsersIcon,
   audit: ShieldIcon,
 } as const;
 

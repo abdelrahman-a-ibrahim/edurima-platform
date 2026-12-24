@@ -43,6 +43,7 @@ from edurima.modules.cohorts.webhook_router import router as jitsi_events_router
 from edurima.modules.cohorts.young_router import admin_router as young_admin_router
 from edurima.modules.cohorts.young_router import router as young_router
 from edurima.modules.community.router import router as community_router
+from edurima.modules.family.router import router as family_router
 from edurima.modules.leads.router import router as leads_router
 from edurima.modules.learning.admin_router import router as enrollments_admin_router
 from edurima.modules.learning.attachments_router import router as attachments_router
@@ -158,6 +159,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(cohorts_admin_router)
     app.include_router(series_admin_router)
     app.include_router(enrollments_admin_router)
+    app.include_router(family_router)
     app.include_router(leads_router)
     app.include_router(videos_router)
     app.include_router(lessons_router)

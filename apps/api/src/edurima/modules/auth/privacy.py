@@ -17,6 +17,7 @@ from edurima.modules.auth.models import RefreshToken, User
 PROFILE_FIELDS = (
     "id",
     "email",
+    "username",
     "full_name",
     "phone",
     "locale",

@@ -2,6 +2,7 @@
 /**
  * Login form (#89). On success, goes to the safe `next` page (or the
  * dashboard) and refreshes server components so the header shows the account.
+ * A child whose account a guardian made types a username instead of an email (#373).
  * If the email isn't confirmed yet, offers to resend the confirmation email.
  * Accounts with two-step sign-in (#149) continue to the code step instead.
  * At the device limit (#168) it explains why and offers to sign out the least
@@ -28,7 +29,7 @@ import type { AuthText } from "./types";
 
 export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
   const schema = z.object({
-    email: z.string().email(t.auth.invalidEmail),
+    email: z.string().trim().min(1, t.auth.required),
     password: z.string().min(1, t.auth.required),
   });
   type Values = z.infer<typeof schema>;
@@ -109,9 +110,10 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
       )}
       {resent && <Alert tone="success">{t.auth.resendDone}</Alert>}
       <Field
-        label={t.auth.email}
-        type="email"
-        autoComplete="email"
+        label={t.auth.emailOrUsername}
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
         dir="ltr"
         error={formState.errors.email?.message}
         {...register("email")}

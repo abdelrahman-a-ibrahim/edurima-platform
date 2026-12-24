@@ -21,15 +21,19 @@ import { api, withRefresh } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
 import { replaceWithFullLoad } from "@/lib/full-load";
 import { PASSWORD_MAX_LENGTH } from "@/lib/password";
+import { saveBlob } from "@/lib/save-blob";
 
 export function PrivacySection({
   locale,
   hasPassword,
+  canDelete,
   t,
 }: {
   locale: Locale;
   /** False for accounts created with Google: deleting needs a password first (#82). */
   hasPassword: boolean;
+  /** False for a child: the guardian deletes the account (#373). */
+  canDelete: boolean;
   t: Pick<Dictionary, "settings" | "errors"> & { auth: Pick<Dictionary["auth"], "required"> };
 }) {
   const schema = z.object({
@@ -55,12 +59,7 @@ export function PrivacySection({
       return;
     }
     const name = /filename="([^"]+)"/.exec(response.headers.get("content-disposition") ?? "");
-    const url = URL.createObjectURL(data as Blob);
-    const link = document.createElement("a");
-    link.href = url;
-    link.download = name?.[1] ?? "edurima-my-data.json";
-    link.click();
-    URL.revokeObjectURL(url);
+    saveBlob(data as Blob, name?.[1] ?? "edurima-my-data.json");
   }
 
   // Delete the account; the API clears the cookies, so leave for the home page.
@@ -98,49 +97,52 @@ export function PrivacySection({
         {exportFailed && <Alert tone="error">{t.errors.generic}</Alert>}
       </div>
 
+      {!canDelete && <p className="text-ink-muted text-sm">{t.settings.managedDelete}</p>}
       {/* Right of erasure: password plus an explicit tick, since it can't be undone. */}
-      <form
-        method="post"
-        onSubmit={handleSubmit(onDelete)}
-        noValidate
-        className="border-danger/40 flex flex-col gap-4 rounded-2xl border-2 p-4"
-      >
-        <div>
-          <h3 className="text-danger font-bold">{t.settings.deleteTitle}</h3>
-          <p className="text-ink-muted mt-1 text-sm">{t.settings.deleteBody}</p>
-        </div>
-        <Field
-          label={t.settings.deletePassword}
-          type="password"
-          reveal={{ show: t.settings.show, hide: t.settings.hide }}
-          autoComplete="current-password"
-          dir="ltr"
-          error={formState.errors.password?.message}
-          {...register("password")}
-        />
-        <div className="flex flex-col gap-1">
-          <label className="flex items-start gap-3 text-sm">
-            <input
-              type="checkbox"
-              className="accent-danger mt-0.5 size-4"
-              {...register("confirm")}
-            />
-            <span>{t.settings.deleteConfirm}</span>
-          </label>
-          {formState.errors.confirm && (
-            <p className="text-danger text-sm">{formState.errors.confirm.message}</p>
-          )}
-        </div>
-        {!hasPassword && <Alert tone="error">{t.settings.noPasswordDelete}</Alert>}
-        {problem && <Alert tone="error">{errorMessage(t, problem)}</Alert>}
-        <Button
-          type="submit"
-          disabled={formState.isSubmitting || !hasPassword}
-          className="bg-danger self-start text-white dark:text-white"
+      {canDelete && (
+        <form
+          method="post"
+          onSubmit={handleSubmit(onDelete)}
+          noValidate
+          className="border-danger/40 flex flex-col gap-4 rounded-2xl border-2 p-4"
         >
-          {t.settings.deleteButton}
-        </Button>
-      </form>
+          <div>
+            <h3 className="text-danger font-bold">{t.settings.deleteTitle}</h3>
+            <p className="text-ink-muted mt-1 text-sm">{t.settings.deleteBody}</p>
+          </div>
+          <Field
+            label={t.settings.deletePassword}
+            type="password"
+            reveal={{ show: t.settings.show, hide: t.settings.hide }}
+            autoComplete="current-password"
+            dir="ltr"
+            error={formState.errors.password?.message}
+            {...register("password")}
+          />
+          <div className="flex flex-col gap-1">
+            <label className="flex items-start gap-3 text-sm">
+              <input
+                type="checkbox"
+                className="accent-danger mt-0.5 size-4"
+                {...register("confirm")}
+              />
+              <span>{t.settings.deleteConfirm}</span>
+            </label>
+            {formState.errors.confirm && (
+              <p className="text-danger text-sm">{formState.errors.confirm.message}</p>
+            )}
+          </div>
+          {!hasPassword && <Alert tone="error">{t.settings.noPasswordDelete}</Alert>}
+          {problem && <Alert tone="error">{errorMessage(t, problem)}</Alert>}
+          <Button
+            type="submit"
+            disabled={formState.isSubmitting || !hasPassword}
+            className="bg-danger self-start text-white dark:text-white"
+          >
+            {t.settings.deleteButton}
+          </Button>
+        </form>
+      )}
     </div>
   );
 }

@@ -83,7 +83,7 @@
     "forbidden": "You don't have access to this.",
     "not_found": "We couldn't find that.",
     "validation_error": "Please check the highlighted fields.",
-    "invalid_credentials": "Wrong email or password.",
+    "invalid_credentials": "Wrong email, username or password.",
     "email_not_verified": "Please confirm your email first. Check your inbox.",
     "account_disabled": "This account is disabled. Contact support.",
     "invalid_token": "This link is invalid or has expired.",
@@ -124,7 +124,14 @@
     "forbidden_staff_posts_only": "Only our team writes posts in this space.",
     "conflict_slug_taken": "Another item already uses this address. Choose a different one.",
     "conflict_course_has_space": "This course already has a space.",
-    "bad_request_is_admin": "Admins can't be suspended."
+    "bad_request_is_admin": "Admins can't be suspended.",
+    "managed_account": "Your parent or guardian manages this account. Ask them to do this.",
+    "consent_needed": "This account needs a parent's or guardian's agreement. They can give it from the Family page in their account.",
+    "conflict_username_taken": "This username is taken. Choose another one.",
+    "conflict_consent_text_changed": "The agreement text changed. Refresh the page and read it again.",
+    "bad_request_consent_missing": "We need your agreement before creating this account.",
+    "bad_request_age_out_of_range": "Edurima NextGen is for ages 9 to 17.",
+    "conflict_too_many_children": "You've reached the most accounts one guardian can have. Write to us if you need more."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -246,7 +253,12 @@
     "mfaCodesSaved": "I saved them, continue",
     "mfaStartAgain": "Log in again",
     "googleContinue": "Continue with Google",
-    "or": "or"
+    "or": "or",
+    "emailOrUsername": "Email or username",
+    "oldEnough": "I am {n} or older.",
+    "oldEnoughRequired": "Tick the box to confirm. A parent or guardian creates accounts for younger students.",
+    "ageNote": "To open your own account, with email or Google, you must be {n} or older. Younger students use an account their parent or guardian creates.",
+    "ageNoteLink": "Create an account for my child"
   },
   "cohort": {
     "startsOn": "Starts",
@@ -532,7 +544,10 @@
     "protectionStat": "To review: {n}",
     "community": "Community",
     "communityBody": "Reported content, suspended members and spaces.",
-    "communityStat": "Reports to review: {n}"
+    "communityStat": "Reports to review: {n}",
+    "young": "NextGen students",
+    "youngBody": "Students aged 9 to 17, their guardians and their agreement.",
+    "youngStat": "Accounts and guardians' agreement"
   },
   "adminOrders": {
     "title": "Orders",
@@ -909,7 +924,7 @@
     "exportButton": "Download my data",
     "exportHint": "A JSON file with your account, sign-ins, orders, enrollments, waitlist places and team requests.",
     "deleteTitle": "Delete my account",
-    "deleteBody": "This can't be undone. You lose access to every course you bought, and we sign you out everywhere. We keep your purchase records because tax law requires it, without your name or email.",
+    "deleteBody": "This can't be undone. You lose access to every course you bought, and we sign you out everywhere. We keep your purchase records because tax law requires it, without your name or email. Your children's accounts are deleted with it.",
     "deletePassword": "Your password",
     "deleteConfirm": "I understand that my account and my access to my courses will be deleted for good.",
     "deleteConfirmRequired": "Tick the box to confirm.",
@@ -917,7 +932,10 @@
     "noPasswordTitle": "Password",
     "noPasswordBody": "You sign in with Google, so this account has no password yet. Set one if you also want to log in with your email, or if you want to delete your account.",
     "noPasswordLink": "Set a password",
-    "noPasswordDelete": "Set a password first: we ask for it before deleting an account."
+    "noPasswordDelete": "Set a password first: we ask for it before deleting an account.",
+    "username": "Username",
+    "managedName": "Your parent or guardian can change your name.",
+    "managedDelete": "Your parent or guardian looks after this account and can delete it."
   },
   "adminAudit": {
     "title": "Audit log",
@@ -1468,6 +1486,89 @@
     "alertOnTitle": "We'll email you when a group opens",
     "alertOnBody": "You get one email, and nothing else about it.",
     "alertOff": "Cancel the alert",
-    "priceLater": "Price announced with the group"
+    "priceLater": "Price announced with the group",
+    "familyTitle": "For parents and guardians",
+    "familyBody": "Create your child's account from yours. You choose the username and password, our emails come to you, and you can stop or delete the account at any time.",
+    "familyOpen": "Create an account for my child"
+  },
+  "family": {
+    "title": "Family",
+    "body": "Create and manage your children's accounts. Our emails about them come to you.",
+    "open": "Manage my children's accounts",
+    "rule": "Under {n}, your child's account works only while you agree to it.",
+    "forGuardians": "This page is for your parent or guardian: they manage your account.",
+    "notForStaff": "This page is for parents and guardians. Use a personal account that isn't an admin or instructor account.",
+    "unavailable": "We can't load this page right now. Try again in a moment.",
+    "addTitle": "Add a child",
+    "addBody": "For ages {min} to {max}. Your child logs in with the username and password you choose here.",
+    "name": "Child's name",
+    "birthDate": "Date of birth",
+    "wrongAge": "Edurima NextGen is for ages {min} to {max}.",
+    "username": "Username",
+    "usernameHint": "3 to 30 English letters and numbers; dots, dashes and underscores are fine. Avoid the full name.",
+    "password": "Password",
+    "passwordHint": "At least 12 characters. Three or four unrelated words are easy to remember.",
+    "show": "Show",
+    "hide": "Hide",
+    "addButton": "Create the account",
+    "added": "{name}'s account is ready. Username:",
+    "consentTitle": "Your agreement",
+    "consentAgree": "I am this child's parent or legal guardian. I have read this and I agree.",
+    "consentItems": [
+      "We keep your child's name, date of birth, username, courses, attendance, progress and exercise answers, to teach the course and show you how they are doing.",
+      "Lectures are live and may be recorded for the students of the same group. Your child can keep the camera off.",
+      "We never sell this data, never use it for advertising, and share it only with the providers who run the platform.",
+      "You can download the data, withdraw this agreement or delete the account from this page at any time. If you withdraw it, your child can't log in."
+    ],
+    "privacyLink": "Read the privacy policy",
+    "age": "Age {n}",
+    "active": "Works",
+    "stopped": "Stopped",
+    "agreedOn": "You agreed on {date}",
+    "noConsentNeeded": "No agreement is needed at this age.",
+    "waiting": "Your child can't log in until you agree.",
+    "tasks": {
+      "edit": "Edit details",
+      "password": "New password",
+      "consent": "Give my agreement",
+      "withdraw": "Stop the account",
+      "delete": "Delete"
+    },
+    "confirm": {
+      "edit": "Save changes",
+      "password": "Save the password",
+      "consent": "Agree and turn it on",
+      "withdraw": "Withdraw my agreement",
+      "delete": "Delete the account for good"
+    },
+    "done": {
+      "edit": "Saved.",
+      "password": "The new password is saved. Your child was signed out everywhere.",
+      "consent": "The account works again.",
+      "withdraw": "The account is stopped and your child was signed out.",
+      "delete": "The account was deleted."
+    },
+    "withdrawBody": "This withdraws your agreement: your child is signed out now and can't log in until you agree again. Courses and progress stay.",
+    "deleteBody": "This can't be undone. Your child loses access to every course. We keep purchase records because tax law requires it, without the child's name.",
+    "newPassword": "New password",
+    "yourPassword": "Your own password",
+    "download": "Download the data"
+  },
+  "adminFamily": {
+    "title": "NextGen students",
+    "body": "Everyone aged 9 to 17 whose date of birth we know. Guardians create, stop and delete their children's accounts themselves.",
+    "unavailable": "The list can't be loaded right now.",
+    "empty": "No students yet.",
+    "name": "Name",
+    "age": "Age",
+    "account": "Username",
+    "ownAccount": "Own account",
+    "contact": "Contact email",
+    "consent": "Guardian agreed",
+    "none": "—",
+    "status": "Status",
+    "active": "Works",
+    "stopped": "Stopped",
+    "older": "Older"
   }
 }

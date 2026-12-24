@@ -26,7 +26,8 @@ import { cn } from "@/lib/cn";
 
 type Props = {
   name: string;
-  email: string;
+  /** Email, or a child's username (#373). */
+  login: string;
   isAdmin: boolean;
   locale: string;
   labels: {
@@ -41,7 +42,7 @@ type Props = {
   };
 };
 
-export function AccountMenu({ name, email, isAdmin, locale, labels }: Props) {
+export function AccountMenu({ name, login, isAdmin, locale, labels }: Props) {
   const ref = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname() ?? "";
   const dashboard = `/${locale}/dashboard`;
@@ -109,7 +110,7 @@ export function AccountMenu({ name, email, isAdmin, locale, labels }: Props) {
           <div className="border-stroke mb-1 border-b px-3 pt-2 pb-3">
             <p className="truncate font-semibold">{name}</p>
             <p className="text-ink-muted truncate text-xs">
-              <bdi dir="ltr">{email}</bdi>
+              <bdi dir="ltr">{login}</bdi>
             </p>
           </div>
           {items.map((item) => (

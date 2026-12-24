@@ -35,7 +35,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         body: [
           {
             list: [
-              "You must be at least 16 years old, or have permission from a parent or guardian.",
+              "You must be at least 15 to open an account yourself. For anyone younger, a parent or legal guardian creates the account from their own, agrees to it, and is responsible for how it is used.",
               "An account belongs to one person. Don't share your login, and don't let anyone else attend or watch through your account.",
               "Keep your password safe and tell us at once if you think someone else used your account.",
               "The details you give us (name, email) must be true; we use them on certificates and receipts.",
@@ -153,6 +153,14 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
               "Content-protection data: an invisible identifier linked to your account is added to the videos you watch, so a leaked copy can be traced.",
             ],
           },
+        ],
+      },
+      {
+        id: "young",
+        heading: "Students aged 9 to 17",
+        body: [
+          "Under 15, a student's account works only with the agreement of their parent or legal guardian. We keep a record each time it is given or withdrawn: who, when, and which text. We also keep the student's date of birth, to know which courses fit their age.",
+          "Our messages about the student go to the guardian. From the Family page the guardian can download or correct the student's data, withdraw the agreement, and delete the account. We never use these students' data for advertising.",
         ],
       },
       {

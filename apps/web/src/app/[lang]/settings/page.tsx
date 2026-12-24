@@ -53,9 +53,20 @@ async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
       ) : (
         <NoPassword locale={locale} t={t} />
       )}
+      {/* Guardians: their children's accounts (#373). */}
+      {user.role === "student" && !user.managed && (
+        <div className="border-stroke bg-surface flex flex-col items-start gap-4 rounded-3xl border-2 p-6">
+          <h2 className="font-display text-2xl font-extrabold">{t.family.title}</h2>
+          <p className="text-ink-muted text-sm">{t.family.body}</p>
+          <ButtonLink href={`/${locale}/family`} variant="secondary">
+            {t.family.open}
+          </ButtonLink>
+        </div>
+      )}
       <PrivacySection
         locale={locale}
         hasPassword={user.has_password}
+        canDelete={!user.managed}
         t={{ settings: t.settings, errors: t.errors, auth: t.auth }}
       />
     </div>

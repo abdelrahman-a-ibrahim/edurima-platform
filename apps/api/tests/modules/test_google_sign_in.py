@@ -145,7 +145,10 @@ def test_linking_an_unverified_account_kills_the_password_set_before(
     # An attacker signs up with the victim's email and waits.
     fake.identity = _person()
     body = {"email": fake.identity.email, "password": PASSWORD}
-    assert client.post("/auth/signup", json={**body, "full_name": "X"}).status_code == 202
+    assert (
+        client.post("/auth/signup", json={**body, "full_name": "X", "old_enough": True}).status_code
+        == 202
+    )
     assert _sign_in(client) == "/en/dashboard"
     client.cookies.clear()
     assert client.post("/auth/login", json=body).json()["code"] == "invalid_credentials"

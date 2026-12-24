@@ -5,7 +5,7 @@ import { type FormEvent, useState } from "react";
 
 import { ActionButton } from "@/components/community/action-button";
 import { CodeTextArea } from "@/components/community/code-textarea";
-import { useAction } from "@/components/community/use-action";
+import { useAction } from "@/components/forms/use-action";
 import { Alert } from "@/components/forms/alert";
 import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/i18n/get-dictionary";

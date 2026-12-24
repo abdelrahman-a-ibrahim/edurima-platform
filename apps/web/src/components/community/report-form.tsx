@@ -2,7 +2,7 @@
 /** Tells our team why a post or comment needs a look (#358, #360). */
 import { type FormEvent, useState } from "react";
 
-import { useAction } from "@/components/community/use-action";
+import { useAction } from "@/components/forms/use-action";
 import { Alert } from "@/components/forms/alert";
 import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/i18n/get-dictionary";

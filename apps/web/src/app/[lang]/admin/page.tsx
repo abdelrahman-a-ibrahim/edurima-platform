@@ -84,6 +84,7 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
     community: reports.ok
       ? interpolate(t.admin.communityStat, { n: n(reports.data.length) })
       : null,
+    young: t.admin.youngStat,
     audit: t.admin.auditStat,
   };
 }

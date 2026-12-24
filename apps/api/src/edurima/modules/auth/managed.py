@@ -1,0 +1,156 @@
+"""Accounts that a guardian owns, for their children (#373).
+
+Only the ``family`` module calls this: it knows ages and consent. Here are the
+parts that touch an account: its username, password, sessions and deletion. Every
+function takes the guardian and finds only their own children.
+"""
+
+from uuid import UUID
+
+from sqlalchemy import select
+from sqlalchemy.exc import IntegrityError
+from sqlalchemy.ext.asyncio import AsyncSession
+
+from edurima.core.config import Settings
+from edurima.core.errors import ConflictError, NotFoundError
+from edurima.core.logging import get_logger
+from edurima.core.privacy import export_user_data
+from edurima.core.tenancy import current_tenant
+from edurima.modules.auth import service
+from edurima.modules.auth.models import PRIVILEGED_ROLES, User
+from edurima.modules.auth.passwords import hash_password, verify_password
+
+log = get_logger(__name__)
+# The name other modules use for the account they were given.
+Account = User
+
+
+async def check_guardian(session: AsyncSession, user_id: UUID) -> User:
+    """The caller's account, if it may own children's accounts.
+
+    Raises:
+        ManagedAccountError: The caller is a child themselves.
+        StaffAccountError: Staff use a separate, personal account.
+    """
+    user = await session.scalar(
+        select(User).where(User.tenant_id == current_tenant(), User.id == user_id)
+    )
+    if user is None or not user.is_active:
+        raise NotFoundError()
+    if user.guardian_id is not None:
+        raise service.ManagedAccountError()
+    if user.role in PRIVILEGED_ROLES:
+        raise service.StaffAccountError()
+    return user
+
+
+async def get_child(
+    session: AsyncSession, guardian_id: UUID, child_id: UUID, *, lock: bool = True
+) -> User:
+    """One of the guardian's own children, locked for a change unless only read.
+
+    Raises:
+        NotFoundError: Unknown, or somebody else's child.
+    """
+    query = select(User).where(
+        User.tenant_id == current_tenant(),
+        User.id == child_id,
+        User.guardian_id == guardian_id,
+    )
+    # A read replica refuses row locks, so reading asks for none.
+    child = await session.scalar(query.with_for_update() if lock else query)
+    if child is None:
+        raise NotFoundError()
+    return child
+
+
+async def list_children(session: AsyncSession, guardian_id: UUID) -> list[User]:
+    """The guardian's children, in the order they were added."""
+    rows = await session.scalars(
+        select(User)
+        .where(User.tenant_id == current_tenant(), User.guardian_id == guardian_id)
+        .order_by(User.id)
+    )
+    return list(rows)
+
+
+async def create_child(
+    session: AsyncSession,
+    settings: Settings,
+    guardian: User,
+    *,
+    username: str,
+    password: str,
+    full_name: str,
+    awaiting_consent: bool,
+) -> User:
+    """Create a child's account; messages about it go to the guardian.
+
+    Raises:
+        ConflictError: The username is taken (``username_taken``).
+        WeakPasswordError: The password is too easy to guess.
+    """
+    taken = await session.scalar(
+        select(User.id).where(User.tenant_id == current_tenant(), User.username == username)
+    )
+    if taken is not None:
+        raise ConflictError("This username is taken.", reason="username_taken")
+    await service.validate_password(settings, password, username)
+    child = User(
+        tenant_id=current_tenant(),
+        username=username,
+        guardian_id=guardian.id,
+        password_hash=hash_password(password),
+        full_name=full_name,
+        locale=guardian.locale,
+        role="student",
+        awaiting_consent=awaiting_consent,
+    )
+    session.add(child)
+    try:
+        await session.flush()
+    except IntegrityError as error:
+        # Two people chose the same name at the same moment.
+        raise ConflictError("This username is taken.", reason="username_taken") from error
+    log.info("child_account_created", user_id=str(child.id), guardian_id=str(guardian.id))
+    return child
+
+
+async def set_password(
+    session: AsyncSession, settings: Settings, child: User, password: str
+) -> None:
+    """Give a child a new password and sign them out everywhere."""
+    await service.validate_password(settings, password, child.username or "")
+    child.password_hash = hash_password(password)
+    await service.logout_everywhere(session, child.id)
+
+
+async def set_awaiting_consent(session: AsyncSession, child: User, waiting: bool) -> None:
+    """Stop or allow the child's login; stopping ends every session."""
+    child.awaiting_consent = waiting
+    if waiting:
+        await service.logout_everywhere(session, child.id)
+    await session.flush()
+
+
+async def erase_child(session: AsyncSession, child: User) -> None:
+    """Erase a child's data and account."""
+    await service.erase_account(session, child)
+
+
+async def export_child(session: AsyncSession, child: User) -> dict[str, object]:
+    """Everything we hold about a child, for the guardian."""
+    return await export_user_data(session, child.id)
+
+
+def password_matches(user: User, password: str) -> bool:
+    """Whether ``password`` is the user's own (before something that can't be undone)."""
+    return user.password_hash is not None and verify_password(user.password_hash, password)
+
+
+async def get_accounts(session: AsyncSession, ids: set[UUID]) -> dict[UUID, User]:
+    """Accounts by id, for the admin list of young students."""
+    rows = await session.scalars(
+        select(User).where(User.tenant_id == current_tenant(), User.id.in_(ids))
+    )
+    return {user.id: user for user in rows}

@@ -307,3 +307,19 @@ export async function listCommunitySpaces(): Promise<Loaded<AdminSpace[]>> {
     return { ok: false, reason: "unavailable" };
   }
 }
+
+export type AdminYoungStudent = components["schemas"]["AdminYoungStudentOut"];
+
+/** Young students, newest first (#373). */
+export async function listYoungStudents(query: {
+  before?: string;
+  limit: number;
+}): Promise<Loaded<AdminYoungStudent[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/young-students", { params: { query } });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}

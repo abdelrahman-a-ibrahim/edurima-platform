@@ -100,7 +100,8 @@ def _email() -> str:
 def _signup_and_verify(client: TestClient, email: str) -> None:
     assert (
         client.post(
-            "/auth/signup", json={"email": email, "password": PASSWORD, "full_name": "Ahmed"}
+            "/auth/signup",
+            json={"email": email, "password": PASSWORD, "full_name": "Ahmed", "old_enough": True},
         ).status_code
         == 202
     )
@@ -117,7 +118,13 @@ def test_signup_sends_verification_and_blocks_login_until_verified(client: TestC
     email = _email()
     r = client.post(
         "/auth/signup",
-        json={"email": email, "password": PASSWORD, "full_name": "Ahmed", "locale": "en"},
+        json={
+            "email": email,
+            "password": PASSWORD,
+            "full_name": "Ahmed",
+            "locale": "en",
+            "old_enough": True,
+        },
     )
     assert r.status_code == 202 and r.json() == {"status": "accepted"}
 
@@ -138,7 +145,12 @@ def test_signup_does_not_reveal_existing_accounts(client: TestClient) -> None:
     before = _run(_latest_token("auth.verification_requested", email))
     r = client.post(
         "/auth/signup",
-        json={"email": email.upper(), "password": PASSWORD, "full_name": "Someone else"},
+        json={
+            "email": email.upper(),
+            "password": PASSWORD,
+            "full_name": "Someone else",
+            "old_enough": True,
+        },
     )
     assert r.status_code == 202 and r.json() == {"status": "accepted"}
     assert _run(_latest_token("auth.verification_requested", email)) == before
@@ -147,7 +159,12 @@ def test_signup_does_not_reveal_existing_accounts(client: TestClient) -> None:
 def test_password_containing_email_is_rejected(client: TestClient) -> None:
     r = client.post(
         "/auth/signup",
-        json={"email": "ahmedsalah@example.com", "password": "ahmedsalah-2027", "full_name": "A"},
+        json={
+            "email": "ahmedsalah@example.com",
+            "password": "ahmedsalah-2027",
+            "full_name": "A",
+            "old_enough": True,
+        },
     )
     assert r.status_code == 422 and r.json()["reason"] == "similar_to_email"
 
@@ -156,11 +173,13 @@ def test_short_password_is_rejected(client: TestClient) -> None:
     # ASVS 2.1.1: 11 characters is refused, 12 is the minimum (#250).
     for password in ("short", "Kettle-Orb1"):
         r = client.post(
-            "/auth/signup", json={"email": _email(), "password": password, "full_name": "A"}
+            "/auth/signup",
+            json={"email": _email(), "password": password, "full_name": "A", "old_enough": True},
         )
         assert r.status_code == 422 and r.json()["code"] == "validation_error"
     r = client.post(
-        "/auth/signup", json={"email": _email(), "password": "Kettle-Orb17", "full_name": "A"}
+        "/auth/signup",
+        json={"email": _email(), "password": "Kettle-Orb17", "full_name": "A", "old_enough": True},
     )
     assert r.status_code == 202
 
@@ -176,7 +195,10 @@ def test_breached_password_is_rejected(
     monkeypatch.setattr(service, "is_breached", always_breached)
     app = create_app(auth_settings.model_copy(update={"hibp_enabled": True}))
     with TestClient(app) as c:
-        r = c.post("/auth/signup", json={"email": _email(), "password": PASSWORD, "full_name": "A"})
+        r = c.post(
+            "/auth/signup",
+            json={"email": _email(), "password": PASSWORD, "full_name": "A", "old_enough": True},
+        )
     assert r.status_code == 422 and r.json()["reason"] == "breached"
 
 
