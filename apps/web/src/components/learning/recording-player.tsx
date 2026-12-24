@@ -24,6 +24,8 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import type { Locale } from "@/i18n/config";
 import { api, withRefresh } from "@/lib/api/client";
 
+import { useSoftSignals } from "./use-soft-signals";
+
 type Ticket = { url: string; expires_at: string; renew_after: string };
 type State = { kind: "loading" } | { kind: "ready" } | { kind: "error"; noAccess: boolean };
 
@@ -55,9 +57,10 @@ export function RecordingPlayer({
 }: {
   sessionId: string;
   locale: Locale;
-  t: Pick<Dictionary, "recording">;
+  t: Pick<Dictionary, "recording" | "player">;
 }) {
   const video = useRef<HTMLVideoElement>(null);
+  const devtools = useSoftSignals(video);
   // The newest URL from the API (may be newer than the one the video uses).
   const fresh = useRef<Ticket | null>(null);
   // Position to restore after the source changes.
@@ -212,6 +215,11 @@ export function RecordingPlayer({
         )}
       </div>
       <p className="text-ink-muted text-sm">{t.recording.unlimited}</p>
+      {devtools && (
+        <p role="status" className="text-ink-muted text-sm">
+          {t.player.devtools}
+        </p>
+      )}
     </div>
   );
 }

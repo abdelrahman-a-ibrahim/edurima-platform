@@ -62,7 +62,11 @@ async function Recording({ params }: { params: Params }) {
           </h1>
         </header>
       )}
-      <RecordingPlayer sessionId={sessionId} locale={locale} t={{ recording: t.recording }} />
+      <RecordingPlayer
+        sessionId={sessionId}
+        locale={locale}
+        t={{ recording: t.recording, player: t.player }}
+      />
     </div>
   );
 }

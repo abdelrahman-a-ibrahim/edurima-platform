@@ -891,7 +891,8 @@
     "retry": "Try again",
     "speed": "Speed",
     "quality": "Quality",
-    "auto": "Automatic"
+    "auto": "Automatic",
+    "devtools": "Developer tools look open. This video is for your account only."
   },
   "adminLessons": {
     "title": "Lessons",
