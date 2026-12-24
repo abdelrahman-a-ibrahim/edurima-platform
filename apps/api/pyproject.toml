@@ -115,6 +115,7 @@ modules = [
     "edurima.modules.learning",
     "edurima.modules.media",
     "edurima.modules.notifications",
+    "edurima.modules.protection",
 ]
 # Allowed cross-module calls: only into another module's public `service`.
 ignore_imports = [
@@ -181,6 +182,9 @@ ignore_imports = [
     # a person's requests are found by their account's email.
     "edurima.modules.leads.router -> edurima.modules.admin.service",
     "edurima.modules.leads.privacy -> edurima.modules.auth.service",
+    # Capture attempts (#169): the admin list shows names, and reviews are audited.
+    "edurima.modules.protection.router -> edurima.modules.admin.service",
+    "edurima.modules.protection.router -> edurima.modules.auth.service",
     # Course videos (#13): uploads and deletions are audited.
     "edurima.modules.media.router -> edurima.modules.admin.service",
     # Lessons of recorded courses (#14): admin changes are audited, the course

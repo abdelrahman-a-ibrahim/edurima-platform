@@ -2,6 +2,7 @@
  * Admin sections (#112): where each lives and whether it is built yet.
  * Shared by the side navigation and the overview page.
  */
+import { isAvailable } from "@/config/features";
 import type { Dictionary } from "@/i18n/get-dictionary";
 
 export type AdminSection = {
@@ -21,6 +22,7 @@ export type AdminSection = {
     | "leads"
     | "videos"
     | "series"
+    | "protection"
     | "audit";
   tone: string;
 };
@@ -89,6 +91,15 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ready: true,
     icon: "leads",
     tone: "bg-coral",
+  },
+  {
+    path: "/protection",
+    label: "protection",
+    body: "protectionBody",
+    // Only our apps can report attempts (#169).
+    ready: isAvailable("apps"),
+    icon: "protection",
+    tone: "bg-sun",
   },
   {
     path: "/audit",

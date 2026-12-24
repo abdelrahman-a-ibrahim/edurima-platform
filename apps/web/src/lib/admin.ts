@@ -168,6 +168,19 @@ export async function listLeads(query: {
   }
 }
 
+export type CaptureReview = components["schemas"]["FlaggedAccountOut"];
+
+/** Accounts with repeated attempts to record videos (#169), the latest first. */
+export async function listCaptureReviews(): Promise<Loaded<CaptureReview[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/capture-reviews");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type AdminVideo = components["schemas"]["VideoOut"];
 
 /** The video library (#13), newest first; `before` is the last id seen. */
@@ -210,6 +223,7 @@ export const AUDIT_TARGETS = [
   "video",
   "lesson",
   "series",
+  "user",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 

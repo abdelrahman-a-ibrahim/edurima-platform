@@ -2516,6 +2516,68 @@
         "title": "AuditEntryOut",
         "type": "object"
       },
+      "CaptureIn": {
+        "description": "What the app noticed.",
+        "properties": {
+          "content_id": {
+            "format": "uuid",
+            "title": "Content Id",
+            "type": "string"
+          },
+          "content_type": {
+            "enum": [
+              "lesson",
+              "lecture"
+            ],
+            "title": "Content Type",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "screenshot",
+              "recording"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "platform": {
+            "enum": [
+              "ios",
+              "android",
+              "windows",
+              "macos"
+            ],
+            "title": "Platform",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "platform",
+          "content_type",
+          "content_id"
+        ],
+        "title": "CaptureIn",
+        "type": "object"
+      },
+      "CaptureOut": {
+        "description": "What the app should tell the student.",
+        "properties": {
+          "action": {
+            "enum": [
+              "warn",
+              "review"
+            ],
+            "title": "Action",
+            "type": "string"
+          }
+        },
+        "required": [
+          "action"
+        ],
+        "title": "CaptureOut",
+        "type": "object"
+      },
       "CheckoutIn": {
         "description": "Buy a seat in a group, a recorded course or a full series.\n\nThe server computes the price.",
         "properties": {
@@ -2940,6 +3002,56 @@
           "email"
         ],
         "title": "EmailIn",
+        "type": "object"
+      },
+      "FlaggedAccountOut": {
+        "description": "An account that awaits a review.",
+        "properties": {
+          "attempts": {
+            "title": "Attempts",
+            "type": "integer"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "first_at": {
+            "format": "date-time",
+            "title": "First At",
+            "type": "string"
+          },
+          "last_at": {
+            "format": "date-time",
+            "title": "Last At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "platforms": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Platforms",
+            "type": "array"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "email",
+          "attempts",
+          "first_at",
+          "last_at",
+          "platforms"
+        ],
+        "title": "FlaggedAccountOut",
         "type": "object"
       },
       "FromCohortIn": {
@@ -5367,7 +5479,8 @@
                     "lead",
                     "video",
                     "lesson",
-                    "series"
+                    "series",
+                    "user"
                   ],
                   "type": "string"
                 },
@@ -5437,6 +5550,69 @@
         "summary": "Admin Audit Log",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/admin/capture-reviews": {
+      "get": {
+        "description": "Accounts with repeated attempts, the latest first.",
+        "operationId": "admin_capture_reviews_admin_capture_reviews_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/FlaggedAccountOut"
+                  },
+                  "title": "Response Admin Capture Reviews Admin Capture Reviews Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Capture Reviews",
+        "tags": [
+          "protection"
+        ]
+      }
+    },
+    "/admin/capture-reviews/{user_id}/done": {
+      "post": {
+        "description": "Take an account off the list; new attempts start counting from zero. Audited.",
+        "operationId": "admin_capture_reviewed_admin_capture_reviews__user_id__done_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Capture Reviewed",
+        "tags": [
+          "protection"
         ]
       }
     },
@@ -9362,6 +9538,48 @@
         "summary": "Update Me",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/me/capture-events": {
+      "post": {
+        "description": "Our apps call this when the student records or photographs the screen.\n\nPeople can only report themselves, so nobody can frame another account.",
+        "operationId": "report_capture_me_capture_events_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CaptureIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CaptureOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Capture",
+        "tags": [
+          "protection"
         ]
       }
     },
