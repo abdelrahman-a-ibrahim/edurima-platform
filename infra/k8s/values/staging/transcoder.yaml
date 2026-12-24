@@ -7,8 +7,8 @@ component: transcoder
 # The api image plus ffmpeg (Dockerfile target "transcoder").
 image:
   repository: ghcr.io/abdelrahman-a-ibrahim/edurima-transcoder
-  tag: 3760cd34177e5d1efe6863dbadf1af3595f42b45
-  digest: sha256:e5e2a14a632af690ffc4d0cd181932952b39a0ba9e4683077add4c0a6fe3e7e8
+  tag: 5d6cec0fb5b6f1f69564201421e7cd66003cb9d5
+  digest: sha256:4af928f5be8674a8c62ac7205923573442c0885febae77b1bc0718f1b76a8370
 
 imagePullSecrets:
   - name: ghcr
