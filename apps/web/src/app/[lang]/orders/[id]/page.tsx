@@ -200,6 +200,15 @@ async function OrderView({ params }: { params: Params }) {
           )}
           <dt className="text-ink-muted">{t.checkout.subtotal}</dt>
           <dd>{formatMoney(order.subtotal_minor, order.currency, locale)}</dd>
+          {/* Paid before for courses of the series (#327). */}
+          {order.credit_minor > 0 && (
+            <>
+              <dt className="text-ink-muted">{t.checkout.paidBefore}</dt>
+              <dd className="text-success">
+                −{formatMoney(order.credit_minor, order.currency, locale)}
+              </dd>
+            </>
+          )}
           {order.discount_minor > 0 && (
             <>
               <dt className="text-ink-muted">{t.checkout.discount}</dt>

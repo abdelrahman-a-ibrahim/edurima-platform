@@ -30,6 +30,8 @@ class Quote:
 
     currency: str
     subtotal_minor: int
+    # Paid before for courses of this series (#327).
+    credit_minor: int
     discount_minor: int
     amount_minor: int
     coupon_id: UUID | None
@@ -101,17 +103,22 @@ async def quote(
     user_id: UUID,
     item_id: UUID,
     coupon_code: str | None,
+    paid_before_minor: int = 0,
 ) -> Quote:
-    """Compute the final price, applying a coupon when given."""
+    """Compute the final price.
+
+    First comes off what the student paid before for courses of the series, then
+    the coupon on what is left. So 10% off means 10% of what they would pay now.
+    """
+    credit = min(paid_before_minor, base_price_minor)
+    due = base_price_minor - credit
     if not coupon_code:
-        return Quote(currency, base_price_minor, 0, base_price_minor, None)
+        return Quote(currency, base_price_minor, credit, 0, due, None)
 
     coupon = await _validate_coupon(
         session, coupon_code.strip(), user_id=user_id, item_id=item_id, currency=currency
     )
     # Percent discounts round down to whole minor units; never below zero.
-    if coupon.kind == "percent":
-        discount = base_price_minor * coupon.value // 100
-    else:
-        discount = min(coupon.value, base_price_minor)
-    return Quote(currency, base_price_minor, discount, base_price_minor - discount, coupon.id)
+    percent = coupon.kind == "percent"
+    discount = due * coupon.value // 100 if percent else min(coupon.value, due)
+    return Quote(currency, base_price_minor, credit, discount, due - discount, coupon.id)

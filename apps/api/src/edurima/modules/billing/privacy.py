@@ -22,6 +22,7 @@ ORDER_FIELDS = (
     "item_id",
     "currency",
     "subtotal_minor",
+    "credit_minor",
     "discount_minor",
     "amount_minor",
     "status",

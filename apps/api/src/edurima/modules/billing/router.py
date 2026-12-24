@@ -5,7 +5,7 @@ endpoints additionally require the ``admin`` role.
 """
 
 from dataclasses import asdict
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request
@@ -30,6 +30,7 @@ from edurima.modules.auth.deps import (
 from edurima.modules.auth.service import UserContact, get_user_contact, get_user_contacts
 from edurima.modules.billing import coupons_admin, items, proofs, service
 from edurima.modules.billing.models import ORDER_STATUSES, Coupon, Order
+from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.schemas import (
     AdminCouponIn,
     AdminCouponOut,
@@ -45,6 +46,7 @@ from edurima.modules.billing.schemas import (
     ProofUploadIn,
     ProofUploadOut,
     ProofViewOut,
+    SeriesQuoteOut,
 )
 
 router = APIRouter(tags=["billing"])
@@ -85,6 +87,7 @@ async def _order_out(session: AsyncSession, order: Order, settings: Settings) ->
         item_id=order.item_id,
         currency=order.currency,
         subtotal_minor=order.subtotal_minor,
+        credit_minor=order.credit_minor,
         discount_minor=order.discount_minor,
         amount_minor=order.amount_minor,
         provider=order.provider,
@@ -130,6 +133,39 @@ async def checkout(
         idempotency_key=idempotency_key,
     )
     return await _order_out(session, outcome.order, settings)
+
+
+@router.get("/me/series/{series_id}/quote")
+async def series_quote(
+    series_id: UUID,
+    user: CurrentUser,
+    session: ReadSession,
+    currency: Annotated[Literal["EGP", "USD"], Query()] = "EGP",
+) -> SeriesQuoteOut:
+    """What the full series costs the caller, given the courses they already have (#327).
+
+    For display: checkout computes the price again.
+    """
+    item = await items.load(session, "series", series_id, [])
+    price = item.price_egp_minor if currency == "EGP" else item.price_usd_minor
+    paid = await items.paid_before(session, series_id, user.user_id, currency)
+    q = await quote(
+        session,
+        base_price_minor=price,
+        currency=currency,
+        user_id=user.user_id,
+        item_id=series_id,
+        coupon_code=None,
+        paid_before_minor=paid,
+    )
+    return SeriesQuoteOut(
+        currency=currency,
+        price_minor=price,
+        credit_minor=q.credit_minor,
+        amount_minor=q.amount_minor,
+        owned_course_ids=await items.owned_in_series(session, series_id, user.user_id),
+        bought=await items.bought_series(session, series_id, user.user_id),
+    )
 
 
 @router.get("/orders/{order_id}")

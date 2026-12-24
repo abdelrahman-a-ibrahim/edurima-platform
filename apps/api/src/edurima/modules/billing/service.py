@@ -183,6 +183,11 @@ async def checkout(
         user_id=buyer.user_id,
         item_id=item_id,
         coupon_code=coupon_code,
+        paid_before_minor=(
+            await items.paid_before(session, item_id, buyer.user_id, currency)
+            if item_type == "series"
+            else 0
+        ),
     )
 
     # 4. Hold the seats (refused when a group is full or closed; a waitlist offer uses its
@@ -196,6 +201,7 @@ async def checkout(
         item_id=item_id,
         currency=currency,
         subtotal_minor=q.subtotal_minor,
+        credit_minor=q.credit_minor,
         discount_minor=q.discount_minor,
         amount_minor=q.amount_minor,
         coupon_id=q.coupon_id,
@@ -370,6 +376,8 @@ async def _enqueue_receipt(session: AsyncSession, order: Order) -> None:
             "order_number": order_number(order.id),
             **_item_payload(order, item, contact.locale),
             "amount_minor": order.amount_minor,
+            # Paid before for courses of the series (#327): its own line in the receipt.
+            "credit_minor": order.credit_minor,
             "currency": order.currency,
             "paid_at": (order.paid_at or _now()).isoformat(),
             "schedule": await items.schedule(session, order),

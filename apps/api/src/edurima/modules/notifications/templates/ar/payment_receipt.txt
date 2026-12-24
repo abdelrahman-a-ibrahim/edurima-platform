@@ -14,6 +14,9 @@
 بداية المجموعة: {{ cohort_starts }}
 {% endif %}
 رقم الطلب: {{ order_number }}
+{% if credit %}
+مدفوع سابقًا لدوراتك: {{ credit }}
+{% endif %}
 المبلغ المدفوع: {{ amount }}
 تاريخ الدفع: {{ paid_on }}
 

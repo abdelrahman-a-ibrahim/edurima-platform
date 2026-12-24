@@ -21,8 +21,8 @@ export const features: Record<FeatureKey, FeatureStatus> = {
   recordedCourses: "soon",
   // One-time short live events (e.g. "Build an MCP server" in 2 hours), sold as cohorts (#194).
   workshops: "available",
-  // Courses of one topic sold together (#322): waiting for the reduced price of students who own some of them (#327).
-  series: "soon",
+  // Courses of one topic sold together (#322). Nothing shows until a series is published.
+  series: "available",
   // Phase 3: hands-on labs in the browser.
   labs: "soon",
   // Expertise on request: consultations, reviews, team training, through a form (#32).

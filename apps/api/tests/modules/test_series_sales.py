@@ -15,7 +15,7 @@ from edurima.core.queue.models import Job
 from edurima.modules.billing import items, service
 from edurima.modules.billing.models import Coupon, Order
 from edurima.modules.catalog import series
-from edurima.modules.catalog.models import Series, SeriesCourse
+from edurima.modules.catalog.models import Course, Series, SeriesCourse
 from edurima.modules.catalog.series import CoursePlace
 from edurima.modules.cohorts.models import Cohort
 from edurima.modules.cohorts.service import SoldOutError
@@ -286,6 +286,7 @@ def test_emails_list_the_courses(locale: str, template: str) -> None:
         ],
         "order_number": "AB12CD34",
         "amount": "4000",
+        "credit": "1500 off",
         "paid_on": "today",
         "link": "https://x",
         "timezone": "Cairo",
@@ -298,3 +299,107 @@ def test_emails_list_the_courses(locale: str, template: str) -> None:
     assert ("series" in subject) or ("السلسلة" in subject)
     for body in (html, text):
         assert "K8s Level 1" in body and "February" in body and "K8s Level 2" in body
+        # What was paid before has its own line in the receipt (#327).
+        assert ("1500 off" in body) == (template == "payment_receipt")
+
+
+# --- Reduced price for students who own some of the courses (#327) -----------------------------
+def _own(client: TestClient, price: int, status: str = "paid") -> UUID:
+    """A recorded course the student bought alone for ``price``."""
+    course_id = _recorded()
+    _db(
+        lambda s: s.execute(
+            update(Course).where(Course.id == course_id).values(price_egp_minor=price)
+        )
+    )
+    order = client.post(
+        "/checkout",
+        json={"course_id": str(course_id)},
+        headers={"Idempotency-Key": uuid4().hex},
+    ).json()
+    order_id = UUID(order["id"])
+    _pay(order_id)
+    if status != "paid":
+        _db(lambda s: s.execute(update(Order).where(Order.id == order_id).values(status=status)))
+    return course_id
+
+
+def _quote(client: TestClient, series_id: str) -> tuple[int, int, int]:
+    """Price, credit and amount the student is shown."""
+    q = client.get(f"/me/series/{series_id}/quote").json()
+    return q["price_minor"], q["credit_minor"], q["amount_minor"]
+
+
+def test_what_was_paid_before_comes_off_the_price(student: TestClient) -> None:  # noqa: F811
+    group, live = _group()
+    owned, free = _own(student, 150_000), _recorded()
+    # A free enrollment is left out of the order, but takes nothing off.
+    _enroll(student, free)
+    series_id = _series(owned, live, free)
+    assert _quote(student, series_id) == (PRICE, 150_000, 250_000)
+    order = _buy(student, series_id, group).json()
+    assert (order["subtotal_minor"], order["credit_minor"], order["amount_minor"]) == (
+        PRICE,
+        150_000,
+        250_000,
+    )
+    assert len(order["item"]["contents"]) == 1
+
+
+def test_a_live_group_bought_alone_counts_too(student: TestClient) -> None:  # noqa: F811
+    group, live = _group(price_override=100_000)
+    order = student.post(
+        "/checkout",
+        json={"cohort_id": str(group)},
+        headers={"Idempotency-Key": uuid4().hex},
+    ).json()
+    # Not before it is paid.
+    series_id = _series(live, _recorded())
+    assert _quote(student, series_id)[1] == 0
+    _pay(UUID(order["id"]))
+    assert _quote(student, series_id) == (PRICE, 100_000, 300_000)
+
+
+def test_refunded_orders_take_nothing_off(student: TestClient) -> None:  # noqa: F811
+    owned = _own(student, 150_000, status="refunded")
+    assert _quote(student, _series(owned, _recorded())) == (PRICE, 0, PRICE)
+
+
+def test_the_price_never_goes_below_zero(student: TestClient) -> None:  # noqa: F811
+    owned, missing = _own(student, PRICE + 1), _recorded()
+    order = _buy(student, _series(owned, missing)).json()
+    # Nothing left to pay, so the missing course opens at once.
+    assert (order["credit_minor"], order["amount_minor"], order["status"]) == (PRICE, 0, "paid")
+    assert student.get(f"/me/courses/{missing}").status_code == 200
+
+
+def test_a_coupon_applies_to_what_is_left(student: TestClient) -> None:  # noqa: F811
+    owned = _own(student, 150_000)
+    code = f"S{uuid4().hex[:8]}"
+    _add(Coupon(tenant_id=DEFAULT_TENANT_ID, code=code, kind="percent", value=10))
+    order = _buy(student, _series(owned, _recorded()), coupon_code=code).json()
+    # 400,000 - 150,000 = 250,000, then 10% of that.
+    assert (order["credit_minor"], order["discount_minor"], order["amount_minor"]) == (
+        150_000,
+        25_000,
+        225_000,
+    )
+
+
+def test_who_has_everything_cannot_buy_it_again(student: TestClient) -> None:  # noqa: F811
+    one, two = _own(student, 1_000), _own(student, 1_000)
+    assert _buy(student, _series(one, two)).json()["code"] == "already_enrolled"
+
+
+def test_a_course_added_later_is_not_part_of_an_old_purchase(
+    student: TestClient,  # noqa: F811
+) -> None:
+    one, two, added = _recorded(), _recorded(), _recorded()
+    series_id = _series(one, two)
+    _pay(UUID(_buy(student, series_id).json()["id"]))
+    places = [CoursePlace(c) for c in (one, two, added)]
+    _db(lambda s: series.set_courses(s, UUID(series_id), places))
+    # Not given, and not for (almost) nothing through the reduced price either.
+    assert student.get(f"/me/courses/{added}").status_code != 200
+    assert _buy(student, series_id).json()["code"] == "series_bought"
+    assert student.get(f"/me/series/{series_id}/quote").json()["bought"] is True

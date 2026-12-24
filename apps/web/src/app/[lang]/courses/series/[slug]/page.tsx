@@ -211,6 +211,18 @@ async function SeriesView({ params }: { params: Params }) {
               <p className="text-ink-muted mt-1">{s.notAvailableBody}</p>
             </div>
           )}
+          {/* Owners pay less, and need a group only for the courses they miss (#327). */}
+          {isAvailable("booking") && (
+            <p className="text-ink-muted text-sm">
+              {s.ownSome}{" "}
+              <Link
+                href={`/${locale}/checkout/series/${x.slug}`}
+                className="text-accent font-semibold"
+              >
+                {s.yourPrice}
+              </Link>
+            </p>
+          )}
         </div>
       </aside>
     </div>

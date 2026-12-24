@@ -17,7 +17,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from edurima.core.errors import BadRequestError, NotFoundError
+from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.billing.models import Order, OrderItem
 from edurima.modules.catalog import series
@@ -39,6 +39,13 @@ from edurima.modules.learning.service import (
     list_user_cohorts,
     list_user_courses,
 )
+
+
+class SeriesBoughtError(ConflictError):
+    """The student bought this series before; courses added later are sold alone (#327)."""
+
+    code = "series_bought"
+    title = "You already bought this series"
 
 
 class Line(NamedTuple):
@@ -96,6 +103,51 @@ async def owned_courses(session: AsyncSession, user_id: UUID) -> set[UUID]:
     }
 
 
+async def bought_series(session: AsyncSession, series_id: UUID, user_id: UUID) -> bool:
+    """Whether the student has a paid order for this series (a refunded one doesn't count)."""
+    found = await session.scalar(
+        select(Order.id)
+        .where(
+            Order.tenant_id == current_tenant(),
+            Order.user_id == user_id,
+            Order.item_type == "series",
+            Order.item_id == series_id,
+            Order.status == "paid",
+        )
+        .limit(1)
+    )
+    return found is not None
+
+
+async def owned_in_series(session: AsyncSession, series_id: UUID, user_id: UUID) -> list[UUID]:
+    """The courses of the series the student already has, in order."""
+    owned = await owned_courses(session, user_id)
+    info = await series.get_series(session, series_id)
+    return [m.course.id for m in info.members if m.course.id in owned]
+
+
+async def paid_before(session: AsyncSession, series_id: UUID, user_id: UUID, currency: str) -> int:
+    """What the student paid, in ``currency``, for courses of the series they still have.
+
+    Only paid orders of a single group or recorded course count. Refunded orders
+    don't, and neither do free or manual enrollments, which have no payment.
+    """
+    owned = await owned_in_series(session, series_id, user_id)
+    orders = list(
+        await session.scalars(
+            select(Order).where(
+                Order.tenant_id == current_tenant(),
+                Order.user_id == user_id,
+                Order.status == "paid",
+                Order.item_type != "series",
+                Order.currency == currency,
+            )
+        )
+    )
+    course_of = await courses_of(session, {o.item_id for o in orders if o.item_type == "cohort"})
+    return sum(o.amount_minor for o in orders if course_of.get(o.item_id, o.item_id) in owned)
+
+
 async def plan(
     session: AsyncSession, item_type: str, item_id: UUID, user_id: UUID, cohort_ids: set[UUID]
 ) -> list[Line]:
@@ -108,6 +160,7 @@ async def plan(
         NotFoundError: A series that is not on sale, or a recorded course in it
             without lessons.
         BadRequestError: A group is missing, unknown, or named twice for a course.
+        SeriesBoughtError: They bought the series before.
     """
     if item_type != "series":
         check = has_course_access if item_type == "course" else has_cohort_access
@@ -115,6 +168,10 @@ async def plan(
 
     info = await _on_sale(session, item_id)
     owned = await owned_courses(session, user_id)
+    if all(m.course.id in owned for m in info.members):
+        return []
+    if await bought_series(session, item_id, user_id):
+        raise SeriesBoughtError()
     course_of = await courses_of(session, cohort_ids)
     in_series = {m.course.id for m in info.members}
     if course_of.keys() != cohort_ids or not set(course_of.values()) <= in_series:

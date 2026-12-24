@@ -45,8 +45,9 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
         one_of("item_type", ITEM_TYPES, "item_type"),
         one_of("currency", CURRENCIES, "currency"),
         CheckConstraint(
-            "subtotal_minor >= 0 AND discount_minor >= 0 AND amount_minor >= 0 "
-            "AND amount_minor = subtotal_minor - discount_minor",
+            "subtotal_minor >= 0 AND credit_minor >= 0 AND discount_minor >= 0 "
+            "AND amount_minor >= 0 "
+            "AND amount_minor = subtotal_minor - credit_minor - discount_minor",
             name="amounts_consistent",
         ),
         # A provider's payment reference maps to exactly one order (dedupes webhooks).
@@ -71,6 +72,9 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     item_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), index=True)
     currency: Mapped[str] = mapped_column(String(3))
     subtotal_minor: Mapped[int] = mapped_column(Integer)
+    # Paid before for courses of this series (#327); taken off before the coupon.
+    credit_minor: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # What the coupon took off.
     discount_minor: Mapped[int] = mapped_column(Integer, default=0)
     amount_minor: Mapped[int] = mapped_column(Integer)
     coupon_id: Mapped[UUID | None] = mapped_column(
