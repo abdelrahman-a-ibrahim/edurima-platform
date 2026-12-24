@@ -103,7 +103,12 @@ def render(template: str, locale: str, context: dict[str, Any]) -> tuple[str, st
     key = f"{template}_{kind}" if f"{template}_{kind}" in SUBJECTS else template
     subject = SUBJECTS[key][locale].format_map(context)
     # Images (the logo block) are served by the web app; emails need absolute URLs.
-    defaults = {"asset_base": get_settings().web_base_url, "recorded": False, "contents": []}
+    defaults = {
+        "asset_base": get_settings().web_base_url,
+        "recorded": False,
+        "contents": [],
+        "credit": "",
+    }
     context = {**defaults, **context}
     html = _env.get_template(f"{locale}/{template}.html").render(subject=subject, **context)
     text = _env.get_template(f"{locale}/{template}.txt").render(subject=subject, **context)

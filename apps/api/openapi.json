@@ -3668,6 +3668,10 @@
             "title": "Amount Minor",
             "type": "integer"
           },
+          "credit_minor": {
+            "title": "Credit Minor",
+            "type": "integer"
+          },
           "currency": {
             "title": "Currency",
             "type": "string"
@@ -3776,6 +3780,7 @@
           "item_id",
           "currency",
           "subtotal_minor",
+          "credit_minor",
           "discount_minor",
           "amount_minor",
           "provider",
@@ -4552,6 +4557,49 @@
           "available"
         ],
         "title": "SeriesOut",
+        "type": "object"
+      },
+      "SeriesQuoteOut": {
+        "description": "What a series costs this student (before any coupon).",
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "bought": {
+            "title": "Bought",
+            "type": "boolean"
+          },
+          "credit_minor": {
+            "title": "Credit Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "owned_course_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Owned Course Ids",
+            "type": "array"
+          },
+          "price_minor": {
+            "title": "Price Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "price_minor",
+          "credit_minor",
+          "amount_minor",
+          "owned_course_ids",
+          "bought"
+        ],
+        "title": "SeriesQuoteOut",
         "type": "object"
       },
       "SessionOut": {
@@ -9297,6 +9345,64 @@
         "summary": "Export My Data",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/me/series/{series_id}/quote": {
+      "get": {
+        "description": "What the full series costs the caller, given the courses they already have (#327).\n\nFor display: checkout computes the price again.",
+        "operationId": "series_quote_me_series__series_id__quote_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "series_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Series Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "currency",
+            "required": false,
+            "schema": {
+              "default": "EGP",
+              "enum": [
+                "EGP",
+                "USD"
+              ],
+              "title": "Currency",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SeriesQuoteOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Series Quote",
+        "tags": [
+          "billing"
         ]
       }
     },

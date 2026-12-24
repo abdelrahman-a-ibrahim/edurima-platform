@@ -113,6 +113,7 @@ async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None
     """Email the receipt when a payment is confirmed (enqueued by billing, #114)."""
     locale = payload.get("locale", "ar")
     timezone = payload.get("timezone", "Africa/Cairo")
+    credit = payload.get("credit_minor", 0)
     await _send(
         "payment_receipt",
         payload,
@@ -121,6 +122,7 @@ async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None
             "order_number": payload["order_number"],
             **_group(payload, locale),
             "amount": format_money(payload["amount_minor"], payload["currency"], locale),
+            "credit": format_money(credit, payload["currency"], locale) if credit else "",
             "paid_on": format_when(payload["paid_at"], timezone, locale),
             "link": f"{get_settings().web_base_url}/{locale}/dashboard",
             # Welcome part: the lecture schedule in the cohort's time zone.

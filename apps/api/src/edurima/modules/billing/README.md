@@ -59,3 +59,11 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 - **Contents:** courses the student already has are left out. The lines are saved in `order_items`, so a series that changes later doesn't change old orders.
 - **Late payment:** takes every seat again, or changes nothing and answers `sold_out` to the admin who confirms it.
 - **Overlap:** a student can't have two unpaid orders for the same group or recorded course, one alone and one inside a series (`unpaid_order`).
+
+### Reduced price for owners of some courses (#327)
+A student who already has some courses of a series pays its price minus what they paid for those courses, never below zero. `GET /me/series/{id}/quote` shows it before checkout; checkout computes it again and stores it in `orders.credit_minor`.
+
+- Only paid orders of a single group or recorded course count, in the same currency. Refunded orders and free or manual enrollments take nothing off.
+- **Order of reductions:** first what was paid before, then the coupon on what is left.
+- Nothing left to pay: the missing courses open at once.
+- A student who has every course can't buy the series (`already_enrolled`). A student who bought the series before can't buy it again when a course is added later (`series_bought`); the new course is sold on its own.

@@ -1724,6 +1724,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/series/{series_id}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Series Quote
+         * @description What the full series costs the caller, given the courses they already have (#327).
+         *
+         *     For display: checkout computes the price again.
+         */
+        get: operations["series_quote_me_series__series_id__quote_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_id}": {
         parameters: {
             query?: never;
@@ -3390,6 +3412,8 @@ export interface components {
         OrderOut: {
             /** Amount Minor */
             amount_minor: number;
+            /** Credit Minor */
+            credit_minor: number;
             /** Currency */
             currency: string;
             /** Customer Reference */
@@ -3784,6 +3808,24 @@ export interface components {
             title_ar: string;
             /** Title En */
             title_en: string;
+        };
+        /**
+         * SeriesQuoteOut
+         * @description What a series costs this student (before any coupon).
+         */
+        SeriesQuoteOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Bought */
+            bought: boolean;
+            /** Credit Minor */
+            credit_minor: number;
+            /** Currency */
+            currency: string;
+            /** Owned Course Ids */
+            owned_course_ids: string[];
+            /** Price Minor */
+            price_minor: number;
         };
         /**
          * SessionOut
@@ -6900,6 +6942,39 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    series_quote_me_series__series_id__quote_get: {
+        parameters: {
+            query?: {
+                currency?: "EGP" | "USD";
+            };
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesQuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

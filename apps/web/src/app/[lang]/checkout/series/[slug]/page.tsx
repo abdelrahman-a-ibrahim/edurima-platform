@@ -17,6 +17,7 @@ import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getSeries } from "@/lib/catalog";
 import { formatMoney } from "@/lib/format";
+import { getSeriesQuote } from "@/lib/orders";
 import { requireUser } from "@/lib/session";
 
 type Params = PageProps<"/[lang]/checkout/series/[slug]">["params"];
@@ -43,16 +44,30 @@ async function CheckoutView({ params }: { params: Params }) {
   const x = result.data;
   const s = t.checkout.series;
   const ar = locale === "ar";
+  const quote = await getSeriesQuote(x.id);
+  if (!quote.ok) return <p className="text-ink-muted">{t.cohort.unavailableBody}</p>;
+  const q = quote.data;
+  // Only what the student doesn't have yet is bought (#327).
+  const missing = x.courses.filter((c) => !q.owned_course_ids.includes(c.id));
+  const owned = x.courses.filter((c) => q.owned_course_ids.includes(c.id));
   // Recorded courses can't be bought before they are launched, in a series either.
-  const open =
-    x.available &&
-    (isAvailable("recordedCourses") || x.courses.every((c) => c.kind !== "recorded"));
+  const open = missing.every(
+    (c) => c.available && (c.kind !== "recorded" || isAvailable("recordedCourses")),
+  );
 
-  if (!open) {
+  const notice =
+    missing.length === 0
+      ? { title: s.ownAllTitle, body: s.ownAllBody }
+      : q.bought
+        ? { title: s.boughtTitle, body: t.errors.series_bought }
+        : !open
+          ? { title: s.closedTitle, body: s.closedBody }
+          : null;
+  if (notice) {
     return (
       <div className="border-stroke rounded-3xl border-2 border-dashed p-8">
-        <h1 className="font-display text-xl font-bold">{s.closedTitle}</h1>
-        <p className="text-ink-muted mt-2">{s.closedBody}</p>
+        <h1 className="font-display text-xl font-bold">{notice.title}</h1>
+        <p className="text-ink-muted mt-2">{notice.body}</p>
         <Link
           href={`/${locale}/courses/series/${x.slug}`}
           className="text-accent mt-4 inline-block font-semibold"
@@ -71,7 +86,7 @@ async function CheckoutView({ params }: { params: Params }) {
           <SeriesCheckout
             locale={locale}
             seriesId={x.id}
-            courses={x.courses.map((c) => ({
+            courses={missing.map((c) => ({
               id: c.id,
               title: ar ? c.title_ar : c.title_en,
               recorded: c.kind === "recorded",
@@ -97,7 +112,7 @@ async function CheckoutView({ params }: { params: Params }) {
           <h2 className="font-display text-lg font-bold">{t.checkout.summaryTitle}</h2>
           <p className="mt-4 font-semibold">{ar ? x.title_ar : x.title_en}</p>
           <ul className="text-ink-muted mt-2 list-disc ps-5 text-sm">
-            {x.courses.map((c) => (
+            {missing.map((c) => (
               <li key={c.id}>
                 {ar ? c.title_ar : c.title_en}
                 {c.kind === "recorded" && (
@@ -106,10 +121,29 @@ async function CheckoutView({ params }: { params: Params }) {
               </li>
             ))}
           </ul>
+          {/* Courses the student already has, and what they paid for them. */}
+          {owned.length > 0 && (
+            <>
+              <p className="mt-4 text-sm font-semibold">{s.ownedTitle}</p>
+              <ul className="text-ink-muted mt-1 list-disc ps-5 text-sm">
+                {owned.map((c) => (
+                  <li key={c.id}>{ar ? c.title_ar : c.title_en}</li>
+                ))}
+              </ul>
+            </>
+          )}
+          {q.credit_minor > 0 && (
+            <dl className="border-stroke mt-5 grid grid-cols-[1fr_auto] gap-y-1 border-t-2 border-dashed pt-4 text-sm">
+              <dt>{t.checkout.subtotal}</dt>
+              <dd>{formatMoney(q.price_minor, "EGP", locale)}</dd>
+              <dt>{t.checkout.paidBefore}</dt>
+              <dd className="text-success">−{formatMoney(q.credit_minor, "EGP", locale)}</dd>
+            </dl>
+          )}
           <div className="border-stroke mt-5 flex items-baseline justify-between border-t-2 border-dashed pt-4">
             <span className="font-semibold">{t.checkout.total}</span>
             <span className="font-display text-2xl font-extrabold">
-              {formatMoney(x.price.egp_minor, "EGP", locale)}
+              {formatMoney(q.amount_minor, "EGP", locale)}
             </span>
           </div>
           <p className="text-ink-muted mt-2 text-xs">{t.checkout.currencyNote}</p>

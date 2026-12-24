@@ -47,6 +47,19 @@ class CheckoutIn(BaseModel):
         return item_id
 
 
+class SeriesQuoteOut(BaseModel):
+    """What a series costs this student (before any coupon)."""
+
+    currency: str
+    price_minor: int
+    # Paid before for courses of the series they already have.
+    credit_minor: int
+    amount_minor: int
+    owned_course_ids: list[UUID]
+    # They bought the series before, so they can't buy it again.
+    bought: bool
+
+
 class PaymentReferenceIn(BaseModel):
     """The student's transfer reference (from their banking app)."""
 
@@ -113,6 +126,8 @@ class OrderOut(BaseModel):
     item_id: UUID
     currency: str
     subtotal_minor: int
+    # Paid before for courses of the series, taken off its price (#327).
+    credit_minor: int
     discount_minor: int
     amount_minor: int
     provider: str

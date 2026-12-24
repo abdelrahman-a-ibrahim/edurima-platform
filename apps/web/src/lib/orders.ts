@@ -26,3 +26,19 @@ export async function getOrder(id: string): Promise<Loaded<Order>> {
     return { ok: false, reason: "unavailable" };
   }
 }
+
+export type SeriesQuote = components["schemas"]["SeriesQuoteOut"];
+
+/** What a series costs the visitor, given the courses they already have (#327). */
+export async function getSeriesQuote(seriesId: string): Promise<Loaded<SeriesQuote>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/me/series/{series_id}/quote", {
+      params: { path: { series_id: seriesId } },
+    });
+    if (response.status === 404) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}

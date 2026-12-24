@@ -106,7 +106,8 @@
     "google_staff": "This account uses two-step sign-in. Log in with your password.",
     "unpaid_order": "You have an unpaid order that includes this course. Pay it, or wait until its time ends.",
     "bad_request_choose_groups": "Choose one group for each live course.",
-    "bad_request_unknown_group": "One of the groups changed. Refresh the page and choose again."
+    "bad_request_unknown_group": "One of the groups changed. Refresh the page and choose again.",
+    "series_bought": "You already bought this series. Courses added to it later are sold on their own."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -364,8 +365,13 @@
       "paidTitle": "The full series is yours!",
       "paidBody": "Payment confirmed. Your courses, groups and lecture schedules are in My learning.",
       "expiredTitle": "This order ended",
-      "expiredBody": "We didn't receive the payment in time, so the seats went back to the groups. Already paid? Write to us with your order number and we'll sort it out."
-    }
+      "expiredBody": "We didn't receive the payment in time, so the seats went back to the groups. Already paid? Write to us with your order number and we'll sort it out.",
+      "ownAllTitle": "You already have the full series",
+      "ownAllBody": "Every course in it is in My learning.",
+      "boughtTitle": "You already bought this series",
+      "ownedTitle": "You already have"
+    },
+    "paidBefore": "Paid before for your courses"
   },
   "instapay": {
     "stepsTitle": "Pay with InstaPay in 4 steps",
@@ -1079,6 +1085,8 @@
     "orOne": "Or open one course from the list.",
     "notAvailableTitle": "The full series isn't open for booking right now",
     "notAvailableBody": "One of its courses can't be booked yet. You can still take the other courses.",
-    "viewSeries": "View the series"
+    "viewSeries": "View the series",
+    "ownSome": "Already have one of these courses?",
+    "yourPrice": "See your reduced price"
   }
 }
