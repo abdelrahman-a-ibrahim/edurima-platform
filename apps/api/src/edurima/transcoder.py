@@ -63,7 +63,13 @@ async def _produce(storage: ObjectStorage, settings: Settings, work: videos.Work
         source, out = scratch / "source.mp4", scratch / "out"
         out.mkdir()
         await storage.download_file(work.source_key, source)
-        result = await transcode(source, out, scratch, threads=settings.transcode_threads)
+        result = await transcode(
+            source,
+            out,
+            scratch,
+            threads=settings.transcode_threads,
+            watermark=settings.watermark_enabled,
+        )
         # Free the disk before the upload: the source can be 20 GiB.
         source.unlink()
         await _upload_folder(storage, out, work.output_prefix)
@@ -125,6 +131,7 @@ async def run_once(
                 duration_seconds=result.source.duration_seconds,
                 renditions=[asdict(rendition) for rendition in result.renditions],
                 content_key=result.content_key,
+                mark_key=result.mark_key,
             )
             log.info("video_ready", video_id=str(work.video_id), published=saved)
     # Nothing points at the output of a run that did not end well.

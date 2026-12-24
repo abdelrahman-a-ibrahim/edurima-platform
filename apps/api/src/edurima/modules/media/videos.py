@@ -122,6 +122,11 @@ async def get_video(session: AsyncSession, video_id: UUID, *, lock: bool = False
     return video
 
 
+async def find_marked(session: AsyncSession, video_id: UUID) -> Video | None:
+    """A video of any tenant, for the tool that traces leaks (#165)."""
+    return await session.get(Video, video_id)
+
+
 async def list_videos(
     session: AsyncSession, *, limit: int, before_id: UUID | None = None
 ) -> list[Video]:
@@ -280,6 +285,7 @@ async def save_result(
     duration_seconds: float,
     renditions: list[dict[str, object]],
     content_key: bytes,
+    mark_key: bytes | None = None,
 ) -> bool:
     """Publish the finished stream."""
     return await _update_claimed(
@@ -292,6 +298,7 @@ async def save_result(
         duration_seconds=duration_seconds,
         renditions=renditions,
         content_key=content_key,
+        mark_key=mark_key,
         output_prefix=work.output_prefix,
     )
 

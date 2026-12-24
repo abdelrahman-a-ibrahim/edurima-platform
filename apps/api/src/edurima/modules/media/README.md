@@ -51,6 +51,7 @@ Recordings have no router here: `cohorts` owns their endpoints and checks enroll
 | `VIDEO_UPLOAD_EXPIRY_HOURS` | `48` | An upload nobody finished is dropped after this |
 | `TRANSCODE_DIR` | system temp folder | Where the transcoder keeps the source and its output (up to twice the size of the source) |
 | `TRANSCODE_THREADS` | `0` | CPU threads for ffmpeg; 0 lets it decide |
+| `WATERMARK_ENABLED` | `false` | Two versions of every segment (#165): twice the time and storage |
 
 Bucket settings (`STORAGE_BACKEND`, `S3_*`) are described in `core/README.md`. The bucket needs a CORS rule that allows `PUT` and `GET` from the web origin; the web CSP allows the storage origin through `STORAGE_ORIGIN`.
 
@@ -67,6 +68,17 @@ The process is not a job of the queue: jobs hold a database transaction and a fi
 
 Locally: `docker compose --profile video up -d transcoder`, or `uv run python -m edurima.transcoder --watch` with ffmpeg installed.
 
+## Invisible watermark (#165)
+Off until `WATERMARK_ENABLED` is on; then it applies to videos processed from that moment.
+
+1. **Two versions.** Every segment is encoded twice. Version A adds a very faint, blurred pattern of lighter and darker areas, version B takes it away. The change is one brightness level of 255, the smallest a video can hold, and it fades in and out inside the segment.
+2. **A personal mix.** `streams.personal` picks A or B per segment from the viewer's account id and the video's secret `mark_key` (`watermark.variants`). Nothing is stored per viewer.
+3. **Tracing.** `python -m edurima.trace` compares a leaked copy with the original upload, reads the sequence and scores every account. The steps are in the [runbook](../../../../../../docs/runbooks/leaked-recording.md).
+
+The sequences are long and random, so many segments may be unreadable and the right account still stands out. The tool names an account only when chance alone would do so less than once in 10,000.
+
+Cost: about twice the encoding time and storage of the stream. Limits: it needs the original upload, a few minutes of copy, and a video that went through this pipeline. Recordings of live lectures (#163) are single MP4 files and carry no mark until they become lessons (#30). Two people who mix their copies weaken the mark, but each of them still scores.
+
 ## Playback (#14)
 `streams.py` serves a finished video to callers that already checked access (`learning` for students, `router.py` for the admin preview):
 
@@ -79,6 +91,8 @@ Locally: `docker compose --profile video up -d transcoder`, or `uv run python -m
 All answers are `private, no-store`. The web player (`apps/web/src/components/learning/stream-player.tsx`) takes each segment's address from a playlist that is still fresh, so a video paused overnight continues.
 
 ## How to test
+`uv run pytest tests/modules/test_watermark.py`.
+
 `uv run pytest tests/modules/test_videos.py` (the transcoding tests need ffmpeg and are skipped without it).
 
 `uv run pytest tests/modules/test_recordings.py`. The tests use `MemoryStorage`, plus an offline check of the S3 signatures. Set `S3_TEST_ENDPOINT=http://localhost:9000` with MinIO running (`docker compose up minio minio-init`) to also run the real upload and download round trip.
