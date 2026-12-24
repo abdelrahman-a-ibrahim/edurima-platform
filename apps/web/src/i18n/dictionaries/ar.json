@@ -904,6 +904,9 @@
       "community_post_flags": "ثبّت منشورًا أو أغلقه",
       "community_post_remove": "أزال منشورًا",
       "community_comment_remove": "أزال تعليقًا",
+      "community_report_keep": "أبقى محتوى مُبلَّغًا عنه",
+      "community_suspend": "أوقف عضوًا عن الكتابة في المجتمع",
+      "community_unsuspend": "أنهى إيقاف عضو في المجتمع",
       "capture_review": "راجع محاولات تسجيل"
     },
     "emptyValue": "(فارغ)"

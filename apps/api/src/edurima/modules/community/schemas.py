@@ -7,6 +7,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints
 
 PostKind = Literal["discussion", "question"]
+ReportReason = Literal["spam", "abuse", "off_topic", "other"]
 Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=150)]
 PostBody = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10_000)]
 CommentBody = Annotated[
@@ -15,6 +16,14 @@ CommentBody = Annotated[
 
 
 # --- Members ---------------------------------------------------------------------------------
+class MeOut(BaseModel):
+    """What the caller may do in the community."""
+
+    suspended: bool
+    # When the suspension ends; null while suspended means until an admin lifts it.
+    suspended_until: datetime | None
+
+
 class SpaceOut(BaseModel):
     """A space the caller sees."""
 
@@ -65,6 +74,8 @@ class PostSummaryOut(BaseModel):
     answered: bool
     pinned: bool
     locked: bool
+    # Reported and waiting for an admin; only its author and staff get it.
+    hidden: bool
     comment_count: int
     like_count: int
     liked: bool
@@ -86,10 +97,12 @@ class CommentOut(BaseModel):
 
     id: UUID
     parent_id: UUID | None
-    # Both empty when removed.
+    # Both empty when removed, or hidden from the caller.
     author: AuthorOut | None
     body: str
     removed: bool
+    # Reported and waiting for an admin.
+    hidden: bool
     is_answer: bool
     like_count: int
     liked: bool
@@ -190,6 +203,73 @@ class LikesOut(BaseModel):
     """The count after a like or unlike."""
 
     like_count: int
+
+
+class TargetIn(BaseModel):
+    """A post or a comment: exactly one of the two."""
+
+    post_id: UUID | None = None
+    comment_id: UUID | None = None
+
+
+class ReportIn(TargetIn):
+    """Why the member thinks an admin should look."""
+
+    reason: ReportReason
+    note: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+
+
+# --- Admin: reports and suspensions (#358) -----------------------------------------------------
+class ReportOut(BaseModel):
+    """One report in the queue."""
+
+    reason: ReportReason
+    note: str
+    reporter_name: str
+    created_at: datetime
+
+
+class ReportedOut(BaseModel):
+    """A reported post or comment, with all its open reports."""
+
+    post_id: UUID
+    # Set when a comment was reported.
+    comment_id: UUID | None
+    post_title: str
+    body: str
+    images: list[ImageOut]
+    author_id: UUID
+    author_name: str
+    author_suspended: bool
+    hidden: bool
+    created_at: datetime
+    reports: list[ReportOut]
+
+
+class DecisionIn(TargetIn):
+    """Keep it, or take it down."""
+
+    keep: bool
+
+
+class SuspendIn(BaseModel):
+    """For how long, and a note for other admins."""
+
+    # Null: until an admin lifts it.
+    days: int | None = Field(ge=1, le=365)
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, max_length=300)] = ""
+
+
+class SuspensionOut(BaseModel):
+    """A suspended member."""
+
+    user_id: UUID
+    name: str
+    email: str
+    until: datetime | None
+    reason: str
+    # When it was set or last changed.
+    since: datetime
 
 
 # --- Admin: spaces ---------------------------------------------------------------------------

@@ -255,6 +255,70 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/community/members/{user_id}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Suspend
+         * @description Stop a member from writing in the community; they still read. Audited.
+         */
+        put: operations["admin_suspend_admin_community_members__user_id__suspension_put"];
+        post?: never;
+        /**
+         * Admin Lift Suspension
+         * @description Let a member write again; safe to repeat. Audited.
+         */
+        delete: operations["admin_lift_suspension_admin_community_members__user_id__suspension_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/community/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Reports
+         * @description What waits for a decision: hidden things first, then the most reported.
+         */
+        get: operations["admin_list_reports_admin_community_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/community/reports/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Decide Report
+         * @description Keep the reported thing, or take it down. Audited.
+         */
+        post: operations["admin_decide_report_admin_community_reports_decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/community/spaces": {
         parameters: {
             query?: never;
@@ -297,6 +361,26 @@ export interface paths {
          * @description Rename, move or close a space. Audited.
          */
         patch: operations["admin_update_space_admin_community_spaces__space_id__patch"];
+        trace?: never;
+    };
+    "/admin/community/suspensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Suspensions
+         * @description Members who can't write now.
+         */
+        get: operations["admin_list_suspensions_admin_community_suspensions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/coupons": {
@@ -1561,6 +1645,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/community/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Me
+         * @description Whether the caller is suspended.
+         */
+        get: operations["get_me_community_me_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/community/posts": {
         parameters: {
             query?: never;
@@ -1692,6 +1796,26 @@ export interface paths {
          * @description Take a like back; safe to repeat.
          */
         delete: operations["unlike_post_community_posts__post_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Content
+         * @description Ask an admin to look at a post or comment; safe to repeat.
+         */
+        post: operations["report_content_community_reports_post"];
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -3629,6 +3753,8 @@ export interface components {
             created_at: string;
             /** Edited At */
             edited_at: string | null;
+            /** Hidden */
+            hidden: boolean;
             /**
              * Id
              * Format: uuid
@@ -3655,6 +3781,18 @@ export interface components {
              * Format: uuid
              */
             id: string;
+        };
+        /**
+         * DecisionIn
+         * @description Keep it, or take it down.
+         */
+        DecisionIn: {
+            /** Comment Id */
+            comment_id?: string | null;
+            /** Keep */
+            keep: boolean;
+            /** Post Id */
+            post_id?: string | null;
         };
         /**
          * DownloadOut
@@ -3979,6 +4117,16 @@ export interface components {
             changed: boolean;
             /** Status */
             status: string;
+        };
+        /**
+         * MeOut
+         * @description What the caller may do in the community.
+         */
+        MeOut: {
+            /** Suspended */
+            suspended: boolean;
+            /** Suspended Until */
+            suspended_until: string | null;
         };
         /**
          * MfaChallengeOut
@@ -4429,6 +4577,8 @@ export interface components {
             edited_at: string | null;
             /** Excerpt */
             excerpt: string;
+            /** Hidden */
+            hidden: boolean;
             /**
              * Id
              * Format: uuid
@@ -4479,6 +4629,8 @@ export interface components {
             created_at: string;
             /** Excerpt */
             excerpt: string;
+            /** Hidden */
+            hidden: boolean;
             /**
              * Id
              * Format: uuid
@@ -4688,6 +4840,83 @@ export interface components {
             renew_after: string;
             /** Url */
             url: string;
+        };
+        /**
+         * ReportIn
+         * @description Why the member thinks an admin should look.
+         */
+        ReportIn: {
+            /** Comment Id */
+            comment_id?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Post Id */
+            post_id?: string | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "spam" | "abuse" | "off_topic" | "other";
+        };
+        /**
+         * ReportOut
+         * @description One report in the queue.
+         */
+        ReportOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Note */
+            note: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "spam" | "abuse" | "off_topic" | "other";
+            /** Reporter Name */
+            reporter_name: string;
+        };
+        /**
+         * ReportedOut
+         * @description A reported post or comment, with all its open reports.
+         */
+        ReportedOut: {
+            /**
+             * Author Id
+             * Format: uuid
+             */
+            author_id: string;
+            /** Author Name */
+            author_name: string;
+            /** Author Suspended */
+            author_suspended: boolean;
+            /** Body */
+            body: string;
+            /** Comment Id */
+            comment_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Hidden */
+            hidden: boolean;
+            /** Images */
+            images: components["schemas"]["ImageOut"][];
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+            /** Post Title */
+            post_title: string;
+            /** Reports */
+            reports: components["schemas"]["ReportOut"][];
         };
         /**
          * ResetConfirmIn
@@ -4937,6 +5166,43 @@ export interface components {
         StatusOut: {
             /** Status */
             status: string;
+        };
+        /**
+         * SuspendIn
+         * @description For how long, and a note for other admins.
+         */
+        SuspendIn: {
+            /** Days */
+            days: number | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
+         * SuspensionOut
+         * @description A suspended member.
+         */
+        SuspensionOut: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Until */
+            until: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /**
          * TokenIn
@@ -5475,6 +5741,119 @@ export interface operations {
             };
         };
     };
+    admin_suspend_admin_community_members__user_id__suspension_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_lift_suspension_admin_community_members__user_id__suspension_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_reports_admin_community_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportedOut"][];
+                };
+            };
+        };
+    };
+    admin_decide_report_admin_community_reports_decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_list_spaces_admin_community_spaces_get: {
         parameters: {
             query?: never;
@@ -5557,6 +5936,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_suspensions_admin_community_suspensions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuspensionOut"][];
                 };
             };
         };
@@ -7815,6 +8214,26 @@ export interface operations {
             };
         };
     };
+    get_me_community_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
     list_posts_community_posts_get: {
         parameters: {
             query?: {
@@ -8127,6 +8546,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["LikesOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_content_community_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

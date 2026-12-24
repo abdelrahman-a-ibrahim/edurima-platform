@@ -1,6 +1,6 @@
 # `community` module
 
-> Status: spaces, posts, comments, answers, likes and basic moderation (#356), images (#357). Reports (#358) and notifications (#359) follow in epic #355.
+> Status: spaces, posts, comments, answers, likes and basic moderation (#356), images (#357), reports and suspensions (#358). Notifications (#359) follow in epic #355.
 
 ## Purpose
 A place where members talk and help each other. Everything is behind login.
@@ -22,6 +22,11 @@ A place where members talk and help each other. Everything is behind login.
 
 Images that no post uses are deleted within a day, and all of a member's images with their account.
 
+## Reports and suspensions (#358)
+- A member reports a post or comment once, with a reason. After three different members it is hidden: only its author and staff still see it, marked as hidden. What staff write is never hidden automatically.
+- Admins see the queue and keep the content (it is shown again, and those reports are closed) or take it down.
+- An admin can suspend a member for some days or until lifted. They still read, and may delete their own texts and likes; every other request answers `403` with code `community_suspended` and `until`.
+
 ## Endpoints
 | Endpoint | Who | What |
 | --- | --- | --- |
@@ -35,9 +40,13 @@ Images that no post uses are deleted within a day, and all of a member's images 
 | `POST /community/posts/{id}/comments` | Members | Comment or reply |
 | `PUT` / `DELETE /community/comments/{id}` | Author; author or staff | Edit, take down |
 | `PUT` / `DELETE .../like` | Members | Like, unlike (safe to repeat) |
+| `GET /community/me` | Members | Whether they are suspended |
+| `POST /community/reports` | Members | Report a post or comment (20 an hour) |
+| `GET /admin/community/reports`, `POST .../decide` | Admin | The queue; keep or take down |
+| `GET /admin/community/suspensions`, `PUT` / `DELETE /admin/community/members/{user_id}/suspension` | Admin | Suspend, lift |
 | `GET` / `POST /admin/community/spaces`, `PATCH .../{id}` | Admin | Manage spaces |
 
-Reasons in errors: `space_closed`, `staff_posts_only`, `not_author`, `not_a_question`, `too_many_pinned`, `too_many_comments`, `too_many_links`, `slug_taken`, `course_has_space`, `image_type`, `image_size`, `image_missing`, `too_many_images`; code `post_locked`.
+Reasons in errors: `space_closed`, `staff_posts_only`, `not_author`, `not_a_question`, `too_many_pinned`, `too_many_comments`, `too_many_links`, `slug_taken`, `course_has_space`, `image_type`, `image_size`, `image_missing`, `too_many_images`, `own_content`, `is_admin`; codes `post_locked`, `community_suspended`.
 
 ## Rules worth knowing
 - `access.py` decides who sees a space. Every function starts there; never query posts around it.
@@ -48,10 +57,10 @@ Reasons in errors: `space_closed`, `staff_posts_only`, `not_author`, `not_a_ques
 
 ## Files
 - `models.py`: the tables. `images.py`: uploads and clean copies. `handlers.py`: their jobs. `spaces.py`: admin side and the default spaces (created by `edurima.seed`).
-- `service.py`: posts, comments, answers, likes. `privacy.py`: export and erasure.
+- `service.py`: posts, comments, answers, likes. `moderation.py`: reports, queue, suspensions. `privacy.py`: export and erasure.
 
 ## Connections
 - Depends on: `core`, `auth` (names), `cohorts` and `learning` (who studies and teaches what), `admin` (audit log), `media` (signed URLs, clean copies).
 
 ## Tests
-`tests/modules/test_community.py`, `tests/modules/test_community_images.py`
+`tests/modules/test_community.py`, `tests/modules/test_community_images.py`, `tests/modules/test_community_moderation.py`

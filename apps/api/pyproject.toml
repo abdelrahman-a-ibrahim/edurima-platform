@@ -220,6 +220,8 @@ ignore_imports = [
     "edurima.modules.community.access -> edurima.modules.cohorts.service",
     "edurima.modules.community.access -> edurima.modules.learning.service",
     "edurima.modules.community.spaces -> edurima.modules.catalog.service",
+    # Staff posts are never hidden automatically, admins never suspended (#358).
+    "edurima.modules.community.moderation -> edurima.modules.auth.service",
     # Images of posts (#357): signed URLs and the clean copy.
     "edurima.modules.community.images -> edurima.modules.media.service",
     "edurima.modules.community.images -> edurima.modules.media.images",
