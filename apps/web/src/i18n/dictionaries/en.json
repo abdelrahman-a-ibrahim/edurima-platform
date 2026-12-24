@@ -904,6 +904,9 @@
       "community_post_flags": "Pinned or locked a post",
       "community_post_remove": "Took down a post",
       "community_comment_remove": "Took down a comment",
+      "community_report_keep": "Kept reported content",
+      "community_suspend": "Suspended a member in the community",
+      "community_unsuspend": "Lifted a community suspension",
       "capture_review": "Reviewed recording attempts"
     },
     "emptyValue": "(empty)"

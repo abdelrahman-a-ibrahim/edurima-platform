@@ -66,10 +66,26 @@ def _now() -> datetime:
 
 
 # --- Reading ---------------------------------------------------------------------------------
-def _visible_posts() -> Any:
-    """Posts of this academy that were not taken down."""
-    return select(CommunityPost).where(
+def _visible_posts(member: Member) -> Any:
+    """Posts that were not taken down, without the hidden ones of other people.
+
+    Callers still limit the spaces.
+    """
+    stmt = select(CommunityPost).where(
         CommunityPost.tenant_id == current_tenant(), CommunityPost.removed_at.is_(None)
+    )
+    if member.is_admin:
+        return stmt
+    # Instructors see hidden posts in the spaces of the courses they teach.
+    moderated = select(CommunitySpace.id).where(
+        CommunitySpace.tenant_id == current_tenant(), CommunitySpace.course_id.in_(member.teaches)
+    )
+    return stmt.where(
+        or_(
+            CommunityPost.hidden_at.is_(None),
+            CommunityPost.author_id == member.user_id,
+            CommunityPost.space_id.in_(moderated),
+        )
     )
 
 
@@ -90,7 +106,7 @@ async def feed(
         spaces = [(await get_space(session, member, query.space_id)).id]
     else:
         spaces = [space.id for space in await list_spaces(session, member) if not space.archived]
-    stmt = _visible_posts().where(CommunityPost.space_id.in_(spaces))
+    stmt = _visible_posts(member).where(CommunityPost.space_id.in_(spaces))
     if query.view == "unanswered":
         stmt = stmt.where(CommunityPost.kind == "question", CommunityPost.answer_id.is_(None))
     elif query.view == "mine":
@@ -113,7 +129,7 @@ async def pinned(session: AsyncSession, member: Member, space_id: UUID) -> list[
     """The pinned posts of one space, latest activity first."""
     space = await get_space(session, member, space_id)
     rows = await session.scalars(
-        _visible_posts()
+        _visible_posts(member)
         .where(CommunityPost.space_id == space.id, CommunityPost.pinned)
         .order_by(CommunityPost.last_activity_at.desc())
         .limit(MAX_PINNED)
@@ -127,9 +143,9 @@ async def get_post(
     """One post and its space.
 
     Raises:
-        NotFoundError: Unknown, taken down, or in a space the member can't see.
+        NotFoundError: Unknown, taken down, hidden, or in a space the member can't see.
     """
-    stmt = _visible_posts().where(CommunityPost.id == post_id)
+    stmt = _visible_posts(member).where(CommunityPost.id == post_id)
     post = await session.scalar(stmt.with_for_update() if lock else stmt)
     if post is None:
         raise NotFoundError("Post not found.")
@@ -159,7 +175,16 @@ async def list_comments(session: AsyncSession, post_id: UUID) -> list[CommunityC
     return [row for row in rows if row.removed_at is None or row.id in parents]
 
 
-async def _get_comment(
+def sees_comment(member: Member, comment: CommunityComment, space: CommunitySpace) -> bool:
+    """Whether the member may read this comment: hidden ones only its author and staff."""
+    return (
+        comment.hidden_at is None
+        or comment.author_id == member.user_id
+        or member.is_staff_in(space)
+    )
+
+
+async def get_comment(
     session: AsyncSession, member: Member, comment_id: UUID
 ) -> tuple[CommunityComment, CommunityPost, CommunitySpace]:
     """A comment that is not removed, with its (locked) post and space."""
@@ -175,7 +200,7 @@ async def _get_comment(
     post, space = await get_post(session, member, comment.post_id, lock=True)
     # Someone may have removed it while we waited for the lock.
     await session.refresh(comment)
-    if comment.removed_at is not None:
+    if comment.removed_at is not None or not sees_comment(member, comment, space):
         raise NotFoundError("Comment not found.")
     return comment, post, space
 
@@ -287,6 +312,7 @@ async def add_comment(
                 CommunityComment.id == parent_id,
                 CommunityComment.post_id == post.id,
                 CommunityComment.removed_at.is_(None),
+                CommunityComment.hidden_at.is_(None),
             )
         )
         if parent is None:
@@ -316,7 +342,7 @@ async def edit_comment(
     Raises:
         NotFoundError, ForbiddenError, LockedError, BadRequestError.
     """
-    comment, post, _ = await _get_comment(session, member, comment_id)
+    comment, post, _ = await get_comment(session, member, comment_id)
     _own(member, comment.author_id)
     if post.locked:
         raise LockedError()
@@ -350,7 +376,7 @@ async def remove_comment(
     Raises:
         NotFoundError, ForbiddenError.
     """
-    comment, post, space = await _get_comment(session, member, comment_id)
+    comment, post, space = await get_comment(session, member, comment_id)
     mine = comment.author_id == member.user_id
     if not mine and not member.is_staff_in(space):
         raise ForbiddenError("You can't delete this comment.", reason="not_author")
@@ -447,7 +473,7 @@ async def set_like(
     """
     target: type[CommunityPost] | type[CommunityComment]
     if comment_id is not None:
-        await _get_comment(session, member, comment_id)
+        await get_comment(session, member, comment_id)
         target, target_id = CommunityComment, comment_id
     elif post_id is not None:
         await get_post(session, member, post_id, lock=True)

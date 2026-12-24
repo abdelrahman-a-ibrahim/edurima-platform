@@ -1,4 +1,7 @@
-"""Community tables: spaces, posts, comments and likes (#356), images (#357)."""
+"""Community tables.
+
+Spaces, posts, comments and likes (#356), images (#357), reports and suspensions (#358).
+"""
 
 from datetime import datetime
 from uuid import UUID
@@ -23,6 +26,7 @@ from edurima.core.db.types import one_of
 POST_KINDS = ("discussion", "question")
 # Who took a post or comment down; the rows stay until the account is deleted.
 REMOVERS = ("author", "staff")
+REPORT_REASONS = ("spam", "abuse", "off_topic", "other")
 # uploading: the browser has a ticket. processing: on a post, waits for the worker.
 # ready: a clean copy exists. rejected: infected or not an image; the file is gone.
 IMAGE_STATUSES = ("uploading", "processing", "ready", "rejected")
@@ -94,6 +98,8 @@ class CommunityPost(IdMixin, TimestampMixin, TenantMixin, Base):
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_by: Mapped[str | None] = mapped_column(String(16))
+    # Reported by several members: only the author and staff see it until an admin decides.
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class CommunityComment(IdMixin, TimestampMixin, TenantMixin, Base):
@@ -122,6 +128,8 @@ class CommunityComment(IdMixin, TimestampMixin, TenantMixin, Base):
     edited_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     removed_by: Mapped[str | None] = mapped_column(String(16))
+    # Reported by several members: only the author and staff see it until an admin decides.
+    hidden_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class CommunityLike(IdMixin, TimestampMixin, TenantMixin, Base):
@@ -170,3 +178,47 @@ class CommunityImage(IdMixin, TimestampMixin, TenantMixin, Base):
     # Of the clean copy, so the page keeps its place while loading.
     width: Mapped[int | None] = mapped_column(Integer)
     height: Mapped[int | None] = mapped_column(Integer)
+
+
+class CommunityReport(IdMixin, TimestampMixin, TenantMixin, Base):
+    """One member's report of one post or one comment."""
+
+    __tablename__ = "community_reports"
+    __table_args__ = (
+        one_of("reason", REPORT_REASONS, "reason"),
+        CheckConstraint("(post_id IS NULL) <> (comment_id IS NULL)", name="one_target"),
+        # Once per member, also after an admin decided: nobody can insist.
+        UniqueConstraint("reporter_id", "post_id"),
+        UniqueConstraint("reporter_id", "comment_id"),
+        # The admin's queue.
+        Index("ix_community_reports_open", "id", postgresql_where=text("decided_at IS NULL")),
+    )
+
+    reporter_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    post_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("community_posts.id", ondelete="CASCADE"), index=True
+    )
+    comment_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("community_comments.id", ondelete="CASCADE"), index=True
+    )
+    reason: Mapped[str] = mapped_column(String(16))
+    note: Mapped[str] = mapped_column(String(300), default="")
+    # When an admin kept or removed the target.
+    decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class CommunitySuspension(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A member who may read but not write. Lifting it deletes the row; the audit log remembers."""
+
+    __tablename__ = "community_suspensions"
+    __table_args__ = (UniqueConstraint("tenant_id", "user_id"),)
+
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    # None: until an admin lifts it.
+    until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # For admins; the member never sees it.
+    reason: Mapped[str] = mapped_column(String(300), default="")

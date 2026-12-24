@@ -24,7 +24,7 @@ from edurima.modules.auth.deps import (
     require_role,
 )
 from edurima.modules.auth.service import UserContact, get_user_contacts
-from edurima.modules.community import access, images, service, spaces
+from edurima.modules.community import access, images, moderation, service, spaces
 from edurima.modules.community.models import (
     CommunityComment,
     CommunityImage,
@@ -41,6 +41,7 @@ from edurima.modules.community.schemas import (
     CommentIn,
     CommentOut,
     CreatedOut,
+    DecisionIn,
     FeedOut,
     FlagsIn,
     ImageIn,
@@ -48,11 +49,18 @@ from edurima.modules.community.schemas import (
     ImageUploadIn,
     ImageUploadOut,
     LikesOut,
+    MeOut,
     PostEditIn,
     PostIn,
     PostOut,
     PostSummaryOut,
+    ReportedOut,
+    ReportIn,
+    ReportOut,
     SpaceOut,
+    SuspendIn,
+    SuspensionOut,
+    TargetIn,
 )
 from edurima.modules.media import service as media
 
@@ -79,12 +87,21 @@ async def _reader(user: CurrentUser, session: ReadSession) -> access.Member:
     return await access.get_member(session, user.user_id, user.role)
 
 
-async def _writer(user: CurrentUser, session: WriteSession) -> access.Member:
-    """The caller, for requests that change something."""
+async def _remover(user: CurrentUser, session: WriteSession) -> access.Member:
+    """The caller, for taking things back; suspended members may do that too."""
     return await access.get_member(session, user.user_id, user.role)
 
 
+async def _writer(
+    member: Annotated[access.Member, Depends(_remover)], session: WriteSession
+) -> access.Member:
+    """The caller, for requests that add or change something: not when suspended."""
+    await moderation.check_may_write(session, member)
+    return member
+
+
 Reader = Annotated[access.Member, Depends(_reader)]
+Remover = Annotated[access.Member, Depends(_remover)]
 Writer = Annotated[access.Member, Depends(_writer)]
 
 
@@ -161,6 +178,7 @@ def _summary(
         answered=post.answer_id is not None,
         pinned=post.pinned,
         locked=post.locked,
+        hidden=post.hidden_at is not None,
         comment_count=post.comment_count,
         like_count=post.like_count,
         liked=post.id in liked,
@@ -192,25 +210,29 @@ def _comment_out(
     comment: CommunityComment,
     post: CommunityPost,
     member: access.Member,
+    space: CommunitySpace,
     *,
-    staff: bool,
     people: dict[UUID, UserContact],
     liked: set[UUID],
 ) -> CommentOut:
-    """A comment; a removed one keeps only its place."""
+    """A comment; a removed one, or one hidden from the caller, keeps only its place."""
     removed = comment.removed_at is not None
+    staff = member.is_staff_in(space)
+    # Nothing but the place.
+    closed = removed or not service.sees_comment(member, comment, space)
     mine = comment.author_id == member.user_id
     return CommentOut(
         id=comment.id,
         parent_id=comment.parent_id,
-        author=None if removed else _author(people.get(comment.author_id)),
-        body="" if removed else comment.body,
+        author=None if closed else _author(people.get(comment.author_id)),
+        body="" if closed else comment.body,
         removed=removed,
+        hidden=comment.hidden_at is not None and not removed,
         is_answer=comment.id == post.answer_id,
-        like_count=0 if removed else comment.like_count,
+        like_count=0 if closed else comment.like_count,
         liked=comment.id in liked,
         created_at=comment.created_at,
-        edited_at=None if removed else comment.edited_at,
+        edited_at=None if closed else comment.edited_at,
         can_edit=mine and not removed and not post.locked,
         can_delete=(mine or staff) and not removed,
     )
@@ -241,7 +263,7 @@ async def _post_out(
         can_accept=(mine or staff) and post.kind == "question",
         can_moderate=staff,
         comments=[
-            _comment_out(c, post, member, staff=staff, people=people, liked=liked) for c in comments
+            _comment_out(c, post, member, space, people=people, liked=liked) for c in comments
         ],
     )
 
@@ -266,6 +288,13 @@ def _decode(cursor: str) -> service.FeedCursor:
 
 
 # --- Reading ---------------------------------------------------------------------------------
+@router.get("/community/me")
+async def get_me(user: CurrentUser, session: ReadSession) -> MeOut:
+    """Whether the caller is suspended."""
+    row = await moderation.get_suspension(session, user.user_id)
+    return MeOut(suspended=row is not None, suspended_until=row.until if row else None)
+
+
 @router.get("/community/spaces")
 async def list_spaces(member: Reader, session: ReadSession) -> list[SpaceOut]:
     """The spaces the caller sees: the general ones, and those of their courses."""
@@ -375,7 +404,7 @@ async def edit_post(
 
 @router.delete("/community/posts/{post_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_post(
-    post_id: UUID, user: CurrentUser, member: Writer, request: Request, session: WriteSession
+    post_id: UUID, user: CurrentUser, member: Remover, request: Request, session: WriteSession
 ) -> None:
     """Take down your own post; staff can take down any post of their space (audited)."""
     post = await service.remove_post(session, member, post_id)
@@ -414,7 +443,7 @@ async def edit_comment(
 
 @router.delete("/community/comments/{comment_id}", status_code=status.HTTP_204_NO_CONTENT)
 async def delete_comment(
-    comment_id: UUID, user: CurrentUser, member: Writer, request: Request, session: WriteSession
+    comment_id: UUID, user: CurrentUser, member: Remover, request: Request, session: WriteSession
 ) -> None:
     """Take down your own comment; staff can take down any comment of their space (audited)."""
     comment = await service.remove_comment(session, member, comment_id)
@@ -473,7 +502,7 @@ async def like_post(
 
 @router.delete("/community/posts/{post_id}/like")
 async def unlike_post(
-    post_id: UUID, member: Writer, request: Request, session: WriteSession
+    post_id: UUID, member: Remover, request: Request, session: WriteSession
 ) -> LikesOut:
     """Take a like back; safe to repeat."""
     await _limit(request, member, "like", 300)
@@ -492,12 +521,148 @@ async def like_comment(
 
 @router.delete("/community/comments/{comment_id}/like")
 async def unlike_comment(
-    comment_id: UUID, member: Writer, request: Request, session: WriteSession
+    comment_id: UUID, member: Remover, request: Request, session: WriteSession
 ) -> LikesOut:
     """Take a like back; safe to repeat."""
     await _limit(request, member, "like", 300)
     count = await service.set_like(session, member, comment_id=comment_id, on=False)
     return LikesOut(like_count=count)
+
+
+# --- Reports and suspensions (#358) ------------------------------------------------------------
+def _target(body: TargetIn) -> moderation.Target:
+    """The post or comment the request names."""
+    return moderation.Target(post_id=body.post_id, comment_id=body.comment_id)
+
+
+@router.post("/community/reports", status_code=status.HTTP_204_NO_CONTENT)
+async def report_content(
+    body: ReportIn, member: Writer, request: Request, session: WriteSession
+) -> None:
+    """Ask an admin to look at a post or comment; safe to repeat."""
+    await _limit(request, member, "report", 20)
+    await moderation.report(session, member, _target(body), reason=body.reason, note=body.note)
+
+
+@router.get("/admin/community/reports")
+async def admin_list_reports(
+    admin: AdminUser, session: ReadSession, files: Files
+) -> list[ReportedOut]:
+    """What waits for a decision: hidden things first, then the most reported."""
+    items = await moderation.queue(session)
+    people = await get_user_contacts(
+        session,
+        {item.content.author_id for item in items}
+        | {report.reporter_id for item in items for report in item.reports},
+    )
+    suspended = {row.user_id for row in await moderation.list_suspensions(session)}
+    pictures = await images.of_posts(session, {i.post.id for i in items if i.comment is None})
+
+    def name(user_id: UUID) -> str:
+        """Admins see full names."""
+        return people[user_id].full_name if user_id in people else ""
+
+    return [
+        ReportedOut(
+            post_id=item.post.id,
+            comment_id=item.comment.id if item.comment else None,
+            post_title=item.post.title,
+            body=item.content.body,
+            images=files.show(pictures.get(item.post.id, []), mine=False)
+            if item.comment is None
+            else [],
+            author_id=item.content.author_id,
+            author_name=name(item.content.author_id),
+            author_suspended=item.content.author_id in suspended,
+            hidden=item.content.hidden_at is not None,
+            created_at=item.content.created_at,
+            reports=[
+                ReportOut.model_validate(
+                    {
+                        "reason": report.reason,
+                        "note": report.note,
+                        "reporter_name": name(report.reporter_id),
+                        "created_at": report.created_at,
+                    }
+                )
+                for report in item.reports
+            ],
+        )
+        for item in items
+    ]
+
+
+@router.post("/admin/community/reports/decide", status_code=status.HTTP_204_NO_CONTENT)
+async def admin_decide_report(
+    body: DecisionIn, admin: AdminUser, request: Request, session: WriteSession
+) -> None:
+    """Keep the reported thing, or take it down. Audited."""
+    member = await access.get_member(session, admin.user_id, admin.role)
+    target = _target(body)
+    await moderation.decide(session, member, target, keep=body.keep)
+    kind = "comment" if target.comment_id is not None else "post"
+    await audit(
+        session,
+        request,
+        admin,
+        action="community.report_keep" if body.keep else f"community.{kind}_remove",
+        target_type=f"community_{kind}",
+        target_id=target.id,
+    )
+
+
+@router.get("/admin/community/suspensions")
+async def admin_list_suspensions(_: AdminUser, session: ReadSession) -> list[SuspensionOut]:
+    """Members who can't write now."""
+    rows = await moderation.list_suspensions(session)
+    people = await get_user_contacts(session, {row.user_id for row in rows})
+    return [
+        SuspensionOut(
+            user_id=row.user_id,
+            name=people[row.user_id].full_name,
+            email=people[row.user_id].email,
+            until=row.until,
+            reason=row.reason,
+            since=row.updated_at,
+        )
+        for row in rows
+        if row.user_id in people
+    ]
+
+
+@router.put("/admin/community/members/{user_id}/suspension", status_code=status.HTTP_204_NO_CONTENT)
+async def admin_suspend(
+    user_id: UUID, body: SuspendIn, admin: AdminUser, request: Request, session: WriteSession
+) -> None:
+    """Stop a member from writing in the community; they still read. Audited."""
+    until = await moderation.suspend(session, user_id, days=body.days, reason=body.reason)
+    await audit(
+        session,
+        request,
+        admin,
+        action="community.suspend",
+        target_type="user",
+        target_id=user_id,
+        after={"until": until.isoformat() if until else None},
+    )
+
+
+@router.delete(
+    "/admin/community/members/{user_id}/suspension", status_code=status.HTTP_204_NO_CONTENT
+)
+async def admin_lift_suspension(
+    user_id: UUID, admin: AdminUser, request: Request, session: WriteSession
+) -> None:
+    """Let a member write again; safe to repeat. Audited."""
+    if await moderation.lift_suspension(session, user_id):
+        await audit(
+            session,
+            request,
+            admin,
+            action="community.unsuspend",
+            target_type="user",
+            target_id=user_id,
+        )
 
 
 # --- Admin: spaces ---------------------------------------------------------------------------

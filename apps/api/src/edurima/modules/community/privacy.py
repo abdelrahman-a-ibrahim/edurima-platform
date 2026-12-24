@@ -14,6 +14,8 @@ from edurima.modules.community.models import (
     CommunityImage,
     CommunityLike,
     CommunityPost,
+    CommunityReport,
+    CommunitySuspension,
 )
 
 POST_FIELDS = ("id", "kind", "title", "body", "created_at", "edited_at", "removed_at")
@@ -66,6 +68,31 @@ async def export_images(session: AsyncSession, user_id: UUID) -> list[dict[str, 
     return rows_to_json(list(rows), ("id", "post_id", "alt", "status", "created_at"))
 
 
+@personal_data_exporter("community_reports")
+async def export_reports(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """The reports the user sent, oldest first."""
+    rows = await session.scalars(
+        select(CommunityReport)
+        .where(
+            CommunityReport.tenant_id == current_tenant(), CommunityReport.reporter_id == user_id
+        )
+        .order_by(CommunityReport.id)
+    )
+    return rows_to_json(list(rows), ("post_id", "comment_id", "reason", "note", "created_at"))
+
+
+@personal_data_exporter("community_suspension")
+async def export_suspension(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """The user's suspension, if there is one."""
+    rows = await session.scalars(
+        select(CommunitySuspension).where(
+            CommunitySuspension.tenant_id == current_tenant(),
+            CommunitySuspension.user_id == user_id,
+        )
+    )
+    return rows_to_json(list(rows), ("until", "reason", "created_at"))
+
+
 @personal_data_eraser("community")
 async def erase_community(session: AsyncSession, user_id: UUID) -> None:
     """Empty and take down what the user wrote, and forget their likes.
@@ -75,6 +102,11 @@ async def erase_community(session: AsyncSession, user_id: UUID) -> None:
     """
     tenant = current_tenant()
     await images.forget_member(session, user_id)
+    for table, person in (
+        (CommunityReport, CommunityReport.reporter_id),
+        (CommunitySuspension, CommunitySuspension.user_id),
+    ):
+        await session.execute(delete(table).where(table.tenant_id == tenant, person == user_id))
     # Likes first, with the counts they were part of.
     for target, column in (
         (CommunityPost, CommunityLike.post_id),

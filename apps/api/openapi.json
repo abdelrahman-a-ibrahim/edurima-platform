@@ -3263,6 +3263,10 @@
             ],
             "title": "Edited At"
           },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -3303,6 +3307,7 @@
           "author",
           "body",
           "removed",
+          "hidden",
           "is_answer",
           "like_count",
           "liked",
@@ -3327,6 +3332,44 @@
           "id"
         ],
         "title": "CreatedOut",
+        "type": "object"
+      },
+      "DecisionIn": {
+        "description": "Keep it, or take it down.",
+        "properties": {
+          "comment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment Id"
+          },
+          "keep": {
+            "title": "Keep",
+            "type": "boolean"
+          },
+          "post_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Id"
+          }
+        },
+        "required": [
+          "keep"
+        ],
+        "title": "DecisionIn",
         "type": "object"
       },
       "DownloadOut": {
@@ -3981,6 +4024,33 @@
           "status"
         ],
         "title": "MarkPaidOut",
+        "type": "object"
+      },
+      "MeOut": {
+        "description": "What the caller may do in the community.",
+        "properties": {
+          "suspended": {
+            "title": "Suspended",
+            "type": "boolean"
+          },
+          "suspended_until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Suspended Until"
+          }
+        },
+        "required": [
+          "suspended",
+          "suspended_until"
+        ],
+        "title": "MeOut",
         "type": "object"
       },
       "MfaChallengeOut": {
@@ -5025,6 +5095,10 @@
             "title": "Excerpt",
             "type": "string"
           },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -5087,6 +5161,7 @@
           "answered",
           "pinned",
           "locked",
+          "hidden",
           "comment_count",
           "like_count",
           "liked",
@@ -5126,6 +5201,10 @@
             "title": "Excerpt",
             "type": "string"
           },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -5188,6 +5267,7 @@
           "answered",
           "pinned",
           "locked",
+          "hidden",
           "comment_count",
           "like_count",
           "liked",
@@ -5548,6 +5628,173 @@
           "renew_after"
         ],
         "title": "RecordingOut",
+        "type": "object"
+      },
+      "ReportIn": {
+        "description": "Why the member thinks an admin should look.",
+        "properties": {
+          "comment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment Id"
+          },
+          "note": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Note",
+            "type": "string"
+          },
+          "post_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Id"
+          },
+          "reason": {
+            "enum": [
+              "spam",
+              "abuse",
+              "off_topic",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "ReportIn",
+        "type": "object"
+      },
+      "ReportOut": {
+        "description": "One report in the queue.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "note": {
+            "title": "Note",
+            "type": "string"
+          },
+          "reason": {
+            "enum": [
+              "spam",
+              "abuse",
+              "off_topic",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "reporter_name": {
+            "title": "Reporter Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "note",
+          "reporter_name",
+          "created_at"
+        ],
+        "title": "ReportOut",
+        "type": "object"
+      },
+      "ReportedOut": {
+        "description": "A reported post or comment, with all its open reports.",
+        "properties": {
+          "author_id": {
+            "format": "uuid",
+            "title": "Author Id",
+            "type": "string"
+          },
+          "author_name": {
+            "title": "Author Name",
+            "type": "string"
+          },
+          "author_suspended": {
+            "title": "Author Suspended",
+            "type": "boolean"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "comment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment Id"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "boolean"
+          },
+          "images": {
+            "items": {
+              "$ref": "#/components/schemas/ImageOut"
+            },
+            "title": "Images",
+            "type": "array"
+          },
+          "post_id": {
+            "format": "uuid",
+            "title": "Post Id",
+            "type": "string"
+          },
+          "post_title": {
+            "title": "Post Title",
+            "type": "string"
+          },
+          "reports": {
+            "items": {
+              "$ref": "#/components/schemas/ReportOut"
+            },
+            "title": "Reports",
+            "type": "array"
+          }
+        },
+        "required": [
+          "post_id",
+          "comment_id",
+          "post_title",
+          "body",
+          "images",
+          "author_id",
+          "author_name",
+          "author_suspended",
+          "hidden",
+          "created_at",
+          "reports"
+        ],
+        "title": "ReportedOut",
         "type": "object"
       },
       "ResetConfirmIn": {
@@ -6074,6 +6321,84 @@
           "status"
         ],
         "title": "StatusOut",
+        "type": "object"
+      },
+      "SuspendIn": {
+        "description": "For how long, and a note for other admins.",
+        "properties": {
+          "days": {
+            "anyOf": [
+              {
+                "maximum": 365.0,
+                "minimum": 1.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Days"
+          },
+          "reason": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "days"
+        ],
+        "title": "SuspendIn",
+        "type": "object"
+      },
+      "SuspensionOut": {
+        "description": "A suspended member.",
+        "properties": {
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "email",
+          "until",
+          "reason",
+          "since"
+        ],
+        "title": "SuspensionOut",
         "type": "object"
       },
       "TokenIn": {
@@ -7011,6 +7336,149 @@
         ]
       }
     },
+    "/admin/community/members/{user_id}/suspension": {
+      "delete": {
+        "description": "Let a member write again; safe to repeat. Audited.",
+        "operationId": "admin_lift_suspension_admin_community_members__user_id__suspension_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Lift Suspension",
+        "tags": [
+          "community"
+        ]
+      },
+      "put": {
+        "description": "Stop a member from writing in the community; they still read. Audited.",
+        "operationId": "admin_suspend_admin_community_members__user_id__suspension_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Suspend",
+        "tags": [
+          "community"
+        ]
+      }
+    },
+    "/admin/community/reports": {
+      "get": {
+        "description": "What waits for a decision: hidden things first, then the most reported.",
+        "operationId": "admin_list_reports_admin_community_reports_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReportedOut"
+                  },
+                  "title": "Response Admin List Reports Admin Community Reports Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin List Reports",
+        "tags": [
+          "community"
+        ]
+      }
+    },
+    "/admin/community/reports/decide": {
+      "post": {
+        "description": "Keep the reported thing, or take it down. Audited.",
+        "operationId": "admin_decide_report_admin_community_reports_decide_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Decide Report",
+        "tags": [
+          "community"
+        ]
+      }
+    },
     "/admin/community/spaces": {
       "get": {
         "description": "Every space, closed ones too.",
@@ -7119,6 +7587,32 @@
           }
         },
         "summary": "Admin Update Space",
+        "tags": [
+          "community"
+        ]
+      }
+    },
+    "/admin/community/suspensions": {
+      "get": {
+        "description": "Members who can't write now.",
+        "operationId": "admin_list_suspensions_admin_community_suspensions_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SuspensionOut"
+                  },
+                  "title": "Response Admin List Suspensions Admin Community Suspensions Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin List Suspensions",
         "tags": [
           "community"
         ]
@@ -10461,6 +10955,28 @@
         ]
       }
     },
+    "/community/me": {
+      "get": {
+        "description": "Whether the caller is suspended.",
+        "operationId": "get_me_community_me_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Get Me",
+        "tags": [
+          "community"
+        ]
+      }
+    },
     "/community/posts": {
       "get": {
         "description": "Posts the caller may see, latest activity first.",
@@ -10960,6 +11476,41 @@
           }
         },
         "summary": "Like Post",
+        "tags": [
+          "community"
+        ]
+      }
+    },
+    "/community/reports": {
+      "post": {
+        "description": "Ask an admin to look at a post or comment; safe to repeat.",
+        "operationId": "report_content_community_reports_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReportIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Report Content",
         "tags": [
           "community"
         ]
