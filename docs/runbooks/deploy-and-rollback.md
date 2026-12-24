@@ -7,12 +7,12 @@ step for a deploy or a rollback (#62).
 ## Staging: automatic
 
 1. Merge a pull request to `main`.
-2. The `images` workflow builds, scans and pushes `edurima-api` and
-   `edurima-web`, tagged with the commit SHA.
-3. The `deploy` workflow pins `infra/k8s/values/staging/{api,worker,web}.yaml`
+2. The `images` workflow builds, scans and pushes `edurima-api`,
+   `edurima-transcoder` and `edurima-web`, tagged with the commit SHA.
+3. The `deploy` workflow pins `infra/k8s/values/staging/{api,worker,transcoder,web}.yaml`
    to that SHA and the image digests. It then pushes a commit
    `chore(deploy): staging to <sha>` to `main`.
-4. Argo CD syncs `staging-api`, `staging-worker` and `staging-web`.
+4. Argo CD syncs `staging-api`, `staging-worker`, `staging-transcoder` and `staging-web`.
 
 To check what runs:
 
@@ -35,7 +35,7 @@ kubectl -n argocd get applications staging-api staging-worker staging-web
 3. The `deploy` workflow checks that the tag is on `main` and that its
    images exist. It pins `infra/k8s/values/prod/*.yaml` and pushes
    `chore(deploy): prod to v1.2.0`.
-4. Argo CD syncs `prod-api`, `prod-worker` and `prod-web`.
+4. Argo CD syncs `prod-api`, `prod-worker`, `prod-transcoder` and `prod-web`.
 
 Migrations run as a pre-sync Job of the api chart. Keep them
 backward-compatible (expand, then contract), so a rollback of the code

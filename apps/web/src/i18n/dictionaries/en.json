@@ -439,7 +439,9 @@
     "auditStat": "Every admin change, kept for good",
     "leads": "Team requests",
     "leadsBody": "Consultations, reviews and team training.",
-    "leadsStat": "New: {n}"
+    "leadsStat": "New: {n}",
+    "videos": "Videos",
+    "videosBody": "Upload course videos and follow their processing."
   },
   "adminOrders": {
     "title": "Orders",
@@ -751,7 +753,8 @@
       "course": "Courses",
       "cohort": "Cohorts",
       "session": "Lectures",
-      "lead": "Team requests"
+      "lead": "Team requests",
+      "video": "Videos"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -764,7 +767,9 @@
       "session_create": "Scheduled a lecture",
       "session_update": "Changed a lecture",
       "session_delete": "Removed a lecture",
-      "lead_update": "Moved a team request"
+      "lead_update": "Moved a team request",
+      "video_create": "Started a video upload",
+      "video_delete": "Deleted a video"
     },
     "emptyValue": "(empty)"
   },
@@ -817,5 +822,42 @@
     "empty": "No requests here.",
     "unavailable": "Can't load the requests now. Try again in a moment.",
     "older": "Older requests"
+  },
+  "adminVideos": {
+    "title": "Videos",
+    "body": "The library of recorded course videos. Each upload becomes an encrypted stream in several qualities; that takes about as long as the video itself.",
+    "name": "Video title",
+    "file": "MP4 file",
+    "fileHint": "Up to 20 GB. Keep this page open until the upload ends.",
+    "upload": "Upload",
+    "uploading": "Uploading: {n}%",
+    "cancel": "Cancel",
+    "errTitle": "Write a title",
+    "errType": "Choose an MP4 file",
+    "errSize": "The file is over 20 GB",
+    "errUpload": "The upload stopped. Check your connection and try again.",
+    "status": {
+      "uploading": "Uploading",
+      "uploaded": "Waiting",
+      "processing": "Processing",
+      "ready": "Ready",
+      "failed": "Failed"
+    },
+    "errors": {
+      "unsupported_file": "This file can't be read as a video. Export it again as MP4 (H.264).",
+      "incomplete_upload": "The upload did not finish. Delete it and upload the file again.",
+      "transcoder_crashed": "Processing stopped several times. Try again, or export the file at a lower quality.",
+      "internal": "Processing failed. Try again."
+    },
+    "minutes": "{n} min",
+    "qualities": "Qualities: {list}",
+    "retry": "Process again",
+    "delete": "Delete",
+    "deleteConfirm": "Delete this video and all its files?",
+    "yes": "Yes, delete",
+    "no": "No",
+    "empty": "No videos yet.",
+    "older": "Older videos",
+    "unavailable": "Videos can't be loaded right now. Try again shortly."
   }
 }

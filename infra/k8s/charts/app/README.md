@@ -28,7 +28,7 @@ helm template api infra/k8s/charts/app -f infra/k8s/values/prod/api.yaml --names
 
 | Value | Default | Meaning |
 | --- | --- | --- |
-| `component` | `""` | Component name (api, worker, web): container name and `app.kubernetes.io/component` label |
+| `component` | `""` | Component name (api, worker, transcoder, web): container name and `app.kubernetes.io/component` label |
 | `replicaCount` | `1` | Pod count when autoscaling is off |
 | `autoscaling.enabled` | `false` | Create an HPA (prod api and web: on, 2-4 pods) |
 | `autoscaling.minReplicas` / `maxReplicas` | `2` / `4` | Pod range |
@@ -66,6 +66,8 @@ helm template api infra/k8s/charts/app -f infra/k8s/values/prod/api.yaml --names
 | `probes.*.timeoutSeconds` | `3` | Seconds before a check fails |
 | `probes.*.failureThreshold` | `24`, `3`, `3` | Failures before acting (startup allows 2 minutes) |
 | `preStopSleepSeconds` | `5` | Wait before SIGTERM so load balancers stop routing to the pod; `0` to skip. HTTP components only |
+| `cronJob.enabled` | `false` | Render a CronJob instead of a Deployment (the video transcoder, #13) |
+| `cronJob.schedule` / `cronJob.timeoutSeconds` | `*/5 * * * *` / `43200` | When a run starts, and when a stuck one is stopped. A run still working blocks the next start |
 | `terminationGracePeriodSeconds` | `30` | From shutdown start to SIGKILL; must exceed the sleep plus the app's drain time (worker: `60`) |
 | `priorityClassName` | empty (cluster default) | Eviction order: prod api and web are `edurima-critical`, staging is `edurima-best-effort` (#298) |
 | `resources` | 100m CPU / 256Mi requested, 512Mi memory limit | No CPU limit on purpose (throttling hurts latency) |
@@ -103,7 +105,7 @@ Known limit: staging (`staging.edurima.com`, `staging-api.edurima.com`) and prod
 `.github/workflows/infra.yml` renders every component for both environments and validates the manifests with kubeconform. Locally:
 
 ```sh
-for env in staging prod; do for c in api worker web; do
+for env in staging prod; do for c in api worker transcoder web; do
   helm template $c infra/k8s/charts/app -f infra/k8s/values/$env/$c.yaml --namespace $env
 done; done | kubeconform -strict -summary -kubernetes-version 1.33.0 -
 ```

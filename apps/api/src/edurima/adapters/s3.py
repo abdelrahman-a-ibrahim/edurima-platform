@@ -8,6 +8,7 @@ call).
 """
 
 import asyncio
+from pathlib import Path
 from typing import TYPE_CHECKING
 
 import boto3
@@ -20,6 +21,7 @@ from edurima.core.storage import ObjectInfo, StoredFile
 # Type stubs are a development dependency; they are not in the production image.
 if TYPE_CHECKING:
     from mypy_boto3_s3 import S3Client
+    from mypy_boto3_s3.type_defs import CompletedPartTypeDef, ObjectIdentifierTypeDef
 
 
 def _client(settings: Settings, endpoint_url: str | None) -> "S3Client":
@@ -109,3 +111,111 @@ class S3Storage:
     async def delete(self, key: str) -> None:
         """Delete the object (S3 answers success for missing keys too)."""
         await asyncio.to_thread(self._client.delete_object, Bucket=self._bucket, Key=key)
+
+    async def delete_prefix(self, prefix: str) -> int:
+        """List and delete in batches of 1000, the most S3 accepts at once."""
+
+        def purge() -> int:
+            """Blocking loop over the pages of the listing."""
+            deleted = 0
+            pages = self._client.get_paginator("list_objects_v2").paginate(
+                Bucket=self._bucket, Prefix=prefix
+            )
+            for page in pages:
+                keys: list[ObjectIdentifierTypeDef] = [
+                    {"Key": item["Key"]} for item in page.get("Contents", [])
+                ]
+                if not keys:
+                    continue
+                answer = self._client.delete_objects(
+                    Bucket=self._bucket, Delete={"Objects": keys, "Quiet": True}
+                )
+                # S3 answers 200 even when some keys failed: raise so the caller retries.
+                if errors := answer.get("Errors"):
+                    raise RuntimeError(f"{len(errors)} objects were not deleted")
+                deleted += len(keys)
+            return deleted
+
+        return await asyncio.to_thread(purge)
+
+    # --- Large uploads in parts (#13) -----------------------------------------------
+    async def create_multipart(self, key: str, *, content_type: str) -> str:
+        """Open the upload; the content type is fixed here, not by the browser."""
+        answer = await asyncio.to_thread(
+            self._client.create_multipart_upload,
+            Bucket=self._bucket,
+            Key=key,
+            ContentType=content_type,
+        )
+        return answer["UploadId"]
+
+    def presign_part(self, key: str, upload_id: str, number: int, *, expires_in: int) -> str:
+        """Upload URL of one part."""
+        return self._signer.generate_presigned_url(
+            "upload_part",
+            Params={
+                "Bucket": self._bucket,
+                "Key": key,
+                "UploadId": upload_id,
+                "PartNumber": number,
+            },
+            ExpiresIn=expires_in,
+        )
+
+    async def complete_multipart(self, key: str, upload_id: str) -> bool:
+        """Join the parts storage has. The browser never needs to read an ETag."""
+
+        def complete() -> bool:
+            """List what arrived, then join it."""
+            pages = self._client.get_paginator("list_parts").paginate(
+                Bucket=self._bucket, Key=key, UploadId=upload_id
+            )
+            parts: list[CompletedPartTypeDef] = [
+                {"PartNumber": part["PartNumber"], "ETag": part["ETag"]}
+                for page in pages
+                for part in page.get("Parts", [])
+            ]
+            if not parts:
+                return False
+            self._client.complete_multipart_upload(
+                Bucket=self._bucket,
+                Key=key,
+                UploadId=upload_id,
+                MultipartUpload={"Parts": parts},
+            )
+            return True
+
+        try:
+            return await asyncio.to_thread(complete)
+        except ClientError as error:
+            # Already completed or aborted: the caller checks the object itself.
+            if error.response.get("Error", {}).get("Code") == "NoSuchUpload":
+                return False
+            raise
+
+    async def abort_multipart(self, key: str, upload_id: str) -> None:
+        """Drop the parts, which cost storage until then."""
+        try:
+            await asyncio.to_thread(
+                self._client.abort_multipart_upload,
+                Bucket=self._bucket,
+                Key=key,
+                UploadId=upload_id,
+            )
+        except ClientError as error:
+            if error.response.get("Error", {}).get("Code") != "NoSuchUpload":
+                raise
+
+    async def download_file(self, key: str, path: Path) -> None:
+        """Streamed download with boto3's parallel ranges and retries."""
+        await asyncio.to_thread(self._client.download_file, self._bucket, key, str(path))
+
+    async def upload_file(self, path: Path, key: str, *, content_type: str) -> None:
+        """Streamed upload."""
+        await asyncio.to_thread(
+            self._client.upload_file,
+            str(path),
+            self._bucket,
+            key,
+            ExtraArgs={"ContentType": content_type},
+        )

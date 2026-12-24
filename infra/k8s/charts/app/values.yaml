@@ -168,6 +168,15 @@ migration:
   command: ["alembic", "upgrade", "head"]
   timeoutSeconds: 600
 
+# --- Runs on a schedule instead of all the time (the transcoder, #13) ---------
+# Renders a CronJob and no Deployment. A run is never interrupted by a deploy,
+# and a new one doesn't start while the last is working.
+cronJob:
+  enabled: false
+  schedule: "*/5 * * * *"
+  # A run still going after this long is stopped.
+  timeoutSeconds: 43200
+
 # --- Scheduling --------------------------------------------------------------
 podAnnotations: {}
 nodeSelector: {}

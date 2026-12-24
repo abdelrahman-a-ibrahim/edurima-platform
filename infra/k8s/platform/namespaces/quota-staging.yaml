@@ -21,7 +21,7 @@ spec:
   hard:
     requests.cpu: "1"
     requests.memory: 2Gi
-    limits.memory: 4Gi
+    limits.memory: 5Gi
     pods: "15"
 ---
 # Storage and exposure. No LoadBalancer or NodePort services: traffic enters

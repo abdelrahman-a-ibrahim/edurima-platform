@@ -77,7 +77,7 @@ spec:
     matchExpressions:
       - key: app.kubernetes.io/name
         operator: In
-        values: ["api", "worker", "web"]
+        values: ["api", "worker", "transcoder", "web"]
   policyTypes: ["Egress"]
   egress:
     - to:

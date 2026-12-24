@@ -1,15 +1,16 @@
 # `media` module
 
-> Status: private lecture recordings are done (#163). Transcoding and secure playback for recorded courses come in phase 2 (#13, #14).
+> Status: lecture recordings (#163), payment screenshots (#152) and the video pipeline (#13) are done. Lessons and playback of the streams come next (#14).
 
 ## Purpose
-Files and video: private uploads, short-lived signed URLs, and later the transcoding pipeline and secure playback.
+Files and video: private uploads, short-lived signed URLs, and the pipeline that turns course videos into encrypted streams.
 
 ## Features
 - Recording upload (#163): an admin asks for a presigned PUT URL and the browser uploads the MP4 straight to the private bucket, so large files never pass through the API. Each upload gets a fresh key under `tenants/{tenant_id}/recordings/{session_id}/`.
 - Verification: before a key is attached the service checks that it sits under the lecture's prefix (no `..`), that the file exists, that its type is `video/mp4` and that it is at most `RECORDING_MAX_BYTES`. A file that fails the type or size check is deleted.
 - Playback: a signed GET URL valid for `MEDIA_URL_TTL_SECONDS` (5 minutes by default) plus `renew_after` (60% of the lifetime). The web player fetches a fresh URL silently before the old one expires and after a playback error, keeping the position, so the URL lifetime is never tied to the video length.
 - Payment screenshots (#152): the same signed upload for images, under `tenants/{tenant_id}/payment-proofs/`, with the exact size signed as well. `image_type()` reads the real type from the first bytes. `billing` owns the scan and the deletion.
+- Course videos (#13): see "Video pipeline" below.
 - Deletion when a recording is replaced or removed, or its lecture is deleted.
 - The bucket stays private: there are no public URLs, and the signed URL is the only way to read a file.
 
@@ -20,7 +21,17 @@ Files and video: private uploads, short-lived signed URLs, and later the transco
 - `playback_ticket(storage, settings, key) -> PlaybackTicket` (`url`, `expires_at`, `renew_after`).
 - `delete_recording(storage, key)`.
 
-The module has no router of its own: `cohorts` owns the recording endpoints and checks enrollment before it asks for a URL.
+Recordings have no router here: `cohorts` owns their endpoints and checks enrollment before it asks for a URL.
+
+`router.py` (admin only, creation and deletion audited):
+| Endpoint | What |
+| --- | --- |
+| `POST /admin/videos` | Start an upload: returns the video, the part size and the number of parts |
+| `POST /admin/videos/{id}/parts` | Signed upload URLs for up to 20 parts |
+| `POST /admin/videos/{id}/complete` | Join the parts, check the size, queue the video |
+| `GET /admin/videos` | The library, newest first |
+| `POST /admin/videos/{id}/retry` | Process a failed video again |
+| `DELETE /admin/videos/{id}` | Delete the video and its files |
 
 ## Connections
 - Depends on: `edurima.core.storage` (the `ObjectStorage` port), `edurima.core.config`, `edurima.core.errors`.
@@ -28,7 +39,7 @@ The module has no router of its own: `cohorts` owns the recording endpoints and 
 - Storage provider: `edurima.adapters.s3` (MinIO locally, Cloudflare R2 in production, AWS S3 later).
 
 ## Data
-No tables yet. The object key of a lecture's recording is stored in `cohort_sessions.recording_key`. Objects live under `tenants/{tenant_id}/...`, so every key is tenant-scoped.
+`videos`: title, status, source file, the transcoder's claim, and the result (length, qualities, folder, key). The object key of a lecture's recording is stored in `cohort_sessions.recording_key`. Objects live under `tenants/{tenant_id}/...`, so every key is tenant-scoped.
 
 ## Configuration
 | Variable | Default | Meaning |
@@ -36,8 +47,27 @@ No tables yet. The object key of a lecture's recording is stored in `cohort_sess
 | `MEDIA_URL_TTL_SECONDS` | `300` | Lifetime of a playback URL (30 to 3600) |
 | `RECORDING_UPLOAD_TTL_SECONDS` | `10800` | Lifetime of an upload URL (3 hours for large files on slow links) |
 | `RECORDING_MAX_BYTES` | `10737418240` | Largest recording accepted (10 GiB) |
+| `VIDEO_MAX_BYTES` | `21474836480` | Largest course video accepted (20 GiB) |
+| `VIDEO_UPLOAD_EXPIRY_HOURS` | `48` | An upload nobody finished is dropped after this |
+| `TRANSCODE_DIR` | system temp folder | Where the transcoder keeps the source and its output (up to twice the size of the source) |
+| `TRANSCODE_THREADS` | `0` | CPU threads for ffmpeg; 0 lets it decide |
 
 Bucket settings (`STORAGE_BACKEND`, `S3_*`) are described in `core/README.md`. The bucket needs a CORS rule that allows `PUT` and `GET` from the web origin; the web CSP allows the storage origin through `STORAGE_ORIGIN`.
 
+## Video pipeline (#13)
+1. **Upload.** The admin page cuts the MP4 into 64 MiB parts and sends three at a time straight to storage. A part that fails is sent again with a new URL, so a lost connection costs one part, not the file.
+2. **Claim.** `python -m edurima.transcoder` takes the oldest waiting video for five minutes and keeps renewing. If it dies, the next run starts over; after three dead runs the video is marked failed. A run that lost its claim can't save anything.
+3. **Transcode** (`transcoding.py`). One ffmpeg run makes 360p, 720p and 1080p (never larger than the source), in six-second segments that line up, so the player can change quality at any segment. A poster image is taken from a tenth of the way in.
+4. **Encrypt.** Segments use AES-128 with a new random key per run. The segments are in the bucket and the key is in the database, so a leak of one of them shows nothing. Playlists hold the placeholder `edurima:key`, never an address.
+5. **Publish.** Files go to `tenants/{tenant}/videos/{id}/hls/{run}/`; the row points there only when everything is uploaded.
+
+ffmpeg reads the upload only as an MP4 from a local file: a crafted file can't make it open other files or addresses.
+
+The process is not a job of the queue: jobs hold a database transaction and a five-minute lease, and a video can take an hour. In Kubernetes a CronJob starts it every five minutes and it exits when nothing waits (`infra/k8s/values/*/transcoder.yaml`). It has its own image, because ffmpeg adds about 550 MB that the API doesn't need.
+
+Locally: `docker compose --profile video up -d transcoder`, or `uv run python -m edurima.transcoder --watch` with ffmpeg installed.
+
 ## How to test
+`uv run pytest tests/modules/test_videos.py` (the transcoding tests need ffmpeg and are skipped without it).
+
 `uv run pytest tests/modules/test_recordings.py`. The tests use `MemoryStorage`, plus an offline check of the S3 signatures. Set `S3_TEST_ENDPOINT=http://localhost:9000` with MinIO running (`docker compose up minio minio-init`) to also run the real upload and download round trip.

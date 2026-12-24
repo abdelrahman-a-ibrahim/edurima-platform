@@ -52,7 +52,7 @@ needs a health check for `Application` to do this; it is in
 | 2 | `jitsi` | Jitsi Meet for live lectures, token-only rooms (#173) | platform |
 | 2 | `logging` | Loki (14-day log store) and Alloy (log shipper DaemonSet) (#117) | platform |
 | 3 | `cert-manager-issuers` | Let's Encrypt ClusterIssuers | platform |
-| 3 | `{staging,prod}-{api,worker,web}` | the app chart with `values/<env>/<component>.yaml` | edurima |
+| 3 | `{staging,prod}-{api,worker,transcoder,web}` | the app chart with `values/<env>/<component>.yaml` | edurima |
 
 ## Projects (least privilege)
 

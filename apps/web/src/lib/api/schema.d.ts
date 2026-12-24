@@ -503,6 +503,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/videos": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Videos
+         * @description The video library, newest first.
+         */
+        get: operations["admin_videos_admin_videos_get"];
+        put?: never;
+        /**
+         * Admin Start Video
+         * @description Start uploading an MP4 in parts; audited.
+         */
+        post: operations["admin_start_video_admin_videos_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/videos/{video_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Admin Delete Video
+         * @description Delete a video and all its files; audited.
+         */
+        delete: operations["admin_delete_video_admin_videos__video_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/videos/{video_id}/complete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Finish Video
+         * @description Every part is sent: queue the video for transcoding.
+         */
+        post: operations["admin_finish_video_admin_videos__video_id__complete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/videos/{video_id}/parts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Video Parts
+         * @description Upload URLs for the next parts (ask again for a part that failed).
+         */
+        post: operations["admin_video_parts_admin_videos__video_id__parts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/videos/{video_id}/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Retry Video
+         * @description Transcode a failed video again.
+         */
+        post: operations["admin_retry_video_admin_videos__video_id__retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/google/callback": {
         parameters: {
             query?: never;
@@ -2418,6 +2522,24 @@ export interface components {
             subtotal_minor: number;
         };
         /**
+         * PartOut
+         * @description Where to ``PUT`` one part.
+         */
+        PartOut: {
+            /** Number */
+            number: number;
+            /** Url */
+            url: string;
+        };
+        /**
+         * PartsIn
+         * @description The parts the browser is about to send.
+         */
+        PartsIn: {
+            /** Numbers */
+            numbers: number[];
+        };
+        /**
          * PasswordChangeIn
          * @description Change the password while logged in (#251): proves the current one first.
          */
@@ -2648,6 +2770,17 @@ export interface components {
             token: string;
         };
         /**
+         * UploadOut
+         * @description How to cut the file: every part has ``part_bytes``, except the last.
+         */
+        UploadOut: {
+            /** Part Bytes */
+            part_bytes: number;
+            /** Part Count */
+            part_count: number;
+            video: components["schemas"]["VideoOut"];
+        };
+        /**
          * UserOut
          * @description The logged-in user's own profile.
          */
@@ -2684,6 +2817,47 @@ export interface components {
             msg: string;
             /** Error Type */
             type: string;
+        };
+        /**
+         * VideoIn
+         * @description The file an admin is about to upload.
+         */
+        VideoIn: {
+            /** Size */
+            size: number;
+            /** Title */
+            title: string;
+        };
+        /**
+         * VideoOut
+         * @description One video of the library.
+         */
+        VideoOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Error */
+            error: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Qualities */
+            qualities: number[];
+            /** Source Bytes */
+            source_bytes: number;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "uploading" | "uploaded" | "processing" | "ready" | "failed";
+            /** Title */
+            title: string;
         };
         /**
          * WaitlistOut
@@ -2733,7 +2907,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -3625,6 +3799,198 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminRecordingUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_videos_admin_videos_get: {
+        parameters: {
+            query?: {
+                /** @description Last id of the previous page */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_start_video_admin_videos_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["VideoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_video_admin_videos__video_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_finish_video_admin_videos__video_id__complete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_video_parts_admin_videos__video_id__parts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PartsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PartOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_retry_video_admin_videos__video_id__retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VideoOut"];
                 };
             };
             /** @description Validation Error */

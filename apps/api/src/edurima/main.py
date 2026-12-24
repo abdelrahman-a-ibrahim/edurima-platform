@@ -38,6 +38,7 @@ from edurima.modules.cohorts.student_router import router as live_router
 from edurima.modules.cohorts.webhook_router import router as jitsi_events_router
 from edurima.modules.leads.router import router as leads_router
 from edurima.modules.learning.admin_router import router as enrollments_admin_router
+from edurima.modules.media.router import router as videos_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -139,6 +140,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(cohorts_admin_router)
     app.include_router(enrollments_admin_router)
     app.include_router(leads_router)
+    app.include_router(videos_router)
     app.include_router(admin_router)
 
     # Tracing is enabled only when an OTLP endpoint is configured.

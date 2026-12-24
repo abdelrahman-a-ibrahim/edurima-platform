@@ -3,6 +3,7 @@
 # Edurima API image.
 # Targets:
 #   dev   - hot-reload image used by docker-compose (source is mounted)
+#   transcoder - prod plus ffmpeg, only for the video CronJob (#13)
 #   prod  - minimal runtime image used in Kubernetes (default target)
 # Builds for linux/arm64 (Oracle VM) and linux/amd64 (CI, other clouds).
 # -----------------------------------------------------------------------------
@@ -35,8 +36,8 @@ ENV PATH="/app/.venv/bin:$PATH"
 # nosemgrep: dockerfile.security.missing-user.missing-user
 CMD ["uvicorn", "edurima.main:app", "--host", "0.0.0.0", "--port", "8000", "--reload"]
 
-# --- Prod: only the virtualenv and source, running as a non-root user --------
-FROM base AS prod
+# --- Runtime: only the virtualenv and source, running as a non-root user -----
+FROM base AS runtime
 # Apply the latest Debian security fixes: the base tag can lag behind them, and
 # the CI image scan (Trivy, #61) fails on fixable HIGH/CRITICAL findings.
 RUN apt-get update && apt-get upgrade -y --no-install-recommends \
@@ -50,6 +51,18 @@ COPY --chown=app:app alembic.ini ./
 COPY --chown=app:app migrations ./migrations
 ENV PATH="/app/.venv/bin:$PATH"
 USER 10001
+
+# --- Transcoder: ffmpeg adds hundreds of megabytes and many libraries that read
+# untrusted files, so it stays out of the image that serves the API.
+FROM runtime AS transcoder
+USER root
+RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg \
+    && rm -rf /var/lib/apt/lists/*
+USER 10001
+CMD ["python", "-m", "edurima.transcoder"]
+
+# --- Prod: the API (and, with another command, the worker) --------------------
+FROM runtime AS prod
 EXPOSE 8000
 # Graceful shutdown: on SIGTERM uvicorn stops accepting connections and waits up
 # to 20 s for in-flight requests, inside the pod's 30 s grace period (#135).

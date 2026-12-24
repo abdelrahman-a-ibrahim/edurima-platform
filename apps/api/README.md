@@ -18,6 +18,7 @@ apps/api/
 │   ├── main.py           App factory (create_app) and the uvicorn entry point
 │   ├── models.py         Registers every module's models for Alembic
 │   ├── worker.py         Background worker (python -m edurima.worker)
+│   ├── transcoder.py     Video transcoder (python -m edurima.transcoder), needs ffmpeg
 │   ├── handlers.py       Registers every module's job handlers
 │   ├── seed.py           Dev/staging seed data
 │   ├── core/             Config, database, tenancy, errors, logging, metrics, health (see core/README.md)

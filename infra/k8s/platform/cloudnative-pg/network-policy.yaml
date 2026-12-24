@@ -8,7 +8,7 @@
 # -----------------------------------------------------------------------------
 
 # Who may reach a Postgres instance:
-#   - the API, the worker and the API's migration job, in this namespace only,
+#   - the API, the worker, the transcoder and the API's migration job, in this namespace only,
 #     on 5432 (pods named by the app chart's app.kubernetes.io/name label);
 #   - PgBouncer (#136) in this namespace, on 5432;
 #   - the other instances of the cluster (streaming replication on 5432,
@@ -34,7 +34,7 @@ spec:
             matchExpressions:
               - key: app.kubernetes.io/name
                 operator: In
-                values: [api, worker, api-migrate]
+                values: [api, worker, transcoder, api-migrate]
         - podSelector:
             matchLabels:
               cnpg.io/podRole: pooler
@@ -67,7 +67,7 @@ spec:
       ports:
         - { port: 9187, protocol: TCP }
 ---
-# Who may reach PgBouncer (#136): the API and the worker in this namespace,
+# Who may reach PgBouncer (#136): the API, the worker and the transcoder in this namespace,
 # on 5432. The web pods and every other namespace are refused, as for
 # Postgres itself.
 apiVersion: networking.k8s.io/v1
@@ -87,7 +87,7 @@ spec:
             matchExpressions:
               - key: app.kubernetes.io/name
                 operator: In
-                values: [api, worker]
+                values: [api, worker, transcoder]
       ports:
         - { port: 5432, protocol: TCP }
 ---

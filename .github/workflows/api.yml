@@ -71,5 +71,9 @@ jobs:
       - name: Migrations apply cleanly (upgrade, downgrade, upgrade)
         run: uv run alembic upgrade head && uv run alembic downgrade base && uv run alembic upgrade head
 
+      # The transcoding tests (#13) run the real program; without it they are skipped.
+      - name: Install ffmpeg
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+
       - name: Tests (pytest + coverage)
         run: uv run pytest

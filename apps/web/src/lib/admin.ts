@@ -155,8 +155,32 @@ export async function listLeads(query: {
   }
 }
 
+export type AdminVideo = components["schemas"]["VideoOut"];
+
+/** The video library (#13), newest first; `before` is the last id seen. */
+export async function listVideos(query: {
+  before?: string;
+  limit?: number;
+}): Promise<Loaded<AdminVideo[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/videos", { params: { query } });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type AuditEntry = components["schemas"]["AuditEntryOut"];
-export const AUDIT_TARGETS = ["order", "coupon", "course", "cohort", "session", "lead"] as const;
+export const AUDIT_TARGETS = [
+  "order",
+  "coupon",
+  "course",
+  "cohort",
+  "session",
+  "lead",
+  "video",
+] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 
 /** Narrow a ?target= value to a known target kind (undefined: everything). */

@@ -11,6 +11,7 @@ from storage with presigned URLs that expire within minutes.
 
 import hashlib
 from dataclasses import dataclass
+from pathlib import Path
 from typing import Annotated, Protocol
 from urllib.parse import quote
 
@@ -62,6 +63,36 @@ class ObjectStorage(Protocol):
         """Delete the object (deleting a missing key is not an error)."""
         ...
 
+    async def delete_prefix(self, prefix: str) -> int:
+        """Delete every object whose key starts with ``prefix``; return how many."""
+        ...
+
+    # --- Large uploads in parts (#13) -------------------------------------------
+    async def create_multipart(self, key: str, *, content_type: str) -> str:
+        """Open an upload in parts and return its id."""
+        ...
+
+    def presign_part(self, key: str, upload_id: str, number: int, *, expires_in: int) -> str:
+        """URL that accepts a ``PUT`` of one part (numbers start at 1)."""
+        ...
+
+    async def complete_multipart(self, key: str, upload_id: str) -> bool:
+        """Join the stored parts into the object; ``False`` when nothing was uploaded."""
+        ...
+
+    async def abort_multipart(self, key: str, upload_id: str) -> None:
+        """Drop an unfinished upload and its parts (an unknown id is not an error)."""
+        ...
+
+    # --- Files on this machine (the transcoder, #13) ------------------------------
+    async def download_file(self, key: str, path: Path) -> None:
+        """Copy the object to ``path`` without loading it into memory."""
+        ...
+
+    async def upload_file(self, path: Path, key: str, *, content_type: str) -> None:
+        """Store the file at ``path``."""
+        ...
+
 
 class MemoryStorage:
     """In-process storage for tests and runs without S3.
@@ -74,6 +105,8 @@ class MemoryStorage:
         """Start with an empty bucket."""
         self.objects: dict[str, ObjectInfo] = {}
         self.contents: dict[str, bytes] = {}
+        # Open uploads in parts: upload id -> part number -> data.
+        self.parts: dict[str, dict[int, bytes]] = {}
 
     def put(self, key: str, data: bytes, content_type: str) -> None:
         """Store a file, as a browser would with a signed URL (tests only)."""
@@ -106,6 +139,44 @@ class MemoryStorage:
         """Forget the object."""
         self.objects.pop(key, None)
         self.contents.pop(key, None)
+
+    async def delete_prefix(self, prefix: str) -> int:
+        """Forget every object under the prefix."""
+        keys = [key for key in self.objects if key.startswith(prefix)]
+        for key in keys:
+            await self.delete(key)
+        return len(keys)
+
+    async def create_multipart(self, key: str, *, content_type: str) -> str:
+        """Open an upload; the id carries the type for ``complete_multipart``."""
+        upload_id = f"{len(self.parts) + 1}:{content_type}"
+        self.parts[upload_id] = {}
+        return upload_id
+
+    def presign_part(self, key: str, upload_id: str, number: int, *, expires_in: int) -> str:
+        """Fake part URL."""
+        return f"memory://part/{quote(key)}?number={number}&expires_in={expires_in}"
+
+    async def complete_multipart(self, key: str, upload_id: str) -> bool:
+        """Join the parts that tests put into ``parts``."""
+        parts = self.parts.pop(upload_id, {})
+        if not parts:
+            return False
+        data = b"".join(parts[number] for number in sorted(parts))
+        self.put(key, data, upload_id.split(":", 1)[1])
+        return True
+
+    async def abort_multipart(self, key: str, upload_id: str) -> None:
+        """Forget the parts."""
+        self.parts.pop(upload_id, None)
+
+    async def download_file(self, key: str, path: Path) -> None:
+        """Write the stored contents to a file."""
+        path.write_bytes(self.contents[key])  # noqa: ASYNC240 (tests only)
+
+    async def upload_file(self, path: Path, key: str, *, content_type: str) -> None:
+        """Store a file's contents."""
+        self.put(key, path.read_bytes(), content_type)  # noqa: ASYNC240 (tests only)
 
 
 def create_storage(settings: Settings) -> ObjectStorage:

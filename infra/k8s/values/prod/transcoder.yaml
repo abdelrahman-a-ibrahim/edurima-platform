@@ -1,0 +1,55 @@
+# -----------------------------------------------------------------------------
+# Video transcoder in prod (#13): every five minutes a pod looks for uploaded
+# videos, turns them into encrypted HLS streams with ffmpeg, and exits.
+# -----------------------------------------------------------------------------
+component: transcoder
+
+# The api image plus ffmpeg (Dockerfile target "transcoder").
+image:
+  repository: ghcr.io/abdelrahman-a-ibrahim/edurima-transcoder
+  tag: main
+
+imagePullSecrets:
+  - name: ghcr
+
+cronJob:
+  enabled: true
+
+# No Deployment and no HTTP.
+containerPort: 0
+service:
+  enabled: false
+podDisruptionBudget:
+  enabled: false
+
+# On SIGTERM it stops ffmpeg and gives the video back to the queue.
+terminationGracePeriodSeconds: 30
+
+# Same database and bucket as the api.
+env:
+  EDURIMA_ENV: prod
+  LOG_LEVEL: INFO
+  REDIS_URL: redis://valkey:6379/0
+  STORAGE_BACKEND: s3
+  S3_REGION: auto
+  S3_BUCKET: edurima-private
+  ANTIVIRUS_BACKEND: clamd
+  # Never use both cores of the node: live lectures come first.
+  TRANSCODE_THREADS: "1"
+
+envFromSecrets:
+  - edurima-api
+
+# The source file and its stream are on the node's disk while it works
+# (VIDEO_MAX_BYTES is 20 GiB).
+writableDirSizeLimit: 40Gi
+
+# Uses the CPU nobody else needs; the first to be evicted (#298). An evicted
+# video is picked up again by the next run.
+priorityClassName: edurima-best-effort
+resources:
+  requests:
+    cpu: 10m
+    memory: 256Mi
+  limits:
+    memory: 2Gi

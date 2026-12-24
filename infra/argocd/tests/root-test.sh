@@ -566,7 +566,7 @@ pass "ClamAV flags the EICAR file, passes a clean one, and answers workers only"
 # node (2 OCPU). Requests above that would leave pods Pending.
 # The app pods cannot run here (private images), so their requests are added
 # from the values files: prod api and web 2 x 100m each, worker 50m; staging
-# 3 x 25m. metrics-server (100m) is off in this k3s. Test probes and Trivy scan
+# 3 x 25m, and a transcoder run in each (10m). metrics-server (100m) is off in this k3s. Test probes and Trivy scan
 # jobs (they wait for free CPU) are left out.
 # ---------------------------------------------------------------------------
 k get pods -A -o json > "$WORK/pods.json"
@@ -575,8 +575,8 @@ import json, sys
 from collections import defaultdict
 
 NODE_CPU = 2000
-APP_CPU = {"edurima-critical": 400, "edurima-platform": 50, "edurima-best-effort": 75}
-APP_MEM = {"edurima-critical": 1024, "edurima-platform": 256, "edurima-best-effort": 768}
+APP_CPU = {"edurima-critical": 400, "edurima-platform": 50, "edurima-best-effort": 95}
+APP_MEM = {"edurima-critical": 1024, "edurima-platform": 256, "edurima-best-effort": 1280}
 UNITS = {"Ki": 1 / 1024, "Mi": 1, "Gi": 1024}
 # (namespace, pod name prefix): expected class.
 EXPECTED = {
@@ -616,7 +616,7 @@ for pod in json.load(open(sys.argv[1]))["items"]:
                 bad.append(f"{ns}/{name} is {cls}, expected {want}")
     if pod["status"]["phase"] in ("Succeeded", "Failed") or "probe" in name.split("-")[1:]:
         continue
-    if name.startswith("scan-") or (ns in ("staging", "prod") and app in ("api", "web", "worker", "api-migrate")):
+    if name.startswith("scan-") or (ns in ("staging", "prod") and app in ("api", "web", "worker", "transcoder", "api-migrate")):
         continue
     for container in pod["spec"]["containers"]:
         requests = container.get("resources", {}).get("requests", {})

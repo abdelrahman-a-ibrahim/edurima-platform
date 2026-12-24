@@ -69,7 +69,7 @@ jobs:
       - name: Render and validate
         run: |
           for env in staging prod; do
-            for component in api worker web; do
+            for component in api worker transcoder web; do
               docker run --rm -v "$PWD/infra/k8s:/k" -w /k "$HELM_IMAGE" \
                 template "$component" charts/app -f "values/$env/$component.yaml" --namespace "$env"
             done
@@ -160,7 +160,7 @@ jobs:
         run: |
           mkdir -p .rendered
           for env in staging prod; do
-            for component in api worker web; do
+            for component in api worker transcoder web; do
               docker run --rm -v "$PWD/infra/k8s:/k" -w /k "$HELM_IMAGE" \
                 template "$component" charts/app -f "values/$env/$component.yaml" --namespace "$env" \
                 | sed "s/^metadata:$/metadata:\n  namespace: $env/" > ".rendered/$env-$component.yaml"

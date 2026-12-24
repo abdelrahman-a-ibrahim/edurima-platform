@@ -1,7 +1,9 @@
 {{- /*
 The component's pods. Stateless (scalability.md §2): any replica can serve
 any request, so they can be added, removed and replaced freely.
+A component that runs on a schedule has cronjob.yaml instead.
 */ -}}
+{{- if not .Values.cronJob.enabled }}
 apiVersion: apps/v1
 kind: Deployment
 metadata:
@@ -120,3 +122,4 @@ spec:
       volumes:
         {{- . | trim | nindent 8 }}
       {{- end }}
+{{- end }}

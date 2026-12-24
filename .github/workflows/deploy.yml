@@ -3,7 +3,7 @@
 # whatever the values files on main say, so delivering means one commit.
 #
 # - Staging, automatic: when the images workflow (#61) finishes green on
-#   main, this pins infra/k8s/values/staging/{api,worker,web}.yaml to that
+#   main, this pins infra/k8s/values/staging/{api,worker,transcoder,web}.yaml to that
 #   commit's SHA and image digests and pushes the commit to main.
 # - Prod, deliberate: pushing a git tag vX.Y.Z pins
 #   infra/k8s/values/prod/*.yaml to the images of the tagged commit. The tag
@@ -103,13 +103,13 @@ jobs:
           SHA: ${{ steps.target.outputs.sha }}
         run: |
           owner="${GITHUB_REPOSITORY_OWNER,,}"
-          for app in api web; do
+          for app in api web transcoder; do
             d=$(docker buildx imagetools inspect "ghcr.io/$owner/edurima-$app:$SHA" --format '{{.Manifest.Digest}}')
             echo "$app: $d"
             echo "$app=$d" >> "$GITHUB_OUTPUT"
           done
 
-      # Pin the three components. The worker runs the api image.
+      # Pin the four components. The worker runs the api image.
       - name: Pin values
         if: steps.target.outputs.env != ''
         env:
@@ -117,12 +117,14 @@ jobs:
           SHA: ${{ steps.target.outputs.sha }}
           API: ${{ steps.digests.outputs.api }}
           WEB: ${{ steps.digests.outputs.web }}
+          TRANSCODER: ${{ steps.digests.outputs.transcoder }}
         run: |
           s=infra/k8s/scripts/set-image.py
           d="infra/k8s/values/$ENV_NAME"
           python3 "$s" "$d/api.yaml" "$SHA" "$API"
           python3 "$s" "$d/worker.yaml" "$SHA" "$API"
           python3 "$s" "$d/web.yaml" "$SHA" "$WEB"
+          python3 "$s" "$d/transcoder.yaml" "$SHA" "$TRANSCODER"
 
       # Commit and push; on a race with another push, rebase and retry.
       # Nothing to commit (same digests) is a normal outcome.

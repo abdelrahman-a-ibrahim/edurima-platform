@@ -2774,6 +2774,45 @@
         "title": "OrderOut",
         "type": "object"
       },
+      "PartOut": {
+        "description": "Where to ``PUT`` one part.",
+        "properties": {
+          "number": {
+            "title": "Number",
+            "type": "integer"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "number",
+          "url"
+        ],
+        "title": "PartOut",
+        "type": "object"
+      },
+      "PartsIn": {
+        "description": "The parts the browser is about to send.",
+        "properties": {
+          "numbers": {
+            "items": {
+              "minimum": 1.0,
+              "type": "integer"
+            },
+            "maxItems": 20,
+            "minItems": 1,
+            "title": "Numbers",
+            "type": "array"
+          }
+        },
+        "required": [
+          "numbers"
+        ],
+        "title": "PartsIn",
+        "type": "object"
+      },
       "PasswordChangeIn": {
         "description": "Change the password while logged in (#251): proves the current one first.",
         "properties": {
@@ -3181,6 +3220,29 @@
         "title": "TokenIn",
         "type": "object"
       },
+      "UploadOut": {
+        "description": "How to cut the file: every part has ``part_bytes``, except the last.",
+        "properties": {
+          "part_bytes": {
+            "title": "Part Bytes",
+            "type": "integer"
+          },
+          "part_count": {
+            "title": "Part Count",
+            "type": "integer"
+          },
+          "video": {
+            "$ref": "#/components/schemas/VideoOut"
+          }
+        },
+        "required": [
+          "video",
+          "part_bytes",
+          "part_count"
+        ],
+        "title": "UploadOut",
+        "type": "object"
+      },
       "UserOut": {
         "description": "The logged-in user's own profile.",
         "properties": {
@@ -3269,6 +3331,104 @@
           "type"
         ],
         "title": "ValidationError",
+        "type": "object"
+      },
+      "VideoIn": {
+        "description": "The file an admin is about to upload.",
+        "properties": {
+          "size": {
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "integer"
+          },
+          "title": {
+            "maxLength": 200,
+            "minLength": 1,
+            "pattern": "\\S",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "size"
+        ],
+        "title": "VideoIn",
+        "type": "object"
+      },
+      "VideoOut": {
+        "description": "One video of the library.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "duration_seconds": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Duration Seconds"
+          },
+          "error": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Error"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "qualities": {
+            "items": {
+              "type": "integer"
+            },
+            "title": "Qualities",
+            "type": "array"
+          },
+          "source_bytes": {
+            "title": "Source Bytes",
+            "type": "integer"
+          },
+          "status": {
+            "enum": [
+              "uploading",
+              "uploaded",
+              "processing",
+              "ready",
+              "failed"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "created_at",
+          "title",
+          "status",
+          "error",
+          "source_bytes",
+          "duration_seconds",
+          "qualities"
+        ],
+        "title": "VideoOut",
         "type": "object"
       },
       "WaitlistOut": {
@@ -3382,7 +3542,8 @@
                     "course",
                     "cohort",
                     "session",
-                    "lead"
+                    "lead",
+                    "video"
                   ],
                   "type": "string"
                 },
@@ -4766,6 +4927,298 @@
           }
         },
         "summary": "Admin Start Recording Upload",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/videos": {
+      "get": {
+        "description": "The video library, newest first.",
+        "operationId": "admin_videos_admin_videos_get",
+        "parameters": [
+          {
+            "description": "Last id of the previous page",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last id of the previous page",
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 200,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/VideoOut"
+                  },
+                  "title": "Response Admin Videos Admin Videos Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Videos",
+        "tags": [
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Start uploading an MP4 in parts; audited.",
+        "operationId": "admin_start_video_admin_videos_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/VideoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/UploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Start Video",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/videos/{video_id}": {
+      "delete": {
+        "description": "Delete a video and all its files; audited.",
+        "operationId": "admin_delete_video_admin_videos__video_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Delete Video",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/videos/{video_id}/complete": {
+      "post": {
+        "description": "Every part is sent: queue the video for transcoding.",
+        "operationId": "admin_finish_video_admin_videos__video_id__complete_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Finish Video",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/videos/{video_id}/parts": {
+      "post": {
+        "description": "Upload URLs for the next parts (ask again for a part that failed).",
+        "operationId": "admin_video_parts_admin_videos__video_id__parts_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PartsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/PartOut"
+                  },
+                  "title": "Response Admin Video Parts Admin Videos  Video Id  Parts Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Video Parts",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/videos/{video_id}/retry": {
+      "post": {
+        "description": "Transcode a failed video again.",
+        "operationId": "admin_retry_video_admin_videos__video_id__retry_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "video_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Video Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/VideoOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Retry Video",
         "tags": [
           "admin"
         ]

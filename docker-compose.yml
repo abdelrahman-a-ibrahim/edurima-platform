@@ -80,6 +80,17 @@ services:
     depends_on:
       postgres: { condition: service_healthy }
 
+  # Video transcoder: optional, builds an image with ffmpeg (#13). Start it with:
+  #   docker compose --profile video up -d transcoder
+  transcoder:
+    build: { context: apps/api, target: transcoder }
+    profiles: [video]
+    env_file: [.env]
+    command: ["python", "-m", "edurima.transcoder", "--watch"]
+    depends_on:
+      postgres: { condition: service_healthy }
+      minio: { condition: service_started }
+
   # Web with hot reload (Next.js dev server).
   web:
     build: { context: ., dockerfile: apps/web/Dockerfile, target: dev }
