@@ -11,6 +11,7 @@ import { useState } from "react";
 import { Alert } from "@/components/forms/alert";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
+import { isAvailable } from "@/config/features";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, withRefresh } from "@/lib/api/client";
@@ -28,6 +29,7 @@ type Fields = {
   title_ar: string;
   video_id: string | null;
   release_at: string | null;
+  app_only: boolean;
 };
 type Text = Pick<Dictionary, "adminLessons" | "adminVideos" | "adminFiles" | "errors">;
 
@@ -62,6 +64,7 @@ function LessonForm({
     date: release.date,
     time: release.time,
   });
+  const [appOnly, setAppOnly] = useState(lesson?.app_only ?? false);
   const [busy, setBusy] = useState(false);
   const set =
     (key: keyof typeof v) => (e: React.ChangeEvent<HTMLInputElement | HTMLSelectElement>) =>
@@ -80,6 +83,7 @@ function LessonForm({
       title_ar: v.title_ar.trim() || title,
       video_id: v.video_id || null,
       release_at: toUtc(v.date, v.time),
+      app_only: appOnly,
     });
     setBusy(false);
   }
@@ -123,6 +127,18 @@ function LessonForm({
         />
       </div>
       <p className="text-ink-muted text-xs">{a.releaseHint}</p>
+      {/* Only once there is an app to watch in (#170). */}
+      {isAvailable("apps") && (
+        <label className="flex items-center gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="accent-accent size-4"
+            checked={appOnly}
+            onChange={(e) => setAppOnly(e.target.checked)}
+          />
+          {a.appOnly}
+        </label>
+      )}
       <div className="flex gap-2">
         <Button type="submit" disabled={busy || !v.title_en.trim()}>
           {lesson ? a.save : a.add}

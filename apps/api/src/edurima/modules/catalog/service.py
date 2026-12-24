@@ -31,6 +31,8 @@ class CourseInfo:
     teaching_language: str
     price_egp_minor: int
     price_usd_minor: int
+    # Its videos play only in our apps (#170).
+    app_only: bool
 
 
 def _info(course: Course) -> CourseInfo:
@@ -48,6 +50,7 @@ def _info(course: Course) -> CourseInfo:
         teaching_language=course.teaching_language,
         price_egp_minor=course.price_egp_minor,
         price_usd_minor=course.price_usd_minor,
+        app_only=course.app_only,
     )
 
 

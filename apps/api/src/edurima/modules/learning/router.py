@@ -39,8 +39,10 @@ class MyLessonOut(BaseModel):
     title_ar: str
     released: bool
     release_at: datetime | None
-    # False while locked, or while its video is still being prepared.
+    # False while locked, while its video is still being prepared, or when app-only.
     playable: bool
+    # Plays only in our apps (#170).
+    app_only: bool
     duration_seconds: float | None
     position_seconds: int
     completed: bool
@@ -107,6 +109,7 @@ async def my_course(course_id: UUID, user: CurrentUser, session: ReadSession) ->
                 released=v.released,
                 release_at=v.lesson.release_at,
                 playable=v.playable,
+                app_only=v.app_only,
                 duration_seconds=v.duration_seconds,
                 position_seconds=v.position_seconds,
                 completed=v.completed,

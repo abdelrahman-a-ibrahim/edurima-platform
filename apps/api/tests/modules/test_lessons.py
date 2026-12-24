@@ -169,6 +169,47 @@ def test_a_lesson_opens_at_its_release_date(
     assert student.get(f"/lessons/{lesson_id}/stream/key").status_code == 200
 
 
+@pytest.mark.parametrize("whole_course", [False, True])
+def test_app_only_lessons_never_stream_to_the_web(
+    student: TestClient,  # noqa: F811
+    app_settings: Settings,  # noqa: F811
+    whole_course: bool,
+) -> None:
+    """Chosen for the lesson or for its whole course (#170)."""
+    course_id = _course()
+    hidden = _lesson(course_id, _video(student), app_only=not whole_course)
+    other = _lesson(course_id, _video(student), position=2)
+    if whole_course:
+        change = update(Course).where(Course.id == course_id).values(app_only=True)
+        _db(lambda s: s.execute(change))
+    _enroll(student, course_id)
+
+    # The playlists and the key are refused, whatever the browser claims to be.
+    for name in ("master.m3u8", "720p.m3u8", "key"):
+        r = student.get(
+            f"/lessons/{hidden}/stream/{name}", headers={"User-Agent": "EdurimaApp/1.0 iOS"}
+        )
+        assert (r.status_code, r.json()["reason"]) == (403, "app_only")
+    assert student.get(f"/lessons/{other}/stream/key").status_code == (403 if whole_course else 200)
+
+    # The page can say why, and "Continue" skips what can't play here.
+    detail = student.get(f"/me/courses/{course_id}").json()
+    assert [x["app_only"] for x in detail["lessons"]] == [True, whole_course]
+    assert [x["playable"] for x in detail["lessons"]] == [False, not whole_course]
+    assert detail["next_lesson_id"] == (None if whole_course else str(other))
+    # Buyers see it before they pay, and the lesson's files stay on the web.
+    slug = _db(lambda s: s.scalar(select(Course.slug).where(Course.id == course_id)))
+    outline = student.get(f"/catalog/recorded-courses/{slug}").json()["lessons"]
+    assert [x["app_only"] for x in outline] == [True, whole_course]
+    assert student.get(f"/lessons/{hidden}/attachments").status_code == 200
+
+    # Admins preview everything.
+    admin_headers = _admin_headers(app_settings)
+    with TestClient(student.app) as admin:
+        r = admin.get(f"/lessons/{hidden}/stream/key", headers=admin_headers)
+        assert r.status_code == 200
+
+
 def test_unknown_qualities_and_unfinished_videos(student: TestClient) -> None:  # noqa: F811
     course_id = _course()
     ready = _lesson(course_id, _video(student))

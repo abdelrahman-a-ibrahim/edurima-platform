@@ -92,6 +92,8 @@ class Lesson(IdMixin, TimestampMixin, TenantMixin, Base):
     )
     # Students can watch from this moment (weekly drip). Empty: at once.
     release_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Plays only in our apps, even when its course does not ask for that (#170).
+    app_only: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
 
 
 class LessonAttachment(IdMixin, TimestampMixin, TenantMixin, Base):

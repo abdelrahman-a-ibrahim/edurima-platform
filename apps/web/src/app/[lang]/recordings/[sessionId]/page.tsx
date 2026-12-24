@@ -34,7 +34,7 @@ async function Recording({ params }: { params: Params }) {
   const { lang, sessionId } = await params;
   if (!isLocale(lang)) notFound();
   const locale: Locale = lang;
-  await requireUser(locale, `/${locale}/recordings/${sessionId}`);
+  const user = await requireUser(locale, `/${locale}/recordings/${sessionId}`);
   const [t, cohorts] = await Promise.all([getDictionary(locale), getMyCohorts()]);
 
   // Only lectures of the student's own cohorts that have a recording.
@@ -62,11 +62,18 @@ async function Recording({ params }: { params: Params }) {
           </h1>
         </header>
       )}
-      <RecordingPlayer
-        sessionId={sessionId}
-        locale={locale}
-        t={{ recording: t.recording, player: t.player }}
-      />
+      {/* The API refuses these to the web too (#170); admins can preview. */}
+      {found?.cohort.app_only && user.role !== "admin" ? (
+        <p className="border-stroke rounded-3xl border-2 border-dashed p-10 text-center">
+          {t.recording.inApp}
+        </p>
+      ) : (
+        <RecordingPlayer
+          sessionId={sessionId}
+          locale={locale}
+          t={{ recording: t.recording, player: t.player }}
+        />
+      )}
     </div>
   );
 }

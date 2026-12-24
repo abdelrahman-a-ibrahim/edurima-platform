@@ -10,7 +10,7 @@
 export type ProductKey = "liveCourses" | "recordedCourses" | "workshops" | "labs" | "consulting";
 
 /** Everything that can be switched on: products plus capabilities such as online booking. */
-export type FeatureKey = ProductKey | "booking" | "paymob" | "series";
+export type FeatureKey = ProductKey | "booking" | "paymob" | "series" | "apps";
 export type FeatureStatus = "available" | "soon";
 
 export const features: Record<FeatureKey, FeatureStatus> = {
@@ -31,6 +31,9 @@ export const features: Record<FeatureKey, FeatureStatus> = {
   booking: "available",
   // Card and mobile-wallet payments through Paymob (#17): waiting for the merchant account.
   paymob: "soon",
+  // Our mobile and desktop apps (#157). Until they exist, admins can't make a course or lesson
+  // "app only" (#170): its students would have nowhere to watch it.
+  apps: "soon",
 };
 
 /** True when the feature is live. */

@@ -13,7 +13,15 @@ minor units (piasters for EGP, cents for USD): never floats, so money is exact.
 
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import (
+    CheckConstraint,
+    ForeignKey,
+    Integer,
+    String,
+    Text,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -53,6 +61,8 @@ class Course(IdMixin, TimestampMixin, TenantMixin, Base):
     # Default prices; a cohort can override them.
     price_egp_minor: Mapped[int] = mapped_column(Integer, default=0)
     price_usd_minor: Mapped[int] = mapped_column(Integer, default=0)
+    # Its videos play only in our apps, where recording is blocked (#170).
+    app_only: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
     # Object-storage key of the cover image (served through signed/CDN URLs).
     cover_image_key: Mapped[str | None] = mapped_column(String(300))
 

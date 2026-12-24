@@ -28,7 +28,7 @@ Title = Annotated[str, Field(min_length=1, max_length=200, pattern=r"\S")]
 @router.get("/lessons/{lesson_id}/stream/key", tags=["lessons"], response_class=Response)
 async def lesson_key(lesson_id: UUID, user: CurrentUser, session: ReadSession) -> Response:
     """The key that decrypts the lesson's segments."""
-    lesson = await lessons.get_watchable(session, lesson_id, user_id=user.user_id, role=user.role)
+    lesson = await lessons.get_streamable(session, lesson_id, user_id=user.user_id, role=user.role)
     return streams.key_response(await streams.get_playable(session, lesson.video_id))
 
 
@@ -47,7 +47,7 @@ async def lesson_playlist(
 
     The segment addresses work for ``MEDIA_URL_TTL_SECONDS``: ask again before.
     """
-    lesson = await lessons.get_watchable(session, lesson_id, user_id=user.user_id, role=user.role)
+    lesson = await lessons.get_streamable(session, lesson_id, user_id=user.user_id, role=user.role)
     video = await streams.get_playable(session, lesson.video_id)
     return await streams.playlist_response(storage, settings, video, playlist)
 
@@ -60,6 +60,8 @@ class AdminLessonIn(BaseModel):
     title_ar: Title
     video_id: UUID | None = None
     release_at: AwareDatetime | None = None
+    # Plays only in our apps (#170).
+    app_only: bool = False
 
 
 class AdminLessonPatch(BaseModel):
@@ -69,6 +71,7 @@ class AdminLessonPatch(BaseModel):
     title_ar: Title = ""
     video_id: UUID | None = None
     release_at: AwareDatetime | None = None
+    app_only: bool = False
 
 
 class FromCohortIn(BaseModel):
@@ -85,6 +88,7 @@ class AdminLessonOut(BaseModel):
     title_en: str
     title_ar: str
     release_at: AwareDatetime | None
+    app_only: bool
     video_id: UUID | None
     video_title: str | None
     # uploading, uploaded, processing, ready or failed; null without a video.
@@ -118,6 +122,7 @@ async def _list(session: AsyncSession, course_id: UUID) -> list[AdminLessonOut]:
                 title_en=row.title_en,
                 title_ar=row.title_ar,
                 release_at=row.release_at,
+                app_only=row.app_only,
                 video_id=row.video_id,
                 video_title=video.title if video else None,
                 video_status=video.status if video else None,

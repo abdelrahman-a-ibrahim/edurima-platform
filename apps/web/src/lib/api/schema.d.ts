@@ -1923,7 +1923,8 @@ export interface paths {
          * @description A fresh streaming URL for a lecture recording (enrolled students and staff).
          *
          *     Watching is unlimited while the enrollment lasts. Not enrolled, unknown
-         *     lecture, or no recording yet all answer 404.
+         *     lecture, or no recording yet all answer 404. Recordings of an app-only course
+         *     (#170) are refused here, except to admins.
          */
         get: operations["recording_url_sessions__session_id__recording_get"];
         put?: never;
@@ -2244,6 +2245,8 @@ export interface components {
          * @description Everything about a course (the edit page).
          */
         AdminCourseDetailOut: {
+            /** App Only */
+            app_only: boolean;
             /**
              * Cohort Count
              * @default 0
@@ -2287,6 +2290,11 @@ export interface components {
          * @description A new course; prices in minor units (piasters / cents).
          */
         AdminCourseIn: {
+            /**
+             * App Only
+             * @default false
+             */
+            app_only: boolean;
             /**
              * Description Ar
              * @default
@@ -2374,6 +2382,8 @@ export interface components {
          * @description Changes to a course; omitted fields stay as they are.
          */
         AdminCoursePatch: {
+            /** App Only */
+            app_only?: boolean | null;
             /** Description Ar */
             description_ar?: string | null;
             /** Description En */
@@ -2456,6 +2466,11 @@ export interface components {
          * @description A new lesson.
          */
         AdminLessonIn: {
+            /**
+             * App Only
+             * @default false
+             */
+            app_only: boolean;
             /** Release At */
             release_at?: string | null;
             /** Title Ar */
@@ -2470,6 +2485,8 @@ export interface components {
          * @description One lesson with the state of its video.
          */
         AdminLessonOut: {
+            /** App Only */
+            app_only: boolean;
             /**
              * Id
              * Format: uuid
@@ -2495,6 +2512,11 @@ export interface components {
          * @description Fields to change; the ones left out stay.
          */
         AdminLessonPatch: {
+            /**
+             * App Only
+             * @default false
+             */
+            app_only: boolean;
             /** Release At */
             release_at?: string | null;
             /**
@@ -3322,6 +3344,8 @@ export interface components {
          * @description A cohort on the student's dashboard.
          */
         MyCohortOut: {
+            /** App Only */
+            app_only: boolean;
             /**
              * Id
              * Format: uuid
@@ -3397,6 +3421,8 @@ export interface components {
          * @description One lesson in the course's list.
          */
         MyLessonOut: {
+            /** App Only */
+            app_only: boolean;
             /** Completed */
             completed: boolean;
             /** Duration Seconds */
@@ -3555,6 +3581,8 @@ export interface components {
          * @description One line of the course outline.
          */
         OutlineLessonOut: {
+            /** App Only */
+            app_only: boolean;
             /** Duration Seconds */
             duration_seconds: number | null;
             /** Position */

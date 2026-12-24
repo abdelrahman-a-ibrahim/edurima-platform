@@ -15,10 +15,11 @@ from fastapi import APIRouter, Response
 from pydantic import BaseModel
 
 from edurima.core.db.deps import ReadSession, WriteSession
-from edurima.core.errors import NotFoundError, UnauthorizedError
+from edurima.core.errors import ForbiddenError, NotFoundError, UnauthorizedError
 from edurima.core.storage import Storage
 from edurima.modules.auth.deps import AppSettings, CurrentUser, Principal
 from edurima.modules.auth.service import get_user_contact
+from edurima.modules.catalog.service import get_courses
 from edurima.modules.cohorts import live, service
 from edurima.modules.cohorts.ics import build_calendar
 from edurima.modules.learning.service import has_cohort_access, list_user_cohorts
@@ -53,6 +54,8 @@ class MyCohortOut(BaseModel):
     name_ar: str
     status: str
     timezone: str
+    # Its recordings play only in our apps (#170).
+    app_only: bool
     sessions: list[SessionStatusOut]
 
 
@@ -154,6 +157,7 @@ async def my_cohorts(
     result = []
     for cohort_id in cohort_ids:
         cohort = await service.get_cohort(session, cohort_id)
+        course = (await get_courses(session, {cohort.course_id}))[cohort.course_id]
         result.append(
             MyCohortOut(
                 id=cohort.id,
@@ -162,6 +166,7 @@ async def my_cohorts(
                 name_ar=cohort.name_ar,
                 status=cohort.status,
                 timezone=cohort.timezone,
+                app_only=course.app_only,
                 sessions=await _sessions_out(session, settings, cohort.id),
             )
         )
@@ -202,12 +207,18 @@ async def recording_url(
     """A fresh streaming URL for a lecture recording (enrolled students and staff).
 
     Watching is unlimited while the enrollment lasts. Not enrolled, unknown
-    lecture, or no recording yet all answer 404.
+    lecture, or no recording yet all answer 404. Recordings of an app-only course
+    (#170) are refused here, except to admins.
     """
     record = await live.get_session(session, session_id)
     await _ensure_access(session, user, record.cohort_id)
     if record.recording_key is None:
         raise NotFoundError("Recording not found.")
+    if user.role != "admin":
+        cohort = await service.get_cohort(session, record.cohort_id)
+        course = (await get_courses(session, {cohort.course_id}))[cohort.course_id]
+        if course.app_only:
+            raise ForbiddenError("This recording plays only in the app.", reason="app_only")
     ticket = media.playback_ticket(storage, settings, record.recording_key)
     return RecordingOut(
         url=ticket.url, expires_at=ticket.expires_at, renew_after=ticket.renew_after
