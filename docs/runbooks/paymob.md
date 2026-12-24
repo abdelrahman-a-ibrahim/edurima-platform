@@ -9,6 +9,7 @@ The code is built and tested against a simulation of Paymob. It stays off until 
 | Secret key                    | `PAYMOB_SECRET_KEY`                               |
 | Public key                    | `PAYMOB_PUBLIC_KEY`                               |
 | HMAC secret | `PAYMOB_HMAC_SECRET` |
+| API key | `PAYMOB_API_KEY` |
 | Integration ids: card, wallet | `PAYMOB_INTEGRATION_IDS`, for example `[123,456]` |
 
 Keys and integration ids of one mode go together: test with test, live with live. The addresses are the same for both.
@@ -27,6 +28,8 @@ These come from Paymob's documentation and were not tried against a real account
 - [ ] After a declined card, the same page lets the student try again.
 - [ ] The webhook reaches `/webhooks/paymob`, answers 200, and the order becomes paid within seconds. This proves our signature check. Watch `webhook_rejected_total{source="paymob"}`.
 - [ ] Paymob's order id in the webhook (`obj.order.id`) is the `intention_order_id` we saved. Orders are matched by it.
+- [ ] A lost webhook: set a wrong `PAYMOB_NOTIFICATION_URL`, pay, and the order becomes paid within 30 minutes (`payment_webhook_was_lost` in the worker's log). This also proves the inquiry request, which we know only from secondary sources.
+- [ ] With a declined payment and then a paid one on the same order, the inquiry answers with the paid one.
 - [ ] After paying, the student returns to the order page with `success=true` in the address.
 - [ ] Find out in which unit Paymob's `expiration` is written, then send the seat hold (15 minutes) so the page closes with the seat. It is not sent today.
 

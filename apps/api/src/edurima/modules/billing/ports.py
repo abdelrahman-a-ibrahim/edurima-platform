@@ -78,3 +78,11 @@ class PaymentProvider(Protocol):
             PaymentProviderError: The gateway can't be used right now.
         """
         ...
+
+    async def find_payment(self, provider_ref: str) -> PaymentResult | None:
+        """What happened to an order, asked by its reference (#103); None if nothing yet.
+
+        Raises:
+            PaymentProviderError: The gateway can't be asked right now.
+        """
+        ...

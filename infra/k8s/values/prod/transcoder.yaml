@@ -28,6 +28,12 @@ terminationGracePeriodSeconds: 30
 # Same database and bucket as the api.
 env:
   EDURIMA_ENV: prod
+  # Unused here, but the production settings check runs in every process, and the
+  # shared Secret can switch on Google and Paymob
+  # (apps/api/tests/core/test_production_values.py).
+  CORS_ORIGINS: '["https://www.edurima.com"]'
+  GOOGLE_REDIRECT_URI: https://api.edurima.com/auth/google/callback
+  PAYMOB_NOTIFICATION_URL: https://api.edurima.com/webhooks/paymob
   LOG_LEVEL: INFO
   REDIS_URL: redis://valkey:6379/0
   STORAGE_BACKEND: s3

@@ -15,9 +15,10 @@ def get_provider(name: str, settings: Settings) -> PaymentProvider:
     """
     providers: dict[str, PaymentProvider] = {"instapay": InstaPayProvider(settings)}
     # Paymob exists only where its account is configured (#101). Paddle (#31) comes later.
-    if settings.paymob_secret_key and settings.paymob_enabled:
+    if settings.paymob_secret_key and settings.paymob_api_key and settings.paymob_enabled:
         providers["paymob"] = PaymobProvider(
             secret_key=settings.paymob_secret_key,
+            api_key=settings.paymob_api_key,
             public_key=settings.paymob_public_key or "",
             integration_ids=settings.paymob_integration_ids,
             notification_url=settings.paymob_notification_url,

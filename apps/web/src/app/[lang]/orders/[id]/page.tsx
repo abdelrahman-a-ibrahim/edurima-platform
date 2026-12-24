@@ -120,14 +120,18 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
   const hosted = order.status === "pending" && order.provider === "paymob";
   // Only a hint from Paymob's redirect, which anyone can type: it hides the pay
   // button for the moment. Access comes from the signed webhook (#102).
-  const confirming = hosted && success === "true";
-  const view = confirming
-    ? {
-        ...statusView(order, locale, t),
-        title: t.checkout.confirmingTitle,
-        body: t.checkout.confirmingBody,
-      }
-    : statusView(order, locale, t);
+  const paidOnPaymob = order.provider === "paymob" && success === "true";
+  const confirming = hosted && paidOnPaymob;
+  // The hold ended and the news still didn't come: we ask Paymob ourselves (#103).
+  const late = order.status === "expired" && paidOnPaymob;
+  const view =
+    confirming || late
+      ? {
+          ...statusView(order, locale, t),
+          title: t.checkout.confirmingTitle,
+          body: late ? t.checkout.confirmingLate : t.checkout.confirmingBody,
+        }
+      : statusView(order, locale, t);
   const recorded = order.item_type === "course";
   const series = order.item_type === "series";
   const coursePath = order.item
@@ -170,7 +174,7 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
       {hosted && !confirming && <PayButton locale={locale} orderId={order.id} t={t} />}
       {/* Turn into "You're in!" by itself once the payment is confirmed: by an admin
           (InstaPay) or, within seconds, by Paymob. */}
-      {order.status === "pending" && (
+      {(order.status === "pending" || late) && (
         <AutoRefresh seconds={confirming ? 5 : 30} note={t.instapay.autoRefresh} />
       )}
 
@@ -256,7 +260,7 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
             {recorded ? t.checkout.goToCourse : t.checkout.goToLearning}
           </ButtonLink>
         )}
-        {(order.status === "failed" || order.status === "expired") && (
+        {(order.status === "failed" || (order.status === "expired" && !late)) && (
           <ButtonLink href={coursePath}>{t.checkout.tryAgain}</ButtonLink>
         )}
         {order.status !== "paid" && (

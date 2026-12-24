@@ -99,6 +99,8 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     proof_status: Mapped[str | None] = mapped_column(String(16))
     proof_etag: Mapped[str | None] = mapped_column(String(100))
     proof_uploaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When we last asked the provider about this unpaid order (#103).
+    provider_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Seat hold expiry for pending orders (e.g. 15 minutes after checkout).
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

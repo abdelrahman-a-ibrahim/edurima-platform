@@ -1,10 +1,12 @@
-"""Paymob: the hosted payment page (#101) and the webhook (#102). Paymob itself is simulated."""
+"""Paymob: the hosted payment page (#101), the webhook (#102) and lost
+webhooks (#103). Paymob itself is simulated."""
 
 import asyncio
 import hashlib
 import hmac
 import json
 from collections.abc import Iterator
+from datetime import UTC, datetime, timedelta
 from typing import Any
 from urllib.parse import parse_qs, urlsplit
 from uuid import UUID, uuid4
@@ -25,6 +27,7 @@ from edurima.main import create_app
 from edurima.modules.billing.models import Order
 from edurima.modules.billing.ports import CheckoutRequest, PaymentProviderError
 from edurima.modules.billing.providers import registry
+from edurima.modules.billing.reconciliation import CHECK_JOB, check_payment, queue_checks
 from edurima.modules.billing.settlement import SETTLE_JOB
 from edurima.modules.cohorts.models import Cohort
 from edurima.modules.learning.models import Enrollment
@@ -36,6 +39,7 @@ from tests.modules.test_catalog_and_seats import _make_cohort
 PAYMOB = {
     "paymob_secret_key": SecretStr("sk_test_dummy"),
     "paymob_public_key": "pk_test_dummy",
+    "paymob_api_key": SecretStr("api_dummy"),
     "paymob_hmac_secret": SecretStr("hmac_dummy"),
     "paymob_integration_ids": [101, 202],
 }
@@ -47,11 +51,22 @@ class FakePaymob:
     def __init__(self) -> None:
         self.requests: list[httpx.Request] = []
         self.status = 201
+        # What an inquiry finds, by Paymob order id.
+        self.transactions: dict[str, dict[str, Any]] = {}
 
     def __call__(self, request: httpx.Request) -> httpx.Response:
         self.requests.append(request)
         if self.status != 201:
             return httpx.Response(self.status, json={"detail": "no"})
+        path = request.url.path
+        if path == "/api/auth/tokens":
+            assert json.loads(request.content) == {"api_key": "api_dummy"}
+            return httpx.Response(201, json={"token": "tok"})
+        if path == "/api/ecommerce/orders/transaction_inquiry":
+            asked = json.loads(request.content)
+            assert asked["auth_token"] == "tok"
+            found = self.transactions.get(asked["order_id"])
+            return httpx.Response(200, json=found) if found else httpx.Response(404)
         number = 217_000_000 + uuid4().int % 1_000_000
         return httpx.Response(
             201, json={"intention_order_id": number, "client_secret": f"cs_{number}", "id": "pi_1"}
@@ -67,6 +82,7 @@ class FakePaymob:
 def _provider(fake: Any) -> PaymobProvider:
     return PaymobProvider(
         secret_key=SecretStr("sk_test_dummy"),
+        api_key=SecretStr("api_dummy"),
         public_key="pk_test_dummy",
         integration_ids=[101, 202],
         notification_url="https://api.example.com/webhooks/paymob",
@@ -498,3 +514,106 @@ def test_webhook_ignores_other_news(student: TestClient, paymob: FakePaymob) -> 
 def test_webhook_is_hidden_until_configured(settings: Settings) -> None:
     with TestClient(create_app(settings.model_copy(update={"redis_url": None}))) as client:
         assert client.post("/webhooks/paymob", json={"type": "TOKEN", "obj": {}}).status_code == 404
+
+
+# --- Lost webhooks (#103) ----------------------------------------------------------------------
+def _age(order_id: UUID, minutes: int, **values: Any) -> None:
+    """Pretend the order was made ``minutes`` ago."""
+    created = datetime.now(UTC) - timedelta(minutes=minutes)
+    _db(
+        lambda s: s.execute(
+            update(Order).where(Order.id == order_id).values(created_at=created, **values)
+        )
+    )
+
+
+def _queue_checks(order: Order) -> int:
+    """Run the periodic task; how many questions were queued about this order."""
+
+    async def run(session: Any) -> int:
+        await queue_checks(session, limit=1000)
+        count: int = await session.scalar(
+            select(func.count()).where(
+                Job.kind == CHECK_JOB,
+                Job.status == "queued",
+                Job.payload["provider_ref"].astext == order.provider_ref,
+            )
+        )
+        return count
+
+    queued: int = _db(run)
+    return queued
+
+
+def _check(order: Order, app_settings: Settings) -> bool:
+    changed: bool = _db(
+        lambda s: check_payment(
+            s, app_settings, provider_name="paymob", provider_ref=order.provider_ref or ""
+        )
+    )
+    return changed
+
+
+@requires_db
+def test_a_lost_webhook_is_settled(
+    student: TestClient, paymob: FakePaymob, app_settings: Settings
+) -> None:
+    order = _order(student, asyncio.run(_cohort()))
+    reference = order.provider_ref or ""
+    # Nobody paid yet.
+    assert _check(order, app_settings) is False
+    # Paid; the webhook never came and the hold ended.
+    _age(order.id, 16, status="expired")
+    paymob.transactions[reference] = _transaction(order)
+    assert _queue_checks(order) == 1
+    assert _check(order, app_settings) is True
+    assert _saved(order.id).status == "paid" and _enrollments(order.id) == 1
+    # The webhook arrives after all: nothing changes.
+    _post(student, paymob.transactions[reference])
+    _work()
+    assert _enrollments(order.id) == 1
+    # A paid order is never asked about again.
+    _age(order.id, 40, provider_checked_at=None)
+    assert _queue_checks(order) == 1  # still only the first question
+
+
+@requires_db
+def test_questions_are_spaced_out(student: TestClient, paymob: FakePaymob) -> None:
+    order = _order(student, asyncio.run(_cohort()))
+
+    def asked(minutes: int, checked_minutes_ago: int | None) -> bool:
+        checked = (
+            None
+            if checked_minutes_ago is None
+            else datetime.now(UTC) - timedelta(minutes=checked_minutes_ago)
+        )
+        _age(order.id, minutes, provider_checked_at=checked)
+        before = _db(lambda s: s.scalar(select(func.count()).where(Job.kind == CHECK_JOB)) or 0)
+        _queue_checks(order)
+        after = _db(lambda s: s.scalar(select(func.count()).where(Job.kind == CHECK_JOB)) or 0)
+        return bool(after > before)
+
+    # Leave room for the webhook first.
+    assert not asked(10, None)
+    assert asked(16, None)
+    # Fresh: every 10 minutes. Paid just after a question, it is settled well within 30.
+    assert not asked(20, 5)
+    assert asked(27, 11)
+    # Older: every two hours, for two days.
+    assert not asked(300, 60)
+    assert asked(300, 125)
+    assert not asked(3000, None)
+
+
+async def test_inquiry_errors_are_retried() -> None:
+    def refused(_: httpx.Request) -> httpx.Response:
+        return httpx.Response(403)
+
+    with pytest.raises(PaymentProviderError, match="^HTTP 403$"):
+        await _provider(refused).find_payment("7")
+
+    # An answer about another order is never applied.
+    fake = FakePaymob()
+    fake.transactions["7"] = _transaction(Order(id=uuid4(), amount_minor=5, provider_ref="8"))
+    with pytest.raises(PaymentProviderError, match="^another order$"):
+        await _provider(fake).find_payment("7")
