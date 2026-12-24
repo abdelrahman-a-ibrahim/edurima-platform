@@ -3600,6 +3600,148 @@
         "title": "MyLessonOut",
         "type": "object"
       },
+      "MySeriesCourseOut": {
+        "description": "One course of a series on \"My learning\" (#328).",
+        "properties": {
+          "cohort_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Cohort Ids",
+            "type": "array"
+          },
+          "group_slug": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Group Slug"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "level_ar": {
+            "title": "Level Ar",
+            "type": "string"
+          },
+          "level_en": {
+            "title": "Level En",
+            "type": "string"
+          },
+          "on_sale": {
+            "title": "On Sale",
+            "type": "boolean"
+          },
+          "owned": {
+            "title": "Owned",
+            "type": "boolean"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "kind",
+          "title_en",
+          "title_ar",
+          "level_en",
+          "level_ar",
+          "owned",
+          "percent",
+          "cohort_ids",
+          "on_sale",
+          "group_slug"
+        ],
+        "title": "MySeriesCourseOut",
+        "type": "object"
+      },
+      "MySeriesOut": {
+        "description": "A series the student has at least one course of.",
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/MySeriesCourseOut"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "next_course_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Next Course Id"
+          },
+          "on_sale": {
+            "title": "On Sale",
+            "type": "boolean"
+          },
+          "percent": {
+            "title": "Percent",
+            "type": "integer"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "title_en",
+          "title_ar",
+          "on_sale",
+          "percent",
+          "next_course_id",
+          "courses"
+        ],
+        "title": "MySeriesOut",
+        "type": "object"
+      },
       "OrderIn": {
         "description": "Every lesson of the course, in the new order.",
         "properties": {
@@ -9345,6 +9487,32 @@
         "summary": "Export My Data",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/me/series": {
+      "get": {
+        "description": "Series the student has a course of, with progress and what is missing.\n\nAn archived series still groups the student's courses. Courses that are not\npublished are listed only if the student has them.",
+        "operationId": "my_series_me_series_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MySeriesOut"
+                  },
+                  "title": "Response My Series Me Series Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Series",
+        "tags": [
+          "live"
         ]
       }
     },

@@ -166,6 +166,10 @@ ignore_imports = [
     "edurima.modules.cohorts.router -> edurima.modules.catalog.series",
     "edurima.modules.cohorts.series_router -> edurima.modules.catalog.series",
     "edurima.modules.cohorts.series_router -> edurima.modules.learning.lessons",
+    # The student's own series with their progress (#328).
+    "edurima.modules.cohorts.series_router -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.series_router -> edurima.modules.learning.progress",
+    "edurima.modules.cohorts.series_router -> edurima.modules.learning.service",
     "edurima.modules.learning.catalog_router -> edurima.modules.catalog.schemas",
     "edurima.modules.learning.catalog_router -> edurima.modules.catalog.series",
     "edurima.modules.catalog.router -> edurima.modules.admin.service",

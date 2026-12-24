@@ -7,6 +7,8 @@
  *   (with a "Watch recording" link once the recording is uploaded, #163), and an
  *   "Add to calendar" (.ics) link.
  * - One card per recorded course, with the progress and "Continue" (#15).
+ * - Courses of a series sit together under its name, in order, with the
+ *   progress of the whole series and the missing courses (#328).
  * - Empty state with a way to the catalog.
  *
  * Everything is per-visitor, so it renders inside <Suspense>. While a lecture
@@ -21,6 +23,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { StatusBadge } from "@/components/catalog/status-badge";
 import { CourseCard } from "@/components/learning/course-progress";
 import { Countdown } from "@/components/learning/countdown";
+import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
 import { JoinButton } from "@/components/learning/join-button";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -28,7 +31,7 @@ import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
 import { formatDate, formatNumber, formatTime, interpolate } from "@/lib/format";
 import { endsAt, type MyCohort, nextLecture, upcoming } from "@/lib/learning";
-import { getMyCohorts, getMyCourses, requestTime } from "@/lib/learning";
+import { getMyCohorts, getMyCourses, getMySeries, requestTime } from "@/lib/learning";
 import { requireUser } from "@/lib/session";
 import { publicApiUrl } from "@/lib/runtime-config";
 
@@ -78,7 +81,10 @@ function CohortCard({
     .sort((a, b) => b.starts_at.localeCompare(a.starts_at));
 
   return (
-    <article className="border-ink bg-surface rounded-3xl border-2 p-6">
+    <article
+      id={`group-${cohort.id}`}
+      className="border-ink bg-surface scroll-mt-24 rounded-3xl border-2 p-6"
+    >
       {/* Group name and calendar export. */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -157,10 +163,11 @@ function CohortCard({
 async function Dashboard({ locale }: { locale: Locale }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/dashboard`);
-  const [t, result, recorded] = await Promise.all([
+  const [t, result, recorded, series] = await Promise.all([
     getDictionary(locale),
     getMyCohorts(),
     getMyCourses(),
+    getMySeries(),
   ]);
   const firstName = user.full_name.split(" ")[0] ?? user.full_name;
   const now = requestTime();
@@ -203,6 +210,13 @@ async function Dashboard({ locale }: { locale: Locale }) {
     );
   }
 
+  // Courses of a series show there; the rest keep their own lists below.
+  const inSeries = new Set(
+    series.flatMap((x) => x.courses.flatMap((c) => (c.owned ? [c.id, ...c.cohort_ids] : []))),
+  );
+  const otherCohorts = cohorts.filter((c) => !inSeries.has(c.id));
+  const otherCourses = courses.filter((c) => !inSeries.has(c.id));
+
   const next = nextLecture(cohorts, now);
   const ar = locale === "ar";
   const soon = next && new Date(next.session.starts_at).getTime() - now < REFRESH_WINDOW_MS;
@@ -243,19 +257,45 @@ async function Dashboard({ locale }: { locale: Locale }) {
       )}
       {soon && <AutoRefresh seconds={30} />}
 
-      {/* Every group the student is in. */}
-      <div className="flex flex-col gap-6">
-        {cohorts.map((c) => (
-          <CohortCard key={c.id} cohort={c} now={now} locale={locale} t={t} />
-        ))}
-      </div>
+      {/* Each series: its courses in order, the missing ones included (#328). */}
+      {series.map((x) => (
+        <section key={x.id} aria-labelledby={`series-${x.id}`}>
+          <SeriesHeader series={x} locale={locale} t={t.learning} />
+          <ol className="mt-4 flex flex-col gap-4">
+            {x.courses.map((c) => {
+              const course = courses.find((r) => r.id === c.id);
+              const groups = cohorts.filter((g) => c.cohort_ids.includes(g.id));
+              const level = ar ? c.level_ar : c.level_en;
+              return (
+                <li key={c.id} className="flex flex-col gap-2">
+                  {level && <p className="text-teal-ink text-sm font-semibold">{level}</p>}
+                  {groups.map((g) => (
+                    <CohortCard key={g.id} cohort={g} now={now} locale={locale} t={t} />
+                  ))}
+                  {course && <CourseCard course={course} locale={locale} t={t.learn} />}
+                  {!c.owned && <MissingCourse course={c} locale={locale} t={t.learning} />}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
+
+      {/* Every other group the student is in. */}
+      {otherCohorts.length > 0 && (
+        <div className="flex flex-col gap-6">
+          {otherCohorts.map((c) => (
+            <CohortCard key={c.id} cohort={c} now={now} locale={locale} t={t} />
+          ))}
+        </div>
+      )}
 
       {/* Recorded courses: watch at any time, continue where you stopped (#15). */}
-      {courses.length > 0 && (
+      {otherCourses.length > 0 && (
         <section>
           <h2 className="font-display text-2xl font-extrabold">{t.learn.recorded}</h2>
           <div className="mt-4 grid gap-4 sm:grid-cols-2">
-            {courses.map((c) => (
+            {otherCourses.map((c) => (
               <CourseCard key={c.id} course={c} locale={locale} t={t.learn} />
             ))}
           </div>

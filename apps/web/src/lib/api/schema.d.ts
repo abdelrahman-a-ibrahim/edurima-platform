@@ -1724,6 +1724,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Series
+         * @description Series the student has a course of, with progress and what is missing.
+         *
+         *     An archived series still groups the student's courses. Courses that are not
+         *     published are listed only if the student has them.
+         */
+        get: operations["my_series_me_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/series/{series_id}/quote": {
         parameters: {
             query?: never;
@@ -3371,6 +3394,64 @@ export interface components {
             release_at: string | null;
             /** Released */
             released: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * MySeriesCourseOut
+         * @description One course of a series on "My learning" (#328).
+         */
+        MySeriesCourseOut: {
+            /** Cohort Ids */
+            cohort_ids: string[];
+            /** Group Slug */
+            group_slug: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Level Ar */
+            level_ar: string;
+            /** Level En */
+            level_en: string;
+            /** On Sale */
+            on_sale: boolean;
+            /** Owned */
+            owned: boolean;
+            /** Percent */
+            percent: number;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * MySeriesOut
+         * @description A series the student has at least one course of.
+         */
+        MySeriesOut: {
+            /** Courses */
+            courses: components["schemas"]["MySeriesCourseOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Next Course Id */
+            next_course_id: string | null;
+            /** On Sale */
+            on_sale: boolean;
+            /** Percent */
+            percent: number;
+            /** Slug */
+            slug: string;
             /** Title Ar */
             title_ar: string;
             /** Title En */
@@ -6942,6 +7023,26 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    my_series_me_series_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySeriesOut"][];
                 };
             };
         };

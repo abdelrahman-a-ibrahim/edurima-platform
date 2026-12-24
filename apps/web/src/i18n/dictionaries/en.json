@@ -424,7 +424,14 @@
     "lecture": "Lecture {n}",
     "timesIn": "Times in {tz} time.",
     "unavailableTitle": "We can't load your courses right now",
-    "unavailableBody": "Please refresh in a moment."
+    "unavailableBody": "Please refresh in a moment.",
+    "seriesProgress": "{n}% of the series done",
+    "seriesNext": "Next: {title}",
+    "seriesDone": "You finished every course you have in this series.",
+    "seriesComplete": "Get the rest of the series",
+    "seriesMissing": "Not in your courses yet",
+    "seriesBuy": "View this course",
+    "seriesClosed": "Not open for booking right now"
   },
   "recording": {
     "title": "Lecture recording",

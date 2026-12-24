@@ -51,6 +51,20 @@ export async function getMyCourse(id: string): Promise<Loaded<MyCourseDetail>> {
   }
 }
 
+export type MySeries = components["schemas"]["MySeriesOut"];
+
+/** Series the visitor has a course of (#328); empty when they can't be loaded, so the
+ *  courses still show, only without their series. */
+export async function getMySeries(): Promise<MySeries[]> {
+  try {
+    const client = await userApi();
+    const { data } = await client.GET("/me/series");
+    return data ?? [];
+  } catch {
+    return [];
+  }
+}
+
 /** The files of a lesson; empty when they can't be loaded (the video matters more). */
 export async function getAttachments(
   lessonId: string,
