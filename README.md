@@ -220,7 +220,7 @@ flowchart LR
 | Backend | **Python 3.12, FastAPI**, SQLAlchemy 2, Alembic, Pydantic v2 | Fast to build, typed, automatic OpenAPI docs; Python is the team's strongest language |
 | Frontend | **Next.js 16** (App Router, Cache Components, TypeScript), built-in i18n (`[lang]` routes + proxy + dictionaries), Tailwind v4 | Server-side rendering for SEO, a mature i18n/RTL story, and the biggest ecosystem, which matters when the LMS is sold |
 | Database | **PostgreSQL 16** via the CloudNativePG operator | Reliable and relational; row-level security later enforces tenant isolation |
-| Runtime | **k3s** on an Oracle Cloud Always Free ARM VM (2 OCPU, 12 GB, account on Pay As You Go with a $1 budget alert) | Production-grade Kubernetes on a free VM; the same cluster later hosts student labs. Fits ~9–10 GB at launch; CPU during live lectures is the limit, so Jitsi moves out first. Setup and limits: [`docs/runbooks/oracle-cloud-setup.md`](docs/runbooks/oracle-cloud-setup.md) |
+| Runtime | **k3s** on an Oracle Cloud Always Free ARM VM (2 OCPU, 12 GB, free account without the Pay As You Go upgrade) | Production-grade Kubernetes on a free VM; the same cluster later hosts student labs. Fits ~9–10 GB at launch; CPU during live lectures is the limit, so Jitsi moves out first. Setup and limits: [`docs/runbooks/oracle-cloud-setup.md`](docs/runbooks/oracle-cloud-setup.md) |
 | Delivery | **Argo CD** (GitOps), **GitHub Actions**, **GHCR** | Every deploy is a git commit, and rollbacks are a revert; images are built for ARM64 and AMD64 |
 | Ingress / TLS | Traefik, cert-manager, Let's Encrypt | Free, automatic HTTPS |
 | Secrets | Sealed Secrets (or SOPS) | Secrets can be stored encrypted in git and stay safe |
@@ -308,7 +308,7 @@ Paid content is **never** put on YouTube or any public host. Phase 1 cohort reco
 
 | Item | Year-1 cost |
 | --- | --- |
-| Server (Oracle Always Free ARM VM, 2 OCPU / 12 GB) | $0 (Pay As You Go account, $1 budget alert) |
+| Server (Oracle Always Free ARM VM, 2 OCPU / 12 GB) | $0 (free account; it cannot be charged) |
 | Database, monitoring, CI/CD (self-hosted / GitHub free) | $0 |
 | Video storage and delivery (R2, 10 GB free, no egress fees) | $0 at launch size |
 | DNS, CDN, landing page | $0 |

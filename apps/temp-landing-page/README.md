@@ -52,6 +52,17 @@ Use a specialist video provider for transcoding, streaming, and multi-DRM rather
 Start with a modular application; extract services when real scaling or isolation requirements justify it. The page uses system fonts and the supplied original brand lockup. Only the surrounding transparent SVG canvas was cropped for placement.
 
 
+## Open the pre-sale (#25)
+
+The booking button is ready in `dist/index.html` but hidden. On the opening day (planned: 5 January 2027):
+
+1. Open <https://www.edurima.com/courses/live> in a private window and check that the group takes bookings.
+2. In `dist/index.html`, delete the word `hidden` from `<section class="presale" ... hidden>`.
+3. Publish `dist/` as described in [`hosting/README.md`](hosting/README.md).
+4. Open edurima.com on a phone, in both languages, and press the button.
+
+To close it again, put `hidden` back and publish. The early-bird price is shown by the platform, so it is never repeated here.
+
 ## Appearance and language
 
 The header includes a light/dark toggle and an English/Arabic switch. Both choices are saved in browser localStorage (`edurima-theme` and `edurima-language`). On a first visit, the theme starts in light mode and the language starts in English, regardless of the system theme. Explicitly selected preferences are remembered. Preferences work without a backend or account.

@@ -155,3 +155,13 @@ footer em { color: #007575; }
   .brand .brand-mark { width: 27px; height: 34px; }
   .brand-slogan { font-size: 8px; }
 }
+
+/* Pre-sale call to action (#25), shown once "hidden" is removed in index.html. */
+.presale { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 18px; margin: 0 0 28px; padding: 22px 26px; border: 2px solid #0956ff; border-radius: 14px; text-align: start; }
+.presale[hidden] { display: none; }
+.presale h2 { margin: 0 0 6px; font-size: 20px; line-height: 1.4; }
+.presale p { margin: 0; font-size: 15px; line-height: 1.7; color: #425973; }
+.presale-button { padding: 14px 24px; border-radius: 10px; background: #0956ff; color: #fff; font-size: 16px; font-weight: 650; text-decoration: none; }
+.presale-button:hover { background: #0043cc; }
+.presale-button:focus-visible { outline: 3px solid #0956ff; outline-offset: 3px; }
+[data-theme=dark] .presale p { color: #b8c9df; }
