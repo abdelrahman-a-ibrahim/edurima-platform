@@ -13,7 +13,9 @@ from edurima.modules.community.models import (
     CommunityComment,
     CommunityImage,
     CommunityLike,
+    CommunityNotice,
     CommunityPost,
+    CommunityPreference,
     CommunityReport,
     CommunitySuspension,
 )
@@ -93,6 +95,19 @@ async def export_suspension(session: AsyncSession, user_id: UUID) -> list[dict[s
     return rows_to_json(list(rows), ("until", "reason", "created_at"))
 
 
+@personal_data_exporter("community_notices")
+async def export_notices(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """What the user was told about, oldest first."""
+    rows = await session.scalars(
+        select(CommunityNotice)
+        .where(CommunityNotice.tenant_id == current_tenant(), CommunityNotice.user_id == user_id)
+        .order_by(CommunityNotice.id)
+    )
+    return rows_to_json(
+        list(rows), ("kind", "post_id", "comment_id", "created_at", "read_at", "emailed_at")
+    )
+
+
 @personal_data_eraser("community")
 async def erase_community(session: AsyncSession, user_id: UUID) -> None:
     """Empty and take down what the user wrote, and forget their likes.
@@ -103,6 +118,9 @@ async def erase_community(session: AsyncSession, user_id: UUID) -> None:
     tenant = current_tenant()
     await images.forget_member(session, user_id)
     for table, person in (
+        (CommunityNotice, CommunityNotice.user_id),
+        (CommunityNotice, CommunityNotice.actor_id),
+        (CommunityPreference, CommunityPreference.user_id),
         (CommunityReport, CommunityReport.reporter_id),
         (CommunitySuspension, CommunitySuspension.user_id),
     ):

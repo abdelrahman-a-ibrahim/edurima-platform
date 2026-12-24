@@ -1,0 +1,10 @@
+Hi {{ name }},
+
+{{ headline }}
+
+Post: {{ post_title }}
+
+Open the discussion: {{ link }}
+
+You get at most one email per discussion until you open it.
+Turn these emails off: {{ settings_link }}

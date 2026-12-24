@@ -1,6 +1,6 @@
 # `community` module
 
-> Status: spaces, posts, comments, answers, likes and basic moderation (#356), images (#357), reports and suspensions (#358). Notifications (#359) follow in epic #355.
+> Status: spaces, posts, comments, answers, likes and basic moderation (#356), images (#357), reports and suspensions (#358), notices (#359). Part of epic #355.
 
 ## Purpose
 A place where members talk and help each other. Everything is behind login.
@@ -27,6 +27,11 @@ Images that no post uses are deleted within a day, and all of a member's images 
 - Admins see the queue and keep the content (it is shown again, and those reports are closed) or take it down.
 - An admin can suspend a member for some days or until lifted. They still read, and may delete their own texts and likes; every other request answers `403` with code `community_suspended` and `until`.
 
+## Notices (#359)
+- A comment on your post, a reply to your comment, or your accepted answer gives you a notice in the platform. The latest 50 are listed; all are deleted after 90 days.
+- Five minutes later the worker sends an email, unless you read the notice, switched emails off, or already have an unread email about the same post. The email has the post's title, never the comment's text.
+- Nobody is told about their own actions. The right to open the post is checked when the notice is stored, listed and emailed, so a refund, a hidden comment or a removed post stops it.
+
 ## Endpoints
 | Endpoint | Who | What |
 | --- | --- | --- |
@@ -40,7 +45,8 @@ Images that no post uses are deleted within a day, and all of a member's images 
 | `POST /community/posts/{id}/comments` | Members | Comment or reply |
 | `PUT` / `DELETE /community/comments/{id}` | Author; author or staff | Edit, take down |
 | `PUT` / `DELETE .../like` | Members | Like, unlike (safe to repeat) |
-| `GET /community/me` | Members | Whether they are suspended |
+| `GET` / `PUT /community/me` | Members | Suspension, unread notices, email switch |
+| `GET /community/notices`, `POST .../read` | Members | The latest notices; mark all, or one post's, as read |
 | `POST /community/reports` | Members | Report a post or comment (20 an hour) |
 | `GET /admin/community/reports`, `POST .../decide` | Admin | The queue; keep or take down |
 | `GET /admin/community/suspensions`, `PUT` / `DELETE /admin/community/members/{user_id}/suspension` | Admin | Suspend, lift |
@@ -57,10 +63,10 @@ Reasons in errors: `space_closed`, `staff_posts_only`, `not_author`, `not_a_ques
 
 ## Files
 - `models.py`: the tables. `images.py`: uploads and clean copies. `handlers.py`: their jobs. `spaces.py`: admin side and the default spaces (created by `edurima.seed`).
-- `service.py`: posts, comments, answers, likes. `moderation.py`: reports, queue, suspensions. `privacy.py`: export and erasure.
+- `service.py`: posts, comments, answers, likes. `moderation.py`: reports, queue, suspensions. `notices.py`: who is told, and emails. `privacy.py`: export and erasure.
 
 ## Connections
-- Depends on: `core`, `auth` (names), `cohorts` and `learning` (who studies and teaches what), `admin` (audit log), `media` (signed URLs, clean copies).
+- Depends on: `core`, `auth` (names, email addresses), `cohorts` and `learning` (who studies and teaches what), `admin` (audit log), `media` (signed URLs, clean copies). `notifications` sends the emails (job `notifications.send_community_activity`).
 
 ## Tests
-`tests/modules/test_community.py`, `tests/modules/test_community_images.py`, `tests/modules/test_community_moderation.py`
+`tests/modules/test_community.py`, `tests/modules/test_community_images.py`, `tests/modules/test_community_moderation.py`, `tests/modules/test_community_notices.py`

@@ -37,6 +37,8 @@ def _clean() -> Iterator[None]:
     """Every test starts with a tenant and an empty community."""
     asyncio.run(_ensure_default_tenant())
     for table in (
+        "community_notices",
+        "community_preferences",
         "community_reports",
         "community_suspensions",
         "community_images",

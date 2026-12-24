@@ -79,6 +79,7 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "New request from {name}: {kind_label}",
         "ar": "طلب جديد من {name}: {kind_label}",
     },
+    "community_activity": {"en": "{headline}", "ar": "{headline}"},
     "password_changed": {
         "en": "Your Edurima password was changed",
         "ar": "تم تغيير كلمة مرور حسابك على إديوريما",

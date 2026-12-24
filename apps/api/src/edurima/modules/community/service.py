@@ -290,10 +290,13 @@ async def edit_post(
 
 async def add_comment(
     session: AsyncSession, member: Member, post_id: UUID, *, body: str, parent_id: UUID | None
-) -> CommunityComment:
+) -> tuple[CommunityComment, dict[UUID, str]]:
     """Comment on a post, or reply to a comment.
 
     A reply to a reply joins the same top-level comment, so threads stay one level deep.
+
+    Returns:
+        The comment, and whom to tell about it (id -> kind of notice).
 
     Raises:
         NotFoundError: The post, or the comment replied to, is gone.
@@ -305,6 +308,7 @@ async def add_comment(
         raise LockedError()
     if post.comment_count >= MAX_COMMENTS:
         raise ConflictError("This post is full. Start a new one.", reason="too_many_comments")
+    people = {post.author_id: "comment"}
     if parent_id is not None:
         parent = await session.scalar(
             select(CommunityComment).where(
@@ -317,6 +321,8 @@ async def add_comment(
         )
         if parent is None:
             raise NotFoundError("Comment not found.")
+        # The person replied to, even when that was a reply itself.
+        people[parent.author_id] = "reply"
         parent_id = parent.parent_id or parent.id
     _check_links(member, body)
     comment = CommunityComment(
@@ -331,7 +337,7 @@ async def add_comment(
     post.comment_count += 1
     post.last_activity_at = _now()
     await session.flush()
-    return comment
+    return comment, people
 
 
 async def edit_comment(
@@ -390,8 +396,10 @@ async def remove_comment(
 # --- Answers, pins and locks -----------------------------------------------------------------
 async def set_answer(
     session: AsyncSession, member: Member, post_id: UUID, comment_id: UUID | None
-) -> CommunityPost:
+) -> CommunityComment | None:
     """Accept a comment as the answer (None takes it back): the asker, or staff.
+
+    Returns the accepted comment.
 
     Raises:
         NotFoundError, ForbiddenError.
@@ -402,9 +410,10 @@ async def set_answer(
         raise ForbiddenError("Only the person who asked can do this.", reason="not_author")
     if post.kind != "question":
         raise BadRequestError("Only questions have an answer.", reason="not_a_question")
+    found: CommunityComment | None = None
     if comment_id is not None:
         found = await session.scalar(
-            select(CommunityComment.id).where(
+            select(CommunityComment).where(
                 CommunityComment.tenant_id == current_tenant(),
                 CommunityComment.id == comment_id,
                 CommunityComment.post_id == post.id,
@@ -414,7 +423,7 @@ async def set_answer(
         if found is None:
             raise NotFoundError("Comment not found.")
     post.answer_id = comment_id
-    return post
+    return found
 
 
 async def set_flags(

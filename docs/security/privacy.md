@@ -23,6 +23,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Community posts, comments and likes | `community_posts`, `community_comments`, `community_likes` (community) | While the account is open | With the account, at once: texts emptied and taken down, likes deleted. Replies by others stay |
 | Images in community posts | `community_images` (community) and private storage | While the account is open; originals (with GPS data) are deleted as soon as a clean copy is made; unused uploads after one day | Rows at once with the account, files by a job right after |
 | Community reports and suspensions | `community_reports`, `community_suspensions` (community) | While the account of the reporter or suspended member is open | Deleted at once with that account |
+| Community notices and the email setting | `community_notices`, `community_preferences` (community) | Notices 90 days; the setting while the account is open | `community.purge_old_notices` (hourly); deleted at once with the account |
 | Waitlist places | `cohort_waitlist` (cohorts) | While the account is open | Deleted with the account; a held seat moves to the next person |
 | Consulting and training requests: name, email, company, phone, message | `leads` (leads) | 12 months | `leads.purge_old` (hourly); deleted at once with the account that uses the same email |
 | Attempts to record paid videos: screenshot or recording, platform, which lesson | `capture_events` (protection) | 12 months | `protection.purge_old` (hourly); deleted at once with the account. Only our apps report them, so nothing is collected until the apps exist |
@@ -40,7 +41,7 @@ confirmed by the lawyer; until then nothing purges orders.
 - The file is JSON with one section per module: `account`, `sign_ins`,
   `orders`, `order_items`, `enrollments`, `lesson_progress`, `waitlist`, `team_requests`,
   `community_posts`, `community_comments`, `community_images`, `community_likes`,
-  `community_reports`, `community_suspension`, plus `exported_at`.
+  `community_reports`, `community_suspension`, `community_notices`, plus `exported_at`.
 - Each module registers its own exporter (`core/privacy.py`), so a new table
   with personal data adds a section in its module's `privacy.py`.
 - Never exported: password hash, MFA secret, token hashes.

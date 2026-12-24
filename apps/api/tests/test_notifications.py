@@ -84,6 +84,13 @@ CONTEXTS["waitlist_offer"] = {
     "hold_until": "Fri 18 Dec 2026, 13:53",
     "link": "https://x/y",
 }
+CONTEXTS["community_activity"] = {
+    "name": "Ahmed",
+    "headline": "New comment from Mona A. on your post",
+    "post_title": "Why does my pod restart?",
+    "link": "https://x/y",
+    "settings_link": "https://x/settings",
+}
 CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]
 
 

@@ -14,6 +14,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_instapay_instructions` (enqueued by `billing` at checkout for InstaPay orders: address, exact amount, reference code, hold deadline, link to the order page; one per order, #110).
 - `notifications.send_recording_available` (template and handler ready; triggered when recordings ship, #30).
 - `notifications.send_waitlist_offer` (enqueued by `cohorts` when a freed seat is held for the next student on a waitlist: course, group, hold deadline in the cohort's time zone, link to book; one per offer, #127).
+- `notifications.send_community_activity` (enqueued by `community`: a comment, reply or accepted answer the member has not read after five minutes, #359).
 - `notifications.send_lead_received` (event `leads.received`: a consulting or training request, sent to `TEAM_EMAIL` with the visitor's address in Reply-To, #32).
 
 ### Templates (#110)

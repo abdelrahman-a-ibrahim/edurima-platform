@@ -4,11 +4,16 @@ from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, BeforeValidator, Field, StringConstraints
 
 PostKind = Literal["discussion", "question"]
 ReportReason = Literal["spam", "abuse", "off_topic", "other"]
-Title = Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=150)]
+# One line, also when pasted from several: titles go into email subjects.
+Title = Annotated[
+    str,
+    BeforeValidator(lambda value: " ".join(value.split()) if isinstance(value, str) else value),
+    StringConstraints(min_length=5, max_length=150),
+]
 PostBody = Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=10_000)]
 CommentBody = Annotated[
     str, StringConstraints(strip_whitespace=True, min_length=1, max_length=5_000)
@@ -22,6 +27,15 @@ class MeOut(BaseModel):
     suspended: bool
     # When the suspension ends; null while suspended means until an admin lifts it.
     suspended_until: datetime | None
+    # Notices not read yet, at most 50.
+    unread: int
+    email_notices: bool
+
+
+class MeIn(BaseModel):
+    """The caller's settings."""
+
+    email_notices: bool
 
 
 class SpaceOut(BaseModel):
@@ -203,6 +217,26 @@ class LikesOut(BaseModel):
     """The count after a like or unlike."""
 
     like_count: int
+
+
+class NoticeOut(BaseModel):
+    """Something that happened to the caller's post or comment."""
+
+    id: UUID
+    # comment: on your post. reply: to your comment. answer: yours was accepted.
+    kind: Literal["comment", "reply", "answer"]
+    post_id: UUID
+    post_title: str
+    comment_id: UUID
+    actor: AuthorOut
+    read: bool
+    created_at: datetime
+
+
+class NoticesReadIn(BaseModel):
+    """Which notices were read; without a post, all of them."""
+
+    post_id: UUID | None = None
 
 
 class TargetIn(BaseModel):
