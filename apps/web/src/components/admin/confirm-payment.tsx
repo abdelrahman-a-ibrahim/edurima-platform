@@ -3,8 +3,10 @@
  * "Confirm payment" for one order (#114), with a confirmation step that
  * repeats the amount, the student and the code to look for in the transfer
  * note, because confirming enrolls the student and emails the receipt.
+ *
+ * The page is not reloaded afterwards: a paid order leaves the waiting list, and
+ * the success message would leave with it before the admin could read it.
  */
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { Alert } from "@/components/forms/alert";
@@ -23,11 +25,10 @@ export function ConfirmPayment({
   question: string;
   t: Pick<Dictionary, "adminOrders" | "errors">;
 }) {
-  const router = useRouter();
   const [step, setStep] = useState<"idle" | "asking" | "busy" | "done">("idle");
   const [problem, setProblem] = useState<Problem | null>(null);
 
-  // Mark paid (idempotent on the server), then reload the list.
+  // Mark paid (idempotent on the server), then show the result in place of the button.
   async function confirm() {
     setStep("busy");
     setProblem(null);
@@ -36,7 +37,6 @@ export function ConfirmPayment({
     );
     if (response.ok) {
       setStep("done");
-      router.refresh();
     } else {
       setProblem((error as Problem) ?? {});
       setStep("asking");
