@@ -23,7 +23,10 @@ FIELDS = (
     "email",
     "company",
     "phone",
+    "org_type",
     "team_size",
+    "students",
+    "grades",
     "message",
 )
 

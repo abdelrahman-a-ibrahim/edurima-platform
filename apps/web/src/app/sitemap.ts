@@ -8,6 +8,7 @@ import { connection } from "next/server";
 
 import { locales } from "@/i18n/config";
 import { isAvailable } from "@/config/features";
+import { AUDIENCES } from "@/config/institutions";
 import { AGE_GROUPS, SECONDARY } from "@/config/nextgen";
 import { listCohorts, listRecordedCourses, listSeries, listYoungCourses } from "@/lib/catalog";
 import { siteUrl } from "@/lib/runtime-config";
@@ -21,7 +22,8 @@ const STATIC_PATHS = [
   "/nextgen",
   ...AGE_GROUPS.map((g) => `/nextgen/${g.slug}`),
   `/nextgen/${SECONDARY}`,
-  "/consulting",
+  "/institutions",
+  ...AUDIENCES.map((a) => `/institutions/${a.slug}`),
   "/signup",
   "/login",
   "/legal/terms",

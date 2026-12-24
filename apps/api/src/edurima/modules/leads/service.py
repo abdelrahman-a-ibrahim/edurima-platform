@@ -1,4 +1,4 @@
-"""Business rules of consulting and team-training requests (#32)."""
+"""Business rules of requests from companies, schools and universities (#32, #380)."""
 
 from datetime import UTC, datetime, timedelta
 from uuid import UUID

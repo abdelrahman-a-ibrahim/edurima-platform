@@ -6,7 +6,15 @@ from uuid import UUID
 
 from pydantic import BaseModel, BeforeValidator, EmailStr, Field
 
-LeadKind = Literal["consultation", "infra_review", "team_training"]
+LeadKind = Literal[
+    "consultation",
+    "infra_review",
+    "team_training",
+    "platform_access",
+    "curriculum",
+    "teacher_training",
+]
+OrgType = Literal["school", "university", "company"]
 LeadStatus = Literal["new", "contacted", "closed"]
 
 
@@ -28,14 +36,17 @@ PHONE = r"^\+?[0-9 ()\-]{6,31}$"
 
 
 class LeadIn(BaseModel):
-    """The form on the "For teams" page."""
+    """The form on the pages for schools, universities and companies."""
 
     kind: LeadKind
     name: Annotated[str, BeforeValidator(_one_line), Field(min_length=1, max_length=120)]
     email: EmailStr
     company: Annotated[Annotated[str, Field(max_length=120)] | None, OptionalLine] = None
     phone: Annotated[Annotated[str, Field(pattern=PHONE)] | None, OptionalLine] = None
+    org_type: OrgType | None = None
     team_size: int | None = Field(default=None, ge=1, le=10_000)
+    students: int | None = Field(default=None, ge=1, le=1_000_000)
+    grades: Annotated[Annotated[str, Field(max_length=120)] | None, OptionalLine] = None
     message: str = Field(min_length=10, max_length=4000)
     locale: Literal["en", "ar"] = "ar"
     # A trap: the form hides this field, so only a bot fills it in.
@@ -59,7 +70,10 @@ class LeadOut(BaseModel):
     email: str
     company: str | None
     phone: str | None
+    org_type: OrgType | None
     team_size: int | None
+    students: int | None
+    grades: str | None
     message: str
     locale: str
 

@@ -284,12 +284,20 @@ LEAD_KINDS = {
     "consultation": {"en": "consultation", "ar": "استشارة"},
     "infra_review": {"en": "infrastructure review", "ar": "مراجعة بنية تحتية"},
     "team_training": {"en": "team training", "ar": "تدريب فريق"},
+    "platform_access": {"en": "platform access", "ar": "استخدام المنصة"},
+    "curriculum": {"en": "curriculum development", "ar": "تطوير منهج"},
+    "teacher_training": {"en": "teacher training", "ar": "تدريب معلّمين"},
+}
+ORG_TYPES = {
+    "school": {"en": "school", "ar": "مدرسة"},
+    "university": {"en": "university", "ar": "جامعة"},
+    "company": {"en": "company", "ar": "شركة"},
 }
 
 
 @job_handler("notifications.send_lead_received")
 async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
-    """Tell the team about a request from the "For teams" page (#32).
+    """Tell the team about a request from an organisation (#32, #380).
 
     Goes to ``TEAM_EMAIL``; "Reply" answers the person who asked. Without an
     address the request is still in the admin panel.
@@ -304,6 +312,9 @@ async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
         {"email": settings.team_email, "locale": locale},
         {
             **{k: payload[k] for k in ("name", "company", "phone", "team_size", "message")},
+            # Missing in requests queued before #380.
+            **{k: payload.get(k) for k in ("students", "grades")},
+            "org_type": ORG_TYPES[payload["org_type"]][locale] if payload.get("org_type") else "",
             "from_email": payload["email"],
             "kind_label": LEAD_KINDS[payload["kind"]][locale],
             "language": {"ar": "العربية", "en": "English"}[payload["lead_locale"]],
