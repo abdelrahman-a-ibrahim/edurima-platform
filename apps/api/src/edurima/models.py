@@ -15,4 +15,5 @@ def import_all_models() -> None:
     import edurima.modules.billing.models
     import edurima.modules.catalog.models
     import edurima.modules.cohorts.models
+    import edurima.modules.leads.models
     import edurima.modules.learning.models  # noqa: F401

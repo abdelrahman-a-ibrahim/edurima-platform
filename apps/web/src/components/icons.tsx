@@ -119,6 +119,13 @@ export const TicketIcon = (p: IconProps) => (
   </svg>
 );
 
+export const MailIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M4 6h16v12H4Z" />
+    <path d="m4 7 8 6 8-6" />
+  </svg>
+);
+
 export const ShieldIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M12 3 4 6v6c0 4.5 3.4 8 8 9 4.6-1 8-4.5 8-9V6Z" />

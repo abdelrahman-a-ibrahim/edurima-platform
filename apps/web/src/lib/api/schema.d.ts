@@ -289,6 +289,46 @@ export interface paths {
         patch: operations["admin_update_course_admin_courses__course_id__patch"];
         trace?: never;
     };
+    "/admin/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Leads
+         * @description Requests in one status, newest first.
+         */
+        get: operations["admin_leads_admin_leads_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/leads/{lead_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Lead
+         * @description Move a request to another status; audited.
+         */
+        patch: operations["admin_update_lead_admin_leads__lead_id__patch"];
+        trace?: never;
+    };
     "/admin/orders": {
         parameters: {
             query?: never;
@@ -943,6 +983,26 @@ export interface paths {
          * @description Instructor marks the session live (only in a cohort they teach).
          */
         post: operations["start_session_instructor_sessions__session_id__start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/leads": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Request
+         * @description Ask for a consultation, an infrastructure review or team training (public).
+         */
+        post: operations["send_request_leads_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -2086,6 +2146,106 @@ export interface components {
             room: string;
         };
         /**
+         * LeadIn
+         * @description The form on the "For teams" page.
+         */
+        LeadIn: {
+            /** Company */
+            company?: string | null;
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "consultation" | "infra_review" | "team_training";
+            /**
+             * Locale
+             * @default ar
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+            /** Message */
+            message: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone?: string | null;
+            /** Team Size */
+            team_size?: number | null;
+            /**
+             * Website
+             * @default
+             */
+            website: string;
+        };
+        /**
+         * LeadOut
+         * @description One request, for the admin page.
+         */
+        LeadOut: {
+            /** Company */
+            company: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "consultation" | "infra_review" | "team_training";
+            /** Locale */
+            locale: string;
+            /** Message */
+            message: string;
+            /** Name */
+            name: string;
+            /** Phone */
+            phone: string | null;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "contacted" | "closed";
+            /** Team Size */
+            team_size: number | null;
+        };
+        /**
+         * LeadPatch
+         * @description Move a request to another status.
+         */
+        LeadPatch: {
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "new" | "contacted" | "closed";
+        };
+        /**
+         * LeadReceivedOut
+         * @description The same answer for every accepted form.
+         */
+        LeadReceivedOut: {
+            /**
+             * Status
+             * @default received
+             * @constant
+             */
+            status: "received";
+        };
+        /**
          * LoginIn
          * @description Email and password login.
          */
@@ -2573,7 +2733,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -3078,6 +3238,75 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminCourseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_leads_admin_leads_get: {
+        parameters: {
+            query?: {
+                status?: "new" | "contacted" | "closed";
+                /** @description Last id of the previous page */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_lead_admin_leads__lead_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lead_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadOut"];
                 };
             };
             /** @description Validation Error */
@@ -4135,6 +4364,39 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_request_leads_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeadReceivedOut"];
+                };
             };
             /** @description Validation Error */
             422: {

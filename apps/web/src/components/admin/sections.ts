@@ -12,7 +12,7 @@ export type AdminSection = {
   /** False until the section's screens ship (shown with a "Soon" tag). */
   ready: boolean;
   /** Icon (see components/admin/section-icon.tsx) and its tile colour (#219). */
-  icon: "orders" | "courses" | "cohorts" | "enrollments" | "coupons" | "audit";
+  icon: "orders" | "courses" | "cohorts" | "enrollments" | "coupons" | "leads" | "audit";
   tone: string;
 };
 
@@ -56,6 +56,14 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ready: true,
     icon: "coupons",
     tone: "bg-sun",
+  },
+  {
+    path: "/requests",
+    label: "leads",
+    body: "leadsBody",
+    ready: true,
+    icon: "leads",
+    tone: "bg-coral",
   },
   {
     path: "/audit",

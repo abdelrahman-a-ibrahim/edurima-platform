@@ -1,0 +1,19 @@
+Someone filled in the "For teams" form. Reply to this email to answer them.
+
+Request: {{ kind_label }}
+Name: {{ name }}
+Email: {{ from_email }}
+{% if company %}
+Company: {{ company }}
+{% endif %}
+{% if phone %}
+Phone: {{ phone }}
+{% endif %}
+{% if team_size %}
+Team size: {{ team_size }}
+{% endif %}
+Language: {{ language }}
+
+{{ message }}
+
+All requests: {{ link }}

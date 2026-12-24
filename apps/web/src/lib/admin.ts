@@ -7,6 +7,7 @@ import "server-only";
 import type { components } from "./api/schema";
 import { userApi } from "./api/server";
 import type { Loaded } from "./catalog";
+import type { LeadStatus } from "./leads";
 
 export type AdminOrder = components["schemas"]["AdminOrderOut"];
 export const ORDER_STATUSES = ["pending", "paid", "expired", "failed", "refunded"] as const;
@@ -137,8 +138,25 @@ export async function getCourse(id: string): Promise<Loaded<AdminCourseDetail>> 
   }
 }
 
+export type AdminLead = components["schemas"]["LeadOut"];
+
+/** Consulting and training requests (#32), newest first; `before` is the last id seen. */
+export async function listLeads(query: {
+  status: LeadStatus;
+  before?: string;
+  limit?: number;
+}): Promise<Loaded<AdminLead[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/leads", { params: { query } });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type AuditEntry = components["schemas"]["AuditEntryOut"];
-export const AUDIT_TARGETS = ["order", "coupon", "course", "cohort", "session"] as const;
+export const AUDIT_TARGETS = ["order", "coupon", "course", "cohort", "session", "lead"] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 
 /** Narrow a ?target= value to a known target kind (undefined: everything). */

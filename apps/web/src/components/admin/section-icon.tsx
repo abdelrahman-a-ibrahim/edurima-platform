@@ -2,6 +2,7 @@
 import {
   BookIcon,
   CalendarIcon,
+  MailIcon,
   ReceiptIcon,
   ShieldIcon,
   TicketIcon,
@@ -17,6 +18,7 @@ const ICONS = {
   cohorts: CalendarIcon,
   enrollments: UsersIcon,
   coupons: TicketIcon,
+  leads: MailIcon,
   audit: ShieldIcon,
 } as const;
 

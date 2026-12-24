@@ -70,6 +70,11 @@ class Settings(BaseSettings):
     smtp_starttls: bool = False
     mail_from: str = "Edurima <no-reply@edurima.com>"
 
+    # Our own inbox for requests from the "For teams" page (#32), and its language.
+    # Unset: no email, the requests are only in the admin panel.
+    team_email: str | None = None
+    team_locale: Literal["en", "ar"] = "ar"
+
     # --- Web app ---------------------------------------------------------------
     # Public URL of the web app, used to build links in emails.
     web_base_url: str = "http://localhost:3000"
@@ -98,6 +103,8 @@ class Settings(BaseSettings):
     # Retention (#159, see docs/security/privacy.md). Sign-in records (IP,
     # browser, country) are security logs: kept 12 months after they end.
     retention_sign_in_days: int = 365
+    # Consulting and training requests (#32): kept one year.
+    retention_leads_days: int = 365
     # Sent events and finished jobs carry email addresses: kept 30 days.
     retention_queue_days: int = 30
     # Cookies are Secure (HTTPS-only) everywhere except local/test over plain HTTP.

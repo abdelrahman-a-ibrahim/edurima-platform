@@ -1,0 +1,41 @@
+"""A request from the "For teams" page (#32).
+
+Anyone can send one, logged in or not, so there is no link to a user: the
+person is known by the email they typed.
+"""
+
+from sqlalchemy import Index, String, Text
+from sqlalchemy.orm import Mapped, mapped_column
+
+from edurima.core.db.base import Base, IdMixin, TenantMixin, TimestampMixin
+from edurima.core.db.types import CaseInsensitiveText, one_of
+
+# A talk about one problem, a review of an existing setup, or a private course.
+KINDS = ("consultation", "infra_review", "team_training")
+# new: nobody answered yet. contacted: we replied. closed: nothing left to do.
+STATUSES = ("new", "contacted", "closed")
+
+
+class Lead(IdMixin, TimestampMixin, TenantMixin, Base):
+    """One request, and how far the team got with it."""
+
+    __tablename__ = "leads"
+    __table_args__ = (
+        one_of("kind", KINDS, "kind"),
+        one_of("status", STATUSES, "status"),
+        one_of("locale", ("en", "ar"), "locale"),
+        # The admin list: one status, newest first (UUIDv7 ids are in time order).
+        Index("ix_leads_tenant_id_status", "tenant_id", "status", "id"),
+    )
+
+    kind: Mapped[str] = mapped_column(String(20))
+    status: Mapped[str] = mapped_column(String(16), default="new", server_default="new")
+    name: Mapped[str] = mapped_column(String(120))
+    email: Mapped[str] = mapped_column(CaseInsensitiveText)
+    company: Mapped[str | None] = mapped_column(String(120))
+    phone: Mapped[str | None] = mapped_column(String(32))
+    # How many people would attend a private training.
+    team_size: Mapped[int | None]
+    message: Mapped[str] = mapped_column(Text)
+    # Language of the page they used: answer them in it.
+    locale: Mapped[str] = mapped_column(String(2))

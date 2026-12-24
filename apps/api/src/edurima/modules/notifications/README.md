@@ -14,6 +14,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_instapay_instructions` (enqueued by `billing` at checkout for InstaPay orders: address, exact amount, reference code, hold deadline, link to the order page; one per order, #110).
 - `notifications.send_recording_available` (template and handler ready; triggered when recordings ship, #30).
 - `notifications.send_waitlist_offer` (enqueued by `cohorts` when a freed seat is held for the next student on a waitlist: course, group, hold deadline in the cohort's time zone, link to book; one per offer, #127).
+- `notifications.send_lead_received` (event `leads.received`: a consulting or training request, sent to `TEAM_EMAIL` with the visitor's address in Reply-To, #32).
 
 ### Templates (#110)
 Every template has HTML and plain-text versions in `templates/en` and `templates/ar` and extends the shared `base.html`: an outer framed table (padding on a cell, since Outlook ignores body padding), the logo block on the left in both languages (the round mark `{asset_base}/brand/email-mark.png`, served by the web app from `WEB_BASE_URL`, beside the name and tagline as text; #222, #241), then the content and a footer. Emails go out in each student's chosen language (sign-up asks, Arabic by default), which is what email-delivery guides recommend over two languages in one message. Buttons use the `button()` macro from `templates/macros.html`: the colour sits on a table cell so Outlook desktop shows it. Dates, money and time-zone names are formatted per language in `format.py` (Arabic day and month names, Western digits). A test renders every template in both languages.
@@ -23,7 +24,7 @@ Every template has HTML and plain-text versions in `templates/en` and `templates
 None for other modules. Publish an event instead (see [events catalogue](../../../../../../docs/architecture/events.md)).
 
 ## Connections
-- Subscribes to: `auth.verification_requested`, `auth.password_reset_requested`, `auth.password_changed`.
+- Subscribes to: `auth.verification_requested`, `auth.password_reset_requested`, `auth.password_changed`, `leads.received`.
 - Depends on: `edurima.core` (queue registry, config); an SMTP relay.
 - Runs in: the worker process (`python -m edurima.worker`), never in API requests.
 
@@ -38,6 +39,7 @@ No tables. Job payloads are redacted by the queue after sending.
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | unset | Relay credentials (sealed secret in production) |
 | `SMTP_STARTTLS` | `false` | `true` for Brevo on port 587 |
 | `MAIL_FROM` | `Edurima <no-reply@edurima.com>` | Sender |
+| `TEAM_EMAIL` / `TEAM_LOCALE` | unset / `ar` | Our inbox for consulting requests, and the language of that email (#32) |
 | `WEB_BASE_URL` | `http://localhost:3000` | Used to build links |
 
 ## How to test

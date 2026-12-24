@@ -436,7 +436,10 @@
     "enrollmentsStat": "Lists and CSV per group",
     "audit": "Audit log",
     "auditBody": "Who changed what, and when: payments, prices, cohorts and lectures.",
-    "auditStat": "Every admin change, kept for good"
+    "auditStat": "Every admin change, kept for good",
+    "leads": "Team requests",
+    "leadsBody": "Consultations, reviews and team training.",
+    "leadsStat": "New: {n}"
   },
   "adminOrders": {
     "title": "Orders",
@@ -717,7 +720,7 @@
     "dataBody": "Download a copy of everything we hold about you, or delete your account. How we use your data is in the",
     "privacyLink": "privacy policy",
     "exportButton": "Download my data",
-    "exportHint": "A JSON file with your account, sign-ins, orders, enrollments and waitlist places.",
+    "exportHint": "A JSON file with your account, sign-ins, orders, enrollments, waitlist places and team requests.",
     "deleteTitle": "Delete my account",
     "deleteBody": "This can't be undone. You lose access to every course you bought, and we sign you out everywhere. We keep your purchase records because tax law requires it, without your name or email.",
     "deletePassword": "Your password",
@@ -747,7 +750,8 @@
       "coupon": "Coupons",
       "course": "Courses",
       "cohort": "Cohorts",
-      "session": "Lectures"
+      "session": "Lectures",
+      "lead": "Team requests"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -759,8 +763,59 @@
       "cohort_update": "Changed a cohort",
       "session_create": "Scheduled a lecture",
       "session_update": "Changed a lecture",
-      "session_delete": "Removed a lecture"
+      "session_delete": "Removed a lecture",
+      "lead_update": "Moved a team request"
     },
     "emptyValue": "(empty)"
+  },
+  "consulting": {
+    "title": "For teams",
+    "body": "Bring production experience to your team: a second opinion, a careful review, or training built around your own systems.",
+    "kinds": {
+      "consultation": "Consultation",
+      "infra_review": "Infrastructure review",
+      "team_training": "Private team training"
+    },
+    "about": {
+      "consultation": "One to one time on a specific problem: architecture, Kubernetes, cost, reliability or an incident you want to understand.",
+      "infra_review": "We go through your infrastructure and give you a written list of what to fix first, and why.",
+      "team_training": "A private course for your engineers, live, in Arabic or English, with labs close to what they run every day."
+    },
+    "formTitle": "Tell us what you need",
+    "formBody": "Write a few lines and we'll reply by email. How we use your data is in the",
+    "kind": "What do you need?",
+    "name": "Your name",
+    "email": "Work email",
+    "company": "Company (optional)",
+    "phone": "Phone (optional)",
+    "teamSize": "Team size (optional)",
+    "message": "Your request",
+    "messageHint": "What you have today, what you want to reach, and when. Please don't include passwords or keys.",
+    "messageShort": "Write at least a sentence so we can help.",
+    "phoneInvalid": "Enter a valid phone number, or leave it empty.",
+    "teamSizeInvalid": "Enter a number, or leave it empty.",
+    "send": "Send request",
+    "sentTitle": "We got your request",
+    "sentBody": "We'll reply by email."
+  },
+  "adminLeads": {
+    "title": "Team requests",
+    "body": "Requests from the For teams page. Answer by email, then record where each one stands.",
+    "status": {
+      "new": "New",
+      "contacted": "Contacted",
+      "closed": "Closed"
+    },
+    "move": {
+      "new": "Move back to new",
+      "contacted": "Mark as contacted",
+      "closed": "Close"
+    },
+    "teamSize": "Team size: {n}",
+    "writeInArabic": "Wrote from the Arabic page",
+    "writeInEnglish": "Wrote from the English page",
+    "empty": "No requests here.",
+    "unavailable": "Can't load the requests now. Try again in a moment.",
+    "older": "Older requests"
   }
 }

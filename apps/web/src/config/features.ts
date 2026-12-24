@@ -22,8 +22,8 @@ export const features: Record<FeatureKey, FeatureStatus> = {
   workshops: "available",
   // Phase 3: hands-on labs in the browser.
   labs: "soon",
-  // Expertise on request: consultations, reviews, team training.
-  consulting: "soon",
+  // Expertise on request: consultations, reviews, team training, through a form (#32).
+  consulting: "available",
   // Online booking (checkout) for live courses (#104). InstaPay works today.
   booking: "available",
   // Card and mobile-wallet payments through Paymob (#17): waiting for the merchant account.

@@ -10,6 +10,7 @@ from datetime import UTC, datetime
 from typing import Any
 
 from edurima.core.config import get_settings
+from edurima.core.logging import get_logger
 from edurima.core.queue.registry import JobContext, job_handler, subscribe
 from edurima.modules.notifications.format import (
     day_word,
@@ -22,11 +23,17 @@ from edurima.modules.notifications.format import (
 from edurima.modules.notifications.mailer import Message, get_mailer
 from edurima.modules.notifications.render import render
 
+log = get_logger(__name__)
 
-async def _send(template: str, payload: dict[str, Any], context: dict[str, Any]) -> None:
+
+async def _send(
+    template: str, payload: dict[str, Any], context: dict[str, Any], *, reply_to: str | None = None
+) -> None:
     """Render ``template`` in the recipient's language and send it."""
     subject, html, text = render(template, payload.get("locale", "ar"), context)
-    await get_mailer().send(Message(to=payload["email"], subject=subject, html=html, text=text))
+    await get_mailer().send(
+        Message(to=payload["email"], subject=subject, html=html, text=text, reply_to=reply_to)
+    )
 
 
 def _group(payload: dict[str, Any], locale: str) -> dict[str, str]:
@@ -171,7 +178,42 @@ async def send_waitlist_offer(ctx: JobContext, payload: dict[str, Any]) -> None:
     )
 
 
+# How each kind of request is named in the email to the team.
+LEAD_KINDS = {
+    "consultation": {"en": "consultation", "ar": "استشارة"},
+    "infra_review": {"en": "infrastructure review", "ar": "مراجعة بنية تحتية"},
+    "team_training": {"en": "team training", "ar": "تدريب فريق"},
+}
+
+
+@job_handler("notifications.send_lead_received")
+async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell the team about a request from the "For teams" page (#32).
+
+    Goes to ``TEAM_EMAIL``; "Reply" answers the person who asked. Without an
+    address the request is still in the admin panel.
+    """
+    settings = get_settings()
+    if not settings.team_email:
+        log.warning("lead_email_skipped", reason="TEAM_EMAIL is not set")
+        return
+    locale = settings.team_locale
+    await _send(
+        "lead_received",
+        {"email": settings.team_email, "locale": locale},
+        {
+            **{k: payload[k] for k in ("name", "company", "phone", "team_size", "message")},
+            "from_email": payload["email"],
+            "kind_label": LEAD_KINDS[payload["kind"]][locale],
+            "language": {"ar": "العربية", "en": "English"}[payload["lead_locale"]],
+            "link": f"{settings.web_base_url}/{locale}/admin/requests",
+        },
+        reply_to=payload["email"],
+    )
+
+
 # Event subscriptions: which events trigger which emails.
 subscribe("auth.verification_requested", "notifications.send_verification_email")
 subscribe("auth.password_reset_requested", "notifications.send_password_reset_email")
 subscribe("auth.password_changed", "notifications.send_password_changed_email")
+subscribe("leads.received", "notifications.send_lead_received")

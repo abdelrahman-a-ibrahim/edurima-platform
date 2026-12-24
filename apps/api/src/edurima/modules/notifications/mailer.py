@@ -23,6 +23,8 @@ class Message:
     subject: str
     html: str
     text: str
+    # Where "Reply" goes, when it is not the sender (requests from the web form).
+    reply_to: str | None = None
 
 
 class Mailer(Protocol):
@@ -58,6 +60,8 @@ class SmtpMailer:
         email["From"] = self.settings.mail_from
         email["To"] = message.to
         email["Subject"] = message.subject
+        if message.reply_to:
+            email["Reply-To"] = message.reply_to
         email.set_content(message.text)
         email.add_alternative(message.html, subtype="html")
 
