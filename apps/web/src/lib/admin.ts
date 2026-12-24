@@ -252,3 +252,40 @@ export async function listAuditLog(query: {
     return { ok: false, reason: "unavailable" };
   }
 }
+
+export type ReportedContent = components["schemas"]["ReportedOut"];
+export type CommunitySuspension = components["schemas"]["SuspensionOut"];
+export type AdminSpace = components["schemas"]["AdminSpaceOut"];
+
+/** Reported posts and comments waiting for a decision, hidden ones first (#361). */
+export async function listCommunityReports(): Promise<Loaded<ReportedContent[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/community/reports");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** Members who can't write in the community now (#361). */
+export async function listCommunitySuspensions(): Promise<Loaded<CommunitySuspension[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/community/suspensions");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** Every community space, closed ones too, in the order members see them (#361). */
+export async function listCommunitySpaces(): Promise<Loaded<AdminSpace[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/community/spaces");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}

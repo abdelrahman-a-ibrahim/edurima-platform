@@ -19,6 +19,7 @@ import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import {
   listCaptureReviews,
   listCohorts,
+  listCommunityReports,
   listCoupons,
   listCourses,
   listLeads,
@@ -36,7 +37,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): 
 /** One line of live status per section (null when unknown). */
 async function stats(locale: Locale, t: Dictionary): Promise<Record<string, string | null>> {
   await connection();
-  const [orders, courses, cohorts, coupons, leads, series, captures] = await Promise.all([
+  const [orders, courses, cohorts, coupons, leads, series, captures, reports] = await Promise.all([
     listOrders("pending"),
     listCourses(),
     listCohorts(),
@@ -45,6 +46,7 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
     listSeries(),
     // Its card shows once the apps exist (#169).
     isAvailable("apps") ? listCaptureReviews() : null,
+    listCommunityReports(),
   ]);
   const n = (count: number) => formatNumber(count, locale);
   return {
@@ -78,6 +80,9 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
       : null,
     protection: captures?.ok
       ? interpolate(t.admin.protectionStat, { n: n(captures.data.length) })
+      : null,
+    community: reports.ok
+      ? interpolate(t.admin.communityStat, { n: n(reports.data.length) })
       : null,
     audit: t.admin.auditStat,
   };
