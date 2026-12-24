@@ -121,9 +121,20 @@ Over 8 wrong second-factor codes in 15 minutes (critical). The code step comes o
 2. If it was not, that person changes their password now. This signs out every other device.
 3. Follow `docs/runbooks/incident-response.md`.
 
+### PaymentNeedsAttention
+Money arrived, or went back, and the platform could not finish the order alone (critical). Find it: search the worker's log for `payment_needs_attention`; it has the order, the payment and the reason.
+
+| Reason | What happened | What to do |
+| --- | --- | --- |
+| `not_deliverable` | Paid after the hold ended and a group is full | Write to the student: another group, or refund in the Paymob dashboard |
+| `paid_twice` | A second payment for a paid order | Refund the second payment |
+| `wrong_amount` | The amount is not the order's | Compare both in the dashboard; it may be an attack |
+| `unknown_order` | No order of ours has this reference | A payment link made in the dashboard, or a lost order |
+| `reversed` | Refunded or cancelled in the dashboard | Decide if the student keeps the course, and remove them if not |
+
 ### WebhookRejected
 Over 5 webhook calls with a missing or wrong secret in 10 minutes (warning).
-1. If a lecture is running, our own secret may differ on the two sides: `JITSI_WEBHOOK_SECRET` must be the same in `jitsi-secrets` and in the api's Secret. Until then no attendance is recorded.
+1. If a lecture is running, our own secret may differ on the two sides: `JITSI_WEBHOOK_SECRET` must be the same in `jitsi-secrets` and in the api's Secret. Until then no attendance is recorded. For `paymob`, `PAYMOB_HMAC_SECRET` must equal the HMAC in the Paymob dashboard. Until then paid orders are not confirmed.
 2. Otherwise someone is probing the endpoint. The calls are refused and change nothing. Block the address in Cloudflare.
 
 ### StaffLoginNewCountry

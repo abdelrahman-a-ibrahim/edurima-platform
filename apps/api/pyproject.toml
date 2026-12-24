@@ -126,6 +126,8 @@ ignore_imports = [
     "edurima.modules.billing.items -> edurima.modules.learning.service",
     "edurima.modules.billing.service -> edurima.modules.auth.service",
     "edurima.modules.billing.router -> edurima.modules.auth.service",
+    # Paymob's webhook reads the settings through auth's dependency (#102).
+    "edurima.modules.billing.webhook_router -> edurima.modules.auth.deps",
     # Payment screenshots (#152): upload checks and signed URLs live in media.
     "edurima.modules.billing.proofs -> edurima.modules.media.service",
     "edurima.modules.cohorts.student_router -> edurima.modules.auth.service",

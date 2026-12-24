@@ -131,6 +131,8 @@ class Settings(BaseSettings):
     # integration id are set. The test or live mode follows the keys.
     paymob_secret_key: SecretStr | None = None
     paymob_public_key: str | None = None
+    # Signs Paymob's webhook calls (#102); not the same value as the secret key.
+    paymob_hmac_secret: SecretStr | None = None
     # Integration ids from the Paymob dashboard, as JSON: [123, 456].
     paymob_integration_ids: list[int] = []
     paymob_api_url: str = "https://accept.paymob.com"
@@ -268,6 +270,8 @@ class Settings(BaseSettings):
             self.paymob_secret_key
             and self.paymob_secret_key.get_secret_value()
             and self.paymob_public_key
+            and self.paymob_hmac_secret
+            and self.paymob_hmac_secret.get_secret_value()
             and self.paymob_integration_ids
         )
 

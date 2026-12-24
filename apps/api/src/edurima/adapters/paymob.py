@@ -7,14 +7,45 @@ Test and live use the same addresses. The keys and the integration ids decide
 the mode, and they come from configuration.
 """
 
+import hashlib
+import hmac
 import secrets
-from typing import Any
+from typing import Any, Literal
 from urllib.parse import urlencode
 
 import httpx
 from pydantic import SecretStr
 
-from edurima.modules.billing.ports import CheckoutRequest, CheckoutResult, PaymentProviderError
+from edurima.modules.billing.ports import (
+    CheckoutRequest,
+    CheckoutResult,
+    PaymentProviderError,
+    PaymentResult,
+)
+
+# The signed fields of a transaction, in Paymob's order ("a.b" is nested).
+_SIGNED_FIELDS = (
+    "amount_cents",
+    "created_at",
+    "currency",
+    "error_occured",
+    "has_parent_transaction",
+    "id",
+    "integration_id",
+    "is_3d_secure",
+    "is_auth",
+    "is_capture",
+    "is_refunded",
+    "is_standalone_payment",
+    "is_voided",
+    "order.id",
+    "owner",
+    "pending",
+    "source_data.pan",
+    "source_data.sub_type",
+    "source_data.type",
+    "success",
+)
 
 # Paymob requires these billing fields even when we don't know them.
 _UNKNOWN = "NA"
@@ -102,9 +133,74 @@ class PaymobProvider:
                 "email": request.customer_email,
                 "phone_number": request.customer_phone or _UNKNOWN,
             },
-            # Comes back in the webhook as merchant_order_id. The random tail keeps it
+            # Shown in Paymob's dashboard, to find our order. The random tail keeps it
             # unique when an attempt is repeated after a network error.
             "special_reference": f"{request.order_id}_{secrets.token_hex(4)}",
             "notification_url": self._notification_url,
             "redirection_url": request.return_url,
         }
+
+
+# --- The transaction callback (#102) -------------------------------------------------------
+def _signed_value(transaction: dict[str, Any], path: str) -> str:
+    """One field as Paymob writes it in the signed text."""
+    value: Any = transaction
+    for key in path.split("."):
+        value = value.get(key) if isinstance(value, dict) else None
+    if isinstance(value, bool):
+        return "true" if value else "false"
+    return "" if value is None else str(value)
+
+
+def signature_is_valid(secret: SecretStr, transaction: dict[str, Any], received: str) -> bool:
+    """Whether Paymob signed this transaction: HMAC-SHA512 over the joined fields."""
+    text = "".join(_signed_value(transaction, path) for path in _SIGNED_FIELDS)
+    expected = hmac.new(secret.get_secret_value().encode(), text.encode(), hashlib.sha512)
+    # Constant time, and as bytes: comparing non-ASCII text would raise.
+    return hmac.compare_digest(expected.hexdigest().encode(), received.lower().encode())
+
+
+def read_transaction(
+    transaction: dict[str, Any], integration_ids: list[int]
+) -> PaymentResult | None:
+    """Translate a genuine transaction; None when it says nothing about an order of ours.
+
+    The order is named by Paymob's own order id only. ``merchant_order_id`` (our
+    id) is NOT covered by the signature, and Paymob gives the student a signed copy
+    of their transaction in the redirect address. Trusting it would let them send
+    the copy again with the id of another unpaid order.
+    """
+    # Another integration (for example a test one) can't pay for our orders.
+    if transaction.get("integration_id") not in integration_ids:
+        return None
+    order = transaction.get("order")
+    if not isinstance(order, dict):
+        return None
+    try:
+        amount = int(transaction["amount_cents"])
+        payment_id = str(int(transaction["id"]))
+        reference = str(int(order["id"]))
+    except (KeyError, TypeError, ValueError):
+        return None
+
+    # A refund or cancellation is its own transaction with a parent, and "success"
+    # there means the refund worked, so this is checked before "paid".
+    outcome: Literal["paid", "declined", "reversed"]
+    if any(transaction.get(k) for k in ("is_refunded", "is_voided", "has_parent_transaction")):
+        # A refund that failed changed nothing.
+        if transaction.get("success") is not True:
+            return None
+        outcome = "reversed"
+    elif transaction.get("pending") is not False or transaction.get("is_auth") is True:
+        # Not final: waiting for the student, or money only reserved on the card.
+        return None
+    else:
+        outcome = "paid" if transaction.get("success") is True else "declined"
+    return PaymentResult(
+        provider=PaymobProvider.name,
+        provider_ref=reference,
+        payment_id=payment_id,
+        outcome=outcome,
+        amount_minor=amount,
+        currency=str(transaction.get("currency")),
+    )

@@ -10,7 +10,8 @@ from edurima.core.antivirus import create_scanner
 from edurima.core.config import get_settings
 from edurima.core.queue.registry import JobContext, job_handler, periodic_task
 from edurima.core.storage import create_storage
-from edurima.modules.billing import proofs
+from edurima.modules.billing import proofs, settlement
+from edurima.modules.billing.ports import PaymentResult
 from edurima.modules.billing.service import count_orders, expire_stale_orders
 
 # Read from the database every minute (#118): how many orders are in each state.
@@ -38,6 +39,13 @@ async def sample_order_metrics(session: AsyncSession) -> int:
         ORDERS.labels(status, provider).set(count)
     AWAITING_REVIEW.set(awaiting)
     return 0
+
+
+# --- Online payments (#102) ---------------------------------------------------------
+@job_handler(settlement.SETTLE_JOB)
+async def settle_payment(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Apply a payment result reported by the provider's webhook."""
+    await settlement.settle(ctx.session, PaymentResult(**payload))
 
 
 # --- Payment proofs (#152) ----------------------------------------------------------

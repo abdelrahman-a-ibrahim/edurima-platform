@@ -87,6 +87,9 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     provider_ref: Mapped[str | None] = mapped_column(String(120))
     # The provider's page where the student pays (Paymob, #101). Opening it needs no login.
     checkout_url: Mapped[str | None] = mapped_column(Text)
+    # The provider's id of the payment that arrived for this order (#102), also when
+    # the order could not be completed and a person has to decide.
+    provider_payment_id: Mapped[str | None] = mapped_column(String(120))
     idempotency_key: Mapped[str] = mapped_column(String(80))
     # What the student told us about their payment (e.g. InstaPay transfer reference).
     customer_reference: Mapped[str | None] = mapped_column(String(120))
