@@ -4,8 +4,9 @@
 set -euo pipefail
 cd "$(dirname "$0")/.."
 
-# The config and the image exactly as they are deployed.
-tmp=$(mktemp -d); trap 'rm -rf "$tmp"' EXIT; chmod 755 "$tmp"
+# The config and the image exactly as they are deployed. The folder is inside the
+# checkout: Docker on a Mac can't see the system's temporary folder.
+tmp=$(mktemp -d "$PWD/.routes-test.XXXXXX"); trap 'rm -rf "$tmp"' EXIT; chmod 755 "$tmp"
 image=$(python3 - "$tmp" <<'PY'
 import sys, yaml
 docs = list(yaml.safe_load_all(open("cloudflared.yaml")))
