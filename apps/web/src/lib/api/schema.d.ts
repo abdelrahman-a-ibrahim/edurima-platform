@@ -1318,6 +1318,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Series
+         * @description Series on sale, newest first.
+         */
+        get: operations["list_series_catalog_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/series/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Series
+         * @description One series with its courses and their open groups.
+         */
+        get: operations["get_series_catalog_series__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout": {
         parameters: {
             query?: never;
@@ -2864,6 +2904,7 @@ export interface components {
             seat_limit: number;
             /** Seats Left */
             seats_left: number;
+            series: components["schemas"]["SeriesBadgeOut"] | null;
             /** Sessions */
             sessions: components["schemas"]["SessionOut"][];
             /** Slug */
@@ -2923,6 +2964,7 @@ export interface components {
             seat_limit: number;
             /** Seats Left */
             seats_left: number;
+            series: components["schemas"]["SeriesBadgeOut"] | null;
             /** Slug */
             slug: string;
             /**
@@ -3546,6 +3588,7 @@ export interface components {
             price_egp_minor: number;
             /** Price Usd Minor */
             price_usd_minor: number;
+            series: components["schemas"]["SeriesBadgeOut"] | null;
             /** Slug */
             slug: string;
             /** Summary Ar */
@@ -3575,6 +3618,7 @@ export interface components {
             price_egp_minor: number;
             /** Price Usd Minor */
             price_usd_minor: number;
+            series: components["schemas"]["SeriesBadgeOut"] | null;
             /** Slug */
             slug: string;
             /** Summary Ar */
@@ -3618,6 +3662,114 @@ export interface components {
             new_password: string;
             /** Token */
             token: string;
+        };
+        /**
+         * SeriesBadgeOut
+         * @description Where a course sits in its series, e.g. "Level 1" of "Kubernetes" (#325).
+         */
+        SeriesBadgeOut: {
+            /** Level Ar */
+            level_ar: string;
+            /** Level En */
+            level_en: string;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * SeriesCourseOut
+         * @description One course of a series, in order.
+         */
+        SeriesCourseOut: {
+            /** Available */
+            available: boolean;
+            /** Groups */
+            groups: components["schemas"]["CohortSummaryOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Level Ar */
+            level_ar: string;
+            /** Level En */
+            level_en: string;
+            price: components["schemas"]["Money"];
+            /** Slug */
+            slug: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * SeriesDetailOut
+         * @description The series page.
+         */
+        SeriesDetailOut: {
+            /** Available */
+            available: boolean;
+            /** Course Count */
+            course_count: number;
+            /** Courses */
+            courses: components["schemas"]["SeriesCourseOut"][];
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            price: components["schemas"]["Money"];
+            separate_price: components["schemas"]["Money"];
+            /** Slug */
+            slug: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * SeriesOut
+         * @description A series card: courses of one topic, sold one by one or together (#325).
+         */
+        SeriesOut: {
+            /** Available */
+            available: boolean;
+            /** Course Count */
+            course_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            price: components["schemas"]["Money"];
+            separate_price: components["schemas"]["Money"];
+            /** Slug */
+            slug: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
         };
         /**
          * SessionOut
@@ -6102,6 +6254,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["RecordedCourseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_series_catalog_series_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOut"][];
+                };
+            };
+        };
+    };
+    get_series_catalog_series__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesDetailOut"];
                 };
             };
             /** @description Validation Error */

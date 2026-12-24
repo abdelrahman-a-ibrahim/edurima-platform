@@ -14,6 +14,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CohortStatus } from "@/components/catalog/cohort-status";
+import { SeriesBadge } from "@/components/catalog/series-badge";
 import { SeatsMeter } from "@/components/catalog/seats-meter";
 import { WaitlistPanel } from "@/components/catalog/waitlist-panel";
 import { ArrowForwardIcon } from "@/components/icons";
@@ -102,6 +103,7 @@ async function CohortView({ params }: { params: Params }) {
           <h1 className="font-display text-4xl font-extrabold sm:text-5xl">
             {ar ? c.course_title_ar : c.course_title_en}
           </h1>
+          <SeriesBadge badge={c.series} locale={locale} t={t} link />
           <p className="text-ink-muted max-w-2xl text-lg">{ar ? c.summary_ar : c.summary_en}</p>
           <p className="text-sm">
             <span className="text-ink-muted">{t.cohort.language}: </span>

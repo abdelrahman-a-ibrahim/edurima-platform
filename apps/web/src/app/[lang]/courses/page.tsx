@@ -10,6 +10,8 @@ import { Suspense } from "react";
 
 import { CohortList, CohortListSkeleton } from "@/components/catalog/cohort-list";
 import { CourseTabs } from "@/components/catalog/course-tabs";
+import { SeriesList } from "@/components/catalog/series-list";
+import { isAvailable } from "@/config/features";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 
@@ -30,6 +32,12 @@ export default async function CoursesPage({ params }: PageProps<"/[lang]/courses
           <CohortList kind="live" locale={lang} t={t} />
         </Suspense>
       </div>
+      {/* Series of any kind of course; nothing appears while there are none. */}
+      {isAvailable("series") && (
+        <Suspense>
+          <SeriesList locale={lang} t={t} />
+        </Suspense>
+      )}
     </section>
   );
 }

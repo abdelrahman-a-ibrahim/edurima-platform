@@ -12,6 +12,8 @@ from pydantic import BaseModel
 
 from edurima.core.db.deps import ReadSession
 from edurima.core.errors import NotFoundError
+from edurima.modules.catalog.schemas import SeriesBadgeOut
+from edurima.modules.catalog.series import badges
 from edurima.modules.catalog.service import CourseInfo, list_published
 from edurima.modules.learning import lessons
 from edurima.modules.media.streams import get_summaries
@@ -32,6 +34,8 @@ class RecordedCourseOut(BaseModel):
     price_egp_minor: int
     price_usd_minor: int
     lesson_count: int
+    # Null when the course is in no series on sale (#325).
+    series: SeriesBadgeOut | None
 
 
 class OutlineLessonOut(BaseModel):
@@ -54,7 +58,7 @@ class RecordedCourseDetailOut(RecordedCourseOut):
     lessons: list[OutlineLessonOut]
 
 
-def _summary(course: CourseInfo, count: int) -> RecordedCourseOut:
+def _summary(course: CourseInfo, count: int, series: SeriesBadgeOut | None) -> RecordedCourseOut:
     """The catalog card of a course."""
     return RecordedCourseOut(
         id=course.id,
@@ -67,6 +71,7 @@ def _summary(course: CourseInfo, count: int) -> RecordedCourseOut:
         price_egp_minor=course.price_egp_minor,
         price_usd_minor=course.price_usd_minor,
         lesson_count=count,
+        series=series,
     )
 
 
@@ -75,7 +80,8 @@ async def list_recorded_courses(session: ReadSession) -> list[RecordedCourseOut]
     """Published recorded courses that have lessons, newest first."""
     courses = await list_published(session, "recorded")
     counts = await lessons.lesson_counts(session, {c.id for c in courses})
-    return [_summary(c, counts[c.id]) for c in courses if c.id in counts]
+    in_series = await badges(session, set(counts))
+    return [_summary(c, counts[c.id], in_series.get(c.id)) for c in courses if c.id in counts]
 
 
 @router.get("/recorded-courses/{slug}")
@@ -86,6 +92,7 @@ async def get_recorded_course(slug: str, session: ReadSession) -> RecordedCourse
     if course is None or not outline:
         raise NotFoundError("Course not found.")
     videos = await get_summaries(session, {x.video_id for x in outline if x.video_id})
+    in_series = await badges(session, {course.id})
     rows = []
     for lesson in outline:
         video = videos.get(lesson.video_id) if lesson.video_id else None
@@ -99,7 +106,7 @@ async def get_recorded_course(slug: str, session: ReadSession) -> RecordedCourse
             )
         )
     return RecordedCourseDetailOut(
-        **_summary(course, len(outline)).model_dump(),
+        **_summary(course, len(outline), in_series.get(course.id)).model_dump(),
         description_en=course.description_en,
         description_ar=course.description_ar,
         lessons=rows,

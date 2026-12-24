@@ -38,4 +38,5 @@ Courses and public listing: course and cohort data shown on public pages, pricin
 - The public functions return a series only while every course in it is published. Archiving one course takes the full series off sale, so nobody pays for a course that is gone.
 - Changing the courses of a published series must keep it ready.
 - Leaving a series never changes a student's access: enrollments point at courses and groups, not at the series.
+- Public pages (#325): `GET /catalog/series` and `/catalog/series/{slug}` are in `cohorts/series_router.py`, because they show open groups. Courses carry a `series` badge (`badges()`).
 - Admin endpoints: `GET/POST /admin/series`, `GET/PATCH /admin/series/{id}`, `PUT /admin/series/{id}/courses` (the full list in order, with level names). Every change is in the audit log under `series`.
