@@ -16,6 +16,8 @@ import {
   zonedToUtcIso,
   safeNext,
   groupName,
+  formatBytes,
+  formatDuration,
 } from "./format";
 
 describe("formatMoney", () => {
@@ -98,5 +100,18 @@ describe("groupName", () => {
     expect(groupName("Kubernetes", "2027-01-10", "en")).not.toBe(
       groupName("Kubernetes", "2027-01-24", "en"),
     );
+  });
+});
+
+describe("formatDuration and formatBytes", () => {
+  it("shows hours only when there are any", () => {
+    expect(formatDuration(5)).toBe("0:05");
+    expect(formatDuration(245.4)).toBe("4:05");
+    expect(formatDuration(3729)).toBe("1:02:09");
+  });
+
+  it("picks a unit people read easily", () => {
+    expect(formatBytes(10, "en")).toBe("1 kB");
+    expect(formatBytes(2_440_000, "en")).toBe("2.4 MB");
   });
 });

@@ -139,3 +139,24 @@ export function utcToZoned(iso: string, timeZone: string): { date: string; time:
   const [date, rest] = local.toISOString().split("T");
   return { date: date!, time: rest!.slice(0, 5) };
 }
+
+/** Length of a video: "4:05" or "1:02:09". */
+export function formatDuration(seconds: number): string {
+  const total = Math.round(seconds);
+  const pad = (n: number) => String(n).padStart(2, "0");
+  const minutes = Math.floor(total / 60);
+  const hours = Math.floor(minutes / 60);
+  return hours > 0
+    ? `${hours}:${pad(minutes % 60)}:${pad(total % 60)}`
+    : `${minutes}:${pad(total % 60)}`;
+}
+
+/** File size in KB or MB, e.g. "2.4 MB". */
+export function formatBytes(bytes: number, locale: string): string {
+  const mb = bytes >= 1_000_000;
+  return new Intl.NumberFormat(locale === "ar" ? "ar-EG" : "en-GB", {
+    style: "unit",
+    unit: mb ? "megabyte" : "kilobyte",
+    maximumFractionDigits: mb ? 1 : 0,
+  }).format(mb ? bytes / 1_000_000 : Math.max(1, bytes / 1000));
+}

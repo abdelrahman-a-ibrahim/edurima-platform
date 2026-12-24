@@ -12,7 +12,9 @@ from edurima.core.tenancy import current_tenant
 from edurima.modules.catalog.service import get_courses
 from edurima.modules.learning.models import Lesson
 from edurima.modules.learning.service import has_course_access
+from edurima.modules.media.service import lesson_prefix
 from edurima.modules.media.streams import get_summaries
+from edurima.modules.media.videos import delete_files_later
 
 
 def is_released(lesson: Lesson, now: datetime | None = None) -> bool:
@@ -118,7 +120,8 @@ async def reorder(session: AsyncSession, course_id: UUID, ids: list[UUID]) -> No
 
 
 async def delete_lesson(session: AsyncSession, lesson: Lesson) -> None:
-    """Remove a lesson and close the gap; its video stays in the library."""
+    """Remove a lesson with its attachments; its video stays in the library."""
+    await delete_files_later(session, lesson_prefix(lesson.tenant_id, lesson.id))
     await session.delete(lesson)
     await session.flush()
     for position, other in enumerate(await list_lessons(session, lesson.course_id), start=1):

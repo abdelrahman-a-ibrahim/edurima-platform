@@ -47,8 +47,8 @@ class ObjectStorage(Protocol):
         """URL that accepts a ``PUT`` of this key with exactly this type (and size, if given)."""
         ...
 
-    def presign_get(self, key: str, *, expires_in: int) -> str:
-        """URL that reads this key until it expires."""
+    def presign_get(self, key: str, *, expires_in: int, filename: str | None = None) -> str:
+        """URL that reads this key until it expires; ``filename`` makes it a download."""
         ...
 
     async def head(self, key: str) -> ObjectInfo | None:
@@ -120,9 +120,10 @@ class MemoryStorage:
         """Fake upload URL."""
         return f"memory://put/{quote(key)}?expires_in={expires_in}"
 
-    def presign_get(self, key: str, *, expires_in: int) -> str:
+    def presign_get(self, key: str, *, expires_in: int, filename: str | None = None) -> str:
         """Fake download URL."""
-        return f"memory://get/{quote(key)}?expires_in={expires_in}"
+        name = f"&filename={quote(filename)}" if filename else ""
+        return f"memory://get/{quote(key)}?expires_in={expires_in}{name}"
 
     async def head(self, key: str) -> ObjectInfo | None:
         """Info of a stored object (tests put objects into ``objects`` directly)."""

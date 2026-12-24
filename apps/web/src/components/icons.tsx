@@ -158,3 +158,16 @@ export const SettingsIcon = (p: IconProps) => (
     <circle cx="8" cy="17" r="2" />
   </svg>
 );
+
+export const LockIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M6 11h12v9H6Z" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+
+export const PlayIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M8 5v14l11-7Z" />
+  </svg>
+);

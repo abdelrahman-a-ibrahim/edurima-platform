@@ -774,7 +774,9 @@
       "lesson_create": "Added a lesson",
       "lesson_update": "Edited a lesson",
       "lesson_delete": "Deleted a lesson",
-      "lesson_release": "Changed lesson release dates"
+      "lesson_release": "Changed lesson release dates",
+      "lesson_attach": "Added a file to a lesson",
+      "lesson_detach": "Removed a file from a lesson"
     },
     "emptyValue": "(empty)"
   },
@@ -911,6 +913,44 @@
       "unknown_video": "This video was deleted. Reload the page.",
       "lessons_changed": "The lessons changed in another tab. Reload the page.",
       "not_recorded": "Save the course as a recorded course first."
+    }
+  },
+  "learn": {
+    "recorded": "Recorded courses",
+    "back": "Back to my learning",
+    "progress": "Completed {done} of {total}",
+    "start": "Start",
+    "continue": "Continue",
+    "lessons": "Lessons",
+    "empty": "The lessons will appear here soon.",
+    "opensAt": "Opens {time}",
+    "preparing": "Video coming soon",
+    "completed": "Completed",
+    "lesson": "Lesson {n}",
+    "next": "Next lesson",
+    "previous": "Previous lesson",
+    "courseDone": "You finished every lesson. Well done!",
+    "markDone": "Mark as complete",
+    "markUndone": "Mark as not complete",
+    "files": "Files",
+    "download": "Download {name}",
+    "problem": "That didn't work. Check your connection and try again.",
+    "unavailable": "We can't load this course right now. Please refresh in a moment."
+  },
+  "adminFiles": {
+    "title": "Files for students",
+    "hint": "PDF, slides, documents, images, code or ZIP. Up to 100 MB each.",
+    "add": "Add a file",
+    "uploading": "Uploading… {n}%",
+    "remove": "Remove {name}",
+    "removeConfirm": "Remove this file?",
+    "yes": "Yes, remove",
+    "no": "No",
+    "failed": "The upload failed. Try again.",
+    "problems": {
+      "attachment_type": "This file type isn't allowed.",
+      "attachment_size": "The file is larger than 100 MB.",
+      "too_many_attachments": "A lesson can have 20 files at most."
     }
   }
 }
