@@ -46,8 +46,8 @@ env:
   SMTP_HOST: smtp-relay.brevo.com
   SMTP_PORT: "587"
   SMTP_STARTTLS: "true"
-  # Paymob (#101): on once PAYMOB_SECRET_KEY, PAYMOB_PUBLIC_KEY and
-  # PAYMOB_INTEGRATION_IDS are in the sealed Secret (docs/runbooks/paymob.md).
+  # Paymob (#101): on once PAYMOB_SECRET_KEY, PAYMOB_PUBLIC_KEY,
+  # PAYMOB_HMAC_SECRET and PAYMOB_INTEGRATION_IDS are in the sealed Secret (docs/runbooks/paymob.md).
   PAYMOB_NOTIFICATION_URL: https://api.edurima.com/webhooks/paymob
   # Sign in with Google (#82): on once GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
   # are in the sealed Secret.

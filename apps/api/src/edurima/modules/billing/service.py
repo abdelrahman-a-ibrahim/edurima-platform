@@ -337,7 +337,12 @@ async def submit_payment_reference(
 
 
 async def mark_paid(
-    session: AsyncSession, order_id: UUID, *, provider_ref: str | None, source: str = "paid"
+    session: AsyncSession,
+    order_id: UUID,
+    *,
+    provider_ref: str | None,
+    payment_id: str | None = None,
+    source: str = "paid",
 ) -> bool:
     """Confirm payment: order paid, seat kept, student enrolled, event published.
 
@@ -367,6 +372,7 @@ async def mark_paid(
     order.status = "paid"
     order.paid_at = _now()
     order.provider_ref = order.provider_ref or provider_ref
+    order.provider_payment_id = payment_id or order.provider_payment_id
     await items.grant(session, order, source=source)
     # Count the coupon use now that it was actually used. A payment that arrives
     # after its hold expired may find the coupon used up by others meanwhile: the

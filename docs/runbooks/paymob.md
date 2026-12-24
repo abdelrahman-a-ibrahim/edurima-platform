@@ -8,6 +8,7 @@ The code is built and tested against a simulation of Paymob. It stays off until 
 | ----------------------------- | ------------------------------------------------- |
 | Secret key                    | `PAYMOB_SECRET_KEY`                               |
 | Public key                    | `PAYMOB_PUBLIC_KEY`                               |
+| HMAC secret | `PAYMOB_HMAC_SECRET` |
 | Integration ids: card, wallet | `PAYMOB_INTEGRATION_IDS`, for example `[123,456]` |
 
 Keys and integration ids of one mode go together: test with test, live with live. The addresses are the same for both.
@@ -24,10 +25,14 @@ These come from Paymob's documentation and were not tried against a real account
 - [ ] The payment page opens with the right amount, in Arabic and English.
 - [ ] A phone number of `NA` is accepted for students who gave none (`billing_data.phone_number` is required by Paymob).
 - [ ] After a declined card, the same page lets the student try again.
+- [ ] The webhook reaches `/webhooks/paymob`, answers 200, and the order becomes paid within seconds. This proves our signature check. Watch `webhook_rejected_total{source="paymob"}`.
+- [ ] Paymob's order id in the webhook (`obj.order.id`) is the `intention_order_id` we saved. Orders are matched by it.
 - [ ] After paying, the student returns to the order page with `success=true` in the address.
 - [ ] Find out in which unit Paymob's `expiration` is written, then send the seat hold (15 minutes) so the page closes with the seat. It is not sent today.
 
 Test cards are in Paymob's documentation (_Need help > FAQ > Test credentials_).
+
+Paymob can't reach `localhost`. To try the webhook, test on staging.
 
 ## 4. Show it to students
 

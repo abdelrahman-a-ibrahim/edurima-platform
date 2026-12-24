@@ -83,6 +83,21 @@ tests:
           - labels: '{alertname="StaffLoginNewCountry"}'
             value: 1
 
+  # One payment that could not be delivered is enough.
+  - name: a paid order without a seat raises PaymentNeedsAttention
+    interval: 1m
+    input_series:
+      - series: 'up{job="worker", namespace="prod"}'
+        values: "1x120"
+      - series: 'billing_payment_problems_total{job="worker", namespace="prod", reason="not_deliverable"}'
+        values: "0x5 1x15"
+    promql_expr_test:
+      - expr: count by (alertname, severity, reason) (ALERTS{alertstate="firing"})
+        eval_time: 12m
+        exp_samples:
+          - labels: '{alertname="PaymentNeedsAttention", severity="critical", reason="not_deliverable"}'
+            value: 1
+
   # A healthy worker: jobs wait seconds, reminders are checked every minute.
   - name: a healthy worker stays silent
     interval: 1m

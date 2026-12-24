@@ -11,6 +11,7 @@ Everything about money: what something costs, holding a seat while the student p
 | Provider port (#96) | `ports.PaymentProvider`: `create_checkout` returns a redirect URL or instructions plus a provider reference. Adapters live in `providers/`, selected by `providers/registry.py`. |
 | InstaPay (#105) | Zero fees. Instructions show the InstaPay address, the exact amount and a unique code like `EDU-7K3M9Q`; the student submits their transfer reference; an admin confirms. Holds the seat 48 h. |
 | Paymob (#101) | Cards, Meeza and wallets on Paymob's own page (`adapters/paymob.py`). Off until its keys are set. Checkout only holds the seat (15 min); `POST /orders/{id}/pay` then creates the payment and returns the page, so a slow gateway never keeps seats locked. The page is saved in `orders.checkout_url`: asking again returns the same one. If Paymob is down the order stays and the student can retry (`payment_unavailable`). |
+| Paymob webhook (#102) | `POST /webhooks/paymob` checks the HMAC-SHA512 signature (401 and an alert when wrong), queues the result and answers at once. `settlement.settle` applies it in the worker. The same payment twice enrolls once (job dedupe key, order lock, `provider_payment_id`). Orders are found by Paymob's order id only: our own id in the callback is **not signed**. The amount must be exactly the order's. Money that can't be matched or delivered raises `PaymentNeedsAttention`; nobody is refunded automatically. |
 | State machine (#97) | `pending → paid / failed / expired`, `paid → refunded`, plus `expired → paid` for late payments. Transitions are idempotent (`state.py`). |
 | Checkout (#98) | Requires `Idempotency-Key`. Refuses if already enrolled; reuses a live pending order; computes the price from the database (`items.py`: cohort override, else course; a recorded course has one price); applies a coupon; reserves the seat atomically; creates the pending order. |
 | Coupons (#99) | Percent or fixed, start and expiry, total uses, per-user limit, optional item restriction, case-insensitive codes; each failure has a precise `reason`. Total and per-user limits count paid orders plus unpaid orders still holding the coupon, under a row lock, so two buyers can't take its last use (#122). `used_count` goes up when paid; a late payment on a coupon used up meanwhile still enrolls and logs `coupon_over_limit_late_payment`. |
@@ -41,13 +42,15 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 | `INSTAPAY_HOLD_HOURS` | `48` | Seat hold for InstaPay orders |
 | `PAYMENT_PROOF_MAX_BYTES` | `8388608` | Largest screenshot accepted (8 MB) |
 | `PAYMENT_PROOF_RETENTION_DAYS` | `90` | Screenshots are deleted after this many days |
-| `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_INTEGRATION_IDS` | empty | The Paymob account; Paymob is off while any is missing. Ids are JSON: `[123,456]`. Production refuses test keys |
+| `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_HMAC_SECRET`, `PAYMOB_INTEGRATION_IDS` | empty | The Paymob account; Paymob is off while any is missing. Ids are JSON: `[123,456]`. Production refuses test keys |
 | `PAYMOB_NOTIFICATION_URL` | local address | Our webhook, called by Paymob after a payment (#102) |
 | `PAYMOB_API_URL`, `PAYMOB_CHECKOUT_URL` | Egypt | Paymob's addresses, the same for test and live |
 | `CARD_HOLD_MINUTES` | `15` | Seat hold for card payments (Paymob) |
 
 ## How to test
 `uv run pytest tests/modules/test_billing.py`: server-side pricing, idempotent retries, coupons, admin confirmation (once), sold-out holds, expiry and late payment, coupon limits with unpaid holds and late payments, booking closing time, privacy of orders, free orders, and periodic tasks running on one worker at a time.
+
+`uv run pytest tests/modules/test_paymob.py`: the request to Paymob, one payment page per order, signatures, replays, repeated webhooks, and payments that need a person. Paymob is simulated.
 
 ## Coupons admin (#115)
 `GET/POST /admin/coupons`, `PATCH /admin/coupons/{id}` (`coupons_admin.py`). Percent 1-100 without currency; fixed > 0 with EGP/USD; end after start; codes unique per tenant, case-insensitive. Coupons are never deleted (switch off with `is_active: false`). Once used, `code`, `kind`, `value` and `currency` are locked (`coupon_in_use`), and `max_uses` can't go below `used_count`. Admin writes are logged with the admin's id.

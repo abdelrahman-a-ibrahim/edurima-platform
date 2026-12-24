@@ -7,7 +7,7 @@ enrollment code never change.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
 
@@ -37,6 +37,20 @@ class CheckoutResult:
     provider_ref: str
     redirect_url: str | None = None
     instructions: dict[str, Any] = field(default_factory=dict)
+
+
+@dataclass(frozen=True)
+class PaymentResult:
+    """What a provider reports about one payment. JSON-friendly: it travels as a job."""
+
+    provider: str
+    # The provider's reference of the order (``Order.provider_ref``) and of this payment.
+    provider_ref: str
+    payment_id: str
+    # "reversed": refunded or cancelled at the provider.
+    outcome: Literal["paid", "declined", "reversed"]
+    amount_minor: int
+    currency: str
 
 
 class PaymentProviderError(Exception):
