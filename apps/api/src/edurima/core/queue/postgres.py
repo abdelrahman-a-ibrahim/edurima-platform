@@ -9,11 +9,12 @@ means a new adapter with the same functions, not changes in business modules.
 
 import random
 import time
+from collections.abc import Collection
 from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select, text, update
+from sqlalchemy import delete, func, select, text, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker
 
@@ -21,7 +22,7 @@ from edurima.core.logging import get_logger
 from edurima.core.queue import registry
 from edurima.core.queue.metrics import JOB_DURATION, JOBS
 from edurima.core.queue.models import Job, OutboxEvent
-from edurima.core.tenancy import reset_current_tenant, set_current_tenant
+from edurima.core.tenancy import current_tenant, reset_current_tenant, set_current_tenant
 
 log = get_logger(__name__)
 
@@ -74,6 +75,26 @@ async def enqueue(
         )
     )
     await session.execute(stmt)
+
+
+async def count_done(session: AsyncSession, kinds: Collection[str], since: datetime) -> int:
+    """How many jobs of these kinds finished since then, for every tenant together."""
+    query = select(func.count()).where(
+        Job.kind.in_(kinds), Job.status == "done", Job.updated_at >= since
+    )
+    return int(await session.scalar(query) or 0)
+
+
+async def drop_queued(session: AsyncSession, kind: str, payload: dict[str, Any]) -> None:
+    """Delete the caller's jobs of ``kind`` that didn't start and hold this in their payload."""
+    await session.execute(
+        delete(Job).where(
+            Job.kind == kind,
+            Job.status == "queued",
+            Job.tenant_id == current_tenant(),
+            Job.payload.contains(payload),
+        )
+    )
 
 
 async def relay_outbox(factory: async_sessionmaker[AsyncSession], batch: int = 100) -> int:
@@ -165,7 +186,8 @@ async def run_job(factory: async_sessionmaker[AsyncSession], job: Job) -> str:
     so a handler's database writes and "done" commit atomically.
 
     Returns:
-        The job's new status: "done", "queued" (will retry) or "dead".
+        The job's new status: "done", "queued" (will retry, or the handler asked
+        for a later time) or "dead".
     """
     func = registry.handler(job.kind)
     token = set_current_tenant(job.tenant_id) if job.tenant_id else None
@@ -187,6 +209,22 @@ async def run_job(factory: async_sessionmaker[AsyncSession], job: Job) -> str:
         log.info("job_done", job_id=str(job.id), kind=job.kind, attempt=job.attempts)
         JOBS.labels(job.kind, "done").inc()
         return "done"
+    except registry.Later as later:
+        # The handler chose another time: this run doesn't count as an attempt.
+        async with factory() as session, session.begin():
+            await session.execute(
+                update(Job)
+                .where(Job.id == job.id)
+                .values(
+                    status="queued",
+                    locked_until=None,
+                    run_at=later.run_at,
+                    attempts=Job.attempts - 1,
+                )
+            )
+        log.info("job_postponed", job_id=str(job.id), kind=job.kind, run_at=str(later.run_at))
+        JOBS.labels(job.kind, "postponed").inc()
+        return "queued"
     except Exception as exc:  # noqa: BLE001 (any failure is recorded and retried)
         # Retry later, or park as dead when attempts are exhausted or the kind is unknown.
         dead = isinstance(exc, LookupError) or job.attempts >= job.max_attempts

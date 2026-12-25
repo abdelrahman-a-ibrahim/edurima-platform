@@ -15,7 +15,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from edurima.core.config import Settings
 from edurima.core.errors import BadRequestError, ConflictError, ForbiddenError, NotFoundError
 from edurima.core.logging import get_logger
-from edurima.core.queue.jobs import enqueue_job
+from edurima.core.queue.jobs import drop_queued, enqueue_job
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth import managed
 from edurima.modules.auth.service import get_user_contact
@@ -45,6 +45,7 @@ from edurima.modules.organisations.seats import check_room
 
 log = get_logger(__name__)
 INVITATION_DAYS = 30
+INVITATION_EMAIL = "notifications.send_organisation_invitation"
 # A school's students: from the youngest we teach to the end of secondary school.
 YOUNGEST, OLDEST_AT_SCHOOL = 9, 20
 # Letters and digits nobody mixes up when reading them from paper.
@@ -212,7 +213,7 @@ async def invite(session: AsyncSession, settings: Settings, access: Access, body
 
     expires_at = datetime.now(UTC) + timedelta(days=INVITATION_DAYS)
     people = {(str(p.email).lower(), p.full_name) for p in body.people}
-    await session.execute(
+    invited = await session.execute(
         insert(OrganisationInvitation)
         .values(
             [
@@ -231,7 +232,13 @@ async def invite(session: AsyncSession, settings: Settings, access: Access, body
         .on_conflict_do_update(
             constraint="uq_organisation_invitations_person", set_={"expires_at": expires_at}
         )
+        .returning(
+            OrganisationInvitation.id,
+            OrganisationInvitation.email,
+            OrganisationInvitation.full_name,
+        )
     )
+    sent = invited.all()
     if agreement is not None:
         await check_room(session, agreement)
     elif body.role == "manager":
@@ -244,11 +251,14 @@ async def invite(session: AsyncSession, settings: Settings, access: Access, body
     # We don't know the language of somebody new: the inviter's is the best guess.
     contact = await get_user_contact(session, access.user_id)
     locale = contact.locale if contact else "ar"
-    for email, full_name in people:
+    for invitation_id, email, full_name in sent:
+        # An older email of the same invitation may still be waiting for its day (#414).
+        await _forget_email(session, invitation_id)
         await enqueue_job(
             session,
-            "notifications.send_organisation_invitation",
+            INVITATION_EMAIL,
             {
+                "invitation_id": str(invitation_id),
                 "email": email,
                 "locale": locale,
                 "name": full_name,
@@ -256,11 +266,16 @@ async def invite(session: AsyncSession, settings: Settings, access: Access, body
                 "org_type": organisation.org_type,
                 "organisation": organisation.name,
                 "class_name": found.name if found else "",
-                "days": INVITATION_DAYS,
+                "expires_at": expires_at.isoformat(),
                 "link": f"{settings.web_base_url}/{locale}/join",
             },
             tenant_id=tenant,
         )
+
+
+async def _forget_email(session: AsyncSession, invitation_id: UUID) -> None:
+    """Don't send the email of an invitation if it is still waiting."""
+    await drop_queued(session, INVITATION_EMAIL, {"invitation_id": str(invitation_id)})
 
 
 async def cancel_invitation(
@@ -274,6 +289,7 @@ async def cancel_invitation(
             OrganisationInvitation.id == invitation_id,
         )
     )
+    await _forget_email(session, invitation_id)
 
 
 async def _my_email(session: AsyncSession, user_id: UUID) -> str:
@@ -397,6 +413,7 @@ async def accept(
     if invitation.class_id is not None:
         await _put_in_class(session, invitation.class_id, {member.id})
     await session.delete(invitation)
+    await _forget_email(session, invitation.id)
     await session.flush()
     if agreement is not None:
         await check_room(session, agreement)
@@ -411,6 +428,7 @@ async def accept(
 async def decline(session: AsyncSession, user_id: UUID, invitation_id: UUID) -> None:
     """Say no; the seat is free again."""
     await session.delete(await _my_invitation(session, user_id, invitation_id))
+    await _forget_email(session, invitation_id)
     await session.flush()
 
 

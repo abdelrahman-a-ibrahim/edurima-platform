@@ -132,7 +132,7 @@ CONTEXTS["organisation_invitation"] = {
     "student": True,
     "school": True,
     "email": "mona@example.com",
-    "days": 30,
+    "until": "Sun 24 Jan 2027",
     "link": "https://x/y",
 }
 CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}

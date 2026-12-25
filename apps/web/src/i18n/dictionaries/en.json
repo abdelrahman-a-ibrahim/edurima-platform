@@ -2260,7 +2260,8 @@
     "openCourse": "Open",
     "seeLectures": "Lectures",
     "ownTeacher": "With your teacher",
-    "staffPlaces": "Teachers and managers: {used} of {all}"
+    "staffPlaces": "Teachers and managers: {used} of {all}",
+    "invitedMany": "With a long list, some emails arrive in the next days."
   },
   "join": {
     "title": "Your invitations",

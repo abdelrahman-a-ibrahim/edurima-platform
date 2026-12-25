@@ -44,6 +44,9 @@ env:
   SMTP_HOST: smtp-relay.brevo.com
   SMTP_PORT: "587"
   SMTP_STARTTLS: "true"
+  # Brevo's free plan sends 300 emails a day. Invitations and weekly reports use at
+  # most 200 of them; receipts, reminders and password links have the rest (#414).
+  MAIL_WAITING_PER_DAY: "200"
   JITSI_DOMAIN: meet.edurima.com
   # Unused here, but the production settings check runs in every process, and the
   # shared Secret can switch on Google and Paymob

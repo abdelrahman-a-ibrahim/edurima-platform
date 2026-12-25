@@ -515,6 +515,26 @@ def test_the_email_says_who_invites_and_links_to_the_page(school: School) -> Non
     assert payload["link"].endswith("/join")
 
 
+def test_an_email_that_waits_is_sent_once_or_not_at_all(school: School) -> None:
+    """The email can wait for days (#414): it follows what happens to the invitation."""
+    kind, client = "notifications.send_organisation_invitation", school.manager.client
+
+    def waiting(email: str) -> int:
+        jobs = _db(lambda s: s.scalars(select(Job).where(Job.kind == kind)))
+        return sum(j.payload.get("email") == email for j in jobs)
+
+    # Invited twice: only the newer email stays.
+    for _ in range(2):
+        school.invite(client, "student", "twice@example.com", class_id=school.class_id)
+    school.invite(client, "student", "stays@example.com", class_id=school.class_id)
+    assert (waiting("twice@example.com"), waiting("stays@example.com")) == (1, 1)
+    # Taken back: no email about an invitation that doesn't exist.
+    sent = school.home()["invitations"]
+    [invitation] = [i for i in sent if i["email"] == "twice@example.com"]
+    client.delete(f"/organisations/{school.id}/invitations/{invitation['id']}")
+    assert (waiting("twice@example.com"), waiting("stays@example.com")) == (0, 1)
+
+
 # --- Accounts a school makes ---------------------------------------------------------------------
 def test_a_school_makes_accounts_and_the_student_logs_in(
     school: School,

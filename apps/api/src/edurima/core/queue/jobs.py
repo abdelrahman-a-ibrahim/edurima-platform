@@ -5,6 +5,7 @@ Prefer ``publish_event`` (outbox) when reacting to a data change. Use
 reminder for session S to user U" exactly once, thanks to ``dedupe_key``.
 """
 
+from edurima.core.queue.postgres import count_done, drop_queued
 from edurima.core.queue.postgres import enqueue as enqueue_job
 
-__all__ = ["enqueue_job"]
+__all__ = ["count_done", "drop_queued", "enqueue_job"]

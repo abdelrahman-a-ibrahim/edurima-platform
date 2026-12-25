@@ -6,12 +6,14 @@ idempotent at the queue level (one job per event and subscriber); sending the
 same email twice after a crash is acceptable for these messages.
 """
 
-from datetime import UTC, datetime
+import random
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from edurima.core.config import get_settings
 from edurima.core.logging import get_logger
-from edurima.core.queue.registry import JobContext, job_handler, subscribe
+from edurima.core.queue.jobs import count_done
+from edurima.core.queue.registry import JobContext, Later, job_handler, subscribe
 from edurima.modules.notifications.format import (
     day_word,
     format_date,
@@ -40,6 +42,28 @@ async def _send(
     await get_mailer().send(
         Message(to=payload["email"], subject=subject, html=html, text=text, reply_to=reply_to)
     )
+
+
+# Emails that lose nothing by arriving a day or more later (#414). Never add one that
+# somebody waits for (a password link, a receipt) or that has a time (a reminder).
+CAN_WAIT = ("notifications.send_organisation_invitation", "notifications.send_weekly_report")
+
+
+async def _wait_for_room(ctx: JobContext) -> None:
+    """Leave the email for tomorrow when today's number of such emails went out.
+
+    Workers that count at the same moment can send a few more than the number, so
+    it is set well below the relay's own limit.
+
+    Raises:
+        Later: Early tomorrow, spread over an hour. Today's emails that wait then
+            go out before the ones that are added during that day.
+    """
+    limit = get_settings().mail_waiting_per_day
+    today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    if limit and await count_done(ctx.session, CAN_WAIT, since=today) >= limit:
+        spread = random.uniform(0, 3600)  # noqa: S311 (not crypto)
+        raise Later(today + timedelta(days=1, seconds=spread))
 
 
 def _group(payload: dict[str, Any], locale: str) -> dict[str, Any]:
@@ -225,6 +249,7 @@ async def send_guardian_request(ctx: JobContext, payload: dict[str, Any]) -> Non
 @job_handler("notifications.send_weekly_report")
 async def send_weekly_report(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email a guardian about their children's last week (enqueued by reports, #378)."""
+    await _wait_for_room(ctx)
     locale = "en" if payload.get("locale") == "en" else "ar"
     children = [
         {
@@ -262,6 +287,12 @@ INVITED_AS = {
 @job_handler("notifications.send_organisation_invitation")
 async def send_organisation_invitation(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email an invitation of a school, university or company (enqueued by organisations, #382)."""
+    # It may have waited for days: nothing is sent once the invitation is over.
+    expires_at = datetime.fromisoformat(payload["expires_at"])
+    if expires_at <= datetime.now(UTC):
+        log.info("email_skipped", template="organisation_invitation", reason="expired")
+        return
+    await _wait_for_room(ctx)
     locale = "en" if payload.get("locale") == "en" else "ar"
     await _send(
         "organisation_invitation",
@@ -271,7 +302,8 @@ async def send_organisation_invitation(ctx: JobContext, payload: dict[str, Any])
             "invited_as": INVITED_AS[payload["role"]][locale].format(student=payload["name"]),
             "student": payload["role"] == "student",
             "school": payload["org_type"] == "school",
-            **{k: payload[k] for k in ("organisation", "class_name", "email", "days", "link")},
+            "until": format_date(expires_at.date().isoformat(), locale),
+            **{k: payload[k] for k in ("organisation", "class_name", "email", "link")},
         },
     )
 
