@@ -21,7 +21,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 10
+    timeout-minutes: 15
     defaults:
       run:
         working-directory: apps/api
@@ -84,5 +84,8 @@ jobs:
           docker rm "$box"
           ffmpeg -version | head -1 && ffprobe -version | head -1
 
+      # Four processes, each with its own copy of the migrated database (tests/conftest.py).
+      # One process took 7 to 10 minutes and met the job's time limit. "loadfile" keeps the
+      # tests of one file together and in order.
       - name: Tests (pytest + coverage)
-        run: uv run pytest
+        run: uv run pytest -n 4 --dist loadfile

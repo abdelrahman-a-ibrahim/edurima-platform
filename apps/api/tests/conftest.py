@@ -43,6 +43,38 @@ def _database_reachable(url: str) -> bool:
     return asyncio.run(probe())
 
 
+def _copy_for_worker(admin_url: str, worker: str) -> str:
+    """Copy the migrated database for one parallel worker; returns the copy's address.
+
+    Tests commit rows and empty the job queue, so workers (``pytest -n 4``) must not
+    share a database. The copy is made fresh each run.
+    """
+
+    async def copy() -> None:
+        # Connected to "postgres": a database in use cannot be copied.
+        server = make_url(admin_url).set(database="postgres")
+        engine = create_async_engine(server, isolation_level="AUTOCOMMIT")
+        try:
+            async with engine.connect() as conn:
+                await conn.execute(text(f'DROP DATABASE IF EXISTS "{name}" WITH (FORCE)'))
+                await conn.execute(text(f'CREATE DATABASE "{name}" TEMPLATE "{source}"'))
+        finally:
+            await engine.dispose()
+
+    source = make_url(admin_url).database
+    name = f"{source}_{worker}"
+    asyncio.run(copy())
+    return make_url(admin_url).set(database=name).render_as_string(hide_password=False)
+
+
+# pytest-xdist names its workers gw0, gw1, … Without it there is one process and no copy.
+# A worker asks the server, not the source database: a connection there blocks the copy.
+_WORKER = os.environ.get("PYTEST_XDIST_WORKER")
+if _WORKER and _database_reachable(
+    make_url(_ADMIN_URL).set(database="postgres").render_as_string(hide_password=False)
+):
+    _ADMIN_URL = _copy_for_worker(_ADMIN_URL, _WORKER)
+
 DB_AVAILABLE = _database_reachable(_ADMIN_URL)
 
 # The role the tests work with. Row-level security (#37) does not bind superusers,
