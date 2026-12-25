@@ -1,0 +1,19 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}Your lecture schedule changed{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>The schedule of your group changed. Here is what is different:</p>
+{{ facts([("Course", course_title), ("Group", cohort_name)]) }}
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:14px;">
+  {% for x in changes %}
+  <tr><td style="padding:10px 0;border-top:1px solid #d7e2ee;"><strong>{{ x.title }}</strong><br>
+  {% if x.kind == "moved" %}<span style="font-weight:600;">New time: {{ x.after }}</span><br><span style="color:#5b6b80;">Old time: <s>{{ x.before }}</s></span>
+  {% elif x.kind == "cancelled" %}<span style="font-weight:600;">Cancelled</span><br><span style="color:#5b6b80;">it was: <s>{{ x.before }}</s></span>
+  {% else %}<span style="font-weight:600;">New lecture: {{ x.after }}</span>{% endif %}</td></tr>
+  {% endfor %}
+</table>
+<p style="font-size:13px;color:#5b6b80;">Times are in {{ timezone }} time.</p>
+{{ button(link, "Open My learning") }}
+<p style="font-size:13px;color:#5b6b80;">Saved the lectures in your calendar? Download the calendar file again from My learning to update the times. A cancelled lecture stays in your calendar until you delete it.</p>
+{% endblock %}

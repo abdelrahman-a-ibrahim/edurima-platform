@@ -132,6 +132,7 @@ export function Lectures({
   lectures,
   canDelete,
   closed,
+  notifies,
   t,
 }: {
   locale: Locale;
@@ -142,6 +143,8 @@ export function Lectures({
   canDelete: boolean;
   /** Completed or cancelled cohorts take no new lectures. */
   closed: boolean;
+  /** Published groups: people get an email about schedule changes (#423). */
+  notifies: boolean;
   t: Text;
 }) {
   const router = useRouter();
@@ -170,6 +173,7 @@ export function Lectures({
     <div className="flex flex-col gap-4">
       {problem && <Alert tone="error">{adminProblem(t, problem)}</Alert>}
       {lectures.length === 0 && <p className="text-ink-muted">{a.noLectures}</p>}
+      {notifies && <p className="text-ink-muted text-sm">{a.changesNote}</p>}
 
       <ol className="flex flex-col gap-2">
         {lectures.map((l) => (

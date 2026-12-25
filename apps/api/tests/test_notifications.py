@@ -153,6 +153,18 @@ CONTEXTS["refund"] = {
     "student": "",
     "link": "https://x/y",
 }
+CONTEXTS["schedule_change"] = {
+    "name": "Mona",
+    "course_title": "Kubernetes",
+    "cohort_name": "24 January 2027 group",
+    "timezone": "Cairo",
+    "changes": [
+        {"kind": "moved", "title": "Pods", "before": "Sun 24 Jan", "after": "Mon 25 Jan"},
+        {"kind": "cancelled", "title": "Nodes", "before": "Sun 31 Jan", "after": ""},
+        {"kind": "added", "title": "Networking", "before": "", "after": "Sun 7 Feb"},
+    ],
+    "link": "https://x/y",
+}
 CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}
 CONTEXTS["group_open"] = CONTEXTS["recording_available"]
 CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]

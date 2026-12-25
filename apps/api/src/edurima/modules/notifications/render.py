@@ -39,6 +39,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Your Edurima lecture starts {time_left}: {session_title}",
         "ar": "محاضرتك تبدأ {time_left}: {session_title}",
     },
+    "schedule_change": {
+        "en": "Your schedule changed: {course_title}",
+        "ar": "تغيّرت مواعيد محاضراتك: {course_title}",
+    },
     "payment_receipt": {
         "en": "You're in! Payment receipt and your lecture schedule",
         "ar": "أهلًا بك في المجموعة! إيصال الدفع ومواعيد محاضراتك",

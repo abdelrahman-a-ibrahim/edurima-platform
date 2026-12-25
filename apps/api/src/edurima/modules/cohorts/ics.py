@@ -56,6 +56,8 @@ def build_calendar(
         lines += [
             "BEGIN:VEVENT",
             f"UID:{s.id}@edurima.com",
+            # Grows with every edit, so importing the file again moves the event (#423).
+            f"SEQUENCE:{int(s.updated_at.timestamp()) // 60}",
             f"DTSTAMP:{now}",
             f"DTSTART:{_fmt(s.starts_at)}",
             f"DTEND:{_fmt(s.starts_at + timedelta(minutes=s.duration_minutes))}",

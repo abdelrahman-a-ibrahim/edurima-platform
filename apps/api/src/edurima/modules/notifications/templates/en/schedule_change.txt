@@ -1,0 +1,24 @@
+Hi {{ name }},
+
+The schedule of your group changed. Here is what is different:
+
+Course: {{ course_title }}
+Group: {{ cohort_name }}
+
+{% for x in changes %}
+- {{ x.title }}
+{% if x.kind == "moved" %}
+  New time: {{ x.after }}
+  Old time: {{ x.before }}
+{% elif x.kind == "cancelled" %}
+  Cancelled (it was: {{ x.before }})
+{% else %}
+  New lecture: {{ x.after }}
+{% endif %}
+{% endfor %}
+
+Times are in {{ timezone }} time.
+
+Open My learning: {{ link }}
+
+Saved the lectures in your calendar? Download the calendar file again from My learning to update the times. A cancelled lecture stays in your calendar until you delete it.

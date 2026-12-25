@@ -81,6 +81,12 @@ class CohortSession(IdMixin, TimestampMixin, TenantMixin, Base):
         UniqueConstraint("room_name"),
         one_of("status", SESSION_STATUSES, "status"),
         CheckConstraint("duration_minutes > 0", name="duration_positive"),
+        # Few lectures have a change to announce (#423).
+        Index(
+            "ix_cohort_sessions_changed_at",
+            "changed_at",
+            postgresql_where=text("changed_at IS NOT NULL"),
+        ),
     )
 
     cohort_id: Mapped[UUID] = mapped_column(
@@ -99,6 +105,10 @@ class CohortSession(IdMixin, TimestampMixin, TenantMixin, Base):
     room_name: Mapped[str] = mapped_column(String(80))
     # Private object-storage key of the recording (never a public link).
     recording_key: Mapped[str | None] = mapped_column(String(300))
+    # The start time people were told; empty for a lecture nobody heard of yet (#423).
+    announced_starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Set while the lecture has a change nobody was emailed about.
+    changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class CourseAlert(IdMixin, TimestampMixin, TenantMixin, Base):
