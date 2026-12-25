@@ -298,6 +298,7 @@ ignore_imports = [
     "edurima.modules.certificates.router -> edurima.modules.admin.service",
     "edurima.modules.certificates.router -> edurima.modules.auth.deps",
     "edurima.modules.certificates.service -> edurima.modules.auth.managed",
+    "edurima.modules.certificates.service -> edurima.modules.auth.service",
     "edurima.modules.certificates.service -> edurima.modules.catalog.service",
     "edurima.modules.certificates.service -> edurima.modules.cohorts.attendance",
     "edurima.modules.certificates.service -> edurima.modules.cohorts.service",

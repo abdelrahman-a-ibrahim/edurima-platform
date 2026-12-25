@@ -3627,7 +3627,7 @@ export interface paths {
         };
         /**
          * My Certificate
-         * @description One certificate to print: the owner's, or any for an admin.
+         * @description One certificate to print: the owner's, their child's, or any for an admin.
          */
         get: operations["my_certificate_me_certificates__certificate_id__get"];
         put?: never;

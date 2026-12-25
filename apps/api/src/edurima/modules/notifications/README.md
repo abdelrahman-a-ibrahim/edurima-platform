@@ -13,6 +13,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_session_reminder` (enqueued by `cohorts`, 24 h and 1 h).
 - `notifications.send_schedule_change` (enqueued by `cohorts`, #423): lectures that moved, were cancelled or were added, with the old and new times.
 - `notifications.send_refund` (enqueued by `billing` when an admin records a refund, #421): the amount, the transfer reference and the courses that closed.
+- `notifications.send_certificate` (enqueued by `certificates` five minutes after a certificate is issued, #432): a link to the page to print. For a child's account it goes to the guardian and names the child.
 - `notifications.send_payment_receipt` (enqueued by `billing` when a payment is confirmed; one per order, #114). It doubles as the cohort welcome: it lists the lecture schedule in the cohort's time zone (#110).
 - `notifications.send_instapay_instructions` (enqueued by `billing` at checkout for InstaPay orders: address, exact amount, reference code, hold deadline, link to the order page; one per order, #110).
 - `notifications.send_recording_available` (template and handler ready; triggered when recordings ship, #30).
@@ -25,7 +26,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_lead_received` (event `leads.received`: a consulting or training request, sent to `TEAM_EMAIL` with the visitor's address in Reply-To, #32).
 
 ### Emails that can wait (#414)
-The relay has a daily limit (Brevo's free plan: 300), and a school that invites 500 people would use it up, so nobody would get a receipt or a password link. `MAIL_WAITING_PER_DAY` limits the emails in `CAN_WAIT` (`handlers.py`): invitations and weekly reports. The rest of them go back to the queue until the next day (UTC) and go out then, the oldest first. All other emails are never held back. The number is for all tenants together, because they share the relay.
+The relay has a daily limit (Brevo's free plan: 300), and a school that invites 500 people would use it up, so nobody would get a receipt or a password link. `MAIL_WAITING_PER_DAY` limits the emails in `CAN_WAIT` (`handlers.py`): invitations, weekly reports and certificates. The rest of them go back to the queue until the next day (UTC) and go out then, the oldest first. All other emails are never held back. The number is for all tenants together, because they share the relay.
 
 ### Templates (#110)
 Every template has HTML and plain-text versions in `templates/en` and `templates/ar` and extends the shared `base.html`: an outer framed table (padding on a cell, since Outlook ignores body padding), the logo block on the left in both languages (the round mark `{asset_base}/brand/email-mark.png`, served by the web app from `WEB_BASE_URL`, beside the name and tagline as text; #222, #241), then the content and a footer. Emails go out in each student's chosen language (sign-up asks, Arabic by default), which is what email-delivery guides recommend over two languages in one message. Buttons use the `button()` macro from `templates/macros.html`: the colour sits on a table cell so Outlook desktop shows it. Dates, money and time-zone names are formatted per language in `format.py` (Arabic day and month names, Western digits). A test renders every template in both languages.
@@ -50,7 +51,7 @@ No tables. Job payloads are redacted by the queue after sending.
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | unset | Relay credentials (sealed secret in production) |
 | `SMTP_STARTTLS` | `false` | `true` for Brevo on port 587 |
 | `MAIL_FROM` | `Edurima <no-reply@edurima.com>` | Sender |
-| `MAIL_WAITING_PER_DAY` | `0` (no limit) | Invitations and weekly reports sent in one day (#414); keep it below the relay's daily limit. `200` in production |
+| `MAIL_WAITING_PER_DAY` | `0` (no limit) | Invitations, weekly reports and certificates sent in one day (#414); keep it below the relay's daily limit. `200` in production |
 | `TEAM_EMAIL` / `TEAM_LOCALE` | unset / `ar` | Our inbox for consulting requests, and the language of that email (#32) |
 | `WEB_BASE_URL` | `http://localhost:3000` | Used to build links |
 

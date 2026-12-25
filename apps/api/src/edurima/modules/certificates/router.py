@@ -143,7 +143,7 @@ async def my_certificates(user: CurrentUser, session: ReadSession) -> list[Certi
 async def my_certificate(
     certificate_id: UUID, user: CurrentUser, session: ReadSession
 ) -> CertificateOut:
-    """One certificate to print: the owner's, or any for an admin."""
+    """One certificate to print: the owner's, their child's, or any for an admin."""
     return _out(
         await service.get_to_print(session, certificate_id, user_id=user.user_id, role=user.role)
     )

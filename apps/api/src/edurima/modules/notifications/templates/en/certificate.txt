@@ -1,0 +1,13 @@
+Hi {{ name }},
+
+{% if student %}
+Congratulations to {{ student }} on completing the course! The certificate of completion is ready.
+{% else %}
+Congratulations on completing the course! Your certificate of completion is ready.
+{% endif %}
+
+Course: {{ course_title }}
+
+Open the certificate: {{ link }}
+
+You can print it or save it as a PDF. It has a code that anybody can check on our website.

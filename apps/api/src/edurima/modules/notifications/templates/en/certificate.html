@@ -1,0 +1,10 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}{% if student %}The certificate is ready{% else %}Your certificate is ready{% endif %}{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>{% if student %}Congratulations to {{ student }} on completing the course! The certificate of completion is ready.{% else %}Congratulations on completing the course! Your certificate of completion is ready.{% endif %}</p>
+{{ facts([("Course", course_title), ("Student", student)]) }}
+{{ button(link, "Open the certificate") }}
+<p style="font-size:13px;color:#5b6b80;">You can print it or save it as a PDF. It has a code that anybody can check on our website.</p>
+{% endblock %}

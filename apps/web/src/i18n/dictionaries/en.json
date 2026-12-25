@@ -2560,7 +2560,7 @@
   "adminCertificates": {
     "title": "Certificates",
     "manage": "Certificates of completion",
-    "body": "You decide who gets a certificate. Next to each student is what they did.",
+    "body": "You decide who gets a certificate. Next to each student is what they did. They get an email five minutes after you issue it.",
     "namesNote": "The name is copied to the certificate and doesn't change later. If it is wrong, correct it first, then issue.",
     "none": "No students here yet.",
     "unavailable": "The students couldn't load. Try again in a moment.",

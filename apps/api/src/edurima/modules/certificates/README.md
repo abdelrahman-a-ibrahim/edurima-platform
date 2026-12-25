@@ -7,7 +7,7 @@ Certificates of completion (#425). There is no automatic rule: the admin sees wh
 | Endpoint | Who | What |
 | --- | --- | --- |
 | `GET /certificates/{code}` | Everyone | Name, course, date and `valid`; never cached or indexed. An unknown code is a 404 |
-| `GET /me/certificates`, `GET /me/certificates/{id}` | The student (an admin can open any `{id}`) | Valid certificates with the full name, to print |
+| `GET /me/certificates`, `GET /me/certificates/{id}` | The student (a guardian can open their child's `{id}`, an admin any) | Valid certificates with the full name, to print |
 | `GET /admin/certificates?cohort_id=` or `?course_id=` | Admin | Students of a group or a recorded course: lectures attended, lessons, exercises, and their certificate |
 | `POST /admin/certificates` | Admin | Issue to up to 200 students; those who have a valid one are skipped |
 | `POST /admin/certificates/{id}/withdraw` | Admin | The public page then says it was withdrawn |
@@ -19,10 +19,11 @@ Certificates of completion (#425). There is no automatic rule: the admin sees wh
 - The text says "certificate of completion". It must never claim accreditation.
 - At most one valid certificate per student for a group, and for a recorded course; the database guarantees it.
 - A certificate stays valid after the course ends or is deleted. Deleting the account deletes it, and its check page stops working.
+- The student gets one email five minutes after the issue (#432), so a mistake that is withdrawn at once is never announced. The guardian of a child's account gets it instead, and can open the certificate. Accounts made by a school have no address and get none.
 - Issuing and withdrawing are in the audit log under the student (`certificate.issue`, `certificate.withdraw`).
 
 ## Connections
-Uses `learning` (members, lessons), `cohorts` (attendance), `exercises` (results), `family` (ages), `auth.managed` (accounts), `catalog` (titles) and `admin` (audit). No module uses this one.
+Uses `learning` (members, lessons), `cohorts` (attendance), `exercises` (results), `family` (ages), `auth` (accounts, contacts), `catalog` (titles) and `admin` (audit), and the queue for the email. No module uses this one.
 
 ## Web
 `/verify` and `/verify/{code}` are public. `/certificates/{id}` is the printable A4 page (`components/certificates/certificate-sheet.tsx`); its sizes are shares of its width, so the screen and the paper match.

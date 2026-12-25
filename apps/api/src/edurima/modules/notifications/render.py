@@ -108,6 +108,14 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "{student} is 18: the Edurima account is theirs now",
         "ar": "أتم {student} 18 عامًا: حساب إديوريما أصبح له",
     },
+    "certificate": {
+        "en": "Your certificate is ready: {course_title}",
+        "ar": "شهادتك جاهزة: {course_title}",
+    },
+    "certificate_child": {
+        "en": "{student}'s certificate is ready: {course_title}",
+        "ar": "شهادة {student} جاهزة: {course_title}",
+    },
     "refund": {
         "en": "Your order {order_number} was refunded or changed",
         "ar": "طلبك {order_number}: استرداد أو تغيير",
@@ -141,6 +149,8 @@ def render(template: str, locale: str, context: dict[str, Any]) -> tuple[str, st
     locale = locale if locale in LOCALES else "ar"
     # Orders of a recorded course (#30) and of a series (#326) have their own subjects.
     kind = "recorded" if context.get("recorded") else "series" if context.get("contents") else ""
+    # So has a certificate that a child got: the guardian reads it (#432).
+    kind = kind or ("child" if context.get("student") else "")
     key = f"{template}_{kind}" if f"{template}_{kind}" in SUBJECTS else template
     subject = SUBJECTS[key][locale].format_map(context)
     # Images (the logo block) are served by the web app; emails need absolute URLs.

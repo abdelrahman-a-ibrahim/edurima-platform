@@ -46,7 +46,11 @@ async def _send(
 
 # Emails that lose nothing by arriving a day or more later (#414). Never add one that
 # somebody waits for (a password link, a receipt) or that has a time (a reminder).
-CAN_WAIT = ("notifications.send_organisation_invitation", "notifications.send_weekly_report")
+CAN_WAIT = (
+    "notifications.send_organisation_invitation",
+    "notifications.send_weekly_report",
+    "notifications.send_certificate",
+)
 
 
 async def _wait_for_room(ctx: JobContext) -> None:
@@ -248,6 +252,15 @@ async def send_refund(ctx: JobContext, payload: dict[str, Any]) -> None:
             "student": payload["student"],
         },
     )
+
+
+@job_handler("notifications.send_certificate")
+async def send_certificate(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email that a certificate is ready to print (enqueued by certificates, #432)."""
+    # A whole group gets theirs at once, and none of them is in a hurry.
+    await _wait_for_room(ctx)
+    keys = ("name", "student", "course_title", "link")
+    await _send("certificate", payload, {k: payload[k] for k in keys})
 
 
 @job_handler("notifications.send_instapay_instructions")
