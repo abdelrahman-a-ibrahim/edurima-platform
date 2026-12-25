@@ -51,6 +51,7 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
         community: isAvailable("community") && !user.managed ? t.nav.community : null,
         teaching: user.role === "instructor" ? t.teaching.title : null,
         admin: t.nav.admin,
+        payments: user.role === "admin" ? null : t.payments.title,
         settings: t.nav.settings,
         logout: t.nav.logout,
         loggingOut: t.auth.loggingOut,
@@ -87,6 +88,9 @@ export async function MobileAccount({ locale, t }: { locale: Locale; t: Dictiona
             ? [{ href: `/${locale}/teaching`, label: t.teaching.title }]
             : []),
           ...(user.role === "admin" ? [{ href: `/${locale}/admin`, label: t.nav.admin }] : []),
+          ...(user.role === "admin"
+            ? []
+            : [{ href: `/${locale}/orders`, label: t.payments.title }]),
           { href: `/${locale}/settings`, label: t.nav.settings },
         ]}
       />

@@ -130,6 +130,13 @@ class OrderItemOut(BaseModel):
     contents: list["OrderItemOut"] = []
 
 
+class MyRefundOut(BaseModel):
+    """Money the payer got back, without our internal reason (#444)."""
+
+    amount_minor: int
+    created_at: datetime
+
+
 class OrderOut(BaseModel):
     """An order as its owner sees it."""
 
@@ -154,7 +161,28 @@ class OrderOut(BaseModel):
     # Given back so far, and the groups and recorded courses closed with it (#421).
     refunded_minor: int = 0
     returned_item_ids: list[UUID] = []
+    # For the receipt, oldest first (#444).
+    refunds: list[MyRefundOut] = []
     payment: PaymentOut | None
+    # None only if the item no longer exists.
+    item: OrderItemOut | None = None
+    # The child it is for; null when the payer is the student.
+    student_name: str | None = None
+
+
+class MyOrderOut(BaseModel):
+    """One row of "My payments" (#444)."""
+
+    id: UUID
+    order_number: str
+    status: str
+    item_type: str
+    currency: str
+    amount_minor: int
+    refunded_minor: int
+    created_at: datetime
+    expires_at: datetime | None
+    paid_at: datetime | None
     # None only if the item no longer exists.
     item: OrderItemOut | None = None
     # The child it is for; null when the payer is the student.

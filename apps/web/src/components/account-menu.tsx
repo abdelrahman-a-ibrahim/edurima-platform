@@ -17,6 +17,7 @@ import {
   ChatIcon,
   ChevronDownIcon,
   LogoutIcon,
+  ReceiptIcon,
   SettingsIcon,
   ShieldIcon,
   TeachIcon,
@@ -38,6 +39,8 @@ type Props = {
     /** Null for people who don't teach (#405). */
     teaching: string | null;
     admin: string;
+    /** Null for accounts that never pay (#444). */
+    payments: string | null;
     settings: string;
     logout: string;
     loggingOut: string;
@@ -59,6 +62,9 @@ export function AccountMenu({ name, login, isAdmin, locale, labels }: Props) {
       ? [{ href: `/${locale}/teaching`, label: labels.teaching, icon: <TeachIcon /> }]
       : []),
     ...(isAdmin ? [{ href: admin, label: labels.admin, icon: <ShieldIcon /> }] : []),
+    ...(labels.payments
+      ? [{ href: `/${locale}/orders`, label: labels.payments, icon: <ReceiptIcon /> }]
+      : []),
     { href: `/${locale}/settings`, label: labels.settings, icon: <SettingsIcon /> },
   ];
   const active = activeHref(items, pathname);

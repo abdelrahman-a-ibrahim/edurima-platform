@@ -29,7 +29,7 @@ import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatMoney, interpolate } from "@/lib/format";
-import { type Order, getOrder } from "@/lib/orders";
+import { type Order, getOrder, orderNumber } from "@/lib/orders";
 import { requireUser } from "@/lib/session";
 
 type Props = PageProps<"/[lang]/orders/[id]">;
@@ -41,11 +41,6 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
   if (!isLocale(lang)) return {};
   const t = await getDictionary(lang);
   return { title: t.checkout.summaryTitle, robots: { index: false } };
-}
-
-/** Short order number people can read out to support (end of the id). */
-function orderNumber(order: Order): string {
-  return order.id.replaceAll("-", "").slice(-8).toUpperCase();
 }
 
 /** Title, message and colour for each order status. */
@@ -151,6 +146,9 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
 
   return (
     <div className="mx-auto flex max-w-2xl flex-col gap-6">
+      <Link href={`/${locale}/orders`} className="text-accent text-sm font-semibold">
+        {t.payments.title}
+      </Link>
       {/* Status headline. */}
       <header className="flex items-start gap-4">
         <span
@@ -276,7 +274,7 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
           )}
           <dt className="text-ink-muted">{t.checkout.orderNumber}</dt>
           <dd className="font-mono">
-            <bdi dir="ltr">{orderNumber(order)}</bdi>
+            <bdi dir="ltr">{orderNumber(order.id)}</bdi>
           </dd>
         </dl>
       </section>
@@ -303,12 +301,18 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
                 : t.checkout.goToLearning}
           </ButtonLink>
         )}
+        {/* To print or save, for example for an employer (#444). */}
+        {order.paid_at && (
+          <ButtonLink href={`/${locale}/orders/${order.id}/receipt`} variant="secondary">
+            {t.payments.receipt}
+          </ButtonLink>
+        )}
         {(order.status === "failed" || (order.status === "expired" && !late)) && (
           <ButtonLink href={coursePath}>{t.checkout.tryAgain}</ButtonLink>
         )}
         {(order.status !== "paid" || refunded > 0) && (
           <ButtonLink
-            href={`mailto:${LEGAL_EMAIL}?subject=${orderNumber(order)}`}
+            href={`mailto:${LEGAL_EMAIL}?subject=${orderNumber(order.id)}`}
             variant="secondary"
           >
             {t.checkout.contactSupport}

@@ -27,6 +27,34 @@ export async function getOrder(id: string): Promise<Loaded<Order>> {
   }
 }
 
+/** Orders on one page of "My payments". */
+export const PAGE = 20;
+export type MyOrder = components["schemas"]["MyOrderOut"];
+
+/** One page of the visitor's orders, newest first (#444), and whether older ones follow. */
+export async function getMyOrders(
+  before?: string,
+): Promise<Loaded<{ orders: MyOrder[]; more: boolean }>> {
+  try {
+    const client = await userApi();
+    // One more than the page shows tells whether there is a next page.
+    const { data, response } = await client.GET("/me/orders", {
+      params: { query: { before, limit: PAGE + 1 } },
+    });
+    // 422: somebody changed the address by hand.
+    if (response.status === 422) return { ok: false, reason: "missing" };
+    if (!response.ok || !data) return { ok: false, reason: "unavailable" };
+    return { ok: true, data: { orders: data.slice(0, PAGE), more: data.length > PAGE } };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** Short order number people can read out to support (end of the id). */
+export function orderNumber(id: string): string {
+  return id.replaceAll("-", "").slice(-8).toUpperCase();
+}
+
 export type SeriesQuote = components["schemas"]["SeriesQuoteOut"];
 
 /** What a series costs the visitor, given the courses they already have (#327). */

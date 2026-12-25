@@ -40,6 +40,8 @@ from edurima.modules.billing.schemas import (
     CheckoutIn,
     CheckoutStudentsOut,
     MarkPaidOut,
+    MyOrderOut,
+    MyRefundOut,
     OrderItemOut,
     OrderOut,
     PayIn,
@@ -87,9 +89,9 @@ async def _item_out(session: AsyncSession, order: Order) -> OrderItemOut | None:
 async def _order_out(session: AsyncSession, order: Order, settings: Settings) -> OrderOut:
     """Build the owner's view of an order, including what was bought."""
     # Most orders have no refund: ask only when there can be one.
-    returned: set[UUID] = set()
+    given_back: list[OrderRefund] = []
     if order.refunded_minor or order.status in ("paid", "refunded"):
-        returned = refunds.returned_items((await refunds.of_orders(session, {order.id}))[order.id])
+        given_back = (await refunds.of_orders(session, {order.id}))[order.id]
     return OrderOut(
         id=order.id,
         status=order.status,
@@ -107,7 +109,13 @@ async def _order_out(session: AsyncSession, order: Order, settings: Settings) ->
         paid_at=order.paid_at,
         can_cancel=service.can_cancel(order),
         refunded_minor=order.refunded_minor,
-        returned_item_ids=sorted(returned),
+        returned_item_ids=sorted(refunds.returned_items(given_back)),
+        # Closing a course without money is a row too, but not one for the receipt.
+        refunds=[
+            MyRefundOut(amount_minor=r.amount_minor, created_at=r.created_at)
+            for r in given_back
+            if r.amount_minor
+        ],
         payment=_payment(order, settings),
         item=await _item_out(session, order),
         student_name=await service.student_name(session, order),
@@ -215,6 +223,44 @@ async def series_quote(
         owned_course_ids=await items.owned_in_series(session, series_id, user.user_id),
         bought=await items.bought_series(session, series_id, user.user_id),
     )
+
+
+@router.get("/me/orders")
+async def my_orders(
+    user: CurrentUser,
+    session: ReadSession,
+    # The last id of the page before this one.
+    before: UUID | None = None,
+    limit: Annotated[int, Query(ge=1, le=50)] = 20,
+) -> list[MyOrderOut]:
+    """Every order the caller pays or paid, newest first (#444).
+
+    A child sees nothing about an order their guardian paid: it is the guardian's.
+    """
+    rows = await service.orders_of(session, user.user_id, before=before, limit=limit)
+    names = await items.describe_orders(session, rows)
+    children = await get_user_contacts(session, {o.student_id for o in rows if o.student_id})
+    out = []
+    for o in rows:
+        item = names.get(o.id)
+        child = children.get(o.student_id) if o.student_id else None
+        out.append(
+            MyOrderOut(
+                id=o.id,
+                order_number=service.order_number(o.id),
+                status=o.status,
+                item_type=o.item_type,
+                currency=o.currency,
+                amount_minor=o.amount_minor,
+                refunded_minor=o.refunded_minor,
+                created_at=o.created_at,
+                expires_at=o.expires_at,
+                paid_at=o.paid_at,
+                item=OrderItemOut(**asdict(item)) if item else None,
+                student_name=child.full_name if child else None,
+            )
+        )
+    return out
 
 
 @router.get("/orders/{order_id}")

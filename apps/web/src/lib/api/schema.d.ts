@@ -4119,6 +4119,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/orders": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Orders
+         * @description Every order the caller pays or paid, newest first (#444).
+         *
+         *     A child sees nothing about an order their guardian paid: it is the guardian's.
+         */
+        get: operations["my_orders_me_orders_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/organisations": {
         parameters: {
             query?: never;
@@ -8414,6 +8436,41 @@ export interface components {
             title_en: string;
         };
         /**
+         * MyOrderOut
+         * @description One row of "My payments" (#444).
+         */
+        MyOrderOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /** Expires At */
+            expires_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            item?: components["schemas"]["OrderItemOut"] | null;
+            /** Item Type */
+            item_type: string;
+            /** Order Number */
+            order_number: string;
+            /** Paid At */
+            paid_at: string | null;
+            /** Refunded Minor */
+            refunded_minor: number;
+            /** Status */
+            status: string;
+            /** Student Name */
+            student_name?: string | null;
+        };
+        /**
          * MyOrganisationOut
          * @description An organisation the caller manages or teaches in.
          */
@@ -8456,6 +8513,19 @@ export interface components {
             /** Total */
             total: number;
             values: components["schemas"]["PointValues"];
+        };
+        /**
+         * MyRefundOut
+         * @description Money the payer got back, without our internal reason (#444).
+         */
+        MyRefundOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
         };
         /**
          * MySeriesCourseOut
@@ -8743,6 +8813,11 @@ export interface components {
              * @default 0
              */
             refunded_minor: number;
+            /**
+             * Refunds
+             * @default []
+             */
+            refunds: components["schemas"]["MyRefundOut"][];
             /**
              * Returned Item Ids
              * @default []
@@ -18017,6 +18092,38 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_orders_me_orders_get: {
+        parameters: {
+            query?: {
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOrderOut"][];
+                };
             };
             /** @description Validation Error */
             422: {

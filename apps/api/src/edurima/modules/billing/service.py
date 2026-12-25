@@ -373,6 +373,17 @@ async def get_order(session: AsyncSession, order_id: UUID, *, user_id: UUID | No
     return order
 
 
+async def orders_of(
+    session: AsyncSession, user_id: UUID, *, before: UUID | None, limit: int
+) -> list[Order]:
+    """The orders this person pays, newest first; ``before`` continues a list (#444)."""
+    query = select(Order).where(Order.tenant_id == current_tenant(), Order.user_id == user_id)
+    if before is not None:
+        # Ids are UUIDv7: their order is the order in time.
+        query = query.where(Order.id < before)
+    return list(await session.scalars(query.order_by(Order.id.desc()).limit(limit)))
+
+
 async def orders_about(session: AsyncSession, user_id: UUID, *, limit: int) -> list[Order]:
     """Orders the person paid or that are for them, newest first (admin page, #422)."""
     rows = await session.scalars(
