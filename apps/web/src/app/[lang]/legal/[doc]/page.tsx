@@ -19,19 +19,15 @@ import {
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { formatDate, formatNumber } from "@/lib/format";
+import { pageMetadata } from "@/lib/page-info";
 
 /** Title and description per document and language. */
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/legal/[doc]">): Promise<Metadata> {
   const { lang, doc } = await params;
-  if (!isLocale(lang) || !isLegalDoc(doc)) return {};
-  const d = getLegalDoc(lang, doc);
-  return {
-    title: d.title,
-    description: d.summary,
-    alternates: { languages: { ar: `/ar/legal/${doc}`, en: `/en/legal/${doc}` } },
-  };
+  if (!isLocale(lang)) return {};
+  return pageMetadata(`/legal/${doc}`, lang);
 }
 
 /** Render one paragraph or bullet list. */

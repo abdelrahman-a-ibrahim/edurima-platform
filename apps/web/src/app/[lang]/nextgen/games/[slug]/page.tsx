@@ -12,23 +12,14 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { getGame } from "@/lib/catalog";
 import { gameUrl } from "@/lib/games";
 import { publicApiUrl } from "@/lib/runtime-config";
+import { pageMetadata } from "@/lib/page-info";
 
 type Params = PageProps<"/[lang]/nextgen/games/[slug]">["params"];
 
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, slug } = await params;
   if (!isLocale(lang)) return {};
-  const result = await getGame(slug);
-  if (!result.ok) return {};
-  const title = lang === "ar" ? result.data.title_ar : result.data.title_en;
-  const description = lang === "ar" ? result.data.summary_ar : result.data.summary_en;
-  const path = `/nextgen/games/${slug}`;
-  return {
-    title,
-    description,
-    alternates: { languages: { ar: `/ar${path}`, en: `/en${path}` } },
-    openGraph: { title, description, type: "website" },
-  };
+  return pageMetadata(`/nextgen/games/${slug}`, lang);
 }
 
 async function GameView({ params }: { params: Params }) {

@@ -17,25 +17,18 @@ import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getRecordedCourse } from "@/lib/catalog";
 import { formatDuration, formatMoney, formatNumber, interpolate } from "@/lib/format";
+import { pageMetadata } from "@/lib/page-info";
+import { JsonLd } from "@/components/json-ld";
+import { siteUrl } from "@/lib/runtime-config";
+import { breadcrumbs, recordedCourse } from "@/lib/structured-data";
 
 type Params = PageProps<"/[lang]/courses/recorded/[slug]">["params"];
 
 /** Per-course title, description and social preview. */
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, slug } = await params;
-  if (!isLocale(lang) || !isAvailable("recordedCourses")) return {};
-  const result = await getRecordedCourse(slug);
-  if (!result.ok) return {};
-  const c = result.data;
-  const title = lang === "ar" ? c.title_ar : c.title_en;
-  const description = lang === "ar" ? c.summary_ar : c.summary_en;
-  const path = `/courses/recorded/${slug}`;
-  return {
-    title,
-    description,
-    alternates: { languages: { ar: `/ar${path}`, en: `/en${path}` } },
-    openGraph: { title, description, type: "website", locale: lang === "ar" ? "ar_EG" : "en_US" },
-  };
+  if (!isLocale(lang)) return {};
+  return pageMetadata(`/courses/recorded/${slug}`, lang);
 }
 
 /** The page body (request-time data). */
@@ -66,8 +59,19 @@ async function CourseView({ params }: { params: Params }) {
         ? t.cohort.langEn
         : t.cohort.langMixed;
 
+  const place = { site: siteUrl(), path: `/courses/recorded/${c.slug}`, locale };
+
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
+      {/* For search engines: the course, and where the page sits. */}
+      <JsonLd data={recordedCourse(place, c, total)} />
+      <JsonLd
+        data={breadcrumbs(place, [
+          { name: t.brand.name, path: "" },
+          { name: t.courses.title, path: "/courses" },
+          { name: ar ? c.title_ar : c.title_en, path: place.path },
+        ])}
+      />
       {/* Main column: title, about, lessons. */}
       <div className="flex flex-col gap-10">
         <header className="flex flex-col gap-3">

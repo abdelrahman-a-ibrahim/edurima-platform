@@ -13,6 +13,7 @@ import { type Curriculum, type Grade, getCurriculum } from "@/content/curriculum
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { formatMinutes, formatNumber, interpolate } from "@/lib/format";
+import { pageMetadata } from "@/lib/page-info";
 
 type Props = PageProps<"/[lang]/institutions/curriculum">;
 type Text = Dictionary["curriculum"];
@@ -20,14 +21,7 @@ type Text = Dictionary["curriculum"];
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const t = (await getDictionary(lang)).curriculum;
-  const path = "institutions/curriculum";
-  return {
-    title: t.title,
-    description: t.body,
-    alternates: { languages: { ar: `/ar/${path}`, en: `/en/${path}` } },
-    openGraph: { title: t.title, description: t.body, type: "website" },
-  };
+  return pageMetadata("/institutions/curriculum", lang);
 }
 
 /** Points with a check mark. */

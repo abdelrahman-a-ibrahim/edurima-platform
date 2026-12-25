@@ -5,6 +5,7 @@
  * the API at request time inside <Suspense>, so it is always fresh and the
  * build never depends on the API. Empty and "API unavailable" states included.
  */
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -14,6 +15,15 @@ import { SeriesList } from "@/components/catalog/series-list";
 import { isAvailable } from "@/config/features";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { pageMetadata } from "@/lib/page-info";
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[lang]/courses">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) return {};
+  return pageMetadata("/courses", lang);
+}
 
 export default async function CoursesPage({ params }: PageProps<"/[lang]/courses">) {
   const { lang } = await params;

@@ -12,19 +12,14 @@ import { AUDIENCES } from "@/config/institutions";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
+import { pageMetadata } from "@/lib/page-info";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/institutions">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const i = (await getDictionary(lang)).institutions;
-  return {
-    title: i.title,
-    description: i.metaBody,
-    alternates: { languages: { ar: "/ar/institutions", en: "/en/institutions" } },
-    openGraph: { title: i.title, description: i.metaBody, type: "website" },
-  };
+  return pageMetadata("/institutions", lang);
 }
 
 export default async function InstitutionsPage({ params }: PageProps<"/[lang]/institutions">) {

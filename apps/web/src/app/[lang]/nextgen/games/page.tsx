@@ -11,19 +11,14 @@ import { GroupTabs } from "@/components/nextgen/group-tabs";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { listGames } from "@/lib/catalog";
+import { pageMetadata } from "@/lib/page-info";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/nextgen/games">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const g = (await getDictionary(lang)).games;
-  return {
-    title: g.title,
-    description: g.body,
-    alternates: { languages: { ar: "/ar/nextgen/games", en: "/en/nextgen/games" } },
-    openGraph: { title: g.title, description: g.body, type: "website" },
-  };
+  return pageMetadata("/nextgen/games", lang);
 }
 
 /** The lists (request-time data). */

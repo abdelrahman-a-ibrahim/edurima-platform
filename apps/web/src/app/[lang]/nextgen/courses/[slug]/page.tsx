@@ -23,6 +23,10 @@ import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { bookingState } from "@/lib/booking";
 import { getYoungCourse, type YoungCourseDetail } from "@/lib/catalog";
 import { formatDate, formatDuration, formatMoney, formatNumber, interpolate } from "@/lib/format";
+import { pageMetadata } from "@/lib/page-info";
+import { JsonLd } from "@/components/json-ld";
+import { siteUrl } from "@/lib/runtime-config";
+import { breadcrumbs, youngCourse } from "@/lib/structured-data";
 
 type Params = PageProps<"/[lang]/nextgen/courses/[slug]">["params"];
 
@@ -30,17 +34,7 @@ type Params = PageProps<"/[lang]/nextgen/courses/[slug]">["params"];
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, slug } = await params;
   if (!isLocale(lang)) return {};
-  const result = await getYoungCourse(slug);
-  if (!result.ok) return {};
-  const title = lang === "ar" ? result.data.title_ar : result.data.title_en;
-  const description = lang === "ar" ? result.data.summary_ar : result.data.summary_en;
-  const path = `/nextgen/courses/${slug}`;
-  return {
-    title,
-    description,
-    alternates: { languages: { ar: `/ar${path}`, en: `/en${path}` } },
-    openGraph: { title, description, type: "website", locale: lang === "ar" ? "ar_EG" : "en_US" },
-  };
+  return pageMetadata(`/nextgen/courses/${slug}`, lang);
 }
 
 /** The groups to choose from, first to start first. */
@@ -117,8 +111,19 @@ async function CourseView({ params }: { params: Params }) {
   // Back to the list this course is on.
   const list = AGE_GROUPS.find((g) => listedOn(c, g.slug))?.slug ?? SECONDARY;
 
+  const place = { site: siteUrl(), path: `/nextgen/courses/${c.slug}`, locale };
+
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
+      {/* For search engines: the course, and where the page sits. */}
+      <JsonLd data={youngCourse(place, c, total)} />
+      <JsonLd
+        data={breadcrumbs(place, [
+          { name: t.brand.name, path: "" },
+          { name: t.nextgen.name, path: "/nextgen" },
+          { name: ar ? c.title_ar : c.title_en, path: place.path },
+        ])}
+      />
       <div className="flex min-w-0 flex-col gap-12">
         <header className="flex flex-col items-start gap-3">
           <Link href={`/${locale}/nextgen/${list}`} className="text-accent text-sm font-semibold">

@@ -17,6 +17,10 @@ import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { bookingState } from "@/lib/booking";
 import { getSeries, type SeriesDetail } from "@/lib/catalog";
 import { formatDate, formatMoney, formatNumber, interpolate } from "@/lib/format";
+import { pageMetadata } from "@/lib/page-info";
+import { JsonLd } from "@/components/json-ld";
+import { siteUrl } from "@/lib/runtime-config";
+import { breadcrumbs, seriesCourse } from "@/lib/structured-data";
 
 type Params = PageProps<"/[lang]/courses/series/[slug]">["params"];
 type SeriesCourse = SeriesDetail["courses"][number];
@@ -24,19 +28,8 @@ type SeriesCourse = SeriesDetail["courses"][number];
 /** Per-series title, description and social preview. */
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, slug } = await params;
-  if (!isLocale(lang) || !isAvailable("series")) return {};
-  const result = await getSeries(slug);
-  if (!result.ok) return {};
-  const s = result.data;
-  const title = lang === "ar" ? s.title_ar : s.title_en;
-  const description = lang === "ar" ? s.summary_ar : s.summary_en;
-  const path = `/courses/series/${slug}`;
-  return {
-    title,
-    description,
-    alternates: { languages: { ar: `/ar${path}`, en: `/en${path}` } },
-    openGraph: { title, description, type: "website", locale: lang === "ar" ? "ar_EG" : "en_US" },
-  };
+  if (!isLocale(lang)) return {};
+  return pageMetadata(`/courses/series/${slug}`, lang);
 }
 
 /** One course: its place, level, type, next group, price and link. */
@@ -135,8 +128,19 @@ async function SeriesView({ params }: { params: Params }) {
     isAvailable("booking") &&
     (isAvailable("recordedCourses") || x.courses.every((c) => c.kind !== "recorded"));
 
+  const place = { site: siteUrl(), path: `/courses/series/${x.slug}`, locale };
+
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
+      {/* For search engines: the course, and where the page sits. */}
+      <JsonLd data={seriesCourse(place, { ...x, available: buyable })} />
+      <JsonLd
+        data={breadcrumbs(place, [
+          { name: t.brand.name, path: "" },
+          { name: t.courses.title, path: "/courses" },
+          { name: ar ? x.title_ar : x.title_en, path: place.path },
+        ])}
+      />
       {/* Main column: title, about, courses. */}
       <div className="flex min-w-0 flex-col gap-10">
         <header className="flex flex-col gap-3">

@@ -8,8 +8,7 @@ import { connection } from "next/server";
 
 import { locales } from "@/i18n/config";
 import { isAvailable } from "@/config/features";
-import { AUDIENCES } from "@/config/institutions";
-import { AGE_GROUPS, SECONDARY } from "@/config/nextgen";
+import { STATIC_PATHS } from "@/config/public-pages";
 import {
   listCohorts,
   listGames,
@@ -18,29 +17,6 @@ import {
   listYoungCourses,
 } from "@/lib/catalog";
 import { siteUrl } from "@/lib/runtime-config";
-
-const STATIC_PATHS = [
-  "",
-  "/courses",
-  "/courses/recorded",
-  "/courses/workshops",
-  "/labs",
-  "/nextgen",
-  ...AGE_GROUPS.map((g) => `/nextgen/${g.slug}`),
-  `/nextgen/${SECONDARY}`,
-  "/nextgen/games",
-  "/institutions",
-  ...AUDIENCES.map((a) => `/institutions/${a.slug}`),
-  "/institutions/curriculum",
-  "/help",
-  "/signup",
-  "/login",
-  "/legal/terms",
-  "/legal/privacy",
-  "/legal/refunds",
-  "/legal/cookies",
-  "/legal/young",
-];
 
 /** One entry per path, with Arabic and English alternates. */
 function entry(path: string): MetadataRoute.Sitemap[number] {
