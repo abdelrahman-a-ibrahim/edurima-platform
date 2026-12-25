@@ -8,8 +8,7 @@ import { useSyncExternalStore } from "react";
 
 import { MoonIcon, SunIcon } from "@/components/icons";
 import { buttonClass } from "@/components/ui/button";
-
-const KEY = "edurima-theme";
+import { THEME_KEY } from "@/lib/theme";
 
 // The <html> class is the source of truth; re-render when it changes.
 function subscribe(callback: () => void) {
@@ -26,7 +25,7 @@ export function ThemeToggle({ toDark, toLight }: { toDark: string; toLight: stri
   function toggle() {
     const next = !dark;
     document.documentElement.classList.toggle("dark", next);
-    localStorage.setItem(KEY, next ? "dark" : "light");
+    localStorage.setItem(THEME_KEY, next ? "dark" : "light");
   }
 
   return (
@@ -41,6 +40,3 @@ export function ThemeToggle({ toDark, toLight }: { toDark: string; toLight: stri
     </button>
   );
 }
-
-/** Inline script run before paint: applies the saved theme (light by default). */
-export const themeBootScript = `try{if(localStorage.getItem("${KEY}")==="dark")document.documentElement.classList.add("dark")}catch(e){}`;
