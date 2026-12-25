@@ -1,0 +1,10 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}تم تغيير بريدك{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>يستخدم حسابك على إديوريما الآن <bdi dir="ltr">{{ new_email }}</bdi>: تسجّل الدخول به، وتصل رسائلنا إليه. وسجّلنا خروجك من أجهزتك الأخرى.</p>
+<p>إذا كنت أنت من غيّره، فلا تحتاج إلى فعل أي شيء.</p>
+<p>وإذا لم تكن أنت، فراسلنا فورًا من هذا العنوان على <a href="mailto:{{ support }}" dir="ltr">{{ support }}</a>:</p>
+{{ button(link, "راسلنا") }}
+{% endblock %}

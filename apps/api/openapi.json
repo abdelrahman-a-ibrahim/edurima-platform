@@ -5790,6 +5790,28 @@
         "title": "DripIn",
         "type": "object"
       },
+      "EmailChangeIn": {
+        "description": "The new address, with the password again (#435).",
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "EmailChangeIn",
+        "type": "object"
+      },
       "EmailIn": {
         "description": "A request that needs only an email (resend verification, forgot password).",
         "properties": {
@@ -18648,6 +18670,83 @@
         "summary": "Download Attachment",
         "tags": [
           "lessons"
+        ]
+      }
+    },
+    "/auth/email/change": {
+      "post": {
+        "description": "Email a link to the new address. The answer never says if it has an account.",
+        "operationId": "change_email_auth_email_change_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/EmailChangeIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Change Email",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/email/confirm": {
+      "post": {
+        "description": "The link that was sent to the new address; every other session ends.",
+        "operationId": "confirm_new_email_auth_email_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TokenIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm New Email",
+        "tags": [
+          "auth"
         ]
       }
     },

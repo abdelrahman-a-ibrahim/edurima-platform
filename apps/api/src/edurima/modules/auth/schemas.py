@@ -149,6 +149,13 @@ class MfaStartIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
 
 
+class EmailChangeIn(BaseModel):
+    """The new address, with the password again (#435)."""
+
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
+
+
 class MfaDisableIn(MfaStartIn):
     """Both proofs, to turn the second step off."""
 

@@ -7,10 +7,12 @@ any machine.
 
 import asyncio
 import os
-from collections.abc import AsyncIterator
+from collections.abc import AsyncIterator, Iterator
+from typing import Any
 from uuid import UUID
 
 import pytest
+from fastapi.testclient import TestClient
 from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
@@ -118,6 +120,34 @@ TEST_DATABASE_URL = _ordinary_role(_ADMIN_URL) if DB_AVAILABLE else _ADMIN_URL
 
 # Mark for tests that need a real database.
 requires_db = pytest.mark.skipif(not DB_AVAILABLE, reason="no PostgreSQL at DATABASE_URL")
+
+
+@pytest.fixture(autouse=True)
+def _close_clients(monkeypatch: pytest.MonkeyPatch) -> Iterator[None]:
+    """Close the apps a test left open, with their database connections.
+
+    Many tests start several clients. Left open, four parallel workers used up all
+    of PostgreSQL's 100 connections and a random test failed.
+    """
+    started: list[TestClient] = []
+    enter, leave = TestClient.__enter__, TestClient.__exit__
+
+    def entered(self: TestClient) -> TestClient:
+        """Remember who started."""
+        started.append(self)
+        return enter(self)
+
+    def left(self: TestClient, *args: Any) -> None:
+        """Forget who closed by themselves."""
+        if self in started:
+            started.remove(self)
+        leave(self, *args)
+
+    monkeypatch.setattr(TestClient, "__enter__", entered)
+    monkeypatch.setattr(TestClient, "__exit__", left)
+    yield
+    for client in reversed(started.copy()):
+        client.__exit__(None, None, None)
 
 
 @pytest.fixture

@@ -136,6 +136,18 @@ CONTEXTS["organisation_invitation"] = {
     "link": "https://x/y",
 }
 CONTEXTS["own_email"] = CONTEXTS["verify_email"]
+CONTEXTS["new_email"] = CONTEXTS["verify_email"]
+CONTEXTS["email_change_asked"] = {
+    "name": "Mona",
+    "new_email": "m•••@example.com",
+    "link": "https://x/y",
+}
+CONTEXTS["email_changed"] = {
+    "name": "Mona",
+    "new_email": "m•••@example.com",
+    "support": "help@example.com",
+    "link": "https://x/y",
+}
 CONTEXTS["grown_up"] = {
     "name": "Mona",
     "student": "Omar",

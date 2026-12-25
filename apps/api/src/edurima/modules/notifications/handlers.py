@@ -44,6 +44,9 @@ async def _send(
     )
 
 
+# Where people write to us; the same address as on the legal pages.
+SUPPORT_EMAIL = "support@edurima.com"
+
 # Emails that lose nothing by arriving a day or more later (#414). Never add one that
 # somebody waits for (a password link, a receipt) or that has a time (a reminder).
 CAN_WAIT = (
@@ -127,6 +130,35 @@ async def send_own_email(ctx: JobContext, payload: dict[str, Any]) -> None:
         payload,
         {"name": payload["name"], "link": link, "expires_hours": payload["expires_hours"]},
     )
+
+
+@job_handler("notifications.send_new_email")
+async def send_new_email(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email the link that gives an account another address (#435)."""
+    locale = payload.get("locale", "ar")
+    link = f"{get_settings().web_base_url}/{locale}/new-email?token={payload['token']}"
+    await _send(
+        "new_email",
+        payload,
+        {"name": payload["name"], "link": link, "expires_hours": payload["expires_hours"]},
+    )
+
+
+@job_handler("notifications.send_email_change")
+async def send_email_change(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell the old address that a change was asked for or done, with a way out (#435)."""
+    locale = payload.get("locale", "ar")
+    context = {"name": payload["name"], "new_email": payload["new_email"]}
+    if payload["done"]:
+        # The password link would go to the new address now: only we can help.
+        await _send(
+            "email_changed",
+            payload,
+            {**context, "support": SUPPORT_EMAIL, "link": f"mailto:{SUPPORT_EMAIL}"},
+        )
+    else:
+        link = f"{get_settings().web_base_url}/{locale}/forgot-password"
+        await _send("email_change_asked", payload, {**context, "link": link})
 
 
 @job_handler("notifications.send_grown_up")
@@ -526,6 +558,8 @@ async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
 subscribe("auth.verification_requested", "notifications.send_verification_email")
 subscribe("auth.password_reset_requested", "notifications.send_password_reset_email")
 subscribe("auth.own_email_requested", "notifications.send_own_email")
+subscribe("auth.new_email_requested", "notifications.send_new_email")
+subscribe("auth.email_change_announced", "notifications.send_email_change")
 subscribe("auth.password_changed", "notifications.send_password_changed_email")
 subscribe("auth.second_step_changed", "notifications.send_second_step_email")
 subscribe("leads.received", "notifications.send_lead_received")

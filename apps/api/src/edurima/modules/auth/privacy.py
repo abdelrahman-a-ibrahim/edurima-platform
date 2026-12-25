@@ -12,7 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.privacy import as_json, personal_data_exporter, rows_to_json
 from edurima.core.tenancy import current_tenant
-from edurima.modules.auth.models import RefreshToken, User
+from edurima.modules.auth.models import OneTimeToken, RefreshToken, User
 
 PROFILE_FIELDS = (
     "id",
@@ -28,6 +28,8 @@ PROFILE_FIELDS = (
     "mfa_enabled",
     "google_sub",
 )
+# Addresses the person asked to use (#412, #435); the link itself is a secret.
+NEW_EMAIL_FIELDS = ("created_at", "email", "expires_at", "used_at")
 SIGN_IN_FIELDS = ("created_at", "expires_at", "revoked_at", "user_agent", "ip_address", "country")
 
 
@@ -49,3 +51,18 @@ async def export_sign_ins(session: AsyncSession, user_id: UUID) -> list[dict[str
         .order_by(RefreshToken.created_at)
     )
     return rows_to_json(list(rows), SIGN_IN_FIELDS)
+
+
+@personal_data_exporter("new_emails")
+async def export_new_emails(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """Other addresses the person asked to use; kept a week after the link expires."""
+    rows = await session.scalars(
+        select(OneTimeToken)
+        .where(
+            OneTimeToken.tenant_id == current_tenant(),
+            OneTimeToken.user_id == user_id,
+            OneTimeToken.email.is_not(None),
+        )
+        .order_by(OneTimeToken.created_at)
+    )
+    return rows_to_json(list(rows), NEW_EMAIL_FIELDS)

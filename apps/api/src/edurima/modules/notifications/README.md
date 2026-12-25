@@ -10,6 +10,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `render.py`: Jinja2 templates per language (`templates/en`, `templates/ar`), RTL layout for Arabic, autoescaping, strict variables, subjects per language.
 - `handlers.py`: jobs `notifications.send_verification_email` `notifications.send_password_reset_email` and `notifications.send_password_changed_email`.
 - `notifications.send_own_email` (event `auth.own_email_requested`: the link that makes an account its student's own) and `notifications.send_grown_up` (enqueued by `family`: tells a guardian that the student is 18, #412).
+- `notifications.send_new_email` (the link to a new address) and `notifications.send_email_change` (tells the old address that a change was asked for or done, #435).
 - `notifications.send_session_reminder` (enqueued by `cohorts`, 24 h and 1 h).
 - `notifications.send_schedule_change` (enqueued by `cohorts`, #423): lectures that moved, were cancelled or were added, with the old and new times.
 - `notifications.send_refund` (enqueued by `billing` when an admin records a refund, #421): the amount, the transfer reference and the courses that closed.
@@ -38,7 +39,7 @@ Every template has HTML and plain-text versions in `templates/en` and `templates
 None for other modules. Publish an event instead (see [events catalogue](../../../../../../docs/architecture/events.md)).
 
 ## Connections
-- Subscribes to: `auth.verification_requested`, `auth.password_reset_requested`, `auth.password_changed`, `auth.own_email_requested`, `auth.second_step_changed`, `leads.received`.
+- Subscribes to: `auth.verification_requested`, `auth.password_reset_requested`, `auth.password_changed`, `auth.own_email_requested`, `auth.new_email_requested`, `auth.email_change_announced`, `auth.second_step_changed`, `leads.received`.
 - Depends on: `edurima.core` (queue registry, config); an SMTP relay.
 - Runs in: the worker process (`python -m edurima.worker`), never in API requests.
 

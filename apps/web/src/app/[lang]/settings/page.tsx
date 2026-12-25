@@ -1,5 +1,5 @@
 /**
- * Account settings (#226): name and email language, changing the
+ * Account settings (#226): name and email language, changing the email (#435) and
  * password (#251), and downloading or deleting my data (#159). Login required; linked
  * from the account menu and from the footer of every email.
  */
@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { EmailForm } from "@/components/settings/email-form";
 import { OwnAccount } from "@/components/settings/own-account";
 import { PasswordForm } from "@/components/settings/password-form";
 import { PrivacySection } from "@/components/settings/privacy-section";
@@ -103,7 +104,11 @@ async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
       )}
       <SettingsForm user={user} t={{ settings: t.settings, errors: t.errors }} />
       {user.has_password ? (
-        <PasswordForm t={{ settings: t.settings, errors: t.errors, auth: t.auth }} />
+        <>
+          {/* A child's or a school's account has no email of its own (#373). */}
+          {!user.managed && <EmailForm t={{ settings: t.settings, errors: t.errors }} />}
+          <PasswordForm t={{ settings: t.settings, errors: t.errors, auth: t.auth }} />
+        </>
       ) : (
         <NoPassword locale={locale} t={t} />
       )}

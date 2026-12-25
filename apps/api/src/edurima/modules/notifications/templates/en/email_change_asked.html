@@ -1,0 +1,10 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}A new email for your account{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>Somebody who knows your password asked to use <bdi dir="ltr">{{ new_email }}</bdi> for your Edurima account. Nothing changes until the link we sent there is opened.</p>
+<p>If this was you, there's nothing to do here.</p>
+<p>If it wasn't you, reset your password now. That also cancels the change:</p>
+{{ button(link, "Reset my password") }}
+{% endblock %}
