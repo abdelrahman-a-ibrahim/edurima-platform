@@ -39,6 +39,7 @@ from edurima.modules.auth.deps import (
 from edurima.modules.auth.models import User
 from edurima.modules.auth.schemas import (
     AccountDeleteIn,
+    EmailChangeIn,
     EmailIn,
     LoginIn,
     MfaChallengeOut,
@@ -578,6 +579,38 @@ async def change_password(
         session_id=user.session_id,
         current_password=body.current_password,
         new_password=body.new_password,
+    )
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+# --- Another email (#435) --------------------------------------------------------------
+@router.post("/auth/email/change", status_code=status.HTTP_202_ACCEPTED)
+async def change_email(
+    body: EmailChangeIn, user: CurrentUser, request: Request, session: WriteSession
+) -> StatusOut:
+    """Email a link to the new address. The answer never says if it has an account."""
+    email = str(body.email).lower()
+    # The password is checked here, and somebody else's inbox may get the email.
+    await _limit_password(request, user)
+    await enforce_rate_limit(
+        request, f"new-email:user:{user.user_id}", limit=10, window_seconds=24 * HOUR
+    )
+    await enforce_rate_limit(request, f"new-email:email:{email}", limit=3, window_seconds=HOUR)
+    await service.request_new_email(
+        session, user_id=user.user_id, email=email, password=body.password
+    )
+    return ACCEPTED
+
+
+@router.post("/auth/email/confirm", status_code=status.HTTP_204_NO_CONTENT)
+async def confirm_new_email(
+    body: TokenIn, request: Request, session: WriteSession, settings: AppSettings
+) -> Response:
+    """The link that was sent to the new address; every other session ends."""
+    ip = client_ip(request, settings)
+    await enforce_rate_limit(request, f"new-email-confirm:ip:{ip}", limit=10, window_seconds=HOUR)
+    await service.confirm_new_email(
+        session, token=body.token, refresh_token=request.cookies.get(REFRESH_COOKIE)
     )
     return Response(status_code=status.HTTP_204_NO_CONTENT)
 

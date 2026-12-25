@@ -188,7 +188,8 @@
     "conflict_place_paid": "An order paid for this place. Refund the order to end it.",
     "conflict_cannot_study": "An admin's or suspended account can't take a course.",
     "bad_request_other_course": "Choose another group of the same course.",
-    "bad_request_unknown_place": "This group or course no longer exists. Refresh the page."
+    "bad_request_unknown_place": "This group or course no longer exists. Refresh the page.",
+    "conflict_same_email": "This is your email already."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -319,7 +320,12 @@
     "ownTitle": "Make the account yours",
     "ownBody": "Choose a password that only you know. After this you log in with your email, and nobody else manages the account.",
     "ownSubmit": "Make it mine",
-    "ownDone": "The account is yours now. Log in with your email and the new password."
+    "ownDone": "The account is yours now. Log in with your email and the new password.",
+    "newEmailTitle": "Confirm your new email",
+    "newEmailBody": "From now on you log in with this address and we write to you here. Your password stays the same.",
+    "newEmailSubmit": "Use this email",
+    "newEmailDone": "Your email is changed. We signed you out on your other devices.",
+    "newEmailOpen": "Open My learning"
   },
   "cohort": {
     "startsOn": "Starts",
@@ -1038,7 +1044,7 @@
     "body": "Your name, your password and the language we write to you in.",
     "name": "Full name",
     "email": "Email",
-    "emailHint": "Contact support to change your email.",
+    "emailHint": "You can change it below.",
     "language": "Language of emails and notifications",
     "languageHint": "This only affects the messages we send you. Change the site language from the header.",
     "ar": "العربية",
@@ -1066,7 +1072,7 @@
     "deleteConfirmRequired": "Tick the box to confirm.",
     "deleteButton": "Delete my account",
     "noPasswordTitle": "Password",
-    "noPasswordBody": "You sign in with Google, so this account has no password yet. Set one if you also want to log in with your email, or if you want to delete your account.",
+    "noPasswordBody": "You sign in with Google, so this account has no password yet. Set one if you also want to log in with your email, change your email, or delete your account.",
     "noPasswordLink": "Set a password",
     "noPasswordDelete": "Set a password first: we ask for it before deleting an account.",
     "username": "Username",
@@ -1084,7 +1090,13 @@
     "ownEmail": "Your own email",
     "ownPassword": "Your password now",
     "ownSubmit": "Send me the link",
-    "ownSent": "If {email} has no Edurima account yet, a link is on its way. It works for 48 hours."
+    "ownSent": "If {email} has no Edurima account yet, a link is on its way. It works for 48 hours.",
+    "emailTitle": "Change your email",
+    "emailBody": "We send a link to the new address. Nothing changes until you open it; then you log in with the new email and we sign you out on your other devices.",
+    "newEmail": "New email",
+    "emailPassword": "Your password now",
+    "emailSubmit": "Send me the link",
+    "emailSent": "If {email} has no Edurima account yet, a link is on its way. It works for 48 hours. We also told your address of today."
   },
   "adminAudit": {
     "title": "Audit log",

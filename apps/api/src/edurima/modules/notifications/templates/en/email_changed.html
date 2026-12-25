@@ -1,0 +1,10 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}Your email was changed{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>Your Edurima account uses <bdi dir="ltr">{{ new_email }}</bdi> now. You log in with it, and our emails go there. Your other devices were signed out.</p>
+<p>If this was you, there's nothing else to do.</p>
+<p>If it wasn't you, write to us at once from this address, at <a href="mailto:{{ support }}" dir="ltr">{{ support }}</a>:</p>
+{{ button(link, "Write to us") }}
+{% endblock %}

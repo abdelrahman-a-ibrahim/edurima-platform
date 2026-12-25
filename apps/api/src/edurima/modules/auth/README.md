@@ -22,6 +22,7 @@ Who you are and what you may do: accounts, email verification, login sessions, p
 | Logout / logout everywhere | Revokes this session family / all of the user's families. |
 | Password reset | Single-use 30-minute link; setting a new password signs out every device and verifies the email. |
 | Change password | Logged-in users change it from Settings with the current password (ASVS 2.1.5, #251). Other devices are signed out; this one stays. Rate limited to 5 tries per 15 minutes per user. Wrong current password is a 400 `wrong_password` (not 401, so the web app keeps the session). |
+| Change email (#435) | `POST /auth/email/change` takes the new address and the password, and sends a 48-hour, single-use link to it; nothing changes before `POST /auth/email/confirm`. The answer is the same for an address that has an account, which gets nothing. The old address is told twice, with the new one masked: when it is asked for and when it is done. Confirming ends every other session and every other open link. A new password cancels a change that waits, so whoever knew the old one gains nothing. A linked Google account stays linked (it is found by its permanent id). An account without a password sets one first; a child's or school's account is refused. The seed looks for its admin by email: run it with the new address after an admin changed theirs. |
 | Security emails | Changing or resetting the password publishes `auth.password_changed`, and the owner gets a "your password was changed" email with a reset link (ASVS 2.2.3). |
 | Password rules | 12-128 characters (ASVS 2.1.1, #250; older shorter passwords still log in), must not contain the email name, must not appear in known breaches (HIBP k-anonymity; fails open if HIBP is down). |
 | Rate limits | Per IP and per email on sign-up, login, verify, resend and reset, shared across replicas through Valkey; `429` with `Retry-After`. |
@@ -55,6 +56,8 @@ HTTP (see `/docs`):
 | `POST /auth/password-reset` | Email a reset link (202) |
 | `POST /auth/password-reset/confirm` | Set a new password |
 | `POST /auth/password/change` | Change the password with the current one (204; needs CSRF header) |
+| `POST /auth/email/change` | Ask for another email, with the password (202; needs CSRF header) |
+| `POST /auth/email/confirm` | Finish it with the token from the link (204) |
 | `GET /me` | Current user's profile |
 | `GET /me/export` | Download my data as JSON (`Content-Disposition: attachment`; 5 per hour) |
 | `POST /me/delete` | Delete my account with the current password (204; needs CSRF header; clears cookies) |
@@ -62,7 +65,7 @@ HTTP (see `/docs`):
 Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, `enforce_rate_limit` from `deps.py`.
 
 ## Connections
-- **Publishes:** `auth.verification_requested`, `auth.password_reset_requested`, `auth.password_changed` (see the [events catalogue](../../../../../../docs/architecture/events.md)), which `notifications` turns into emails.
+- **Publishes:** `auth.verification_requested`, `auth.password_reset_requested`, `auth.password_changed`, `auth.new_email_requested`, `auth.email_change_announced` (see the [events catalogue](../../../../../../docs/architecture/events.md)), which `notifications` turns into emails.
 - **Depends on:** `edurima.core` (db, tenancy, errors, queue outbox, cache/rate limiter, config); the HIBP range API.
 - **Used by:** every module with protected endpoints (through `deps.py`).
 
@@ -70,7 +73,7 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | Table | Contents |
 | --- | --- |
 | `users` | Accounts: unique case-insensitive email per tenant, argon2id hash (empty for Google-only accounts), `google_sub`, role, locale, verification and MFA fields, `deleted_at` (account erased, #159) |
-| `auth_one_time_tokens` | Hashed verification and reset tokens with expiry and `used_at` |
+| `auth_one_time_tokens` | Hashed tokens of email links (verification, reset, first or another email) with expiry, `used_at` and, for a change of address, `email` |
 | `auth_refresh_tokens` | Hashed refresh tokens, `family_id` (session), `replaced_at`, `revoked_at`, user agent, IP, `country` (from Cloudflare, #168), `mfa` (session passed the second step) |
 | `auth_mfa_recovery_codes` | SHA-256 of each one-time recovery code, `used_at` |
 
@@ -95,7 +98,7 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | `MFA_ENCRYPTION_KEY` | dev-only value | Key that encrypts TOTP secrets at rest (AES-GCM); production refuses the default. Changing it makes stored secrets unreadable, so every MFA user must be reset. |
 
 ## How to test
-`uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset, change password, rate limiting, the device limit and the account-sharing alert. `tests/modules/test_mfa.py` covers the RFC test vectors, clock drift, code replay, secret encryption, forced setup for admins, recovery codes and old sessions of promoted accounts. `tests/modules/test_privacy.py` covers the export, account deletion and the retention purges.
+`uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset, change password, rate limiting, the device limit and the account-sharing alert. `tests/modules/test_mfa.py` covers the RFC test vectors, clock drift, code replay, secret encryption, forced setup for admins, recovery codes and old sessions of promoted accounts. `tests/modules/test_change_email.py` covers changing the email. `tests/modules/test_privacy.py` covers the export, account deletion and the retention purges.
 
 ## Profile (#226)
 `PATCH /me` lets the caller change their own `full_name` and `locale` (language of emails and notifications; sign-up asks for it, Arabic by default). Only the fields sent are changed. Role, email and status can't be edited here. Cookie requests need the CSRF header.

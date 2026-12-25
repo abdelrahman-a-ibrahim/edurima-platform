@@ -1,0 +1,9 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}Confirm your new email{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>You asked to use this address for your Edurima account. Confirm it, and from then on you log in with it and we write to you here. Your password stays the same.</p>
+{{ button(link, "Use this email") }}
+<p>The link works for {{ expires_hours }} hours. If you didn't ask for this, ignore this email: nothing changes.</p>
+{% endblock %}

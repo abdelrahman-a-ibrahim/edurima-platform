@@ -66,6 +66,9 @@ async def main() -> None:
         data = payload(locale)
         await h.send_verification_email(ctx, data)
         await h.send_password_reset_email(ctx, data)
+        await h.send_new_email(ctx, data)
+        for done in (False, True):
+            await h.send_email_change(ctx, {**data, "new_email": "m•••@example.com", "done": done})
         await h.send_instapay_instructions(ctx, data)
         await h.send_payment_receipt(ctx, data)
         await h.send_session_reminder(ctx, {**data, "kind": "24h", "starts_at": starts_in(24)})
@@ -105,7 +108,7 @@ async def main() -> None:
                 "settings_link": data["link"],
             },
         )
-    print("Sent 30 emails. Open http://localhost:8025")
+    print("Sent 36 emails. Open http://localhost:8025")
 
 
 if __name__ == "__main__":

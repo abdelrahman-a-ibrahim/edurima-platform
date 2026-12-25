@@ -1,0 +1,8 @@
+Hi {{ name }},
+
+Somebody who knows your password asked to use {{ new_email }} for your Edurima account. Nothing changes until the link we sent there is opened.
+
+If this was you, there's nothing to do here.
+
+If it wasn't you, reset your password now. That also cancels the change:
+{{ link }}

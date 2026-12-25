@@ -1,0 +1,8 @@
+Hi {{ name }},
+
+You asked to use this address for your Edurima account. Confirm it, and from then on you log in with it and we write to you here. Your password stays the same.
+
+Use this email:
+{{ link }}
+
+The link works for {{ expires_hours }} hours. If you didn't ask for this, ignore this email: nothing changes.

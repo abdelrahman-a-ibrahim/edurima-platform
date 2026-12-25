@@ -1,0 +1,8 @@
+Hi {{ name }},
+
+Your Edurima account uses {{ new_email }} now. You log in with it, and our emails go there. Your other devices were signed out.
+
+If this was you, there's nothing else to do.
+
+If it wasn't you, write to us at once from this address, at {{ support }}:
+{{ link }}

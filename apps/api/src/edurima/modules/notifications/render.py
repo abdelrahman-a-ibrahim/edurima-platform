@@ -104,6 +104,18 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Confirm your email to make your Edurima account your own",
         "ar": "أكّد بريدك ليصبح حسابك على إديوريما باسمك",
     },
+    "new_email": {
+        "en": "Confirm the new email of your Edurima account",
+        "ar": "أكّد البريد الجديد لحسابك على إديوريما",
+    },
+    "email_change_asked": {
+        "en": "Somebody asked to change the email of your Edurima account",
+        "ar": "طلب لتغيير بريد حسابك على إديوريما",
+    },
+    "email_changed": {
+        "en": "The email of your Edurima account was changed",
+        "ar": "تم تغيير بريد حسابك على إديوريما",
+    },
     "grown_up": {
         "en": "{student} is 18: the Edurima account is theirs now",
         "ar": "أتم {student} 18 عامًا: حساب إديوريما أصبح له",

@@ -225,6 +225,20 @@ async def validate_password(settings: Settings, password: str, email: str) -> No
         )
 
 
+async def _void_links(session: AsyncSession, user: User, *purposes: str) -> None:
+    """Make the unused links of these purposes stop working."""
+    await session.execute(
+        update(OneTimeToken)
+        .where(
+            OneTimeToken.tenant_id == current_tenant(),
+            OneTimeToken.user_id == user.id,
+            OneTimeToken.purpose.in_(purposes),
+            OneTimeToken.used_at.is_(None),
+        )
+        .values(used_at=_now())
+    )
+
+
 async def _issue_one_time_token(
     session: AsyncSession, user: User, purpose: str, ttl: timedelta, *, email: str | None = None
 ) -> str:
@@ -233,16 +247,8 @@ async def _issue_one_time_token(
     Returns:
         The plain token (only ever sent by email; the database keeps its hash).
     """
-    # Only the newest link works: mark previous unused tokens of this purpose as used.
-    await session.execute(
-        update(OneTimeToken)
-        .where(
-            OneTimeToken.user_id == user.id,
-            OneTimeToken.purpose == purpose,
-            OneTimeToken.used_at.is_(None),
-        )
-        .values(used_at=_now())
-    )
+    # Only the newest link works.
+    await _void_links(session, user, purpose)
     token = new_opaque_token()
     session.add(
         OneTimeToken(
@@ -1044,13 +1050,18 @@ async def logout(session: AsyncSession, refresh_token: str | None) -> None:
         await revoke_family(session, record.family_id)
 
 
-async def logout_everywhere(session: AsyncSession, user_id: UUID) -> None:
-    """Revoke all of the user's sessions on every device."""
-    await session.execute(
-        update(RefreshToken)
-        .where(RefreshToken.user_id == user_id, RefreshToken.revoked_at.is_(None))
-        .values(revoked_at=_now())
+async def logout_everywhere(
+    session: AsyncSession, user_id: UUID, *, keep: UUID | None = None
+) -> None:
+    """Revoke the user's sessions on every device, except the session ``keep``."""
+    query = update(RefreshToken).where(
+        RefreshToken.tenant_id == current_tenant(),
+        RefreshToken.user_id == user_id,
+        RefreshToken.revoked_at.is_(None),
     )
+    if keep is not None:
+        query = query.where(RefreshToken.family_id != keep)
+    await session.execute(query.values(revoked_at=_now()))
 
 
 # --- Password reset --------------------------------------------------------------
@@ -1083,6 +1094,8 @@ async def confirm_password_reset(
     user.password_hash = hash_password(new_password)
     # Receiving the email proves ownership of the address.
     user.email_verified_at = user.email_verified_at or _now()
+    # Whoever knew the old password may have asked for another email (#435).
+    await _void_links(session, user, "new_email")
     # A reset usually means the old password may be compromised: end all sessions.
     await logout_everywhere(session, user.id)
     await _announce_password_changed(session, user)
@@ -1156,6 +1169,109 @@ async def confirm_own_email(
     log.info("account_handed_over", user_id=str(user.id))
 
 
+# --- Another email for the account (#435) ------------------------------------------------
+def mask_email(email: str) -> str:
+    """``n•••@gmail.com``: enough for the owner, not for whoever reads the old mailbox now."""
+    name, _, domain = email.partition("@")
+    return f"{name[:1]}•••@{domain}"
+
+
+async def _tell_old_address(session: AsyncSession, user: User, *, new: str, done: bool) -> None:
+    """Tell the address the account has now about a change, asked for or done."""
+    await publish_event(
+        session,
+        "auth.email_change_announced",
+        {
+            "user_id": str(user.id),
+            "email": user.email,
+            "name": user.full_name,
+            "locale": user.locale,
+            "new_email": mask_email(new),
+            "done": done,
+        },
+    )
+
+
+async def request_new_email(
+    session: AsyncSession, *, user_id: UUID, email: str, password: str
+) -> None:
+    """Email a link to the address the caller wants for their account.
+
+    Nothing changes before it is opened. The old address hears about it at once,
+    while its owner can still stop it by resetting the password. An address that
+    already has an account gets nothing, and the caller can't tell.
+
+    Raises:
+        UnauthorizedError: The account is gone or disabled.
+        WrongPasswordError: ``password`` is wrong, or the account has none.
+        ManagedAccountError: A child's or a school's account has no email.
+        ConflictError: It is the account's email already (``same_email``).
+    """
+    user = await _user_with_password(session, user_id, password)
+    if user.email is None:
+        raise ManagedAccountError()
+    if user.email.lower() == email.lower():
+        raise ConflictError("The account has this email.", reason="same_email")
+    # Told in both cases, or the old mailbox would show whether the address is taken.
+    await _tell_old_address(session, user, new=email, done=False)
+    if await _user_by_email(session, email) is not None:
+        await _void_links(session, user, "new_email")
+        return
+    token = await _issue_one_time_token(session, user, "new_email", VERIFY_TTL, email=email)
+    await publish_event(
+        session,
+        "auth.new_email_requested",
+        {
+            "user_id": str(user.id),
+            "email": email,
+            "name": user.full_name,
+            "locale": user.locale,
+            "token": token,
+            "expires_hours": int(VERIFY_TTL.total_seconds() // 3600),
+        },
+    )
+
+
+async def confirm_new_email(
+    session: AsyncSession, *, token: str, refresh_token: str | None
+) -> None:
+    """Give the account the address its link went to, and end the other sessions.
+
+    A linked Google account stays linked: Google is found by its permanent id, not
+    by the email.
+
+    Args:
+        session: The database session.
+        token: From the link.
+        refresh_token: This browser's, whose session stays if it is the same person's.
+
+    Raises:
+        InvalidTokenError: Unknown, expired or used, or the address got an account since.
+    """
+    user, record = await _consume_token(session, token, "new_email")
+    if user.email is None or record.email is None:
+        raise InvalidTokenError()
+    await _tell_old_address(session, user, new=record.email, done=True)
+    user.email = record.email
+    user.email_verified_at = _now()
+    try:
+        await session.flush()
+    except IntegrityError as error:
+        # Somebody signed up with the address after the link was sent.
+        raise InvalidTokenError() from error
+    # A reset link that waits in the old mailbox must not open the account.
+    await _void_links(session, user, "reset_password", "verify_email", "new_email")
+    here = await session.scalar(
+        select(RefreshToken.family_id).where(
+            RefreshToken.tenant_id == current_tenant(),
+            RefreshToken.user_id == user.id,
+            RefreshToken.token_hash == hash_token(refresh_token or ""),
+        )
+    )
+    await logout_everywhere(session, user.id, keep=here)
+    log.info("email_changed", user_id=str(user.id))
+
+
 async def _announce_password_changed(session: AsyncSession, user: User) -> None:
     """Email the owner that the password changed (ASVS 2.2.3, #251).
 
@@ -1202,17 +1318,10 @@ async def change_password(
         raise WrongPasswordError()
     await validate_password(settings, new_password, _login_of(user))
     user.password_hash = hash_password(new_password)
+    # Whoever knew the old password may have asked for another email (#435).
+    await _void_links(session, user, "new_email")
     # End every other session; this device stays logged in.
-    await session.execute(
-        update(RefreshToken)
-        .where(
-            RefreshToken.tenant_id == current_tenant(),
-            RefreshToken.user_id == user.id,
-            RefreshToken.family_id != session_id,
-            RefreshToken.revoked_at.is_(None),
-        )
-        .values(revoked_at=_now())
-    )
+    await logout_everywhere(session, user.id, keep=session_id)
     await _announce_password_changed(session, user)
 
 

@@ -83,11 +83,11 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-ONE_TIME_PURPOSES = ("verify_email", "reset_password", "own_email")
+ONE_TIME_PURPOSES = ("verify_email", "reset_password", "own_email", "new_email")
 
 
 class OneTimeToken(IdMixin, TimestampMixin, TenantMixin, Base):
-    """A single-use token for email verification, password reset or an account's first email.
+    """A single-use link: verify an email, reset a password, get a first or another email.
 
     Only the SHA-256 hash is stored; the plain token exists only in the email
     link. A token is valid if unused and not expired.
@@ -103,7 +103,8 @@ class OneTimeToken(IdMixin, TimestampMixin, TenantMixin, Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
-    # "own_email" only: the address the link went to, which the account gets (#412).
+    # "own_email" and "new_email" only: the address the link went to, which the
+    # account gets (#412, #435).
     email: Mapped[str | None] = mapped_column(CaseInsensitiveText)
 
 
