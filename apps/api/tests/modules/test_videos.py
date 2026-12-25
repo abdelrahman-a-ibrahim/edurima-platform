@@ -112,7 +112,9 @@ def test_only_real_mp4_files_are_read(tmp_path: Path) -> None:
 @pytest.fixture
 def client(app_settings: Settings) -> Iterator[TestClient]:  # noqa: F811
     """The API with an in-memory bucket."""
-    # Other tests leave no videos behind, so the transcoder finds only this test's.
+    # Only this test's videos are there, so the transcoder finds nothing else. A lesson
+    # another test left behind would block deleting its video.
+    _db(lambda s: s.execute(text("DELETE FROM lessons")))
     _db(lambda s: s.execute(text("DELETE FROM videos")))
     with TestClient(create_app(app_settings)) as c:
         c.headers.update(_admin_headers(app_settings))
