@@ -335,20 +335,32 @@ Paid content is **never** put on YouTube or any public host. Phase 1 cohort reco
 
 ## 12. Local development
 
-The application code is being scaffolded under ticket #1. Once it lands:
+You need Docker (or Colima), `uv`, `pnpm` and Node. The whole stack runs with Docker Compose: PostgreSQL, Valkey, Mailpit, MinIO, the API, the worker and the web app, with hot reload.
+
+First time:
 
 ```sh
-make dev      # Postgres + API + web with hot reload (Docker Compose)
-make test     # API and web test suites
-make lint     # ruff, mypy, eslint, prettier
+make setup                    # dependencies, git hooks and .env
+docker compose up -d --build  # start everything
+cd apps/api
+export DATABASE_URL=postgresql+asyncpg://edurima:edurima-dev-only@localhost:5432/edurima
+uv run alembic upgrade head   # create the tables
+uv run python -m edurima.seed # the admin account; prints its password once
+uv run python -m edurima.demo # optional: small demo data; prints its password once
 ```
 
-To preview the temporary landing page today:
+After that, `docker compose up -d` is enough. After `git pull`, run `docker compose up -d --build` and `alembic upgrade head` again.
 
-```sh
-python3 -m http.server 8080 --directory apps/temp-landing-page/dist
-# open http://localhost:8080
-```
+| Address | What it is |
+| --- | --- |
+| http://localhost:3000 | The website |
+| http://localhost:8000/docs | The API |
+| http://localhost:8025 | Every email the platform sends (nothing leaves your computer) |
+| http://localhost:9001 | Stored files |
+
+The demo data has one NextGen course with a group, one school with a class, and seven accounts: an instructor, a school manager, a teacher, a guardian and three children. Managers, teachers, instructors and admins are asked to set up an authenticator app the first time. `uv run python -m edurima.demo --remove` takes the data away again. It refuses to run on a server.
+
+Checks: `make test` and `make lint`. Tests need their own database; see [`apps/api/README.md`](apps/api/README.md).
 
 ---
 
