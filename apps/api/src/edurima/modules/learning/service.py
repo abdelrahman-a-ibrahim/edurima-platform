@@ -136,6 +136,19 @@ async def list_cohort_members(session: AsyncSession, cohort_id: UUID) -> list[UU
     return list(dict.fromkeys([*rows, *await access.students_of(session, cohort_id)]))
 
 
+async def list_course_members(session: AsyncSession, course_id: UUID) -> dict[UUID, datetime]:
+    """The students of a recorded course, bought or through a class, and since when (#425)."""
+    rows = await session.execute(
+        select(Enrollment.user_id, Enrollment.created_at).where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.course_id == course_id,
+            Enrollment.status == "active",
+        )
+    )
+    own = {user_id: since for user_id, since in rows}
+    return {**await access.students_of_course(session, course_id), **own}
+
+
 async def list_own_cohorts(session: AsyncSession, user_id: UUID) -> list[UUID]:
     """Return the cohort ids the user is actively enrolled in."""
     rows = await session.scalars(

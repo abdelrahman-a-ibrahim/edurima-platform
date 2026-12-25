@@ -12,6 +12,7 @@
 /** Pages that need a login, right after the locale. */
 const PRIVATE = new Set([
   "admin",
+  "certificates",
   "checkout",
   "community",
   "dashboard",

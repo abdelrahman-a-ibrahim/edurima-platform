@@ -28,6 +28,7 @@ def register_privacy_modules() -> None:
     """Import every module's ``privacy`` file so its exporters and erasers register."""
     import edurima.modules.auth.privacy
     import edurima.modules.billing.privacy
+    import edurima.modules.certificates.privacy
     import edurima.modules.cohorts.privacy
     import edurima.modules.community.privacy
     import edurima.modules.exercises.privacy

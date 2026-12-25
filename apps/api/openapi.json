@@ -4070,6 +4070,77 @@
         "title": "BoardRowOut",
         "type": "object"
       },
+      "CandidateOut": {
+        "description": "A student with what they did, for the admin who decides.",
+        "properties": {
+          "attended": {
+            "title": "Attended",
+            "type": "integer"
+          },
+          "certificate": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/CertificateOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "exercises": {
+            "title": "Exercises",
+            "type": "integer"
+          },
+          "exercises_solved": {
+            "title": "Exercises Solved",
+            "type": "integer"
+          },
+          "held": {
+            "title": "Held",
+            "type": "integer"
+          },
+          "lessons": {
+            "title": "Lessons",
+            "type": "integer"
+          },
+          "lessons_done": {
+            "title": "Lessons Done",
+            "type": "integer"
+          },
+          "login": {
+            "title": "Login",
+            "type": "string"
+          },
+          "member": {
+            "title": "Member",
+            "type": "boolean"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "login",
+          "attended",
+          "held",
+          "lessons_done",
+          "lessons",
+          "exercises_solved",
+          "exercises",
+          "member",
+          "certificate"
+        ],
+        "title": "CandidateOut",
+        "type": "object"
+      },
       "CaptureIn": {
         "description": "What the app noticed.",
         "properties": {
@@ -4130,6 +4201,158 @@
           "action"
         ],
         "title": "CaptureOut",
+        "type": "object"
+      },
+      "CertificateCheckOut": {
+        "description": "What strangers learn from a code, and nothing else about the student.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "valid": {
+            "title": "Valid",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "code",
+          "name",
+          "course_title_en",
+          "course_title_ar",
+          "issued_at",
+          "valid"
+        ],
+        "title": "CertificateCheckOut",
+        "type": "object"
+      },
+      "CertificateIssueIn": {
+        "description": "Who gets a certificate for which group or recorded course (one of the two ids).",
+        "properties": {
+          "cohort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id"
+          },
+          "course_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "user_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 200,
+            "minItems": 1,
+            "title": "User Ids",
+            "type": "array"
+          }
+        },
+        "required": [
+          "user_ids"
+        ],
+        "title": "CertificateIssueIn",
+        "type": "object"
+      },
+      "CertificateListOut": {
+        "description": "The certificates page of a group or a recorded course.",
+        "properties": {
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "students": {
+            "items": {
+              "$ref": "#/components/schemas/CandidateOut"
+            },
+            "title": "Students",
+            "type": "array"
+          }
+        },
+        "required": [
+          "course_title_en",
+          "course_title_ar",
+          "students"
+        ],
+        "title": "CertificateListOut",
+        "type": "object"
+      },
+      "CertificateOut": {
+        "description": "A certificate for its owner, with the full name.",
+        "properties": {
+          "code": {
+            "title": "Code",
+            "type": "string"
+          },
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "issued_at": {
+            "format": "date-time",
+            "title": "Issued At",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "code",
+          "name",
+          "course_title_en",
+          "course_title_ar",
+          "issued_at"
+        ],
+        "title": "CertificateOut",
         "type": "object"
       },
       "CheckoutIn": {
@@ -13210,6 +13433,154 @@
         ]
       }
     },
+    "/admin/certificates": {
+      "get": {
+        "description": "The students of a group or a recorded course, what they did, and who has a certificate.",
+        "operationId": "admin_certificates_admin_certificates_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "cohort_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "course_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Course Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Certificates",
+        "tags": [
+          "certificates",
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Issue to these students; those who already have one are skipped. Audited per student.",
+        "operationId": "admin_issue_certificates_admin_certificates_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CertificateIssueIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateListOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Issue Certificates",
+        "tags": [
+          "certificates",
+          "admin"
+        ]
+      }
+    },
+    "/admin/certificates/{certificate_id}/withdraw": {
+      "post": {
+        "description": "Withdraw one; its check page says so from now on. Audited.",
+        "operationId": "admin_withdraw_certificate_admin_certificates__certificate_id__withdraw_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "certificate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Certificate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Withdraw Certificate",
+        "tags": [
+          "certificates",
+          "admin"
+        ]
+      }
+    },
     "/admin/classes/{class_id}/courses/{course_id}/group": {
       "put": {
         "description": "Choose the private group in which we teach a live course to a class (#383); audited.",
@@ -19141,6 +19512,50 @@
         ]
       }
     },
+    "/certificates/{code}": {
+      "get": {
+        "description": "Whether a certificate is real; no login. An unknown code is a 404.",
+        "operationId": "check_certificate_certificates__code__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "code",
+            "required": true,
+            "schema": {
+              "maxLength": 40,
+              "title": "Code",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateCheckOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Check Certificate",
+        "tags": [
+          "certificates"
+        ]
+      }
+    },
     "/checkout": {
       "post": {
         "description": "Order a seat, a recorded course or a series; returns the order and how to pay it.\n\nRequires an ``Idempotency-Key`` header: retrying with the same key returns\nthe same order instead of creating a second one.",
@@ -22233,6 +22648,76 @@
         "summary": "Report Capture",
         "tags": [
           "protection"
+        ]
+      }
+    },
+    "/me/certificates": {
+      "get": {
+        "description": "The caller's valid certificates, newest first.",
+        "operationId": "my_certificates_me_certificates_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CertificateOut"
+                  },
+                  "title": "Response My Certificates Me Certificates Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Certificates",
+        "tags": [
+          "certificates"
+        ]
+      }
+    },
+    "/me/certificates/{certificate_id}": {
+      "get": {
+        "description": "One certificate to print: the owner's, or any for an admin.",
+        "operationId": "my_certificate_me_certificates__certificate_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "certificate_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Certificate Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CertificateOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "My Certificate",
+        "tags": [
+          "certificates"
         ]
       }
     },

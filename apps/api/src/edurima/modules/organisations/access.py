@@ -107,6 +107,28 @@ async def students_of(session: AsyncSession, cohort_id: UUID) -> dict[UUID, date
     return {user_id: since for user_id, _, since in rows}
 
 
+async def students_of_course(session: AsyncSession, course_id: UUID) -> dict[UUID, datetime]:
+    """The students who study a course through their class, and since when (#425)."""
+    since = func.greatest(ClassMember.created_at, ClassCourse.created_at)
+    rows = await session.execute(
+        select(OrganisationMember.user_id, func.min(since))
+        .join(ClassMember, ClassMember.member_id == OrganisationMember.id)
+        .join(OrganisationClass, OrganisationClass.id == ClassMember.class_id)
+        .join(Agreement, Agreement.id == OrganisationClass.agreement_id)
+        .join(Organisation, Organisation.id == OrganisationClass.organisation_id)
+        .join(ClassCourse, ClassCourse.class_id == OrganisationClass.id)
+        .join(AgreementCourse, AgreementCourse.id == ClassCourse.agreement_course_id)
+        .where(
+            running(),
+            Organisation.archived.is_(False),
+            OrganisationMember.role == "student",
+            AgreementCourse.course_id == course_id,
+        )
+        .group_by(OrganisationMember.user_id)
+    )
+    return {user_id: since for user_id, since in rows}
+
+
 async def places_of(session: AsyncSession, user_id: UUID) -> dict[UUID, datetime]:
     """The live groups a student is in through their classes, and since when."""
     rows = await session.execute(_places().where(OrganisationMember.user_id == user_id))

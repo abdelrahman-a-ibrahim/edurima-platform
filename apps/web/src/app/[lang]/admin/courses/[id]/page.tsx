@@ -90,6 +90,18 @@ async function EditCourse({ params }: { params: Params }) {
         <Link href={`/${locale}/admin/cohorts`} className="text-accent font-semibold">
           {c.manageCohorts}
         </Link>
+        {/* Students of a live course get theirs on their group's page (#425). */}
+        {course.kind === "recorded" && (
+          <>
+            {" · "}
+            <Link
+              href={`/${locale}/admin/courses/${course.id}/certificates`}
+              className="text-accent font-semibold"
+            >
+              {t.adminCertificates.manage}
+            </Link>
+          </>
+        )}
       </p>
       {/* Changing section makes the course a draft, so the form starts again. */}
       <CourseForm

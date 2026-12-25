@@ -54,6 +54,14 @@ export function formatDate(value: string, locale: string, timeZone: string): str
   }).format(new Date(value));
 }
 
+/** A calendar day without the weekday, in Cairo: "24 January 2027" (certificates, #425). */
+export function formatDay(value: string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    dateStyle: "long",
+    timeZone: "Africa/Cairo",
+  }).format(new Date(value));
+}
+
 /** Offset of a time zone from GMT at a moment, e.g. "GMT+2" (Cairo in winter; +3 in summer). */
 export function gmtOffset(value: string, timeZone: string): string {
   const minutes = Math.round(zoneOffsetMs(new Date(value).getTime(), timeZone) / 60_000);
