@@ -1,7 +1,7 @@
 /** How a class is doing (#384), for its teachers and the organisation's managers. */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -14,7 +14,7 @@ import {
 import { buttonClass } from "@/components/ui/button";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { getClassProgress } from "@/lib/organisations";
+import { getClassProgress, secondStepPath } from "@/lib/organisations";
 import { publicApiUrl } from "@/lib/runtime-config";
 import { requireUser } from "@/lib/session";
 
@@ -37,6 +37,9 @@ async function Progress({ params, searchParams }: Props) {
   const [t, result] = await Promise.all([getDictionary(lang), getClassProgress(classId)]);
   const p = t.classProgress;
   if (!result.ok && result.reason === "missing") notFound();
+  // Staff show who they are twice before they see students (#402).
+  if (!result.ok && result.reason === "second_step")
+    redirect(secondStepPath(lang, `${up}/progress`));
   if (!result.ok) return <p className="text-ink-muted">{t.organisation.unavailable}</p>;
   const found = result.data;
   // The address names both: a class of another organisation doesn't belong here.

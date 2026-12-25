@@ -23,13 +23,13 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 
 ### Templates (#110)
 Every template has HTML and plain-text versions in `templates/en` and `templates/ar` and extends the shared `base.html`: an outer framed table (padding on a cell, since Outlook ignores body padding), the logo block on the left in both languages (the round mark `{asset_base}/brand/email-mark.png`, served by the web app from `WEB_BASE_URL`, beside the name and tagline as text; #222, #241), then the content and a footer. Emails go out in each student's chosen language (sign-up asks, Arabic by default), which is what email-delivery guides recommend over two languages in one message. Buttons use the `button()` macro from `templates/macros.html`: the colour sits on a table cell so Outlook desktop shows it. Dates, money and time-zone names are formatted per language in `format.py` (Arabic day and month names, Western digits). A test renders every template in both languages.
-- Templates: `verify_email`, `reset_password`, `password_changed`, `session_reminder_24h`, `session_reminder_1h`, `waitlist_offer`, `group_open`, `guardian_request`, `organisation_invitation`, `weekly_report` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
+- Templates: `verify_email`, `reset_password`, `password_changed`, `second_step_on`, `second_step_off`, `session_reminder_24h`, `session_reminder_1h`, `waitlist_offer`, `group_open`, `guardian_request`, `organisation_invitation`, `weekly_report` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
 
 ## Public interface
 None for other modules. Publish an event instead (see [events catalogue](../../../../../../docs/architecture/events.md)).
 
 ## Connections
-- Subscribes to: `auth.verification_requested`, `auth.password_reset_requested`, `auth.password_changed`, `leads.received`.
+- Subscribes to: `auth.verification_requested`, `auth.password_reset_requested`, `auth.password_changed`, `auth.second_step_changed`, `leads.received`.
 - Depends on: `edurima.core` (queue registry, config); an SMTP relay.
 - Runs in: the worker process (`python -m edurima.worker`), never in API requests.
 

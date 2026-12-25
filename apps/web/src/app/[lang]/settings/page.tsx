@@ -10,6 +10,7 @@ import { Suspense } from "react";
 
 import { PasswordForm } from "@/components/settings/password-form";
 import { PrivacySection } from "@/components/settings/privacy-section";
+import { SecondStepOff } from "@/components/settings/second-step-off";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { ButtonLink } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -41,6 +42,46 @@ function NoPassword({ locale, t }: { locale: Locale; t: Dictionary }) {
   );
 }
 
+/** Two-step sign-in: on or off, and the way to change it (#402). */
+function SecondStepCard({
+  user,
+  locale,
+  t,
+}: {
+  user: { mfa_enabled: boolean; role: string };
+  locale: Locale;
+  t: Dictionary;
+}) {
+  const s = t.settings;
+  return (
+    <div className="border-stroke bg-surface flex flex-col items-start gap-4 rounded-3xl border-2 p-6">
+      <h2 className="font-display text-2xl font-extrabold">{s.secondStepTitle}</h2>
+      <p className="text-ink-muted text-sm">
+        {user.mfa_enabled ? s.secondStepOn : s.secondStepBody}
+      </p>
+      {!user.mfa_enabled && (
+        <ButtonLink
+          href={`/${locale}/two-step?next=${encodeURIComponent(`/${locale}/settings`)}`}
+          variant="secondary"
+        >
+          {t.auth.mfaEnableSubmit}
+        </ButtonLink>
+      )}
+      {/* Admins and instructors can't be without it. */}
+      {user.mfa_enabled && user.role === "student" && (
+        <SecondStepOff
+          locale={locale}
+          t={{
+            settings: s,
+            errors: t.errors,
+            auth: { mfaCode: t.auth.mfaCode, mfaCodeHint: t.auth.mfaCodeHint },
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 /** The form with the visitor's own data (request-time). */
 async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
   await connection();
@@ -53,6 +94,7 @@ async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
       ) : (
         <NoPassword locale={locale} t={t} />
       )}
+      {!user.managed && <SecondStepCard user={user} locale={locale} t={t} />}
       {/* Guardians: their children's accounts (#373). */}
       {user.role === "student" && !user.managed && (
         <div className="border-stroke bg-surface flex flex-col items-start gap-4 rounded-3xl border-2 p-6">

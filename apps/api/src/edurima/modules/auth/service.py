@@ -726,6 +726,37 @@ def _decrypted_secret(settings: Settings, user: User) -> str:
     return secret
 
 
+async def mfa_start(
+    session: AsyncSession, settings: Settings, *, user_id: UUID, password: str
+) -> MfaChallenge:
+    """Begin the second step for someone who is already logged in (#402).
+
+    From the settings page, or on the way to a page that needs it. The password
+    comes first, so a stolen session can't add its own authenticator.
+
+    Raises:
+        UnauthorizedError: The account is gone or disabled.
+        ManagedAccountError: A child's account; a guardian or a school looks after it.
+        WrongPasswordError: Wrong, or the account has none yet (Google, #82).
+    """
+    user = await _user_with_password(session, user_id, password)
+    if user.email is None:
+        raise ManagedAccountError()
+    step = "verify" if user.mfa_enabled else "setup"
+    token = issue_mfa_token(settings, user_id=user.id, tenant_id=user.tenant_id)
+    return MfaChallenge(user, step, token)
+
+
+async def _user_with_password(session: AsyncSession, user_id: UUID, password: str) -> User:
+    """The logged-in user, row-locked, once their password is proven again."""
+    user = await session.get(User, user_id, with_for_update=True)
+    if user is None or not user.is_active or user.tenant_id != current_tenant():
+        raise UnauthorizedError()
+    if user.password_hash is None or not verify_password(user.password_hash, password):
+        raise WrongPasswordError()
+    return user
+
+
 async def mfa_setup(session: AsyncSession, settings: Settings, *, mfa_token: str) -> MfaSetup:
     """Create a new authenticator secret (not active until the first code is confirmed).
 
@@ -784,6 +815,9 @@ async def mfa_enable(
         for c in codes
     )
     log.info("mfa_enabled", user_id=str(user.id))
+    # Every session from before had only the password: they end, on this device too.
+    await logout_everywhere(session, user.id)
+    await _announce_second_step(session, user, on=True)
     issued = await _start_session(
         session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True, country=country
     )
@@ -799,8 +833,12 @@ async def mfa_verify(
     user_agent: str | None,
     ip: str | None,
     country: str | None = None,
+    current_refresh: str | None = None,
 ) -> IssuedSession:
     """Finish logging in with an authenticator code or a recovery code.
+
+    ``current_refresh`` is the session this browser still holds, if any: the new
+    one takes its place instead of a second device slot (#168).
 
     Raises:
         MfaTokenError, MfaStateError (MFA isn't on), InvalidMfaCodeError.
@@ -808,7 +846,37 @@ async def mfa_verify(
     user = await _user_for_mfa_token(session, settings, mfa_token)
     if not user.mfa_enabled:
         raise MfaStateError()
+    await _accept_code(session, settings, user, code)
+    await logout(session, current_refresh)
+    return await _start_session(
+        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True, country=country
+    )
 
+
+async def mfa_disable(
+    session: AsyncSession, settings: Settings, *, user_id: UUID, password: str, code: str
+) -> None:
+    """Turn the second step off with both proofs, and end every session (#402).
+
+    Raises:
+        UnauthorizedError, WrongPasswordError, InvalidMfaCodeError.
+        MfaStateError: It isn't on, or the account's role can't be without it.
+    """
+    user = await _user_with_password(session, user_id, password)
+    if not user.mfa_enabled or user.role in PRIVILEGED_ROLES:
+        raise MfaStateError()
+    await _accept_code(session, settings, user, code)
+    await _forget_second_step(session, user)
+    await _announce_second_step(session, user, on=False)
+    log.warning("mfa_disabled", user_id=str(user.id))
+
+
+async def _accept_code(session: AsyncSession, settings: Settings, user: User, code: str) -> None:
+    """Use up an authenticator code or a recovery code of a row-locked user.
+
+    Raises:
+        InvalidMfaCodeError, MfaStateError (the stored secret can't be read).
+    """
     if mfa.looks_like_recovery_code(code):
         # Recovery codes work once each.
         record = await session.scalar(
@@ -835,25 +903,43 @@ async def mfa_verify(
             raise InvalidMfaCodeError()
         user.mfa_last_step = step
 
-    return await _start_session(
-        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True, country=country
+
+async def _forget_second_step(session: AsyncSession, user: User) -> None:
+    """Remove the authenticator and the recovery codes, and end every session."""
+    user.mfa_enabled = False
+    user.mfa_secret_encrypted = None
+    user.mfa_last_step = None
+    await session.execute(delete(MfaRecoveryCode).where(MfaRecoveryCode.user_id == user.id))
+    await logout_everywhere(session, user.id)
+
+
+async def _announce_second_step(session: AsyncSession, user: User, *, on: bool) -> None:
+    """Email the owner that the second step was turned on or off (ASVS 2.2.3, #402)."""
+    await publish_event(
+        session,
+        "auth.second_step_changed",
+        {
+            "user_id": str(user.id),
+            "email": user.email or "",
+            "name": user.full_name,
+            "locale": user.locale,
+            "on": on,
+        },
     )
 
 
 async def mfa_reset(session: AsyncSession, email: str) -> bool:
     """Turn MFA off for a user who lost both phone and recovery codes (ops tool).
 
-    Their sessions end; an admin or instructor sets it up again at next login.
+    Their sessions end. An admin or instructor sets it up again at the next login,
+    the staff of an organisation before its pages open.
     Returns False if the email is unknown.
     """
     user = await _user_by_email(session, email)
     if user is None:
         return False
-    user.mfa_enabled = False
-    user.mfa_secret_encrypted = None
-    user.mfa_last_step = None
-    await session.execute(delete(MfaRecoveryCode).where(MfaRecoveryCode.user_id == user.id))
-    await logout_everywhere(session, user.id)
+    await _forget_second_step(session, user)
+    await _announce_second_step(session, user, on=False)
     log.warning("mfa_reset", user_id=str(user.id))
     return True
 

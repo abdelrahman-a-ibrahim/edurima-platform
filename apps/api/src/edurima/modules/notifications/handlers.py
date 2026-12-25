@@ -97,6 +97,15 @@ async def send_password_changed_email(ctx: JobContext, payload: dict[str, Any]) 
     await _send("password_changed", payload, {"name": payload["name"], "link": link})
 
 
+@job_handler("notifications.send_second_step_email")
+async def send_second_step_email(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell the owner the second step was turned on or off, with a way out (#402)."""
+    locale = payload.get("locale", "ar")
+    link = f"{get_settings().web_base_url}/{locale}/forgot-password"
+    template = "second_step_on" if payload["on"] else "second_step_off"
+    await _send(template, payload, {"name": payload["name"], "link": link})
+
+
 @job_handler("notifications.send_session_reminder")
 async def send_session_reminder(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Remind an enrolled student that a live session starts soon (enqueued by cohorts)."""
@@ -362,4 +371,5 @@ async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
 subscribe("auth.verification_requested", "notifications.send_verification_email")
 subscribe("auth.password_reset_requested", "notifications.send_password_reset_email")
 subscribe("auth.password_changed", "notifications.send_password_changed_email")
+subscribe("auth.second_step_changed", "notifications.send_second_step_email")
 subscribe("leads.received", "notifications.send_lead_received")

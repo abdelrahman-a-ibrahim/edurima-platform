@@ -4,7 +4,7 @@
  */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -17,7 +17,7 @@ import { buttonClass } from "@/components/ui/button";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { formatDate, formatNumber, interpolate } from "@/lib/format";
-import { getClassSummaries, getOrganisationHome } from "@/lib/organisations";
+import { getClassSummaries, getOrganisationHome, secondStepPath } from "@/lib/organisations";
 import { publicApiUrl } from "@/lib/runtime-config";
 import { requireUser } from "@/lib/session";
 
@@ -46,6 +46,8 @@ async function Home({ params }: { params: Params }) {
   const numbers = new Map((progress.ok ? progress.data : []).map((s) => [s.class_id, s]));
   const o = t.organisation;
   if (!result.ok && result.reason === "missing") notFound();
+  // Staff show who they are twice before they see students (#402).
+  if (!result.ok && result.reason === "second_step") redirect(secondStepPath(lang, here));
   if (!result.ok) return <p className="text-ink-muted">{o.unavailable}</p>;
   const home = result.data;
   const text = { organisation: o, errors: t.errors };
