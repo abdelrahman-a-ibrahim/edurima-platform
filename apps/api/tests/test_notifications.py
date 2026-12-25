@@ -165,6 +165,13 @@ CONTEXTS["schedule_change"] = {
     ],
     "link": "https://x/y",
 }
+CONTEXTS["group_message"] = {
+    **CONTEXTS["recording_available"],
+    "student": "",
+    "author": "Ahmed",
+    "title": "Before Sunday",
+    "lines": ["Install Docker <today>.", "", "See you there."],
+}
 CONTEXTS["certificate"] = {**CONTEXTS["recording_available"], "student": ""}
 CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}
 CONTEXTS["group_open"] = CONTEXTS["recording_available"]

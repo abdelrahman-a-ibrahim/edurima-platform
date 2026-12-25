@@ -1,0 +1,11 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}{{ title }}{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>A message from {{ author }} to {% if student %}the group of {{ student }}{% else %}your group{% endif %}:</p>
+<div style="margin:20px 0;padding:16px 20px;border:1px solid #d7e2ee;border-radius:12px;">{% for line in lines %}<div dir="auto">{{ line or "\u00a0" }}</div>{% endfor %}</div>
+{{ facts([("Course", course_title), ("Group", cohort_name)]) }}
+{{ button(link, "Open My learning") }}
+<p style="font-size:13px;color:#5b6b80;">The message is on your group's card in My learning too. Replies to this email are not read.</p>
+{% endblock %}

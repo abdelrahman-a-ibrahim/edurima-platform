@@ -202,6 +202,22 @@ async def send_schedule_change(ctx: JobContext, payload: dict[str, Any]) -> None
     )
 
 
+@job_handler("notifications.send_group_message")
+async def send_group_message(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email what an instructor wrote to their group (enqueued by cohorts, #433)."""
+    keys = ("name", "student", "author", "title", "link")
+    await _send(
+        "group_message",
+        payload,
+        {
+            **{k: payload[k] for k in keys},
+            **_group(payload, payload.get("locale", "ar")),
+            # Written in the template line by line: Outlook ignores line breaks in the text.
+            "lines": payload["body"].split("\n"),
+        },
+    )
+
+
 @job_handler("notifications.send_payment_receipt")
 async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email the receipt when a payment is confirmed (enqueued by billing, #114)."""

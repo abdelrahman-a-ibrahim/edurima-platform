@@ -5200,6 +5200,67 @@
         "title": "CohortDetailOut",
         "type": "object"
       },
+      "CohortMessageIn": {
+        "description": "What to send.",
+        "properties": {
+          "body": {
+            "maxLength": 3000,
+            "minLength": 1,
+            "pattern": "^[^\\x00]+$",
+            "title": "Body",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 3,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body"
+        ],
+        "title": "CohortMessageIn",
+        "type": "object"
+      },
+      "CohortMessageOut": {
+        "description": "One message; ``body`` is plain text with line breaks.",
+        "properties": {
+          "author": {
+            "title": "Author",
+            "type": "string"
+          },
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "sent_at": {
+            "format": "date-time",
+            "title": "Sent At",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "author",
+          "sent_at"
+        ],
+        "title": "CohortMessageOut",
+        "type": "object"
+      },
       "CohortPageOut": {
         "description": "A page of catalog cards plus the cursor for the next page.",
         "properties": {
@@ -7955,6 +8016,13 @@
             "title": "Id",
             "type": "string"
           },
+          "messages": {
+            "items": {
+              "$ref": "#/components/schemas/CohortMessageOut"
+            },
+            "title": "Messages",
+            "type": "array"
+          },
           "name_ar": {
             "title": "Name Ar",
             "type": "string"
@@ -7991,7 +8059,8 @@
           "status",
           "timezone",
           "app_only",
-          "sessions"
+          "sessions",
+          "messages"
         ],
         "title": "MyCohortOut",
         "type": "object"
@@ -20094,6 +20163,178 @@
         "summary": "Export Class Progress",
         "tags": [
           "organisations"
+        ]
+      }
+    },
+    "/cohorts/{cohort_id}/messages": {
+      "get": {
+        "description": "The group's messages, newest first, for its students and staff.",
+        "operationId": "group_messages_cohorts__cohort_id__messages_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CohortMessageOut"
+                  },
+                  "title": "Response Group Messages Cohorts  Cohort Id  Messages Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Group Messages",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
+    "/cohorts/{cohort_id}/messages/{message_id}": {
+      "delete": {
+        "description": "Take a message off the group's card (staff of the group only); audited.\n\nThe emails can't be taken back.",
+        "operationId": "delete_group_message_cohorts__cohort_id__messages__message_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CohortMessageOut"
+                  },
+                  "title": "Response Delete Group Message Cohorts  Cohort Id  Messages  Message Id  Delete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Group Message",
+        "tags": [
+          "live sessions"
+        ]
+      },
+      "put": {
+        "description": "Email the students and keep the message (staff of the group only); audited.\n\nThe browser chooses the id, so a second click sends nothing.",
+        "operationId": "send_group_message_cohorts__cohort_id__messages__message_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "message_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Message Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CohortMessageIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/CohortMessageOut"
+                  },
+                  "title": "Response Send Group Message Cohorts  Cohort Id  Messages  Message Id  Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Group Message",
+        "tags": [
+          "live sessions"
         ]
       }
     },

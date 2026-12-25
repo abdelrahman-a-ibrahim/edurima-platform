@@ -1,6 +1,6 @@
 /**
- * One group, for its instructor: its lectures with their files (#424), its
- * exercises and its students in numbers (#405).
+ * One group, for its instructor: its lectures with their files (#424),
+ * messages to its students (#433), its exercises and its students in numbers (#405).
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,6 +9,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { LectureFiles } from "@/components/teaching/lecture-files";
+import { WriteToGroup } from "@/components/teaching/write-to-group";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
@@ -57,7 +58,8 @@ async function Group({ params }: Props) {
   if (!result.ok) return <p className="text-ink-muted">{g.unavailable}</p>;
   const group = result.data;
   // The schedule comes with "my groups"; taught groups are among them.
-  const lectures = (mine.ok && mine.data.find((c) => c.id === cohortId)?.sessions) || [];
+  const own = mine.ok ? mine.data.find((c) => c.id === cohortId) : undefined;
+  const lectures = own?.sessions ?? [];
   const ar = lang === "ar";
   const n = (value: number) => formatNumber(value, lang);
   const of = (value: number, total: number) =>
@@ -100,6 +102,20 @@ async function Group({ params }: Props) {
           ))}
         </ol>
       </section>
+
+      {/* Messages to all its students (#433). */}
+      {own && (
+        <section>
+          <h2 className="font-display mb-3 text-2xl font-bold">{t.groupMessages.write}</h2>
+          <WriteToGroup
+            cohortId={cohortId}
+            initial={own.messages}
+            locale={lang}
+            timeZone={group.timezone}
+            t={{ groupMessages: t.groupMessages, errors: t.errors }}
+          />
+        </section>
+      )}
 
       {/* Exercises: how many of the group tried and solved each one. */}
       <section>

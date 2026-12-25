@@ -1,6 +1,6 @@
 /**
- * Edit a cohort (#113): status and actions, lectures, instructors (#255) and
- * the details form.
+ * Edit a cohort (#113): status and actions, lectures, messages to the students
+ * (#433), instructors (#255) and the details form.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -13,10 +13,12 @@ import { CohortStatusActions } from "@/components/admin/cohort-status-actions";
 import { CohortStatusBadge } from "@/components/admin/cohort-status-badge";
 import { Instructors } from "@/components/admin/instructors";
 import { Lectures } from "@/components/admin/lectures";
+import { WriteToGroup } from "@/components/teaching/write-to-group";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getCohort, listCourses } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
+import { getGroupMessages } from "@/lib/teaching";
 
 type Params = PageProps<"/[lang]/admin/cohorts/[id]">["params"];
 
@@ -32,10 +34,11 @@ async function EditCohort({ params }: { params: Params }) {
   const { lang, id } = await params;
   if (!isLocale(lang)) notFound();
   const locale: Locale = lang;
-  const [t, result, courses] = await Promise.all([
+  const [t, result, courses, messages] = await Promise.all([
     getDictionary(locale),
     getCohort(id),
     listCourses(),
+    getGroupMessages(id),
   ]);
   const a = t.adminCohorts;
   if (!result.ok && result.reason === "missing") notFound();
@@ -97,6 +100,24 @@ async function EditCohort({ params }: { params: Params }) {
           t={text}
         />
       </section>
+
+      {/* Messages to all its students (#433). */}
+      {c.status !== "draft" && c.status !== "cancelled" && (
+        <section className="max-w-3xl">
+          <h2 className="font-display mb-4 text-xl font-bold">{t.groupMessages.write}</h2>
+          {messages ? (
+            <WriteToGroup
+              cohortId={c.id}
+              initial={messages}
+              locale={locale}
+              timeZone={c.timezone}
+              t={{ groupMessages: t.groupMessages, errors: t.errors }}
+            />
+          ) : (
+            <p className="text-ink-muted">{t.groupMessages.unavailable}</p>
+          )}
+        </section>
+      )}
 
       {/* Who teaches this cohort: only they can run its live lectures. */}
       <section className="max-w-3xl">

@@ -7,6 +7,7 @@ import type { Loaded } from "./catalog";
 
 type Schemas = components["schemas"];
 export type TaughtGroup = Schemas["TaughtGroupOut"];
+export type GroupMessage = Schemas["CohortMessageOut"];
 export type GroupResults = Schemas["GroupResultsOut"];
 export type GroupExerciseResults = Schemas["GroupExerciseResultsOut"];
 
@@ -48,4 +49,12 @@ export function getGroupExercise(
       params: { path: { cohort_id: id, exercise_id: exerciseId } },
     }),
   );
+}
+
+/** What was written to a group (#433); null when it can't be loaded. */
+export async function getGroupMessages(id: string): Promise<GroupMessage[] | null> {
+  const found = await load((c) =>
+    c.GET("/cohorts/{cohort_id}/messages", { params: { path: { cohort_id: id } } }),
+  );
+  return found.ok ? found.data : null;
 }

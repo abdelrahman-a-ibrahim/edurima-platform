@@ -1,0 +1,11 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}{{ title }}{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>رسالة من {{ author }} إلى {% if student %}مجموعة {{ student }}{% else %}مجموعتك{% endif %}:</p>
+<div style="margin:20px 0;padding:16px 20px;border:1px solid #d7e2ee;border-radius:12px;">{% for line in lines %}<div dir="auto">{{ line or "\u00a0" }}</div>{% endfor %}</div>
+{{ facts([("الدورة", course_title), ("المجموعة", cohort_name)]) }}
+{{ button(link, "افتح «تعلّمي»") }}
+<p style="font-size:13px;color:#5b6b80;">تجد الرسالة أيضًا في بطاقة المجموعة في صفحة «تعلّمي». لا تصلنا الردود على هذا البريد.</p>
+{% endblock %}

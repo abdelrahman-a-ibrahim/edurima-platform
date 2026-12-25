@@ -26,6 +26,7 @@ from edurima.modules.cohorts import alerts, live, service
 from edurima.modules.cohorts.access import ensure_access, ensure_teaches
 from edurima.modules.cohorts.files_router import SessionFileOut, files_of
 from edurima.modules.cohorts.ics import build_calendar
+from edurima.modules.cohorts.messages_router import CohortMessageOut, messages_of
 from edurima.modules.family.places import student_for
 from edurima.modules.family.service import is_young
 from edurima.modules.learning.service import has_cohort_access, list_user_cohorts
@@ -65,6 +66,8 @@ class MyCohortOut(BaseModel):
     # Its recordings play only in our apps (#170).
     app_only: bool
     sessions: list[SessionStatusOut]
+    # What its instructors wrote to the group, newest first (#433).
+    messages: list[CohortMessageOut]
 
 
 class WaitlistOut(BaseModel):
@@ -147,6 +150,7 @@ async def my_cohorts(
     if user.role == "instructor":
         taught = await service.taught_cohort_ids(session, user.user_id)
         cohort_ids = [*cohort_ids, *(c for c in taught if c not in cohort_ids)]
+    messages = await messages_of(session, cohort_ids)
     result = []
     for cohort_id in cohort_ids:
         cohort = await service.get_cohort(session, cohort_id)
@@ -161,6 +165,7 @@ async def my_cohorts(
                 timezone=cohort.timezone,
                 app_only=course.app_only,
                 sessions=await _sessions_out(session, settings, cohort.id),
+                messages=messages.get(cohort.id, []),
             )
         )
     return result
