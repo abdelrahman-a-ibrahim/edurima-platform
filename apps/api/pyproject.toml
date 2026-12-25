@@ -170,6 +170,15 @@ ignore_imports = [
     "edurima.modules.cohorts.handlers -> edurima.modules.auth.service",
     "edurima.modules.cohorts.handlers -> edurima.modules.learning.service",
     "edurima.modules.cohorts.handlers -> edurima.modules.catalog.service",
+    # Who may open a group's lectures, and the files of a lecture (#424).
+    "edurima.modules.cohorts.access -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.access -> edurima.modules.learning.service",
+    "edurima.modules.cohorts.files_router -> edurima.modules.admin.service",
+    "edurima.modules.cohorts.files_router -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.files_router -> edurima.modules.media.service",
+    # A deleted lecture takes its files along.
+    "edurima.modules.cohorts.admin -> edurima.modules.media.service",
+    "edurima.modules.cohorts.admin -> edurima.modules.media.videos",
     # Schedule changes (#423): who is in the group, their contact and the course title.
     "edurima.modules.cohorts.changes -> edurima.modules.auth.service",
     "edurima.modules.cohorts.changes -> edurima.modules.catalog.service",

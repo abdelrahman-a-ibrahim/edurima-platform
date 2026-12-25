@@ -25,6 +25,8 @@ from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.catalog.service import get_courses
 from edurima.modules.cohorts.models import Cohort, CohortInstructor, CohortSession
+from edurima.modules.media.service import lecture_prefix
+from edurima.modules.media.videos import delete_files_later
 
 # Statuses an admin may set by hand ("full" is automatic, see reserve_seat).
 ADMIN_STATUSES = ("draft", "open", "running", "private", "completed", "cancelled")
@@ -317,6 +319,8 @@ async def delete_session(session: AsyncSession, session_id: UUID) -> None:
         raise ConflictError(
             "Students are booked: cancel the lecture instead.", reason="has_students"
         )
+    # Its files go too, in the background, once this commits (#424).
+    await delete_files_later(session, lecture_prefix(lecture.tenant_id, lecture.id))
     await session.delete(lecture)
     await session.flush()
     await _renumber(session, cohort.id)

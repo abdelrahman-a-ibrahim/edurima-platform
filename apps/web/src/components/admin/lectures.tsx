@@ -14,6 +14,7 @@ import { useState } from "react";
 
 import { Alert } from "@/components/forms/alert";
 import { Field } from "@/components/forms/field";
+import { LectureFiles } from "@/components/teaching/lecture-files";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
@@ -26,7 +27,7 @@ import { adminProblem } from "./problem";
 import { RecordingUpload } from "./recording-upload";
 
 type Lecture = components["schemas"]["AdminSessionOut"];
-type Text = Pick<Dictionary, "adminCohorts" | "errors">;
+type Text = Pick<Dictionary, "adminCohorts" | "adminFiles" | "errors">;
 
 /** Add or edit form for one lecture. */
 function LectureForm({
@@ -278,6 +279,10 @@ export function Lectures({
                 locale={locale}
                 t={t}
               />
+            )}
+            {/* Slides and code for the students (#424). */}
+            {editing !== l.id && l.status !== "cancelled" && (
+              <LectureFiles sessionId={l.id} locale={locale} t={t} />
             )}
             {/* Attendance exists once a lecture started (room events, #176). */}
             {editing !== l.id && l.status !== "cancelled" && Date.parse(l.starts_at) <= now && (

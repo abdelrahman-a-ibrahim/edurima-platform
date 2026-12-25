@@ -11,7 +11,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
-import { LessonDownloads } from "@/components/learning/lesson-downloads";
+import { Downloads } from "@/components/learning/downloads";
 import { lessonNote } from "@/components/learning/lesson-list";
 import { LessonPlayer } from "@/components/learning/lesson-player";
 import { ButtonLink } from "@/components/ui/button";
@@ -80,7 +80,7 @@ async function Lesson({ params }: { params: Params }) {
         </p>
       )}
 
-      {files.length > 0 && <LessonDownloads files={files} locale={locale} t={t.learn} />}
+      {files.length > 0 && <Downloads of="lesson" files={files} locale={locale} t={t.learn} />}
 
       {/* Previous and next lesson; a locked one only says when it opens. */}
       <nav className="border-stroke flex flex-wrap items-center justify-between gap-3 border-t-2 pt-6">

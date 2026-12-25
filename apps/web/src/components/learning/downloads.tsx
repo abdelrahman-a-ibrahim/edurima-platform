@@ -1,6 +1,6 @@
 "use client";
 /**
- * Files of a lesson (#15). A download address works for minutes, so it is
+ * Files of a lesson (#15) or of a live lecture (#424). A download address works for minutes, so it is
  * asked for at the click, not when the page loads.
  */
 import { useState } from "react";
@@ -10,14 +10,20 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, withRefresh } from "@/lib/api/client";
 import type { components } from "@/lib/api/schema";
+import { cn } from "@/lib/cn";
 import { formatBytes, interpolate } from "@/lib/format";
 
-export function LessonDownloads({
+export function Downloads({
   files,
+  of,
+  compact = false,
   locale,
   t,
 }: {
   files: components["schemas"]["AttachmentOut"][];
+  of: "lesson" | "lecture";
+  /** Without the heading, inside a list of lectures. */
+  compact?: boolean;
   locale: Locale;
   t: Dictionary["learn"];
 }) {
@@ -27,9 +33,11 @@ export function LessonDownloads({
     setFailed(false);
     try {
       const { data } = await withRefresh(() =>
-        api.GET("/attachments/{attachment_id}/download", {
-          params: { path: { attachment_id: id } },
-        }),
+        of === "lesson"
+          ? api.GET("/attachments/{attachment_id}/download", {
+              params: { path: { attachment_id: id } },
+            })
+          : api.GET("/session-files/{file_id}/download", { params: { path: { file_id: id } } }),
       );
       // Storage answers with "attachment", so the page stays where it is.
       if (data) window.location.assign(data.url);
@@ -40,9 +48,12 @@ export function LessonDownloads({
   }
 
   return (
-    <section>
-      <h2 className="font-display text-xl font-bold">{t.files}</h2>
-      <ul className="mt-2 flex flex-wrap gap-2">
+    <div>
+      {!compact && <h2 className="font-display text-xl font-bold">{t.files}</h2>}
+      <ul
+        aria-label={compact ? t.files : undefined}
+        className={cn("flex flex-wrap gap-2", !compact && "mt-2")}
+      >
         {files.map((f) => (
           <li key={f.id}>
             <Button
@@ -62,6 +73,6 @@ export function LessonDownloads({
           {t.problem}
         </p>
       )}
-    </section>
+    </div>
   );
 }

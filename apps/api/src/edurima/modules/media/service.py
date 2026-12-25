@@ -205,7 +205,7 @@ def image_url(storage: ObjectStorage, settings: Settings, key: str) -> str:
     return storage.presign_get(key, expires_in=settings.media_url_ttl_seconds)
 
 
-# --- Files of lessons (#15) and of projects with organisations (#385) -------------------
+# --- Files of lessons (#15), live lectures (#424) and projects (#385) -------------------
 # Slides, documents, code and manifests. Always stored and served as a plain
 # download, so a browser never opens one as a page.
 ATTACHMENT_EXTENSIONS = frozenset(
@@ -232,6 +232,11 @@ _ATTACHMENT_UPLOAD_TTL_SECONDS = 1800
 def lesson_prefix(tenant_id: UUID, lesson_id: UUID) -> str:
     """Folder of one lesson's attachments."""
     return f"tenants/{tenant_id}/lessons/{lesson_id}/"
+
+
+def lecture_prefix(tenant_id: UUID, session_id: UUID) -> str:
+    """Folder of the files of one live lecture (#424); its recording is elsewhere."""
+    return f"tenants/{tenant_id}/lectures/{session_id}/"
 
 
 def project_prefix(tenant_id: UUID, project_id: UUID) -> str:

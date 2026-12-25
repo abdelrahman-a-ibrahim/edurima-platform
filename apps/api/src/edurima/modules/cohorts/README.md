@@ -18,6 +18,7 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - Group alerts (#371, `alerts.py`): `GET/PUT/DELETE /courses/{id}/alert` for logged-in users (not for recorded courses, which have no groups). The periodic task `cohorts.group_alerts` (every five minutes) looks for courses with a group open for booking, sends one `notifications.send_group_open` email per person, and forgets the request.
 - Periodic task `cohorts.waitlist_offers` (every minute, one worker): expires offers past their deadline and offers free seats of open cohorts to waiting students.
 - Instructors (#255): admins assign instructor accounts to cohorts by email (`cohort_instructors`). Assignments decide who may run a cohort's live lectures.
+- Files of a lecture (#424, `files_router.py`): `GET /sessions/{id}/files` and `GET /session-files/{id}/download` (a short-lived address) for the group's students and staff; `POST /sessions/{id}/files/upload` (signed upload), `POST /sessions/{id}/files` and `DELETE /session-files/{id}` for admins and the group's instructors, audited. Types and size are those of lesson files, at most 20 per lecture. `GET /me/cohorts` lists each lecture's files. Everyone else gets 404. Deleting a lecture deletes its folder in the background.
 - Recordings (#163): `GET /sessions/{id}/recording` returns a short-lived signed playback URL (`url`, `expires_at`, `renew_after`) for enrolled students and staff; others get 404, a lecture without a recording gets 404. `/me/cohorts` lectures carry `has_recording`. URLs and keys live in `media.service`.
 - Attendance (#176): Jitsi room events (`webhook_router.py`, `attendance.py`) record each stay per person and lecture. Admins see a report per lecture: attended or absent for every enrolled member, minutes in the room (overlapping stays merged, so reconnects count once), number of joins, first join and last leave, and a "two devices at once" flag. Also as CSV.
 - `models.py`: `Cohort` (seat limit, seats taken, schedule time zone, optional price overrides) and `CohortSession` (position, start time, planned duration, status, private Jitsi room name, private recording key).
@@ -26,6 +27,7 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - `service.py` (other modules may import only this): `get_cohort`, `list_listed_cohorts`, `get_listed_cohort_by_slug`, `get_schedule`, `reserve_seat`, `release_seat`, `join_waitlist`, `leave_waitlist`, `get_waitlist_status`, `expire_waitlist_offers`, `offer_free_seats`, `is_cohort_instructor`, `taught_cohort_ids`, `SoldOutError`, `BookingClosedError`, `WaitlistUnavailableError`, `AlreadyInCohortError`; returns dataclasses, never ORM objects.
 - `router.py`: the public `/catalog` endpoints.
 - `young_router.py`: public list and pages of courses for ages 9 to 17, and their admin endpoints (#370). Rules are in `catalog/young.py`.
+- `access.py`: who may open a group (`ensure_access`) and who may run it (`ensure_teaches`); used by every endpoint about a lecture.
 - `student_router.py`: `GET/POST/DELETE /cohorts/{id}/waitlist` (logged-in students): place, join, leave; `GET /sessions/{id}/recording` (signed playback URL, #163).
   A guardian adds `?student_id=` to act for their child; joining the list of a course for ages 9 to 17 follows the same age rules as checkout (#374).
 - `webhook_router.py`: `POST /integrations/jitsi/events/occupant/joined`, `/occupant/left`, `/room/created`, `/room/destroyed` (#176). Called by Prosody, not browsers: bearer `JITSI_WEBHOOK_SECRET`, compared in constant time; 401 otherwise. Hidden from OpenAPI. Every accepted call returns 204, also for ignored events (unknown room, guest, unknown user), so Prosody never retries them.
@@ -37,7 +39,7 @@ Live cohorts: cohorts, sessions, seats and waitlist, join windows and personal J
 - Uses: `learning.service` (enrollment checks, members), `auth.service` (names and emails), `auth.deps`.
 - Uses: `admin.service.record` (every course, cohort, lecture and instructor change from the admin router is audited, #153, #255).
 - Uses: `auth.service.find_user_by_email` (admin router only, to find the instructor to assign).
-- Uses: `media.service` (recording upload, verification, playback URLs and deletion, #163) and the `Storage` dependency from `edurima.core.storage`.
+- Uses: `media.service` (files of lectures, #424; recording upload, verification, playback URLs and deletion, #163) and the `Storage` dependency from `edurima.core.storage`.
 - Used by: `billing` (reserve and release seats at checkout, #98; a paid student leaves the waitlist).
 - Enqueues: `notifications.send_session_reminder` and `notifications.send_waitlist_offer` jobs.
 

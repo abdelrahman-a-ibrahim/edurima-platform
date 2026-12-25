@@ -41,7 +41,7 @@ async function EditCohort({ params }: { params: Params }) {
   if (!result.ok && result.reason === "missing") notFound();
   if (!result.ok || !courses.ok) return <p className="text-ink-muted">{a.unavailable}</p>;
   const c = result.data;
-  const text = { adminCohorts: a, errors: t.errors };
+  const text = { adminCohorts: a, adminFiles: t.adminFiles, errors: t.errors };
   const closed = c.status === "completed" || c.status === "cancelled";
 
   return (
