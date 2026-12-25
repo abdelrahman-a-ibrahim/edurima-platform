@@ -22,17 +22,20 @@ export function SecondStepOff({
     auth: Pick<Dictionary["auth"], "mfaCode" | "mfaCodeHint">;
   };
 }) {
-  const [password, setPassword] = useState("");
-  const [code, setCode] = useState("");
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
 
-  async function submit(event: React.FormEvent) {
+  // Read from the form, so text typed before the page was ready counts too.
+  async function submit(event: React.FormEvent<HTMLFormElement>) {
     event.preventDefault();
+    const form = new FormData(event.currentTarget);
+    const password = String(form.get("password") ?? "");
+    const code = String(form.get("code") ?? "").trim();
+    if (!password || !code) return;
     setBusy(true);
     setProblem(null);
     const { response, error } = await withRefresh(() =>
-      api.POST("/auth/mfa/disable", { body: { password, code: code.trim() } }),
+      api.POST("/auth/mfa/disable", { body: { password, code } }),
     );
     // Logged out everywhere: back to the login page.
     if (response.ok) return replaceWithFullLoad(`/${locale}/login`);
@@ -50,22 +53,20 @@ export function SecondStepOff({
         {problem && <Alert tone="error">{errorMessage(t, problem)}</Alert>}
         <Field
           label={t.settings.currentPassword}
+          name="password"
           type="password"
           reveal={{ show: t.settings.show, hide: t.settings.hide }}
           autoComplete="current-password"
           dir="ltr"
-          value={password}
-          onChange={(e) => setPassword(e.target.value)}
         />
         <Field
           label={t.auth.mfaCode}
+          name="code"
           hint={t.auth.mfaCodeHint}
           autoComplete="one-time-code"
           dir="ltr"
-          value={code}
-          onChange={(e) => setCode(e.target.value)}
         />
-        <Button type="submit" variant="secondary" disabled={busy || !password || !code.trim()}>
+        <Button type="submit" variant="secondary" disabled={busy}>
           {t.settings.secondStepTurnOff}
         </Button>
       </form>
