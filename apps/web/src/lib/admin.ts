@@ -7,7 +7,7 @@ import "server-only";
 import type { components } from "./api/schema";
 import { userApi } from "./api/server";
 import type { Loaded } from "./catalog";
-import type { LeadStatus } from "./leads";
+import type { LeadSource, LeadStatus } from "./leads";
 
 export type AdminOrder = components["schemas"]["AdminOrderOut"];
 /** Why money went back (#421). */
@@ -224,6 +224,7 @@ export type AdminLead = components["schemas"]["LeadOut"];
 /** Consulting and training requests (#32), newest first; `before` is the last id seen. */
 export async function listLeads(query: {
   status: LeadStatus;
+  source?: LeadSource;
   before?: string;
   limit?: number;
 }): Promise<Loaded<AdminLead[]>> {

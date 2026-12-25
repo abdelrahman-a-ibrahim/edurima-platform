@@ -143,6 +143,26 @@ def test_admins_move_a_request_and_it_is_audited(app_settings: Settings) -> None
         assert missing.status_code == 404
 
 
+def test_a_question_from_the_help_page(app_settings: Settings) -> None:  # noqa: F811
+    """Stored like a request, and the admin can look at each kind alone (#446)."""
+    asked = _form(kind="question", company=None, team_size=None)
+    offer = _form()
+    headers = _admin_headers(app_settings)
+    with TestClient(create_app(app_settings)) as client:
+        assert client.post("/leads", json=asked).status_code == 202
+        client.post("/leads", json=offer)
+
+        def emails(query: str) -> set[str]:
+            rows = client.get(f"/admin/leads?limit=200{query}", headers=headers).json()
+            return {r["email"] for r in rows}
+
+        both = {asked["email"], offer["email"]}
+        assert both <= emails("")
+        assert emails("&source=questions") & both == {asked["email"]}
+        assert emails("&source=organisations") & both == {offer["email"]}
+        assert client.get("/admin/leads?source=x", headers=headers).status_code == 422
+
+
 def test_only_admins_read_requests(student: TestClient) -> None:  # noqa: F811
     assert student.get("/admin/leads").status_code == 403
     assert student.patch(f"/admin/leads/{uuid4()}", json={"status": "closed"}).status_code == 403
@@ -202,3 +222,7 @@ def test_the_team_can_reply_to_the_person(monkeypatch: pytest.MonkeyPatch) -> No
         assert line in school.text
     # Text from a stranger is escaped in the HTML.
     assert "<b>Mona</b>" not in message.html and "&lt;b&gt;Mona" in message.html
+    # A question from the help page isn't about an organisation (#446).
+    payload |= {"kind": "question", "org_type": None, "students": None, "grades": None}
+    send("team@edurima.example")
+    assert "help page" in mailer.sent[2].text and "organisations" not in mailer.sent[2].text

@@ -3,12 +3,13 @@
 > Status: done (#32, #380).
 
 ## Purpose
-Requests from the pages for schools, universities and companies (`/institutions`). The visitor needs no account.
+Requests from the pages for schools, universities and companies (`/institutions`), and questions from the help page (`/help`, #446). The visitor needs no account.
 
 | For | Kinds |
 | --- | --- |
 | Schools and universities | `platform_access`, `curriculum`, `teacher_training` |
 | Companies | `team_training`, `platform_access`, `consultation`, `infra_review` |
+| Anybody, from the help page | `question` |
 
 The API accepts any kind from any organisation; the page decides what it offers.
 
@@ -22,7 +23,7 @@ The API accepts any kind from any organisation; the page decides what it offers.
 | Endpoint | Who | What |
 | --- | --- | --- |
 | `POST /leads` | Anyone | Send a request. A bot that fills the trap gets the same `202` answer, and nothing is stored |
-| `GET /admin/leads?status=&before=&limit=` | Admin | One status, newest first; `before` is the last id of the previous page |
+| `GET /admin/leads?status=&source=&before=&limit=` | Admin | One status, newest first; `source` keeps only `organisations` or only `questions`; `before` is the last id of the previous page |
 | `PATCH /admin/leads/{id}` | Admin | Change the status |
 
 ## Connections

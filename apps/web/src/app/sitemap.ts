@@ -32,6 +32,7 @@ const STATIC_PATHS = [
   "/institutions",
   ...AUDIENCES.map((a) => `/institutions/${a.slug}`),
   "/institutions/curriculum",
+  "/help",
   "/signup",
   "/login",
   "/legal/terms",

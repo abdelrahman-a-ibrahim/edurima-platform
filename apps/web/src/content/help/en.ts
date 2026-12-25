@@ -1,0 +1,146 @@
+/** Help page, English (#446). */
+import type { HelpTopic } from "./types";
+
+export const helpEn: HelpTopic[] = [
+  {
+    id: "booking",
+    title: "Booking and payment",
+    items: [
+      {
+        id: "book",
+        question: "How do I book a place?",
+        answer: [
+          "Open the course, choose a group and continue to payment. You need an account with a confirmed email. Your place is yours once we confirm the payment, and you get a receipt with the lecture schedule by email.",
+          "Booking for a group closes one hour before its first lecture.",
+        ],
+        link: { href: "/courses", label: "See the courses" },
+      },
+      {
+        id: "pay",
+        question: "How can I pay?",
+        answer: [
+          "The checkout page shows every payment method that is open now. With InstaPay you transfer the exact amount from your bank or wallet app, write our code in the transfer note, and send us the transfer reference on your order's page. We hold your place for 48 hours while you do that, or until booking closes if that is sooner.",
+        ],
+      },
+      {
+        id: "waiting",
+        question: "I paid, but my order still says it is waiting. What now?",
+        answer: [
+          "A person checks InstaPay transfers, which takes a few hours. Make sure that you sent the transfer reference on your order's page. If a day has passed, write to us with your order number.",
+        ],
+        link: { href: "/orders", label: "My payments" },
+      },
+      {
+        id: "receipt",
+        question: "Where is my receipt?",
+        answer: [
+          "Under My payments. Open the order, then Receipt: you can print it or save it as a PDF, for example for your employer. It is a payment receipt, not a tax invoice.",
+        ],
+        link: { href: "/orders", label: "My payments" },
+      },
+      {
+        id: "full",
+        question: "The group I want is full.",
+        answer: [
+          "Join the waiting list on the group's page. When a place opens we email the next person and hold it for them for a limited time.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "lectures",
+    title: "Lectures and recordings",
+    items: [
+      {
+        id: "join",
+        question: "How do I join a live lecture?",
+        answer: [
+          "Open My learning and choose Join now. The button works from 15 minutes before the start. The lecture opens in your browser, and we remind you by email the day before and an hour before.",
+        ],
+        link: { href: "/dashboard", label: "My learning" },
+      },
+      {
+        id: "recordings",
+        question: "I missed a lecture. Can I watch it later?",
+        answer: [
+          "Yes. The recording appears next to the lecture in My learning after we prepare it, with the lecture's files. Recordings are for your own learning, so they can't be downloaded or shared.",
+        ],
+        link: { href: "/dashboard", label: "My learning" },
+      },
+      {
+        id: "moved",
+        question: "What happens when a lecture moves?",
+        answer: [
+          "We email you the old and the new time, and the schedule in My learning changes. Times are shown in the group's time zone.",
+        ],
+      },
+      {
+        id: "switch",
+        question: "Can I move to another group?",
+        answer: [
+          "Write to us with your order number and the group you want. We move you when the other group of the same course has a free place.",
+        ],
+      },
+    ],
+  },
+  {
+    id: "refunds",
+    title: "Refunds and certificates",
+    items: [
+      {
+        id: "refund",
+        question: "Can I get my money back?",
+        answer: [
+          "Yes, within clear limits. A live course or workshop is refunded in full before it starts. After the start it depends on the length of the course. The refund policy has the exact rules, also for recorded courses and series.",
+          "To ask, write to us from the email of your account, with your order number.",
+        ],
+        link: { href: "/legal/refunds", label: "Refund policy" },
+      },
+      {
+        id: "certificate",
+        question: "Do I get a certificate?",
+        answer: [
+          "We issue a certificate of completion to students who completed the course. You get an email with a link to print it or save it as a PDF. Each certificate has a code that anybody can check on our site.",
+        ],
+        link: { href: "/verify", label: "Check a certificate" },
+      },
+    ],
+  },
+  {
+    id: "account",
+    title: "Your account",
+    items: [
+      {
+        id: "login",
+        question: "I can't log in.",
+        answer: [
+          "Reset your password with the link below. If no email arrives, look in the spam folder and check that you typed the address of your account. After several wrong tries you have to wait a minute.",
+        ],
+        link: { href: "/forgot-password", label: "Reset my password" },
+      },
+      {
+        id: "change-email",
+        question: "How do I change my email, name or password?",
+        answer: [
+          "In Settings. A new email works after you open the link that we send to it. A certificate that was already issued keeps the name it has.",
+        ],
+        link: { href: "/settings", label: "Settings" },
+      },
+      {
+        id: "devices",
+        question: "Why was I signed out on my other device?",
+        answer: [
+          "An account belongs to one person and can be signed in on two devices at a time. If you didn't sign in anywhere else, change your password and tell us.",
+        ],
+      },
+      {
+        id: "children",
+        question: "Can my child learn with you?",
+        answer: [
+          "Edurima NextGen has courses for ages 9 to 17. You create your child's account from your own, on the Family page, and you book for them.",
+        ],
+        link: { href: "/legal/young", label: "Safety and privacy for ages 9 to 17" },
+      },
+    ],
+  },
+];

@@ -28,7 +28,7 @@ export type LegalDoc = {
 };
 
 /** Date the current texts took effect (ISO). Bump it when any text changes. */
-export const LEGAL_UPDATED = "2026-12-24";
+export const LEGAL_UPDATED = "2026-12-25";
 
 /** Where people send legal and privacy requests. */
 export const LEGAL_EMAIL = "support@edurima.com";

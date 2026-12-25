@@ -45,10 +45,21 @@ async def receive(session: AsyncSession, body: LeadIn) -> None:
 
 
 async def list_leads(
-    session: AsyncSession, *, status: str, limit: int, before_id: UUID | None = None
+    session: AsyncSession,
+    *,
+    status: str,
+    limit: int,
+    before_id: UUID | None = None,
+    source: str | None = None,
 ) -> list[Lead]:
-    """Requests in one status, newest first; ``before_id`` continues a page."""
+    """Requests in one status, newest first; ``before_id`` continues a page.
+
+    ``source`` keeps only the ones from "organisations", or only "questions".
+    """
     query = select(Lead).where(Lead.tenant_id == current_tenant(), Lead.status == status)
+    if source is not None:
+        asks = Lead.kind == "question"
+        query = query.where(asks if source == "questions" else ~asks)
     if before_id is not None:
         query = query.where(Lead.id < before_id)
     return list(await session.scalars(query.order_by(Lead.id.desc()).limit(limit)))

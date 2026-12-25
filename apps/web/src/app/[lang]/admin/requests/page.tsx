@@ -1,6 +1,6 @@
 /**
- * Admin requests (#32, #380): what schools, universities and companies asked for.
- * Tabs filter by status (unanswered ones first), newest on top, with a link to
+ * Admin requests (#32, #380): what schools, universities and companies asked for,
+ * and the questions from the help page (#446). Tabs filter by who wrote and by status (unanswered ones first), newest on top, with a link to
  * older ones. Answering happens by email; the buttons only record the status.
  */
 import type { Metadata } from "next";
@@ -15,7 +15,7 @@ import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { type AdminLead, listLeads } from "@/lib/admin";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
-import { LEAD_STATUSES, leadStatus } from "@/lib/leads";
+import { LEAD_SOURCES, LEAD_STATUSES, leadSource, leadStatus } from "@/lib/leads";
 
 const PAGE_SIZE = 50;
 const UUID = /^[0-9a-f]{8}(-[0-9a-f]{4}){3}-[0-9a-f]{12}$/i;
@@ -102,21 +102,41 @@ async function Requests({
   await connection();
   const query = await searchParams;
   const status = leadStatus(query.status);
+  const source = leadSource(query.source);
+  const href = (to: { status: string; source?: string; before?: string }) =>
+    `/${locale}/admin/requests?${new URLSearchParams(
+      Object.entries(to).filter((pair): pair is [string, string] => Boolean(pair[1])),
+    )}`;
   // A malformed cursor would only be rejected by the API: drop it instead.
   const before = UUID.test(String(query.before ?? "")) ? String(query.before) : undefined;
   const [t, result] = await Promise.all([
     getDictionary(locale),
-    listLeads({ status, before, limit: PAGE_SIZE }),
+    listLeads({ status, source, before, limit: PAGE_SIZE }),
   ]);
   const a = t.adminLeads;
 
   return (
     <>
-      <nav aria-label={a.title} className="mt-6 flex flex-wrap gap-2">
+      <nav aria-label={a.from} className="mt-6 flex flex-wrap gap-x-5 gap-y-2">
+        {[undefined, ...LEAD_SOURCES].map((s) => (
+          <Link
+            key={s ?? "all"}
+            href={href({ status, source: s })}
+            aria-current={s === source ? "page" : undefined}
+            className={cn(
+              "border-b-2 pb-1 font-semibold",
+              s === source ? "border-ink" : "text-ink-muted hover:text-ink border-transparent",
+            )}
+          >
+            {a.sources[s ?? "all"]}
+          </Link>
+        ))}
+      </nav>
+      <nav aria-label={a.title} className="mt-4 flex flex-wrap gap-2">
         {LEAD_STATUSES.map((s) => (
           <Link
             key={s}
-            href={`/${locale}/admin/requests?status=${s}`}
+            href={href({ status: s, source })}
             aria-current={s === status ? "page" : undefined}
             className={cn(
               "rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold",
@@ -142,7 +162,7 @@ async function Requests({
       )}
       {result.ok && result.data.length === PAGE_SIZE && (
         <Link
-          href={`/${locale}/admin/requests?status=${status}&before=${result.data.at(-1)!.id}`}
+          href={href({ status, source, before: result.data.at(-1)!.id })}
           className="mt-6 inline-block text-sm font-semibold underline"
         >
           {a.older}
