@@ -1,7 +1,7 @@
 /** One class (#382): its people, and for a manager everything that changes them. */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -17,7 +17,7 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { listCohorts } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
-import { getClass, getOrganisationHome } from "@/lib/organisations";
+import { getClass, getOrganisationHome, secondStepPath } from "@/lib/organisations";
 import { requireUser } from "@/lib/session";
 
 type Params = PageProps<"/[lang]/organisations/[id]/classes/[classId]">["params"];
@@ -39,6 +39,9 @@ async function OneClass({ params }: { params: Params }) {
   const [t, result] = await Promise.all([getDictionary(lang), getClass(classId)]);
   const o = t.organisation;
   if (!result.ok && result.reason === "missing") notFound();
+  // Staff show who they are twice before they see students (#402).
+  if (!result.ok && result.reason === "second_step")
+    redirect(secondStepPath(lang, `${up}/classes/${classId}`));
   if (!result.ok) return <p className="text-ink-muted">{o.unavailable}</p>;
   const found = result.data;
   // The address names both: a class of another organisation doesn't belong here.

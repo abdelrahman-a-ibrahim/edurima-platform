@@ -1781,6 +1781,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Disable
+         * @description Turn the second step off with the password and a code; every session ends (#402).
+         */
+        post: operations["mfa_disable_auth_mfa_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/mfa/enable": {
         parameters: {
             query?: never;
@@ -1815,6 +1835,28 @@ export interface paths {
          * @description Start setting up an authenticator app: returns the QR code and secret.
          */
         post: operations["mfa_setup_auth_mfa_setup_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/mfa/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Start
+         * @description Begin the second step while logged in, with the password again (#402).
+         *
+         *     The answer is the same as at login: "setup" the first time, "verify" after.
+         */
+        post: operations["mfa_start_auth_mfa_start_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -7105,6 +7147,16 @@ export interface components {
             mfa_token: string;
         };
         /**
+         * MfaDisableIn
+         * @description Both proofs, to turn the second step off.
+         */
+        MfaDisableIn: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
+        };
+        /**
          * MfaEnabledOut
          * @description MFA is on and the user is logged in; recovery codes are shown only this once.
          */
@@ -7124,6 +7176,14 @@ export interface components {
             qr_svg: string;
             /** Secret */
             secret: string;
+        };
+        /**
+         * MfaStartIn
+         * @description The password again, to begin the second step while logged in (#402).
+         */
+        MfaStartIn: {
+            /** Password */
+            password: string;
         };
         /**
          * MfaTokenIn
@@ -12643,6 +12703,37 @@ export interface operations {
             };
         };
     };
+    mfa_disable_auth_mfa_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaDisableIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mfa_enable_auth_mfa_enable_post: {
         parameters: {
             query?: never;
@@ -12696,6 +12787,39 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MfaSetupOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    mfa_start_auth_mfa_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaChallengeOut"];
                 };
             };
             /** @description Validation Error */

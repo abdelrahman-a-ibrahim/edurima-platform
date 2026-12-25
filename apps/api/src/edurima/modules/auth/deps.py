@@ -19,7 +19,12 @@ from fastapi import Depends, Request
 
 from edurima.core.cache.port import RateLimiter
 from edurima.core.config import Settings
-from edurima.core.errors import ForbiddenError, TooManyRequestsError, UnauthorizedError
+from edurima.core.errors import (
+    AppError,
+    ForbiddenError,
+    TooManyRequestsError,
+    UnauthorizedError,
+)
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.models import PRIVILEGED_ROLES
 from edurima.modules.auth.tokens import verify_access_token
@@ -115,6 +120,28 @@ async def get_principal(request: Request, settings: AppSettings) -> Principal:
             raise ForbiddenError("CSRF check failed.", reason="csrf")
 
     return Principal(claims.user_id, claims.tenant_id, claims.role, claims.session_id, claims.mfa)
+
+
+class SecondStepError(AppError):
+    """This page needs a session that passed the second step (#402).
+
+    A 403 with its own code: the web app sends the person to set it up, or to
+    type a code.
+    """
+
+    status_code = 403
+    code = "second_step_needed"
+    title = "Two-step sign-in needed"
+
+
+def require_second_step(principal: Principal) -> None:
+    """Refuse a session with only a password.
+
+    Raises:
+        SecondStepError: The session didn't pass the second step.
+    """
+    if not principal.mfa:
+        raise SecondStepError()
 
 
 CurrentUser = Annotated[Principal, Depends(get_principal)]

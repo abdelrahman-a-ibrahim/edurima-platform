@@ -7076,6 +7076,29 @@
         "title": "MfaCodeIn",
         "type": "object"
       },
+      "MfaDisableIn": {
+        "description": "Both proofs, to turn the second step off.",
+        "properties": {
+          "code": {
+            "maxLength": 32,
+            "minLength": 6,
+            "title": "Code",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password",
+          "code"
+        ],
+        "title": "MfaDisableIn",
+        "type": "object"
+      },
       "MfaEnabledOut": {
         "description": "MFA is on and the user is logged in; recovery codes are shown only this once.",
         "properties": {
@@ -7119,6 +7142,22 @@
           "qr_svg"
         ],
         "title": "MfaSetupOut",
+        "type": "object"
+      },
+      "MfaStartIn": {
+        "description": "The password again, to begin the second step while logged in (#402).",
+        "properties": {
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "password"
+        ],
+        "title": "MfaStartIn",
         "type": "object"
       },
       "MfaTokenIn": {
@@ -16922,6 +16961,41 @@
         ]
       }
     },
+    "/auth/mfa/disable": {
+      "post": {
+        "description": "Turn the second step off with the password and a code; every session ends (#402).",
+        "operationId": "mfa_disable_auth_mfa_disable_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaDisableIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mfa Disable",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/mfa/enable": {
       "post": {
         "description": "Confirm the first code: MFA is on, the user is logged in, recovery codes returned.",
@@ -17001,6 +17075,48 @@
           }
         },
         "summary": "Mfa Setup",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/auth/mfa/start": {
+      "post": {
+        "description": "Begin the second step while logged in, with the password again (#402).\n\nThe answer is the same as at login: \"setup\" the first time, \"verify\" after.",
+        "operationId": "mfa_start_auth_mfa_start_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/MfaStartIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MfaChallengeOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Mfa Start",
         "tags": [
           "auth"
         ]

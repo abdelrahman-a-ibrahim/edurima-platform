@@ -26,6 +26,7 @@ const PRIVATE = new Set([
   "recordings",
   "settings",
   "teaching",
+  "two-step",
 ]);
 
 /** Set by the API at login: the 15-minute session, and a sign that it can be renewed. */

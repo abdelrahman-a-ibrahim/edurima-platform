@@ -31,6 +31,7 @@ from edurima.modules.auth.deps import (
     REFRESH_COOKIE,
     AppSettings,
     CurrentUser,
+    Principal,
     client_country,
     client_ip,
     enforce_rate_limit,
@@ -42,8 +43,10 @@ from edurima.modules.auth.schemas import (
     LoginIn,
     MfaChallengeOut,
     MfaCodeIn,
+    MfaDisableIn,
     MfaEnabledOut,
     MfaSetupOut,
+    MfaStartIn,
     MfaTokenIn,
     PasswordChangeIn,
     ProfilePatch,
@@ -349,6 +352,49 @@ async def _limit_mfa(request: Request, settings: Settings, mfa_token: str) -> No
         )
 
 
+@router.post("/auth/mfa/start")
+async def mfa_start(
+    body: MfaStartIn,
+    user: CurrentUser,
+    request: Request,
+    session: WriteSession,
+    settings: AppSettings,
+) -> MfaChallengeOut:
+    """Begin the second step while logged in, with the password again (#402).
+
+    The answer is the same as at login: "setup" the first time, "verify" after.
+    """
+    await _limit_password(request, user)
+    begun = await service.mfa_start(session, settings, user_id=user.user_id, password=body.password)
+    return MfaChallengeOut(mfa=begun.step, mfa_token=begun.mfa_token)  # type: ignore[arg-type]
+
+
+@router.post("/auth/mfa/disable", status_code=status.HTTP_204_NO_CONTENT)
+async def mfa_disable(
+    body: MfaDisableIn,
+    user: CurrentUser,
+    request: Request,
+    response: Response,
+    session: WriteSession,
+    settings: AppSettings,
+) -> Response:
+    """Turn the second step off with the password and a code; every session ends (#402)."""
+    await _limit_password(request, user)
+    await service.mfa_disable(
+        session, settings, user_id=user.user_id, password=body.password, code=body.code
+    )
+    response.status_code = status.HTTP_204_NO_CONTENT
+    _clear_session_cookies(response, settings)
+    return response
+
+
+async def _limit_password(request: Request, user: Principal) -> None:
+    """A stolen session must not be able to guess the password here (#251, #402)."""
+    await enforce_rate_limit(
+        request, f"mfa-password:user:{user.user_id}", limit=5, window_seconds=15 * MINUTE
+    )
+
+
 @router.post("/auth/mfa/setup")
 async def mfa_setup(
     body: MfaTokenIn, request: Request, session: WriteSession, settings: AppSettings
@@ -401,6 +447,7 @@ async def mfa_verify(
         user_agent=request.headers.get("user-agent"),
         ip=client_ip(request, settings),
         country=client_country(request, settings),
+        current_refresh=request.cookies.get(REFRESH_COOKIE),
     )
     _set_session_cookies(response, settings, issued)
     return _user_out(issued.user)

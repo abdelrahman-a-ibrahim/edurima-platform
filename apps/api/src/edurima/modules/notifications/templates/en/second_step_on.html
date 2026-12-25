@@ -1,0 +1,10 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}Two-step sign-in is on{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>Two-step sign-in was just turned on for your Edurima account. From now on we ask for a code from your authenticator app after your password. Your other devices were signed out.</p>
+<p>Keep your recovery codes somewhere safe: each one lets you in once if you lose your phone.</p>
+<p>If it wasn't you, reset your password now, then contact support so we can give the account back to you:</p>
+{{ button(link, "Reset my password") }}
+{% endblock %}

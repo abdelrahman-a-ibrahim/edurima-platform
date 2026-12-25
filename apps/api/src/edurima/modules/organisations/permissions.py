@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import ForbiddenError, NotFoundError
 from edurima.core.tenancy import current_tenant
-from edurima.modules.auth.deps import Principal
+from edurima.modules.auth.deps import Principal, require_second_step
 from edurima.modules.organisations.models import (
     ClassMember,
     Organisation,
@@ -54,6 +54,7 @@ async def organisation_access(
 
     Raises:
         NotFoundError: Unknown, archived, or the caller isn't on its staff.
+        SecondStepError: The caller's session has only a password (#402).
         ForbiddenError: ``manage`` is asked and the caller is only a teacher.
     """
     organisation = await session.scalar(
@@ -68,6 +69,9 @@ async def organisation_access(
     roles = await _roles(session, organisation_id, user.user_id)
     if organisation.archived or not roles:
         raise NotFoundError()
+    # The pages show students, many of them under 18: a password isn't enough (#402).
+    # After the check above, so it tells nothing to people who don't belong.
+    require_second_step(user)
     if manage and "manager" not in roles:
         raise ForbiddenError()
     return Access(organisation, user.user_id, manager="manager" in roles, admin=False)

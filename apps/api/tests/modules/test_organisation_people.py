@@ -17,6 +17,7 @@ from edurima.core.queue.models import Job
 from edurima.core.tenancy import reset_current_tenant, set_current_tenant
 from edurima.modules.auth.models import User
 from edurima.modules.auth.service import get_user_contact
+from edurima.modules.auth.tokens import issue_access_token
 from edurima.modules.family.models import YoungStudent
 from edurima.modules.organisations import people, seats
 from edurima.modules.organisations.agreements import get_agreement
@@ -108,13 +109,61 @@ def school(admin: TestClient, make_student: Any) -> School:  # noqa: F811
 def join(person: Any, **body: Any) -> Any:
     """Accept the newest invitation."""
     invitation = person.client.get("/me/invitations").json()[-1]
-    return person.client.post(f"/me/invitations/{invitation['id']}/accept", json=body)
+    accepted = person.client.post(f"/me/invitations/{invitation['id']}/accept", json=body)
+    # Staff can't open anything without the second step (#402).
+    if invitation["role"] != "student":
+        pass_second_step(person.client)
+    return accepted
+
+
+def pass_second_step(client: TestClient, *, passed: bool = True) -> None:
+    """Go on with a session that passed the second step, or one that didn't."""
+    settings = client.app.state.settings  # type: ignore[attr-defined]
+    token = issue_access_token(
+        settings,
+        user_id=UUID(client.get("/me").json()["id"]),
+        tenant_id=DEFAULT_TENANT_ID,
+        role="student",
+        session_id=uuid4(),
+        mfa=passed,
+    )
+    client.headers["Authorization"] = f"Bearer {token}"
 
 
 def reason(response: Any, status: int = 409) -> str:
     """Why it was refused."""
     assert response.status_code == status, response.text
     return response.json()["reason"]  # type: ignore[no-any-return]
+
+
+# --- The second step (#402) ----------------------------------------------------------------------
+def test_staff_need_the_second_step(
+    school: School,
+    make_student: Any,  # noqa: F811
+) -> None:
+    teacher, stranger = make_student(), make_student()
+    school.invite(school.manager.client, "teacher", teacher.email, class_id=school.class_id)
+    assert join(teacher).status_code == 204
+    pages = [
+        f"/organisations/{school.id}",
+        f"/organisations/{school.id}/progress",
+        f"/organisations/{school.id}/progress.csv",
+        f"/classes/{school.class_id}",
+        f"/classes/{school.class_id}/progress",
+        f"/classes/{school.class_id}/progress.csv",
+    ]
+    for person in (school.manager, teacher):
+        assert {person.client.get(p).status_code for p in pages} == {200}
+        pass_second_step(person.client, passed=False)
+        refused = [person.client.get(p) for p in pages]
+        assert {(r.status_code, r.json()["code"]) for r in refused} == {(403, "second_step_needed")}
+        # They still see where they work, so the page can send them to set it up.
+        mine = person.client.get("/me/organisations").json()
+        assert [o["id"] for o in mine] == [school.id]
+    # Nothing can be changed either.
+    assert school.accounts("Omar").status_code == 403
+    # Other people learn nothing: the same answer as for an organisation that doesn't exist.
+    assert {stranger.client.get(p).status_code for p in pages} == {404}
 
 
 # --- Roles ---------------------------------------------------------------------------------------

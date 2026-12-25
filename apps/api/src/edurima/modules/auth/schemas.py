@@ -143,6 +143,18 @@ class MfaCodeIn(MfaTokenIn):
     code: str = Field(min_length=6, max_length=32)
 
 
+class MfaStartIn(BaseModel):
+    """The password again, to begin the second step while logged in (#402)."""
+
+    password: str = Field(min_length=1, max_length=128)
+
+
+class MfaDisableIn(MfaStartIn):
+    """Both proofs, to turn the second step off."""
+
+    code: str = Field(min_length=6, max_length=32)
+
+
 class MfaSetupOut(BaseModel):
     """What the setup screen shows: a QR code, and the secret to type by hand."""
 

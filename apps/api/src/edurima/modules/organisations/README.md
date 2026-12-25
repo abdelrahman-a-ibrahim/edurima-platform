@@ -26,6 +26,8 @@ Schools, universities and companies that bring their own students or staff, and 
 
 Managers and teachers have ordinary accounts (`users.role` is `student`). `permissions.py` decides on every request, and answers `404` to anybody who doesn't belong.
 
+Both need two-step sign-in (#402), because these pages show students, many of them under 18. A session with only a password gets `403 second_step_needed` from every organisation and class endpoint; `GET /me/organisations` stays open, so the web app can send them to `/two-step`. A manager who lost the phone uses a recovery code, or writes to us: we check who they are, then run `scripts/reset_mfa.py` (see the auth README).
+
 ## Public interface
 | Endpoint | Who | What |
 | --- | --- | --- |

@@ -1,0 +1,8 @@
+Hi {{ name }},
+
+Two-step sign-in was just turned off for your Edurima account, and all your devices were signed out. Your password alone now opens the account.
+
+You can turn it on again in your settings at any time.
+
+If it wasn't you, reset your password now to take the account back:
+{{ link }}
