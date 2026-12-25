@@ -15,7 +15,7 @@ from dataclasses import dataclass
 from datetime import UTC, date, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import case, func, or_, select, update
+from sqlalchemy import and_, case, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import ConflictError, NotFoundError
@@ -268,6 +268,7 @@ async def reserve_seat(
     *,
     user_id: UUID | None = None,
     ignore_closing_time: bool = False,
+    by_admin: bool = False,
 ) -> int:
     """Atomically take one seat in an open cohort; return the seats left.
 
@@ -281,6 +282,8 @@ async def reserve_seat(
             from the waitlist once they have a seat.
         ignore_closing_time: True only when money already arrived for an order
             placed before booking closed, so the student isn't turned away.
+        by_admin: An admin places the student (#434): also after booking closed
+            and in a group that is running, but never without a free seat.
 
     Raises:
         BookingClosedError: The first lecture starts in less than an hour.
@@ -293,9 +296,10 @@ async def reserve_seat(
     conditions = [
         Cohort.tenant_id == current_tenant(),
         Cohort.id == cohort_id,
-        Cohort.status == "open",
+        Cohort.status.in_(("open", "running") if by_admin else ("open",)),
         Cohort.seats_taken < Cohort.seat_limit,
     ]
+    ignore_closing_time = ignore_closing_time or by_admin
     # Booking closes an hour before the first lecture (checked in the same statement).
     latest_start = datetime.now(UTC) + BOOKING_CLOSES_BEFORE
     if not ignore_closing_time:
@@ -307,7 +311,13 @@ async def reserve_seat(
         .where(*conditions)
         .values(
             seats_taken=Cohort.seats_taken + 1,
-            status=case((Cohort.seats_taken + 1 >= Cohort.seat_limit, "full"), else_="open"),
+            status=case(
+                (
+                    and_(Cohort.status == "open", Cohort.seats_taken + 1 >= Cohort.seat_limit),
+                    "full",
+                ),
+                else_=Cohort.status,
+            ),
         )
         .returning(Cohort.seat_limit - Cohort.seats_taken)
     )
@@ -323,6 +333,26 @@ async def reserve_seat(
     if user_id is not None:
         await waitlist.drop_waiting(session, cohort_id, user_id)
     return int(taken)
+
+
+async def move_seat(
+    session: AsyncSession, *, from_cohort_id: UUID, to_cohort_id: UUID, user_id: UUID
+) -> None:
+    """Take a seat in one group and give back the one in another (#434).
+
+    Raises:
+        SoldOutError: The new group has no free seat; nothing changes.
+    """
+    # Both rows first, always in the same order: two moves in opposite directions
+    # would otherwise wait for each other forever.
+    await session.execute(
+        select(Cohort.id)
+        .where(Cohort.tenant_id == current_tenant(), Cohort.id.in_((from_cohort_id, to_cohort_id)))
+        .order_by(Cohort.id)
+        .with_for_update()
+    )
+    await reserve_seat(session, to_cohort_id, user_id=user_id, by_admin=True)
+    await release_seat(session, from_cohort_id)
 
 
 async def release_seat(session: AsyncSession, cohort_id: UUID) -> None:

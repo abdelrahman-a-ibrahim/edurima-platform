@@ -17,9 +17,10 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import or_, select, update
+from sqlalchemy import func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from edurima.core.errors import NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.learning.models import Enrollment
 from edurima.modules.organisations import access
@@ -105,23 +106,87 @@ async def grant_course_access(
     return True
 
 
-async def end_enrollment(session: AsyncSession, *, order_id: UUID, item_id: UUID) -> bool:
-    """Close a refunded group or recorded course; return False if the order gave no access.
+async def end_enrollment(session: AsyncSession, *, order_id: UUID, item_id: UUID) -> UUID | None:
+    """Close a refunded group or recorded course; returns the group or course that closed.
 
-    It gives none when the student already had the course another way.
+    That is another group than ``item_id`` when the student was moved (#434). None
+    when the order gave no access: the student already had the course another way.
     """
-    ended = await session.scalar(
-        update(Enrollment)
+    ended = (
+        await session.execute(
+            update(Enrollment)
+            .where(
+                Enrollment.tenant_id == current_tenant(),
+                Enrollment.order_id == order_id,
+                func.coalesce(
+                    Enrollment.bought_cohort_id, Enrollment.cohort_id, Enrollment.course_id
+                )
+                == item_id,
+                Enrollment.status == "active",
+            )
+            .values(status="refunded")
+            .returning(Enrollment.cohort_id, Enrollment.course_id)
+        )
+    ).one_or_none()
+    return (ended.cohort_id or ended.course_id) if ended else None
+
+
+async def _own_place(session: AsyncSession, user_id: UUID, item_id: UUID) -> Enrollment:
+    """The person's own open place in a group or recorded course, locked.
+
+    Raises:
+        NotFoundError: They have none, or only through a class.
+    """
+    row = await session.scalar(
+        select(Enrollment)
         .where(
             Enrollment.tenant_id == current_tenant(),
-            Enrollment.order_id == order_id,
+            Enrollment.user_id == user_id,
             or_(Enrollment.cohort_id == item_id, Enrollment.course_id == item_id),
             Enrollment.status == "active",
         )
-        .values(status="refunded")
-        .returning(Enrollment.id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
     )
-    return ended is not None
+    if row is None:
+        raise NotFoundError("They have no place there.")
+    return row
+
+
+async def move_enrollment(
+    session: AsyncSession, *, user_id: UUID, from_cohort_id: UUID, to_cohort_id: UUID
+) -> None:
+    """Close the place in one group and open one in another (#434); seats are the caller's.
+
+    A new row, so the time they joined the new group is right: they didn't miss its
+    earlier lectures. The order stays with them.
+    """
+    old = await _own_place(session, user_id, from_cohort_id)
+    old.status = "moved"
+    await session.flush()
+    session.add(
+        Enrollment(
+            tenant_id=current_tenant(),
+            user_id=user_id,
+            cohort_id=to_cohort_id,
+            status="active",
+            source=old.source,
+            order_id=old.order_id,
+            # Moved twice: the order still names the first group.
+            bought_cohort_id=(old.bought_cohort_id or from_cohort_id) if old.order_id else None,
+        )
+    )
+    await session.flush()
+
+
+async def end_free_place(session: AsyncSession, *, user_id: UUID, item_id: UUID) -> bool:
+    """Close a place that no order paid for (#434); False if an order did."""
+    row = await _own_place(session, user_id, item_id)
+    if row.order_id is not None:
+        return False
+    row.status = "cancelled"
+    await session.flush()
+    return True
 
 
 async def list_cohort_members(session: AsyncSession, cohort_id: UUID) -> list[UUID]:
@@ -226,6 +291,8 @@ class OwnedItem:
     status: str
     source: str
     since: datetime
+    # An order paid for it: it ends with a refund, not by hand.
+    ordered: bool
 
 
 async def enrollments_of(session: AsyncSession, user_id: UUID) -> list[OwnedItem]:
@@ -239,7 +306,9 @@ async def enrollments_of(session: AsyncSession, user_id: UUID) -> list[OwnedItem
     for e in rows:
         kind, item_id = ("cohort", e.cohort_id) if e.cohort_id else ("course", e.course_id)
         assert item_id is not None  # noqa: S101 (a database constraint: exactly one is set)
-        out.append(OwnedItem(kind, item_id, e.status, e.source, e.created_at))
+        out.append(
+            OwnedItem(kind, item_id, e.status, e.source, e.created_at, e.order_id is not None)
+        )
     return out
 
 

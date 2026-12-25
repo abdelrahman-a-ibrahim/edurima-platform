@@ -101,7 +101,7 @@ async function Enrollments({
               </thead>
               <tbody>
                 {rows.data.map((r) => (
-                  <tr key={r.user_id} className="border-stroke border-t">
+                  <tr key={`${r.user_id}-${r.enrolled_at}`} className="border-stroke border-t">
                     <td className="px-4 py-3 font-semibold">{r.name}</td>
                     <td className="px-4 py-3">
                       <bdi dir="ltr">{r.email}</bdi>

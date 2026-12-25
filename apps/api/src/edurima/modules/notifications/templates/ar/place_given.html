@@ -1,0 +1,18 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}أصبح لك مكان{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>{% if student %}أصبح للطالب {{ student }} مكان في هذه الدورة{% else %}أصبح لك مكان في هذه الدورة{% endif %} دون أي مبلغ.</p>
+{{ facts([("الدورة", course_title), ("الطالب", student), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts)]) }}
+{% if schedule %}
+<p style="margin:24px 0 8px;font-weight:700;">المحاضرات القادمة (بتوقيت {{ timezone }})</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:14px;">
+  {% for row in schedule %}
+  <tr><td style="padding:8px 0;border-top:1px solid #d7e2ee;"><strong>{{ row.title }}</strong><br><span style="color:#5b6b80;">{{ row.when }}</span></td></tr>
+  {% endfor %}
+</table>
+<p style="font-size:13px;color:#5b6b80;">ادخل من صفحة «تعلّمي»: يظهر زر الدخول قبل كل محاضرة بقليل.</p>
+{% endif %}
+{{ button(link, "افتح «تعلّمي»") }}
+{% endblock %}

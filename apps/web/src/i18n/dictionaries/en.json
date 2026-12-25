@@ -183,7 +183,12 @@
     "conflict_has_children": "This account answers for a child. Instructors need a separate account.",
     "conflict_teaches_groups": "They still teach groups. Assign another instructor first.",
     "conflict_group_closed": "This group has no students to write to.",
-    "conflict_messages_today": "This group already got 3 messages today. Try again tomorrow."
+    "conflict_messages_today": "This group already got 3 messages today. Try again tomorrow.",
+    "conflict_has_place": "They already have a place there.",
+    "conflict_place_paid": "An order paid for this place. Refund the order to end it.",
+    "conflict_cannot_study": "An admin's or suspended account can't take a course.",
+    "bad_request_other_course": "Choose another group of the same course.",
+    "bad_request_unknown_place": "This group or course no longer exists. Refresh the page."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -819,7 +824,9 @@
     "sourcePaid": "Paid",
     "sourceManual": "Added by admin",
     "sourceComp": "Free",
-    "sourceOrganisation": "Through an organisation"
+    "sourceOrganisation": "Through an organisation",
+    "statusMoved": "Moved",
+    "sourceFree": "Free"
   },
   "adminAttendance": {
     "title": "Attendance",
@@ -1182,7 +1189,10 @@
       "user_sign_out": "Signed an account out",
       "user_role": "Changed a role",
       "cohort_message": "Wrote to a group's students",
-      "cohort_message_delete": "Deleted a message to a group"
+      "cohort_message_delete": "Deleted a message to a group",
+      "place_give": "Gave a free place",
+      "place_move": "Moved a student to another group",
+      "place_end": "Ended a free place"
     },
     "emptyValue": "(empty)"
   },
@@ -2636,7 +2646,8 @@
     "placeStatus": {
       "active": "Open",
       "cancelled": "Cancelled",
-      "refunded": "Refunded"
+      "refunded": "Refunded",
+      "moved": "Moved to another group"
     },
     "sources": {
       "paid": "Paid",
@@ -2681,5 +2692,24 @@
     "deleteConfirm": "Take this message off the group's card? The emails were already sent.",
     "deleteYes": "Yes, delete",
     "unavailable": "The messages couldn't load. Try again in a moment."
+  },
+  "adminPlaces": {
+    "give": "Give a free place",
+    "giveBody": "They get in at once with nothing to pay, and an email with the times. A group needs a free seat.",
+    "giveYes": "Give the place",
+    "where": "Group or course",
+    "groups": "Groups",
+    "recorded": "Recorded courses",
+    "seatsLeft": "seats left: {n}",
+    "move": "Move to another group",
+    "moveBody": "They leave this group and join the new one of the same course. What they paid goes along. They get an email with the new times.",
+    "moveYes": "Move",
+    "newGroup": "New group",
+    "end": "End the free place",
+    "endBody": "They can't open it any more and the seat is free again. They get no email.",
+    "endYes": "End it",
+    "reason": "Reason (kept in the audit log)",
+    "cancel": "Cancel",
+    "nothing": "There is no group with a free seat and no recorded course to give."
   }
 }

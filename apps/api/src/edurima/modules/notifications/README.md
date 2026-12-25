@@ -13,6 +13,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_session_reminder` (enqueued by `cohorts`, 24 h and 1 h).
 - `notifications.send_schedule_change` (enqueued by `cohorts`, #423): lectures that moved, were cancelled or were added, with the old and new times.
 - `notifications.send_refund` (enqueued by `billing` when an admin records a refund, #421): the amount, the transfer reference and the courses that closed.
+- `notifications.send_place` (enqueued by `admin`, #434): a free place, or a new group, with the next lectures.
 - `notifications.send_group_message` (enqueued by `cohorts`, #433): what an instructor or admin wrote to a group, as plain text.
 - `notifications.send_certificate` (enqueued by `certificates` five minutes after a certificate is issued, #432): a link to the page to print. For a child's account it goes to the guardian and names the child.
 - `notifications.send_payment_receipt` (enqueued by `billing` when a payment is confirmed; one per order, #114). It doubles as the cohort welcome: it lists the lecture schedule in the cohort's time zone (#110).

@@ -1,0 +1,18 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}You have a place{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>{% if student %}{{ student }} has{% else %}You have{% endif %} a place in this course, with nothing to pay.</p>
+{{ facts([("Course", course_title), ("Student", student), ("Group", cohort_name), ("Group starts", cohort_starts)]) }}
+{% if schedule %}
+<p style="margin:24px 0 8px;font-weight:700;">The next lectures ({{ timezone }} time)</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:14px;">
+  {% for row in schedule %}
+  <tr><td style="padding:8px 0;border-top:1px solid #d7e2ee;"><strong>{{ row.title }}</strong><br><span style="color:#5b6b80;">{{ row.when }}</span></td></tr>
+  {% endfor %}
+</table>
+<p style="font-size:13px;color:#5b6b80;">Join from My learning: the join button appears shortly before each lecture.</p>
+{% endif %}
+{{ button(link, "Open My learning") }}
+{% endblock %}

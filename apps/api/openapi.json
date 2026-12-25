@@ -9776,9 +9776,89 @@
         "title": "PersonOut",
         "type": "object"
       },
+      "PlaceIn": {
+        "description": "A group or a recorded course (exactly one), and why; the reason is audited.",
+        "properties": {
+          "cohort_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id"
+          },
+          "course_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "PlaceIn",
+        "type": "object"
+      },
+      "PlaceMoveIn": {
+        "description": "From one group to another of the same course.",
+        "properties": {
+          "from_cohort_id": {
+            "format": "uuid",
+            "title": "From Cohort Id",
+            "type": "string"
+          },
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          },
+          "to_cohort_id": {
+            "format": "uuid",
+            "title": "To Cohort Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "from_cohort_id",
+          "to_cohort_id",
+          "reason"
+        ],
+        "title": "PlaceMoveIn",
+        "type": "object"
+      },
       "PlaceOut": {
         "description": "A group or recorded course the person has, or had.",
         "properties": {
+          "course_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
+          },
           "course_title_ar": {
             "title": "Course Title Ar",
             "type": "string"
@@ -9808,6 +9888,10 @@
             "title": "Kind",
             "type": "string"
           },
+          "ordered": {
+            "title": "Ordered",
+            "type": "boolean"
+          },
           "since": {
             "format": "date-time",
             "title": "Since",
@@ -9825,6 +9909,8 @@
         "required": [
           "item_id",
           "kind",
+          "course_id",
+          "ordered",
           "course_title_en",
           "course_title_ar",
           "group_en",
@@ -16778,6 +16864,147 @@
           }
         },
         "summary": "Admin Person",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/people/{user_id}/places": {
+      "post": {
+        "description": "A free place in a group with a free seat, or in a recorded course.",
+        "operationId": "admin_give_place_admin_people__user_id__places_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Give Place",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/people/{user_id}/places/end": {
+      "post": {
+        "description": "Close a place nobody paid for, and free its seat. A paid one ends with a refund.",
+        "operationId": "admin_end_place_admin_people__user_id__places_end_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin End Place",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/people/{user_id}/places/move": {
+      "post": {
+        "description": "To another group of the same course; the order, if any, goes along.",
+        "operationId": "admin_move_place_admin_people__user_id__places_move_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PlaceMoveIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Move Place",
         "tags": [
           "admin"
         ]

@@ -202,6 +202,29 @@ async def send_schedule_change(ctx: JobContext, payload: dict[str, Any]) -> None
     )
 
 
+@job_handler("notifications.send_place")
+async def send_place(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email a place that an admin gave or moved, with its times (enqueued by admin, #434)."""
+    locale, timezone = payload.get("locale", "ar"), payload["timezone"]
+    await _send(
+        "place_given" if payload["kind"] == "given" else "place_moved",
+        payload,
+        {
+            "name": payload["name"],
+            **_group(payload, locale),
+            "timezone": zone_name(timezone, locale),
+            "schedule": [
+                {
+                    "title": row["title_ar"] if locale == "ar" else row["title_en"],
+                    "when": format_when(row["starts_at"], timezone, locale, with_city=False),
+                }
+                for row in payload["schedule"]
+            ],
+            "link": payload["link"],
+        },
+    )
+
+
 @job_handler("notifications.send_group_message")
 async def send_group_message(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email what an instructor wrote to their group (enqueued by cohorts, #433)."""

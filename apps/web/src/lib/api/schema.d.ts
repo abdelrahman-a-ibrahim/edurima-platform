@@ -1231,6 +1231,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/people/{user_id}/places": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Give Place
+         * @description A free place in a group with a free seat, or in a recorded course.
+         */
+        post: operations["admin_give_place_admin_people__user_id__places_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/people/{user_id}/places/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin End Place
+         * @description Close a place nobody paid for, and free its seat. A paid one ends with a refund.
+         */
+        post: operations["admin_end_place_admin_people__user_id__places_end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/people/{user_id}/places/move": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Move Place
+         * @description To another group of the same course; the order, if any, goes along.
+         */
+        post: operations["admin_move_place_admin_people__user_id__places_move_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/people/{user_id}/restore": {
         parameters: {
             query?: never;
@@ -8782,10 +8842,42 @@ export interface components {
             username: string | null;
         };
         /**
+         * PlaceIn
+         * @description A group or a recorded course (exactly one), and why; the reason is audited.
+         */
+        PlaceIn: {
+            /** Cohort Id */
+            cohort_id?: string | null;
+            /** Course Id */
+            course_id?: string | null;
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * PlaceMoveIn
+         * @description From one group to another of the same course.
+         */
+        PlaceMoveIn: {
+            /**
+             * From Cohort Id
+             * Format: uuid
+             */
+            from_cohort_id: string;
+            /** Reason */
+            reason: string;
+            /**
+             * To Cohort Id
+             * Format: uuid
+             */
+            to_cohort_id: string;
+        };
+        /**
          * PlaceOut
          * @description A group or recorded course the person has, or had.
          */
         PlaceOut: {
+            /** Course Id */
+            course_id: string | null;
             /** Course Title Ar */
             course_title_ar: string;
             /** Course Title En */
@@ -8804,6 +8896,8 @@ export interface components {
              * @enum {string}
              */
             kind: "cohort" | "course";
+            /** Ordered */
+            ordered: boolean;
             /**
              * Since
              * Format: date-time
@@ -12722,6 +12816,105 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AdminPersonDetailOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_give_place_admin_people__user_id__places_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_end_place_admin_people__user_id__places_end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_move_place_admin_people__user_id__places_move_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PlaceMoveIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

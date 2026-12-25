@@ -1,0 +1,21 @@
+أهلًا {{ name }}،
+
+{% if student %}أصبح للطالب {{ student }} مكان في هذه الدورة{% else %}أصبح لك مكان في هذه الدورة{% endif %} دون أي مبلغ.
+
+الدورة: {{ course_title }}
+{% if student %}
+الطالب: {{ student }}
+{% endif %}
+{% if cohort_name %}
+المجموعة: {{ cohort_name }}
+بداية المجموعة: {{ cohort_starts }}
+{% endif %}
+
+{% if schedule %}
+المحاضرات القادمة (بتوقيت {{ timezone }}):
+{% for row in schedule %}
+- {{ row.title }}: {{ row.when }}
+{% endfor %}
+
+{% endif %}
+افتح «تعلّمي»: {{ link }}
