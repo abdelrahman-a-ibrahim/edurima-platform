@@ -50,6 +50,7 @@ cd apps/api
 uv sync                                  # install dependencies into .venv
 uv run uvicorn edurima.main:app --reload # run locally on http://localhost:8000
 uv run pytest                            # tests with coverage; database tests use "edurima_test" (see below)
+uv run pytest -n 4 --dist loadfile       # the same in four processes: each one copies "edurima_test"
 uv run ruff check . && uv run ruff format --check .   # lint and format check
 uv run mypy                              # strict type checking
 uv run lint-imports                      # module boundary contracts
