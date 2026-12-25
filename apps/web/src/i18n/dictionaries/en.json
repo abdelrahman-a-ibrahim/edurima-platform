@@ -1104,6 +1104,7 @@
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
+      "order_refund": "Recorded a refund",
       "coupon_create": "Created a coupon",
       "coupon_update": "Changed a coupon",
       "course_create": "Created a course",
