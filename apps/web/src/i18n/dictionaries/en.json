@@ -812,7 +812,12 @@
     "attendance": "Attendance",
     "statusPrivate": "Private",
     "makePrivate": "Make private (for a school)",
-    "privateHint": "A private group is for the classes of a school or a company. It never appears on the site and can't be sold later. Link it to a class from the class page."
+    "privateHint": "A private group is for the classes of a school or a company. It never appears on the site and can't be sold later. Link it to a class from the class page.",
+    "copy": "Copy this group",
+    "copyBody": "Makes a draft with the same lectures, seats, prices and instructors on new days. Students, recordings, files and messages are not copied.",
+    "copyFirst": "First lecture: {when}",
+    "copyOtherDay": "This date is another day of the week than the first group's start, so every lecture moves to another day too.",
+    "errPastDate": "Choose a start date that isn't in the past."
   },
   "adminEnrollments": {
     "title": "Enrollments",
@@ -1212,7 +1217,8 @@
       "place_give": "Gave a free place",
       "place_move": "Moved a student to another group",
       "place_end": "Ended a free place",
-      "sales_export": "Downloaded the sales file"
+      "sales_export": "Downloaded the sales file",
+      "cohort_copy": "Copied a cohort"
     },
     "emptyValue": "(empty)"
   },

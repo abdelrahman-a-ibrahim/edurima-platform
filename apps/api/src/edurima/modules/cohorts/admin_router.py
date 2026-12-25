@@ -31,8 +31,10 @@ from edurima.modules.catalog import copies
 from edurima.modules.catalog.models import Course
 from edurima.modules.catalog.service import CourseInfo, get_courses
 from edurima.modules.cohorts import admin, attendance
+from edurima.modules.cohorts import copies as cohort_copies
 from edurima.modules.cohorts.admin_schemas import (
     AdminAttendanceOut,
+    AdminCohortCopyIn,
     AdminCohortDetailOut,
     AdminCohortIn,
     AdminCohortOut,
@@ -282,6 +284,39 @@ async def admin_create_cohort(
         after=snapshot(cohort, fields),
     )
     return await _detail(session, cohort)
+
+
+@router.post("/cohorts/{cohort_id}/copy", status_code=201)
+async def admin_copy_cohort(
+    cohort_id: UUID,
+    body: AdminCohortCopyIn,
+    request: Request,
+    admin_user: AdminUser,
+    session: WriteSession,
+) -> AdminCohortDetailOut:
+    """A draft with the same lectures, seats, prices and instructors, on new days (#447)."""
+    source = await admin.get_cohort_row(session, cohort_id)
+    fields = body.model_dump()
+    # Somebody who stopped being an instructor since then doesn't come along.
+    ids = await admin.list_instructor_ids(session, cohort_id)
+    accounts = await get_user_contacts(session, set(ids))
+    teachers = [i for i in ids if i in accounts and accounts[i].role == "instructor"]
+    copy = await cohort_copies.copy_cohort(session, source, **fields, instructor_ids=teachers)
+    detail = await _detail(session, copy)
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="cohort.copy",
+        target_type="cohort",
+        target_id=copy.id,
+        after={
+            "copied_from": str(cohort_id),
+            "lectures": detail.session_count,
+            **snapshot(copy, fields),
+        },
+    )
+    return detail
 
 
 @router.get("/cohorts/{cohort_id}")

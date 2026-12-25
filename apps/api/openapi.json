@@ -167,6 +167,43 @@
         "title": "AdminBoardRowOut",
         "type": "object"
       },
+      "AdminCohortCopyIn": {
+        "description": "What differs in a copy of a group; the rest comes from the original (#447).",
+        "properties": {
+          "name_ar": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "maxLength": 160,
+            "minLength": 1,
+            "title": "Name En",
+            "type": "string"
+          },
+          "slug": {
+            "maxLength": 80,
+            "minLength": 3,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name_en",
+          "name_ar",
+          "starts_on"
+        ],
+        "title": "AdminCohortCopyIn",
+        "type": "object"
+      },
       "AdminCohortDetailOut": {
         "description": "A cohort with its lectures and instructors (the edit page).",
         "properties": {
@@ -14412,6 +14449,60 @@
           }
         },
         "summary": "Admin Update Cohort",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/cohorts/{cohort_id}/copy": {
+      "post": {
+        "description": "A draft with the same lectures, seats, prices and instructors, on new days (#447).",
+        "operationId": "admin_copy_cohort_admin_cohorts__cohort_id__copy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminCohortCopyIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCohortDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Copy Cohort",
         "tags": [
           "admin"
         ]

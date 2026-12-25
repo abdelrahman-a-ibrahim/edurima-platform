@@ -1,6 +1,6 @@
 /**
  * Edit a cohort (#113): status and actions, lectures, messages to the students
- * (#433), instructors (#255) and the details form.
+ * (#433), instructors (#255), a copy for the next run (#447) and the details form.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -11,6 +11,7 @@ import { Suspense } from "react";
 import { CohortForm } from "@/components/admin/cohort-form";
 import { CohortStatusActions } from "@/components/admin/cohort-status-actions";
 import { CohortStatusBadge } from "@/components/admin/cohort-status-badge";
+import { CopyCohort } from "@/components/admin/copy-cohort";
 import { Instructors } from "@/components/admin/instructors";
 import { Lectures } from "@/components/admin/lectures";
 import { WriteToGroup } from "@/components/teaching/write-to-group";
@@ -123,6 +124,17 @@ async function EditCohort({ params }: { params: Params }) {
       <section className="max-w-3xl">
         <h2 className="font-display mb-4 text-xl font-bold">{a.instructors}</h2>
         <Instructors cohortId={c.id} instructors={c.instructors} t={text} />
+      </section>
+
+      {/* The same course again, on other days. */}
+      <section className="max-w-3xl">
+        <h2 className="font-display mb-4 text-xl font-bold">{a.copy}</h2>
+        <CopyCohort
+          cohort={c}
+          courseSlug={courses.data.find((x) => x.id === c.course_id)?.slug ?? c.slug}
+          locale={locale}
+          t={text}
+        />
       </section>
 
       <section className="max-w-3xl">

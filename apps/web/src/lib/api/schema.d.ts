@@ -276,6 +276,26 @@ export interface paths {
         patch: operations["admin_update_cohort_admin_cohorts__cohort_id__patch"];
         trace?: never;
     };
+    "/admin/cohorts/{cohort_id}/copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Copy Cohort
+         * @description A draft with the same lectures, seats, prices and instructors, on new days (#447).
+         */
+        post: operations["admin_copy_cohort_admin_cohorts__cohort_id__copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/cohorts/{cohort_id}/enrollments": {
         parameters: {
             query?: never;
@@ -4769,6 +4789,23 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /**
+         * AdminCohortCopyIn
+         * @description What differs in a copy of a group; the rest comes from the original (#447).
+         */
+        AdminCohortCopyIn: {
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
         };
         /**
          * AdminCohortDetailOut
@@ -11281,6 +11318,41 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_copy_cohort_admin_cohorts__cohort_id__copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminCohortCopyIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
                 headers: {
                     [name: string]: unknown;
                 };
