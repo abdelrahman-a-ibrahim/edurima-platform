@@ -70,6 +70,7 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
         })
       : null,
     enrollments: t.admin.enrollmentsStat,
+    people: t.admin.peopleStat,
     coupons: coupons.ok
       ? interpolate(t.admin.couponsStat, { n: n(coupons.data.filter((c) => c.is_active).length) })
       : null,

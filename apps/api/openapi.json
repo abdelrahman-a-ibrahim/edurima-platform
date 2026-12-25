@@ -2163,6 +2163,333 @@
         "title": "AdminOrderOut",
         "type": "object"
       },
+      "AdminPersonDetailOut": {
+        "description": "One person's page.",
+        "properties": {
+          "changes": {
+            "items": {
+              "$ref": "#/components/schemas/PersonChangeOut"
+            },
+            "title": "Changes",
+            "type": "array"
+          },
+          "children": {
+            "items": {
+              "$ref": "#/components/schemas/NamedOut"
+            },
+            "title": "Children",
+            "type": "array"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "devices": {
+            "title": "Devices",
+            "type": "integer"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "google": {
+            "title": "Google",
+            "type": "boolean"
+          },
+          "guardian_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Email"
+          },
+          "guardian_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Id"
+          },
+          "guardian_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "orders": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOrderOut"
+            },
+            "title": "Orders",
+            "type": "array"
+          },
+          "organisations": {
+            "items": {
+              "$ref": "#/components/schemas/PersonOrganisationOut"
+            },
+            "title": "Organisations",
+            "type": "array"
+          },
+          "phone": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Phone"
+          },
+          "places": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceOut"
+            },
+            "title": "Places",
+            "type": "array"
+          },
+          "role": {
+            "enum": [
+              "student",
+              "instructor",
+              "admin"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "school_account": {
+            "title": "School Account",
+            "type": "boolean"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "suspended",
+              "unconfirmed",
+              "waiting_consent"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "teaches": {
+            "items": {
+              "$ref": "#/components/schemas/PlaceOut"
+            },
+            "title": "Teaches",
+            "type": "array"
+          },
+          "two_step": {
+            "title": "Two Step",
+            "type": "boolean"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "username",
+          "role",
+          "state",
+          "created_at",
+          "last_login_at",
+          "guardian_id",
+          "guardian_name",
+          "guardian_email",
+          "phone",
+          "locale",
+          "school_account",
+          "two_step",
+          "google",
+          "devices",
+          "children",
+          "places",
+          "teaches",
+          "orders",
+          "organisations",
+          "changes"
+        ],
+        "title": "AdminPersonDetailOut",
+        "type": "object"
+      },
+      "AdminPersonOut": {
+        "description": "One account in the list.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "guardian_email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Email"
+          },
+          "guardian_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Id"
+          },
+          "guardian_name": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Guardian Name"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_login_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Last Login At"
+          },
+          "role": {
+            "enum": [
+              "student",
+              "instructor",
+              "admin"
+            ],
+            "title": "Role",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "active",
+              "suspended",
+              "unconfirmed",
+              "waiting_consent"
+            ],
+            "title": "State",
+            "type": "string"
+          },
+          "username": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Username"
+          }
+        },
+        "required": [
+          "id",
+          "full_name",
+          "email",
+          "username",
+          "role",
+          "state",
+          "created_at",
+          "last_login_at",
+          "guardian_id",
+          "guardian_name",
+          "guardian_email"
+        ],
+        "title": "AdminPersonOut",
+        "type": "object"
+      },
       "AdminQuestion": {
         "description": "A question with its answer: only admins ever receive this.",
         "properties": {
@@ -7961,6 +8288,26 @@
         "title": "MySeriesOut",
         "type": "object"
       },
+      "NamedOut": {
+        "description": "Something with a name and a page of its own.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name"
+        ],
+        "title": "NamedOut",
+        "type": "object"
+      },
       "NewAccountIn": {
         "description": "A student without an email.",
         "properties": {
@@ -8963,6 +9310,119 @@
         "title": "PaymentReferenceIn",
         "type": "object"
       },
+      "PersonChangeOut": {
+        "description": "What an admin did to the account before.",
+        "properties": {
+          "action": {
+            "title": "Action",
+            "type": "string"
+          },
+          "actor_email": {
+            "title": "Actor Email",
+            "type": "string"
+          },
+          "after": {
+            "additionalProperties": true,
+            "title": "After",
+            "type": "object"
+          },
+          "before": {
+            "additionalProperties": true,
+            "title": "Before",
+            "type": "object"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          }
+        },
+        "required": [
+          "created_at",
+          "actor_email",
+          "action",
+          "before",
+          "after"
+        ],
+        "title": "PersonChangeOut",
+        "type": "object"
+      },
+      "PersonOrderOut": {
+        "description": "An order they paid, or that is for them.",
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "order_number": {
+            "title": "Order Number",
+            "type": "string"
+          },
+          "paid_by_other": {
+            "title": "Paid By Other",
+            "type": "boolean"
+          },
+          "refunded_minor": {
+            "title": "Refunded Minor",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "order_number",
+          "status",
+          "amount_minor",
+          "refunded_minor",
+          "currency",
+          "created_at",
+          "paid_by_other"
+        ],
+        "title": "PersonOrderOut",
+        "type": "object"
+      },
+      "PersonOrganisationOut": {
+        "description": "An organisation they belong to.",
+        "properties": {
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "role": {
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "role"
+        ],
+        "title": "PersonOrganisationOut",
+        "type": "object"
+      },
       "PersonOut": {
         "description": "A member. ``email`` is empty for an account the school made.",
         "properties": {
@@ -9022,6 +9482,66 @@
           "class_ids"
         ],
         "title": "PersonOut",
+        "type": "object"
+      },
+      "PlaceOut": {
+        "description": "A group or recorded course the person has, or had.",
+        "properties": {
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "group_ar": {
+            "title": "Group Ar",
+            "type": "string"
+          },
+          "group_en": {
+            "title": "Group En",
+            "type": "string"
+          },
+          "item_id": {
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "cohort",
+              "course"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "since": {
+            "format": "date-time",
+            "title": "Since",
+            "type": "string"
+          },
+          "source": {
+            "title": "Source",
+            "type": "string"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "item_id",
+          "kind",
+          "course_title_en",
+          "course_title_ar",
+          "group_en",
+          "group_ar",
+          "status",
+          "source",
+          "since"
+        ],
+        "title": "PlaceOut",
         "type": "object"
       },
       "PointValues": {
@@ -10602,6 +11122,24 @@
         "title": "ResultOut",
         "type": "object"
       },
+      "RoleIn": {
+        "description": "The new role. Admins are made by an operator only.",
+        "properties": {
+          "role": {
+            "enum": [
+              "student",
+              "instructor"
+            ],
+            "title": "Role",
+            "type": "string"
+          }
+        },
+        "required": [
+          "role"
+        ],
+        "title": "RoleIn",
+        "type": "object"
+      },
       "RulesOut": {
         "description": "What the pages need to say about ages (public).",
         "properties": {
@@ -11323,6 +11861,22 @@
           "last_at"
         ],
         "title": "StudentResultOut",
+        "type": "object"
+      },
+      "SuspendAccountIn": {
+        "description": "Why the account stops; kept in the audit log.",
+        "properties": {
+          "reason": {
+            "maxLength": 300,
+            "minLength": 3,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "SuspendAccountIn",
         "type": "object"
       },
       "SuspendIn": {
@@ -15513,6 +16067,319 @@
           }
         },
         "summary": "Admin Add Project",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/people": {
+      "get": {
+        "description": "Accounts by name, email or username, newest first.",
+        "operationId": "admin_people_admin_people_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "q",
+            "required": false,
+            "schema": {
+              "default": "",
+              "maxLength": 100,
+              "title": "Q",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "role",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "enum": [
+                    "student",
+                    "instructor",
+                    "admin"
+                  ],
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Role"
+            }
+          },
+          {
+            "description": "Last id of the previous page",
+            "in": "query",
+            "name": "before",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "description": "Last id of the previous page",
+              "title": "Before"
+            }
+          },
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 50,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminPersonOut"
+                  },
+                  "title": "Response Admin People Admin People Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin People",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/people/{user_id}": {
+      "get": {
+        "description": "Everything support needs about one person, on one page.",
+        "operationId": "admin_person_admin_people__user_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminPersonDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Person",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/people/{user_id}/restore": {
+      "post": {
+        "description": "Let a suspended account in again. Audited.",
+        "operationId": "admin_restore_admin_people__user_id__restore_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Restore",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/people/{user_id}/role": {
+      "put": {
+        "description": "Make an instructor, or a student again. Audited.",
+        "operationId": "admin_change_role_admin_people__user_id__role_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RoleIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Change Role",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/people/{user_id}/sign-out": {
+      "post": {
+        "description": "End every session of the account, e.g. after a lost phone. Audited.",
+        "operationId": "admin_sign_out_admin_people__user_id__sign_out_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Sign Out",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/people/{user_id}/suspend": {
+      "post": {
+        "description": "Stop an account and end its sessions. Nothing is deleted. Audited with the reason.",
+        "operationId": "admin_suspend_admin_people__user_id__suspend_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "user_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "User Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SuspendAccountIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Suspend",
         "tags": [
           "admin"
         ]

@@ -18,6 +18,7 @@ export type AdminSection = {
     | "courses"
     | "cohorts"
     | "enrollments"
+    | "people"
     | "coupons"
     | "leads"
     | "videos"
@@ -81,6 +82,14 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ready: true,
     icon: "enrollments",
     tone: "bg-slogan-1",
+  },
+  {
+    path: "/people",
+    label: "people",
+    body: "peopleBody",
+    ready: true,
+    icon: "people",
+    tone: "bg-accent",
   },
   {
     path: "/young-students",

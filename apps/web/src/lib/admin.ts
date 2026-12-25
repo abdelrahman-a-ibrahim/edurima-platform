@@ -140,6 +140,41 @@ export async function getCourse(id: string): Promise<Loaded<AdminCourseDetail>> 
   }
 }
 
+export type Person = components["schemas"]["AdminPersonOut"];
+export type PersonDetail = components["schemas"]["AdminPersonDetailOut"];
+export const ROLES = ["student", "instructor", "admin"] as const;
+export type Role = (typeof ROLES)[number];
+
+/** Accounts by name, email or username (#422), newest first; `before` is the last id seen. */
+export async function listPeople(query: {
+  q?: string;
+  role?: Role;
+  before?: string;
+  limit?: number;
+}): Promise<Loaded<Person[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/people", { params: { query } });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** Everything about one person (#422). */
+export async function getPerson(id: string): Promise<Loaded<PersonDetail>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/people/{user_id}", {
+      params: { path: { user_id: id } },
+    });
+    if (response.status === 404 || response.status === 422) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type AdminYoung = components["schemas"]["AdminYoungOut"];
 
 /** A course's age profile, if any, and its curriculum (#370). */

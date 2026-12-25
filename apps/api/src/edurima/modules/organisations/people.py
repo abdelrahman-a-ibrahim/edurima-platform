@@ -163,6 +163,18 @@ async def remove_member(session: AsyncSession, access: Access, member_id: UUID) 
     log.info("organisation_member_removed", user_id=str(user_id), by=str(access.user_id))
 
 
+async def places_of(session: AsyncSession, user_id: UUID) -> list[tuple[UUID, str, str]]:
+    """Every organisation the person belongs to: id, name and role (admin page, #422)."""
+    rows = await session.execute(
+        select(Organisation.id, Organisation.name, OrganisationMember.role)
+        .join(OrganisationMember, OrganisationMember.organisation_id == Organisation.id)
+        .where(Organisation.tenant_id == current_tenant(), OrganisationMember.user_id == user_id)
+        .order_by(Organisation.id, OrganisationMember.role)
+        .distinct()
+    )
+    return [(row.id, row.name, row.role) for row in rows]
+
+
 async def my_organisations(session: AsyncSession, user_id: UUID) -> list[MyOrganisationOut]:
     """Where the caller manages or teaches."""
     rows = await session.execute(
