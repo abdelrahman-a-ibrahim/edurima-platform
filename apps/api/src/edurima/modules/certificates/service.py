@@ -18,7 +18,7 @@ from edurima.core.names import short_name
 from edurima.core.queue.jobs import drop_queued, enqueue_job
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.managed import get_accounts
-from edurima.modules.auth.service import get_user_contacts
+from edurima.modules.auth.service import get_readers
 from edurima.modules.catalog.service import CourseInfo, get_courses
 from edurima.modules.certificates.codes import clean, new_code
 from edurima.modules.certificates.models import Certificate
@@ -191,16 +191,11 @@ async def issue(session: AsyncSession, item: Item, user_ids: set[UUID]) -> list[
 
 async def _email(session: AsyncSession, rows: list[Certificate]) -> None:
     """Tell the students, or the guardian of a child, in a few minutes (#432)."""
-    contacts = await get_user_contacts(session, {row.user_id for row in rows})
-    guardians = await get_user_contacts(
-        session, {c.guardian_id for c in contacts.values() if c.guardian_id}
-    )
+    readers = await get_readers(session, {row.user_id for row in rows})
     for row in rows:
-        student = contacts[row.user_id]
-        # The reader of the email: a child's messages go to the guardian.
-        reader = guardians.get(student.guardian_id, student) if student.guardian_id else student
+        reader = readers.get(row.user_id)
         # An account made by a school has no address.
-        if not reader.email:
+        if reader is None:
             continue
         arabic = reader.locale == "ar"
         await enqueue_job(
@@ -211,9 +206,9 @@ async def _email(session: AsyncSession, rows: list[Certificate]) -> None:
                 # Erasing the student finds this email too.
                 "user_id": str(row.user_id),
                 "email": reader.email,
-                "name": reader.full_name,
+                "name": reader.name,
                 "locale": reader.locale,
-                "student": row.student_name if reader is not student else "",
+                "student": reader.student,
                 "course_title": row.course_title_ar if arabic else row.course_title_en,
                 "link": f"{get_settings().web_base_url}/{reader.locale}/certificates/{row.id}",
             },

@@ -5,7 +5,8 @@
  *   countdown and the Join button (enabled by the API when joining opens).
  * - One card per group: upcoming lectures (date, time, Join), past lectures
  *   (with a "Watch recording" link once the recording is uploaded, #163), and an
- *   "Add to calendar" (.ics) link; both with the files of the lecture (#424).
+ *   "Add to calendar" (.ics) link; both with the files of the lecture (#424). What the
+ *   instructors wrote to the group is on top (#433).
  * - One card per recorded course, with the progress and "Continue" (#15).
  * - Courses of a series sit together under its name, in order, with the
  *   progress of the whole series and the missing courses (#328).
@@ -30,6 +31,7 @@ import { Downloads } from "@/components/learning/downloads";
 import { Countdown } from "@/components/learning/countdown";
 import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
 import { TrophyIcon } from "@/components/icons";
+import { GroupMessages } from "@/components/learning/group-messages";
 import { JoinButton } from "@/components/learning/join-button";
 import { MyClasses } from "@/components/organisations/my-classes";
 import { OrganisationNotices } from "@/components/organisations/notices";
@@ -114,6 +116,8 @@ function CohortCard({
           {t.learning.addToCalendar}
         </a>
       </header>
+
+      <GroupMessages messages={cohort.messages} locale={locale} timeZone={tz} t={t.groupMessages} />
 
       {/* Upcoming lectures with Join. */}
       {next.length > 0 && (

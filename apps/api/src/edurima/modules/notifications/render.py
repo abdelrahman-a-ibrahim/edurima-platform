@@ -108,6 +108,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "{student} is 18: the Edurima account is theirs now",
         "ar": "أتم {student} 18 عامًا: حساب إديوريما أصبح له",
     },
+    "group_message": {
+        "en": "{course_title}: {title}",
+        "ar": "{course_title}: {title}",
+    },
     "certificate": {
         "en": "Your certificate is ready: {course_title}",
         "ar": "شهادتك جاهزة: {course_title}",

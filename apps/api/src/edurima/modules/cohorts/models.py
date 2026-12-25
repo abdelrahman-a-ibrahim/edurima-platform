@@ -18,6 +18,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -124,6 +125,29 @@ class SessionFile(IdMixin, TimestampMixin, TenantMixin, Base):
     name: Mapped[str] = mapped_column(String(200))
     key: Mapped[str] = mapped_column(String(300))
     bytes: Mapped[int] = mapped_column(BigInteger)
+
+
+class CohortMessage(IdMixin, TimestampMixin, TenantMixin, Base):
+    """What an admin or instructor wrote to the students of a group (#433).
+
+    The id is chosen by the sender's browser, so sending twice is one message.
+    """
+
+    __tablename__ = "cohort_messages"
+
+    cohort_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("cohorts.id", ondelete="CASCADE"), index=True
+    )
+    # Empty when the author's account is gone; the name stays.
+    author_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="SET NULL"), index=True
+    )
+    author_name: Mapped[str] = mapped_column(String(160))
+    title: Mapped[str] = mapped_column(String(120))
+    # Plain text; readers never see it as HTML.
+    body: Mapped[str] = mapped_column(Text)
+    # Taken off the page: the text is emptied, the row still counts for the day.
+    deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class CourseAlert(IdMixin, TimestampMixin, TenantMixin, Base):

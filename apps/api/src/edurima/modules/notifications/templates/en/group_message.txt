@@ -1,0 +1,16 @@
+Hi {{ name }},
+
+A message from {{ author }} to {% if student %}the group of {{ student }}{% else %}your group{% endif %}:
+
+{{ title }}
+
+{% for line in lines %}
+{{ line }}
+{% endfor %}
+
+Course: {{ course_title }}
+Group: {{ cohort_name }}
+
+Open My learning: {{ link }}
+
+The message is on your group's card in My learning too. Replies to this email are not read.

@@ -177,6 +177,12 @@ ignore_imports = [
     "edurima.modules.cohorts.files_router -> edurima.modules.admin.service",
     "edurima.modules.cohorts.files_router -> edurima.modules.auth.deps",
     "edurima.modules.cohorts.files_router -> edurima.modules.media.service",
+    # Messages to a group (#433): its students, their addresses and the course title.
+    "edurima.modules.cohorts.messages_router -> edurima.modules.admin.service",
+    "edurima.modules.cohorts.messages_router -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.messages_router -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.messages_router -> edurima.modules.catalog.service",
+    "edurima.modules.cohorts.messages_router -> edurima.modules.learning.service",
     # A deleted lecture takes its files along.
     "edurima.modules.cohorts.admin -> edurima.modules.media.service",
     "edurima.modules.cohorts.admin -> edurima.modules.media.videos",

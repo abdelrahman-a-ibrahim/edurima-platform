@@ -38,6 +38,7 @@ from edurima.modules.catalog.router import router as series_admin_router
 from edurima.modules.certificates.router import router as certificates_router
 from edurima.modules.cohorts.admin_router import router as cohorts_admin_router
 from edurima.modules.cohorts.files_router import router as session_files_router
+from edurima.modules.cohorts.messages_router import router as group_messages_router
 from edurima.modules.cohorts.router import router as catalog_router
 from edurima.modules.cohorts.series_router import my_router as my_series_router
 from edurima.modules.cohorts.series_router import router as series_router
@@ -170,6 +171,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(jitsi_events_router)
     app.include_router(cohorts_admin_router)
     app.include_router(session_files_router)
+    app.include_router(group_messages_router)
     app.include_router(certificates_router)
     app.include_router(series_admin_router)
     app.include_router(enrollments_admin_router)

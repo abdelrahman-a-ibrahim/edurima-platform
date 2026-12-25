@@ -181,7 +181,9 @@
     "conflict_not_own_account": "This account belongs to a child or a school's student, so it can't teach.",
     "conflict_unconfirmed_account": "Confirm the email and restore the account first.",
     "conflict_has_children": "This account answers for a child. Instructors need a separate account.",
-    "conflict_teaches_groups": "They still teach groups. Assign another instructor first."
+    "conflict_teaches_groups": "They still teach groups. Assign another instructor first.",
+    "conflict_group_closed": "This group has no students to write to.",
+    "conflict_messages_today": "This group already got 3 messages today. Try again tomorrow."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -1178,7 +1180,9 @@
       "user_suspend": "Suspended an account",
       "user_restore": "Restored an account",
       "user_sign_out": "Signed an account out",
-      "user_role": "Changed a role"
+      "user_role": "Changed a role",
+      "cohort_message": "Wrote to a group's students",
+      "cohort_message_delete": "Deleted a message to a group"
     },
     "emptyValue": "(empty)"
   },
@@ -2660,5 +2664,22 @@
     "makeStudentYes": "Remove the role",
     "cancel": "Cancel",
     "adminNote": "Admin accounts can't be changed here."
+  },
+  "groupMessages": {
+    "title": "Messages from your instructor",
+    "older": "Older messages ({n})",
+    "write": "Write to the students",
+    "hint": "Every student gets it by email, and it stays on the group's card for those who join later. Up to 3 messages a day.",
+    "subject": "Subject",
+    "text": "Message",
+    "send": "Send",
+    "sendConfirm": "Send this to all students of the group? Emails can't be taken back.",
+    "sendYes": "Yes, send",
+    "cancel": "Cancel",
+    "sent": "Sent. The emails leave within a minute.",
+    "delete": "Delete",
+    "deleteConfirm": "Take this message off the group's card? The emails were already sent.",
+    "deleteYes": "Yes, delete",
+    "unavailable": "The messages couldn't load. Try again in a moment."
   }
 }

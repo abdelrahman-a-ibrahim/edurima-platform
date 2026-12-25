@@ -1285,6 +1285,35 @@ async def get_user_contacts(session: AsyncSession, user_ids: set[UUID]) -> dict[
     }
 
 
+@dataclass(frozen=True)
+class Reader:
+    """Who reads an email about a student: the student, or the guardian of a child."""
+
+    email: str
+    name: str
+    locale: str
+    # The child's name when a guardian reads it, else empty.
+    student: str
+
+
+async def get_readers(session: AsyncSession, user_ids: set[UUID]) -> dict[UUID, Reader]:
+    """Who to write to about each student, in their language, by student id.
+
+    Accounts without an address (made by a school) are left out.
+    """
+    students = await get_user_contacts(session, user_ids)
+    guardians = await get_user_contacts(
+        session, {c.guardian_id for c in students.values() if c.guardian_id}
+    )
+    out = {}
+    for user_id, student in students.items():
+        reader = guardians.get(student.guardian_id, student) if student.guardian_id else student
+        if reader.email:
+            child = student.full_name if reader is not student else ""
+            out[user_id] = Reader(reader.email, reader.full_name, reader.locale, child)
+    return out
+
+
 async def list_user_ids(session: AsyncSession) -> list[UUID]:
     """Every account of the current tenant, deleted ones too (tracing a leak, #165)."""
     rows = await session.scalars(select(User.id).where(User.tenant_id == current_tenant()))

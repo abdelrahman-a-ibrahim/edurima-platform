@@ -50,6 +50,7 @@ describe("nextLecture", () => {
       status: "running",
       timezone: "Africa/Cairo",
       app_only: false,
+      messages: [],
       sessions,
     });
     const result = nextLecture(

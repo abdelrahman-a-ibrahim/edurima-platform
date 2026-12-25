@@ -73,6 +73,16 @@ async def main() -> None:
         # A student whose transfer was confirmed 20 minutes before the lecture.
         await h.send_session_reminder(ctx, {**data, "kind": "1h", "starts_at": starts_in(1 / 3)})
         await h.send_recording_available(ctx, data)
+        await h.send_group_message(
+            ctx,
+            {
+                **data,
+                "student": "",
+                "author": "Ahmed Samy",
+                "title": "Before Sunday",
+                "body": "Install Docker first:\nhttps://docs.docker.com/get-docker/\n\nSee you!",
+            },
+        )
         for student in ("", "Omar Ali"):
             await h.send_certificate(ctx, {**data, "student": student})
         await h.send_waitlist_offer(
@@ -93,7 +103,7 @@ async def main() -> None:
                 "settings_link": data["link"],
             },
         )
-    print("Sent 24 emails. Open http://localhost:8025")
+    print("Sent 26 emails. Open http://localhost:8025")
 
 
 if __name__ == "__main__":

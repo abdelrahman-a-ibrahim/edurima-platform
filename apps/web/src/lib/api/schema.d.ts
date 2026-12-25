@@ -2648,6 +2648,54 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cohorts/{cohort_id}/messages": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Messages
+         * @description The group's messages, newest first, for its students and staff.
+         */
+        get: operations["group_messages_cohorts__cohort_id__messages_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cohorts/{cohort_id}/messages/{message_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Send Group Message
+         * @description Email the students and keep the message (staff of the group only); audited.
+         *
+         *     The browser chooses the id, so a second click sends nothing.
+         */
+        put: operations["send_group_message_cohorts__cohort_id__messages__message_id__put"];
+        post?: never;
+        /**
+         * Delete Group Message
+         * @description Take a message off the group's card (staff of the group only); audited.
+         *
+         *     The emails can't be taken back.
+         */
+        delete: operations["delete_group_message_cohorts__cohort_id__messages__message_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cohorts/{cohort_id}/waitlist": {
         parameters: {
             query?: never;
@@ -6643,6 +6691,38 @@ export interface components {
             timezone: string;
         };
         /**
+         * CohortMessageIn
+         * @description What to send.
+         */
+        CohortMessageIn: {
+            /** Body */
+            body: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * CohortMessageOut
+         * @description One message; ``body`` is plain text with line breaks.
+         */
+        CohortMessageOut: {
+            /** Author */
+            author: string;
+            /** Body */
+            body: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Sent At
+             * Format: date-time
+             */
+            sent_at: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * CohortPageOut
          * @description A page of catalog cards plus the cursor for the next page.
          */
@@ -7904,6 +7984,8 @@ export interface components {
              * Format: uuid
              */
             id: string;
+            /** Messages */
+            messages: components["schemas"]["CohortMessageOut"][];
             /** Name Ar */
             name_ar: string;
             /** Name En */
@@ -14957,6 +15039,105 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    group_messages_cohorts__cohort_id__messages_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortMessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_group_message_cohorts__cohort_id__messages__message_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CohortMessageIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortMessageOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_group_message_cohorts__cohort_id__messages__message_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+                message_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CohortMessageOut"][];
+                };
             };
             /** @description Validation Error */
             422: {
