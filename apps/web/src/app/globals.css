@@ -302,7 +302,21 @@ html[lang="ar"] .font-display {
   color: var(--cert-ink);
 }
 
+/* A payment receipt: paper, so it keeps its light colours in dark mode (#444). */
+.receipt {
+  --ink: #00132f;
+  --ink-muted: #425973;
+  --stroke: #d7e2ee;
+  --surface: #ffffff;
+  background: #ffffff;
+  color: #00132f;
+}
+
 /* Printing a page with a certificate prints the certificate alone, on one page. */
+@page receipt {
+  size: A4;
+  margin: 16mm;
+}
 @page certificate {
   size: A4 landscape;
   margin: 0;
@@ -314,7 +328,17 @@ html[lang="ar"] .font-display {
     min-height: 0;
     background: #ffffff;
   }
-  html:has(.certificate) body > :not(main) {
+  html:has(.certificate) body > :not(main),
+  html:has(.receipt) body > :not(main) {
     display: none;
+  }
+  /* A receipt prints alone too, on a normal page (#444). */
+  html:has(.receipt),
+  html:has(.receipt) body {
+    page: receipt;
+    display: block;
+    height: auto;
+    min-height: 0;
+    background: #ffffff;
   }
 }

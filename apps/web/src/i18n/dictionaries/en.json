@@ -2780,5 +2780,43 @@
     "adminBody": "The lowest rating comes first. The instructor sees no names.",
     "none": "Nobody has answered yet.",
     "outOf": "{n} of 5"
+  },
+  "payments": {
+    "title": "My payments",
+    "body": "Every booking you made, with its receipt.",
+    "empty": "No payments yet.",
+    "browse": "See the courses",
+    "older": "Older payments",
+    "unavailable": "We can't load your payments right now. Please refresh in a moment.",
+    "for": "For {name}",
+    "gaveBack": "Refunded: {amount}",
+    "order": "Order {n}",
+    "status": {
+      "pending": "Waiting for payment",
+      "paid": "Paid",
+      "failed": "Not completed",
+      "expired": "Expired",
+      "refunded": "Refunded"
+    },
+    "receipt": "Receipt",
+    "receiptHint": "In the print window, choose “Save as PDF” to keep a copy.",
+    "print": "Print or save as PDF",
+    "backToOrder": "Back to the order",
+    "paidOn": "Payment date",
+    "paidBy": "Paid by",
+    "student": "Student",
+    "method": "Payment method",
+    "methods": {
+      "instapay": "InstaPay transfer",
+      "paymob": "Card or mobile wallet",
+      "paddle": "Card",
+      "manual": "Paid directly to Edurima"
+    },
+    "item": "Item",
+    "amount": "Amount",
+    "paid": "Paid",
+    "refundedOn": "Refunded on {date}",
+    "kept": "Paid after refunds",
+    "note": "This is a payment receipt, not a tax invoice."
   }
 }
