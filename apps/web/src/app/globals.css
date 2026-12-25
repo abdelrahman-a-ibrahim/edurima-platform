@@ -225,3 +225,96 @@ html[lang="ar"] .font-display {
     transition: none !important;
   }
 }
+
+/* --- Certificate of completion (#425) ------------------------------------ */
+
+/* The frame is the measure: the sheet and its text are shares of its width. */
+.certificate-frame {
+  container-type: inline-size;
+  width: 100%;
+}
+.certificate {
+  /* A document keeps its light colours in dark mode. */
+  --cert-ink: #00132f;
+  --cert-muted: #425973;
+  --cert-accent: #0956ff;
+  display: flex;
+  aspect-ratio: 297 / 209;
+  flex-direction: column;
+  align-items: center;
+  justify-content: space-between;
+  overflow: hidden;
+  padding: 5.5cqw 6cqw 4.6cqw;
+  color: var(--cert-ink);
+  font-size: 1.5cqw;
+  line-height: 1.5;
+  text-align: center;
+  background:
+    linear-gradient(rgb(9 86 255 / 0.05) 1px, transparent 1px) 0 0 / 2.4cqw 2.4cqw,
+    linear-gradient(90deg, rgb(9 86 255 / 0.05) 1px, transparent 1px) 0 0 / 2.4cqw 2.4cqw,
+    #ffffff;
+  outline: 0.35cqw solid var(--cert-ink);
+  outline-offset: -2.2cqw;
+  -webkit-print-color-adjust: exact;
+  print-color-adjust: exact;
+}
+.certificate-title {
+  width: 100%;
+  align-items: baseline;
+  color: var(--cert-accent);
+  font-family: var(--font-display);
+  font-size: 3cqw;
+  font-weight: 800;
+}
+.certificate-small {
+  width: 100%;
+  color: var(--cert-muted);
+  font-size: 1.6cqw;
+}
+.certificate-name {
+  max-width: 82cqw;
+  border-bottom: 0.25cqw solid #ffc83d;
+  padding-inline: 3cqw;
+  font-family: var(--font-display);
+  font-size: 5cqw;
+  font-weight: 800;
+  line-height: 1.35;
+  overflow-wrap: anywhere;
+}
+.certificate-course {
+  max-width: 82cqw;
+  font-family: var(--font-display);
+  font-size: 2.7cqw;
+  font-weight: 700;
+  line-height: 1.4;
+}
+.certificate-foot {
+  display: flex;
+  width: 100%;
+  align-items: flex-end;
+  justify-content: space-between;
+  gap: 4cqw;
+  color: var(--cert-muted);
+  font-size: 1.35cqw;
+  text-align: start;
+}
+.certificate-foot strong {
+  color: var(--cert-ink);
+}
+
+/* Printing a page with a certificate prints the certificate alone, on one page. */
+@page certificate {
+  size: A4 landscape;
+  margin: 0;
+}
+@media print {
+  html:has(.certificate) body {
+    page: certificate;
+    display: block;
+    min-height: 0;
+    background: #ffffff;
+  }
+  html:has(.certificate) body > :not(main) {
+    display: none;
+  }
+}

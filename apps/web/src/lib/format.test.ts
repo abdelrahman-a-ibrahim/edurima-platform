@@ -7,6 +7,7 @@ import { describe, expect, it } from "vitest";
 import {
   formatDate,
   formatDateTime,
+  formatDay,
   formatMoney,
   formatMinutes,
   formatNumber,
@@ -40,6 +41,9 @@ describe("formatDate / formatTime", () => {
 
   it("shows the date in the given time zone", () => {
     expect(formatDate(instant, "en", "Africa/Cairo")).toMatch(/15 January 2027/);
+    // Certificates: no weekday, always the day in Cairo (22:30 UTC is already tomorrow there).
+    expect(formatDay("2027-01-14T22:30:00Z", "en")).toBe("15 January 2027");
+    expect(formatDay("2027-01-14T22:30:00Z", "ar")).toBe("١٥ يناير ٢٠٢٧");
   });
 
   it("joins date and time", () => {

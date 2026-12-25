@@ -72,6 +72,15 @@ async function EditCohort({ params }: { params: Params }) {
           </p>
         )}
         <CohortStatusActions cohortId={c.id} status={c.status} t={text} />
+        {/* Who completed the course (#425); a draft has no students. */}
+        {c.status !== "draft" && (
+          <Link
+            href={`/${locale}/admin/cohorts/${c.id}/certificates`}
+            className="text-accent self-start font-semibold"
+          >
+            {t.adminCertificates.manage}
+          </Link>
+        )}
       </header>
 
       {/* Lectures first: they're what changes most. */}

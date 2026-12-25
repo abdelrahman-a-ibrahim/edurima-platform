@@ -14,6 +14,7 @@ def import_all_models() -> None:
     import edurima.modules.auth.models
     import edurima.modules.billing.models
     import edurima.modules.catalog.models
+    import edurima.modules.certificates.models
     import edurima.modules.cohorts.models
     import edurima.modules.community.models
     import edurima.modules.exercises.models

@@ -10,6 +10,7 @@
  * - Courses of a series sit together under its name, in order, with the
  *   progress of the whole series and the missing courses (#328).
  * - One card per class of a school or company, with its courses (#383).
+ * - Certificates of completion, to print and to share (#425).
  * - Empty state with a way to the catalog.
  *
  * Everything is per-visitor, so it renders inside <Suspense>. While a lecture
@@ -37,10 +38,11 @@ import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
-import { formatDate, formatNumber, formatTime, interpolate } from "@/lib/format";
+import { formatDate, formatDay, formatNumber, formatTime, interpolate } from "@/lib/format";
 import { endsAt, type MyCohort, nextLecture, upcoming } from "@/lib/learning";
 import { getMyCohorts, getMyCourses, getMySeries, requestTime } from "@/lib/learning";
 import { canOwnAccount } from "@/lib/family-server";
+import { getMyCertificates } from "@/lib/certificates";
 import { getMyExercises } from "@/lib/exercises";
 import { getMyClasses } from "@/lib/organisations";
 import { getMyPoints } from "@/lib/points";
@@ -185,7 +187,7 @@ function CohortCard({
 async function Dashboard({ locale }: { locale: Locale }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/dashboard`);
-  const [t, result, recorded, series, exercises, points, mine] = await Promise.all([
+  const [t, result, recorded, series, exercises, points, mine, certificates] = await Promise.all([
     getDictionary(locale),
     getMyCohorts(),
     getMyCourses(),
@@ -193,6 +195,7 @@ async function Dashboard({ locale }: { locale: Locale }) {
     getMyExercises(),
     getMyPoints(),
     getMyClasses(),
+    getMyCertificates(),
   ]);
   // A student of 18 can stop using a guardian's or school's account (#412).
   const canOwn = user.managed && (await canOwnAccount());
@@ -239,7 +242,7 @@ async function Dashboard({ locale }: { locale: Locale }) {
   const classes = mine.ok ? mine.data : [];
 
   // Nothing booked yet: point to the catalog.
-  if (cohorts.length === 0 && courses.length === 0 && classes.length === 0) {
+  if (cohorts.length + courses.length + classes.length + certificates.length === 0) {
     return (
       <div className="flex flex-col gap-8">
         {heading}
@@ -381,6 +384,33 @@ async function Dashboard({ locale }: { locale: Locale }) {
               <CourseCard key={c.id} course={c} locale={locale} t={t.learn} />
             ))}
           </div>
+        </section>
+      )}
+
+      {/* Certificates stay here after the course ends (#425). */}
+      {certificates.length > 0 && (
+        <section id="certificates" className="scroll-mt-24">
+          <h2 className="font-display text-2xl font-extrabold">{t.certificate.mine}</h2>
+          <ul className="mt-4 grid gap-4 sm:grid-cols-2">
+            {certificates.map((c) => (
+              <li key={c.id}>
+                <Link
+                  href={`/${locale}/certificates/${c.id}`}
+                  className="border-ink bg-surface flex h-full flex-col rounded-2xl border-2 p-5 shadow-[var(--shadow-chunky-sm)] transition hover:-translate-y-0.5"
+                >
+                  <span className="font-display text-lg font-bold">
+                    {ar ? c.course_title_ar : c.course_title_en}
+                  </span>
+                  <span className="text-ink-muted text-sm">
+                    {t.certificate.title} · {formatDay(c.issued_at, locale)}
+                  </span>
+                  <span className="text-accent mt-3 text-sm font-semibold">
+                    {t.certificate.open}
+                  </span>
+                </Link>
+              </li>
+            ))}
+          </ul>
         </section>
       )}
     </div>

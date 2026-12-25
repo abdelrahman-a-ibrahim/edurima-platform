@@ -164,6 +164,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Certificates
+         * @description The students of a group or a recorded course, what they did, and who has a certificate.
+         */
+        get: operations["admin_certificates_admin_certificates_get"];
+        put?: never;
+        /**
+         * Admin Issue Certificates
+         * @description Issue to these students; those who already have one are skipped. Audited per student.
+         */
+        post: operations["admin_issue_certificates_admin_certificates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/certificates/{certificate_id}/withdraw": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Withdraw Certificate
+         * @description Withdraw one; its check page says so from now on. Audited.
+         */
+        post: operations["admin_withdraw_certificate_admin_certificates__certificate_id__withdraw_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/classes/{class_id}/courses/{course_id}/group": {
         parameters: {
             query?: never;
@@ -2391,6 +2435,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/certificates/{code}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Check Certificate
+         * @description Whether a certificate is real; no login. An unknown code is a 404.
+         */
+        get: operations["check_certificate_certificates__code__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout": {
         parameters: {
             query?: never;
@@ -3528,6 +3592,46 @@ export interface paths {
          *     People can only report themselves, so nobody can frame another account.
          */
         post: operations["report_capture_me_capture_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/certificates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Certificates
+         * @description The caller's valid certificates, newest first.
+         */
+        get: operations["my_certificates_me_certificates_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/certificates/{certificate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Certificate
+         * @description One certificate to print: the owner's, or any for an admin.
+         */
+        get: operations["my_certificate_me_certificates__certificate_id__get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6033,6 +6137,36 @@ export interface components {
             points: number;
         };
         /**
+         * CandidateOut
+         * @description A student with what they did, for the admin who decides.
+         */
+        CandidateOut: {
+            /** Attended */
+            attended: number;
+            certificate: components["schemas"]["CertificateOut"] | null;
+            /** Exercises */
+            exercises: number;
+            /** Exercises Solved */
+            exercises_solved: number;
+            /** Held */
+            held: number;
+            /** Lessons */
+            lessons: number;
+            /** Lessons Done */
+            lessons_done: number;
+            /** Login */
+            login: string;
+            /** Member */
+            member: boolean;
+            /** Name */
+            name: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
          * CaptureIn
          * @description What the app noticed.
          */
@@ -6068,6 +6202,75 @@ export interface components {
              * @enum {string}
              */
             action: "warn" | "review";
+        };
+        /**
+         * CertificateCheckOut
+         * @description What strangers learn from a code, and nothing else about the student.
+         */
+        CertificateCheckOut: {
+            /** Code */
+            code: string;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Name */
+            name: string;
+            /** Valid */
+            valid: boolean;
+        };
+        /**
+         * CertificateIssueIn
+         * @description Who gets a certificate for which group or recorded course (one of the two ids).
+         */
+        CertificateIssueIn: {
+            /** Cohort Id */
+            cohort_id?: string | null;
+            /** Course Id */
+            course_id?: string | null;
+            /** User Ids */
+            user_ids: string[];
+        };
+        /**
+         * CertificateListOut
+         * @description The certificates page of a group or a recorded course.
+         */
+        CertificateListOut: {
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Students */
+            students: components["schemas"]["CandidateOut"][];
+        };
+        /**
+         * CertificateOut
+         * @description A certificate for its owner, with the full name.
+         */
+        CertificateOut: {
+            /** Code */
+            code: string;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Issued At
+             * Format: date-time
+             */
+            issued_at: string;
+            /** Name */
+            name: string;
         };
         /**
          * CheckoutIn
@@ -10299,6 +10502,100 @@ export interface operations {
             };
         };
     };
+    admin_certificates_admin_certificates_get: {
+        parameters: {
+            query?: {
+                cohort_id?: string | null;
+                course_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_issue_certificates_admin_certificates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CertificateIssueIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateListOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_withdraw_certificate_admin_certificates__certificate_id__withdraw_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                certificate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_class_group_admin_classes__class_id__courses__course_id__group_put: {
         parameters: {
             query?: never;
@@ -14286,6 +14583,37 @@ export interface operations {
             };
         };
     };
+    check_certificate_certificates__code__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                code: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateCheckOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     checkout_checkout_post: {
         parameters: {
             query?: never;
@@ -16441,6 +16769,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CaptureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_certificates_me_certificates_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateOut"][];
+                };
+            };
+        };
+    };
+    my_certificate_me_certificates__certificate_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                certificate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CertificateOut"];
                 };
             };
             /** @description Validation Error */
