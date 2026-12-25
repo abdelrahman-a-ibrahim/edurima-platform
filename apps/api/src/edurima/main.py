@@ -44,6 +44,7 @@ from edurima.modules.cohorts.young_router import admin_router as young_admin_rou
 from edurima.modules.cohorts.young_router import router as young_router
 from edurima.modules.community.router import router as community_router
 from edurima.modules.exercises.admin_router import router as exercises_admin_router
+from edurima.modules.exercises.instructor_router import router as teaching_router
 from edurima.modules.exercises.router import router as exercises_router
 from edurima.modules.family.router import router as family_router
 from edurima.modules.games.router import router as games_router
@@ -169,6 +170,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(enrollments_admin_router)
     app.include_router(exercises_router)
     app.include_router(exercises_admin_router)
+    app.include_router(teaching_router)
     app.include_router(games_router)
     app.include_router(family_router)
     app.include_router(leads_router)

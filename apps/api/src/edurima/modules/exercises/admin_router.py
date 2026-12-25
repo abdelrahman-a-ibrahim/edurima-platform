@@ -1,6 +1,5 @@
 """Exercises in the admin panel (#376): write, publish, delete, see results. Admin only."""
 
-from datetime import datetime
 from typing import Annotated
 from uuid import UUID
 
@@ -12,9 +11,9 @@ from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.modules.admin.service import record as audit
 from edurima.modules.admin.service import snapshot
 from edurima.modules.auth.deps import Principal, require_role
-from edurima.modules.auth.service import get_user_contacts
 from edurima.modules.exercises import admin
 from edurima.modules.exercises.models import Exercise, QuestionKind
+from edurima.modules.exercises.results import ExerciseResultsOut, results_page
 from edurima.modules.exercises.service import questions_of
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -75,34 +74,6 @@ class AdminExerciseOut(AdminExerciseIn):
     course_id: UUID
     tried: int
     solved: int
-
-
-class StudentResultOut(BaseModel):
-    """One student's tries."""
-
-    user_id: UUID
-    name: str
-    tries: int
-    best: int
-    total: int
-    solved: bool
-    last_at: datetime
-
-
-class QuestionResultOut(BaseModel):
-    """How many students had a question right in their first try."""
-
-    question_id: UUID
-    prompt_en: str
-    prompt_ar: str
-    right_first: int
-
-
-class ExerciseResultsOut(BaseModel):
-    """The results page of one exercise."""
-
-    students: list[StudentResultOut]
-    questions: list[QuestionResultOut]
 
 
 async def _out(session: AsyncSession, exercises: list[Exercise]) -> list[AdminExerciseOut]:
@@ -231,34 +202,4 @@ async def admin_exercise_results(
 ) -> ExerciseResultsOut:
     """Each student's best try, and which questions are hard."""
     exercise = await admin.get_exercise(session, exercise_id)
-    results = await admin.results_of(session, exercise.id)
-    contacts = await get_user_contacts(session, set(results))
-    students = []
-    for user_id, progress in results.items():
-        best, last = progress.best, progress.last
-        if best is None or last is None:
-            continue
-        students.append(
-            StudentResultOut(
-                user_id=user_id,
-                name=contacts[user_id].full_name if user_id in contacts else "",
-                tries=progress.used,
-                best=best.right_count,
-                total=best.total,
-                solved=progress.solved,
-                last_at=last.created_at,
-            )
-        )
-    firsts = [progress.attempts[0] for progress in results.values()]
-    return ExerciseResultsOut(
-        students=sorted(students, key=lambda s: s.name),
-        questions=[
-            QuestionResultOut(
-                question_id=q.id,
-                prompt_en=q.prompt_en,
-                prompt_ar=q.prompt_ar,
-                right_first=sum(a.results.get(str(q.id), False) for a in firsts),
-            )
-            for q in await questions_of(session, exercise.id)
-        ],
-    )
+    return await results_page(session, exercise.id)
