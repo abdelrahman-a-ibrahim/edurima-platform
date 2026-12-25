@@ -188,18 +188,16 @@ def test_reminders_are_enqueued_once_per_student(app_settings: Settings) -> None
     session_id = _first_session_id(cohort_id)
     _move_session(session_id, datetime.now(UTC) + timedelta(minutes=50))
     student = _student(app_settings)
-    _enroll(student, cohort_id)
+    user_id = _enroll(student, cohort_id)
 
     def count_jobs() -> int:
+        """1-hour reminders of this lecture for the student."""
         return int(
             _db(
                 lambda s: s.scalar(
                     select(func.count())
                     .select_from(Job)
-                    .where(
-                        Job.dedupe_key
-                        == f"reminder:1h:{session_id}:{student.get('/me').json()['id']}"
-                    )
+                    .where(Job.dedupe_key.startswith(f"reminder:1h:{session_id}:{user_id}:"))
                 )
             )
         )
@@ -208,6 +206,10 @@ def test_reminders_are_enqueued_once_per_student(app_settings: Settings) -> None
     _db(cohort_handlers.send_session_reminders)
     _db(cohort_handlers.send_session_reminders)
     assert count_jobs() == 1
+    # A lecture that moved is reminded again, for its new time (#423).
+    _move_session(session_id, datetime.now(UTC) + timedelta(minutes=30))
+    _db(cohort_handlers.send_session_reminders)
+    assert count_jobs() == 2
 
 
 @pytest.mark.parametrize("locale", ["en", "ar"])

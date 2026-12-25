@@ -120,6 +120,7 @@ class SessionInfo:
     starts_at: datetime
     duration_minutes: int
     status: str
+    updated_at: datetime
 
 
 def _info(c: Cohort, first_lecture_at: datetime | None) -> CohortInfo:
@@ -225,7 +226,14 @@ async def get_schedule(session: AsyncSession, cohort_id: UUID) -> list[SessionIn
     )
     return [
         SessionInfo(
-            s.id, s.position, s.title_en, s.title_ar, s.starts_at, s.duration_minutes, s.status
+            s.id,
+            s.position,
+            s.title_en,
+            s.title_ar,
+            s.starts_at,
+            s.duration_minutes,
+            s.status,
+            s.updated_at,
         )
         for s in rows
     ]

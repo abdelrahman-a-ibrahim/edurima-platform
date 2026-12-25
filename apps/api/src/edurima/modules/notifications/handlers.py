@@ -168,6 +168,36 @@ async def send_session_reminder(ctx: JobContext, payload: dict[str, Any]) -> Non
     await _send(f"session_reminder_{payload['kind']}", payload, context)
 
 
+@job_handler("notifications.send_schedule_change")
+async def send_schedule_change(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell a student or instructor which lectures moved, were cancelled or added (#423)."""
+    locale, timezone = payload.get("locale", "ar"), payload["timezone"]
+
+    def when(value: str | None) -> str:
+        """A lecture's time in the group's time zone; the list's heading names the city."""
+        return format_when(value, timezone, locale, with_city=False) if value else ""
+
+    await _send(
+        "schedule_change",
+        payload,
+        {
+            "name": payload["name"],
+            **_group(payload, locale),
+            "timezone": zone_name(timezone, locale),
+            "changes": [
+                {
+                    "kind": x["kind"],
+                    "title": x["title_ar"] if locale == "ar" else x["title_en"],
+                    "before": when(x["before"]),
+                    "after": when(x["after"]),
+                }
+                for x in payload["changes"]
+            ],
+            "link": payload["link"],
+        },
+    )
+
+
 @job_handler("notifications.send_payment_receipt")
 async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email the receipt when a payment is confirmed (enqueued by billing, #114)."""

@@ -84,6 +84,7 @@ async function EditCohort({ params }: { params: Params }) {
           lectures={c.sessions}
           canDelete={c.seats_taken === 0 && c.status !== "private"}
           closed={closed}
+          notifies={!closed && c.status !== "draft"}
           t={text}
         />
       </section>

@@ -1,4 +1,4 @@
-"""Cohort background work: session reminders (#132), waitlist offers (#127), group alerts (#371).
+"""Cohort background work: reminders, waitlist offers, group alerts, schedule changes.
 
 Session reminders go out 24 hours and 1 hour before each lecture.
 
@@ -20,7 +20,7 @@ from edurima.core.queue.registry import periodic_task
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contacts
 from edurima.modules.catalog.service import get_courses
-from edurima.modules.cohorts import alerts, service
+from edurima.modules.cohorts import alerts, changes, service
 from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.learning.service import list_cohort_members
 
@@ -80,8 +80,9 @@ async def send_session_reminders(session: AsyncSession) -> int:
                     "link": f"{settings.web_base_url}/{contact.locale}/dashboard",
                 },
                 tenant_id=current_tenant(),
-                # One reminder of each kind per student per session, ever.
-                dedupe_key=f"reminder:{kind}:{s.id}:{user_id}",
+                # One reminder of each kind per student per start time: a lecture
+                # that moved is reminded again for its new time (#423).
+                dedupe_key=f"reminder:{kind}:{s.id}:{user_id}:{int(s.starts_at.timestamp())}",
             )
     return considered
 
@@ -106,3 +107,9 @@ async def send_group_alerts(session: AsyncSession) -> int:
     Every five minutes: an admin who opens a group by mistake has a moment to close it.
     """
     return await alerts.send_due(session)
+
+
+@periodic_task("cohorts.schedule_changes", every_seconds=60)
+async def send_schedule_changes(session: AsyncSession) -> int:
+    """Email groups whose lectures moved, were cancelled or were added (#423)."""
+    return await changes.announce(session)

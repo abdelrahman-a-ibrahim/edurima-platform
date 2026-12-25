@@ -14,11 +14,11 @@ Rules that keep running cohorts safe:
 """
 
 import secrets
-from datetime import date, datetime
+from datetime import UTC, date, datetime
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
@@ -190,6 +190,17 @@ async def _apply_status(
         if cohort.price_egp_minor is None and not course_price:
             raise ConflictError("Set a price first.", reason="no_price")
         target = "full" if cohort.seats_taken >= cohort.seat_limit else "open"
+    if cohort.status == "draft" and target != "draft":
+        # The schedule as it is now is the first one people see: no email about it (#423).
+        await session.execute(
+            update(CohortSession)
+            .where(
+                CohortSession.tenant_id == current_tenant(),
+                CohortSession.cohort_id == cohort.id,
+                CohortSession.status == "scheduled",
+            )
+            .values(announced_starts_at=CohortSession.starts_at, changed_at=None)
+        )
     cohort.status = target
 
 
@@ -245,6 +256,8 @@ async def add_session(
         duration_minutes=duration_minutes,
         status="scheduled",
         room_name=_new_room_name(),
+        # Students hear about it once the schedule settles (#423).
+        changed_at=datetime.now(UTC),
     )
     session.add(lecture)
     await session.flush()
@@ -271,6 +284,13 @@ async def update_session(
     lecture = await get_session_row(session, session_id)
     if lecture.status != "scheduled":
         raise ConflictError("Only upcoming lectures can be changed.", reason="not_scheduled")
+    moved = "starts_at" in changes and changes["starts_at"] != lecture.starts_at
+    if moved or changes.get("status") == "cancelled":
+        # Remember what people were told before it changes (#423): a lecture that
+        # was never marked as changed is known at its current time.
+        if lecture.announced_starts_at is None and lecture.changed_at is None:
+            lecture.announced_starts_at = lecture.starts_at
+        lecture.changed_at = datetime.now(UTC)
     for key in ("title_en", "title_ar", "starts_at", "duration_minutes"):
         if key in changes:
             setattr(lecture, key, changes[key])
