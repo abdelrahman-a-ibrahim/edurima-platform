@@ -132,6 +132,7 @@ The FastAPI service that holds all business logic. It is a **modular monolith**:
 | `catalog` | Courses, pricing, publishing |
 | `cohorts` | Cohorts, sessions, seats, waitlist, join links |
 | `learning` | Enrollments, lesson access, weekly drip, progress (phase 2) |
+| `community` | Spaces, posts, questions and answers between members, moderation |
 | `billing` | Orders, coupons, the payment-provider adapters (Paymob, InstaPay, Paddle) |
 | `media` | Video upload, transcoding jobs, signed playback URLs |
 | `notifications` | Emails, calendar invites, session reminders (through the queue) |
@@ -220,7 +221,7 @@ flowchart LR
 | Backend | **Python 3.12, FastAPI**, SQLAlchemy 2, Alembic, Pydantic v2 | Fast to build, typed, automatic OpenAPI docs; Python is the team's strongest language |
 | Frontend | **Next.js 16** (App Router, Cache Components, TypeScript), built-in i18n (`[lang]` routes + proxy + dictionaries), Tailwind v4 | Server-side rendering for SEO, a mature i18n/RTL story, and the biggest ecosystem, which matters when the LMS is sold |
 | Database | **PostgreSQL 16** via the CloudNativePG operator | Reliable and relational; row-level security later enforces tenant isolation |
-| Runtime | **k3s** on an Oracle Cloud Always Free ARM VM (2 OCPU, 12 GB, account on Pay As You Go with a $1 budget alert) | Production-grade Kubernetes on a free VM; the same cluster later hosts student labs. Fits ~9–10 GB at launch; CPU during live lectures is the limit, so Jitsi moves out first. Setup and limits: [`docs/runbooks/oracle-cloud-setup.md`](docs/runbooks/oracle-cloud-setup.md) |
+| Runtime | **k3s** on an Oracle Cloud Always Free ARM VM (2 OCPU, 12 GB, free account without the Pay As You Go upgrade) | Production-grade Kubernetes on a free VM; the same cluster later hosts student labs. Fits ~9–10 GB at launch; CPU during live lectures is the limit, so Jitsi moves out first. Setup and limits: [`docs/runbooks/oracle-cloud-setup.md`](docs/runbooks/oracle-cloud-setup.md) |
 | Delivery | **Argo CD** (GitOps), **GitHub Actions**, **GHCR** | Every deploy is a git commit, and rollbacks are a revert; images are built for ARM64 and AMD64 |
 | Ingress / TLS | Traefik, cert-manager, Let's Encrypt | Free, automatic HTTPS |
 | Secrets | Sealed Secrets (or SOPS) | Secrets can be stored encrypted in git and stay safe |
@@ -308,7 +309,7 @@ Paid content is **never** put on YouTube or any public host. Phase 1 cohort reco
 
 | Item | Year-1 cost |
 | --- | --- |
-| Server (Oracle Always Free ARM VM, 2 OCPU / 12 GB) | $0 (Pay As You Go account, $1 budget alert) |
+| Server (Oracle Always Free ARM VM, 2 OCPU / 12 GB) | $0 (free account; it cannot be charged) |
 | Database, monitoring, CI/CD (self-hosted / GitHub free) | $0 |
 | Video storage and delivery (R2, 10 GB free, no egress fees) | $0 at launch size |
 | DNS, CDN, landing page | $0 |
@@ -334,20 +335,32 @@ Paid content is **never** put on YouTube or any public host. Phase 1 cohort reco
 
 ## 12. Local development
 
-The application code is being scaffolded under ticket #1. Once it lands:
+You need Docker (or Colima), `uv`, `pnpm` and Node. The whole stack runs with Docker Compose: PostgreSQL, Valkey, Mailpit, MinIO, the API, the worker and the web app, with hot reload.
+
+First time:
 
 ```sh
-make dev      # Postgres + API + web with hot reload (Docker Compose)
-make test     # API and web test suites
-make lint     # ruff, mypy, eslint, prettier
+make setup                    # dependencies, git hooks and .env
+docker compose up -d --build  # start everything
+cd apps/api
+export DATABASE_URL=postgresql+asyncpg://edurima:edurima-dev-only@localhost:5432/edurima
+uv run alembic upgrade head   # create the tables
+uv run python -m edurima.seed # the admin account; prints its password once
+uv run python -m edurima.demo # optional: small demo data; prints its password once
 ```
 
-To preview the temporary landing page today:
+After that, `docker compose up -d` is enough. After `git pull`, run `docker compose up -d --build` and `alembic upgrade head` again.
 
-```sh
-python3 -m http.server 8080 --directory apps/temp-landing-page/dist
-# open http://localhost:8080
-```
+| Address | What it is |
+| --- | --- |
+| http://localhost:3000 | The website |
+| http://localhost:8000/docs | The API |
+| http://localhost:8025 | Every email the platform sends (nothing leaves your computer) |
+| http://localhost:9001 | Stored files |
+
+The demo data has one NextGen course with a group, one school with a class, and seven accounts: an instructor, a school manager, a teacher, a guardian and three children. Managers, teachers, instructors and admins are asked to set up an authenticator app the first time. `uv run python -m edurima.demo --remove` takes the data away again. It refuses to run on a server.
+
+Checks: `make test` and `make lint`. Tests need their own database; see [`apps/api/README.md`](apps/api/README.md).
 
 ---
 

@@ -81,7 +81,17 @@ async def main() -> None:
                 "link": f"{data['link'].rsplit('/', 1)[0]}/checkout/k8s-jan-2027",
             },
         )
-    print("Sent 18 emails. Open http://localhost:8025")
+        await h.send_community_activity(
+            ctx,
+            {
+                **data,
+                "kind": "comment",
+                "actor": "Mona A.",
+                "post_title": "Why does my pod restart?",
+                "settings_link": data["link"],
+            },
+        )
+    print("Sent 20 emails. Open http://localhost:8025")
 
 
 if __name__ == "__main__":

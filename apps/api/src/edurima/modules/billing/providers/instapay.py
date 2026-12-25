@@ -9,7 +9,7 @@ paid (#107). There is no webhook; seats are held longer to allow the check.
 import secrets
 
 from edurima.core.config import Settings
-from edurima.modules.billing.ports import CheckoutRequest, CheckoutResult
+from edurima.modules.billing.ports import CheckoutRequest, CheckoutResult, PaymentResult
 
 # Unambiguous characters (no 0/O, 1/I/L) so codes are easy to type from a phone.
 _ALPHABET = "23456789ABCDEFGHJKMNPQRSTUVWXYZ"
@@ -25,6 +25,7 @@ class InstaPayProvider:
 
     name = "instapay"
     currencies = frozenset({"EGP"})
+    hosted = False
 
     def __init__(self, settings: Settings) -> None:
         """Read the InstaPay address and hold time from settings."""
@@ -44,3 +45,7 @@ class InstaPayProvider:
                 "reference_code": code,
             },
         )
+
+    async def find_payment(self, provider_ref: str) -> PaymentResult | None:
+        """A transfer can't be looked up: an admin confirms it."""
+        return None

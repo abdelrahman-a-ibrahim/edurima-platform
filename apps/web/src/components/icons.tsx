@@ -19,6 +19,26 @@ const base = {
   "aria-hidden": true,
 };
 
+export const TrophyIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M7 4h10v6a5 5 0 0 1-10 0Z" />
+    <path d="M7 6H4v1a3 3 0 0 0 3 3M17 6h3v1a3 3 0 0 1-3 3M12 15v3M8 21h8M9 21c0-2 1-3 3-3s3 1 3 3" />
+  </svg>
+);
+
+export const GameIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M7 7h10a5 5 0 0 1 5 5v2a3 3 0 0 1-5.4 1.8L15.5 14h-7l-1.1 1.8A3 3 0 0 1 2 14v-2a5 5 0 0 1 5-5Z" />
+    <path d="M8 9v3M6.5 10.5h3M15 10h.01M17.5 11.5h.01" />
+  </svg>
+);
+
+export const BuildingIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M5 21V5l7-2 7 2v16M3 21h18M10 21v-4h4v4M9 8h.01M15 8h.01M9 12h.01M15 12h.01" />
+  </svg>
+);
+
 export const MoonIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M20.7 13.4A9 9 0 0 1 10.6 3.3a9 9 0 1 0 10.1 10.1Z" />
@@ -91,10 +111,33 @@ export const ReceiptIcon = (p: IconProps) => (
   </svg>
 );
 
+export const ChatIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M21 12a8 8 0 0 1-8 8H4l2.2-3A8 8 0 1 1 21 12Z" />
+    <path d="M9 11h8m-8 4h5" />
+  </svg>
+);
+
 export const BookIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M4 5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2Z" />
     <path d="M4 19V5M9 7h6" />
+  </svg>
+);
+
+/** Stacked layers: a series of courses (#324). */
+export const LayersIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="m12 3 9 5-9 5-9-5Z" />
+    <path d="m3 12.5 9 5 9-5M3 17l9 5 9-5" />
+  </svg>
+);
+
+/** A clipboard with a list: work to follow (#385). */
+export const ClipboardIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <rect x="5" y="4" width="14" height="17" rx="2" />
+    <path d="M9 4V3h6v1M9 11h6M9 15h4" />
   </svg>
 );
 
@@ -139,6 +182,12 @@ export const ShieldIcon = (p: IconProps) => (
   </svg>
 );
 
+export const TeachIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M3 4h18M5 4v11h14V4M12 15v5M8 20h8M9 11l2-2 2 1 2-3" />
+  </svg>
+);
+
 export const LogoutIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" />
@@ -156,5 +205,18 @@ export const SettingsIcon = (p: IconProps) => (
     <path d="M4 7h10M18 7h2M4 17h2M10 17h10" />
     <circle cx="16" cy="7" r="2" />
     <circle cx="8" cy="17" r="2" />
+  </svg>
+);
+
+export const LockIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M6 11h12v9H6Z" />
+    <path d="M8 11V8a4 4 0 0 1 8 0v3" />
+  </svg>
+);
+
+export const PlayIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M8 5v14l11-7Z" />
   </svg>
 );

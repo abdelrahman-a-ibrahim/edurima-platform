@@ -10,6 +10,8 @@ export type Problem = {
   detail?: string;
   reason?: string;
   request_id?: string;
+  /** The other order, with `unpaid_order`. */
+  order_id?: string;
   errors?: { field: string; message: string }[];
 };
 

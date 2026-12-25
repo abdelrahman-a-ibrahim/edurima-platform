@@ -100,6 +100,13 @@ YAML
     syncOptions: [ServerSideApply=true]
 YAML
 } > "$WORK/self.yaml"
+# Argo CD creates the "default" project moments after it starts. An Application
+# applied before that stays in InvalidSpecError, so wait for the project.
+for _ in $(seq 1 60); do
+  k -n argocd get appproject default >/dev/null 2>&1 && break
+  sleep 2
+done
+k -n argocd get appproject default >/dev/null || fail "the default project was never created"
 k apply -f - < "$WORK/self.yaml" >/dev/null
 # No Ingress controller runs here, so the Ingress never gets an address and
 # Argo CD keeps it "Progressing". Every other resource must be Healthy.

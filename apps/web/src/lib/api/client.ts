@@ -40,7 +40,7 @@ const csrf: Middleware = {
  * the same build works in every environment (#58). During server rendering
  * the environment is read directly.
  */
-function apiBaseUrl(): string {
+export function apiBaseUrl(): string {
   const fromPage =
     typeof document === "undefined" ? undefined : document.documentElement.dataset.apiUrl;
   return fromPage ?? process.env.PUBLIC_API_URL ?? "http://localhost:8000";

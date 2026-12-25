@@ -2,7 +2,7 @@
 /**
  * Logged-in account area of the header (#219), the way large learning sites
  * do it: "My learning" as a plain link (highlighted on its pages) and a round
- * initial that opens a small menu with My learning, Admin (admins only) and
+ * initial that opens a small menu with My learning, Community, My groups (instructors), Admin (admins only) and
  * Log out. The current page is highlighted in the menu too.
  *
  * Built on <details> (works before JavaScript loads); a click on any link or
@@ -14,10 +14,12 @@ import { useEffect, useRef } from "react";
 
 import {
   BookIcon,
+  ChatIcon,
   ChevronDownIcon,
   LogoutIcon,
   SettingsIcon,
   ShieldIcon,
+  TeachIcon,
 } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 import { activeHref } from "@/components/nav-links";
@@ -25,11 +27,16 @@ import { cn } from "@/lib/cn";
 
 type Props = {
   name: string;
-  email: string;
+  /** Email, or a child's username (#373). */
+  login: string;
   isAdmin: boolean;
   locale: string;
   labels: {
     dashboard: string;
+    /** Null while the community is switched off. */
+    community: string | null;
+    /** Null for people who don't teach (#405). */
+    teaching: string | null;
     admin: string;
     settings: string;
     logout: string;
@@ -38,13 +45,19 @@ type Props = {
   };
 };
 
-export function AccountMenu({ name, email, isAdmin, locale, labels }: Props) {
+export function AccountMenu({ name, login, isAdmin, locale, labels }: Props) {
   const ref = useRef<HTMLDetailsElement>(null);
   const pathname = usePathname() ?? "";
   const dashboard = `/${locale}/dashboard`;
   const admin = `/${locale}/admin`;
   const items = [
     { href: dashboard, label: labels.dashboard, icon: <BookIcon /> },
+    ...(labels.community
+      ? [{ href: `/${locale}/community`, label: labels.community, icon: <ChatIcon /> }]
+      : []),
+    ...(labels.teaching
+      ? [{ href: `/${locale}/teaching`, label: labels.teaching, icon: <TeachIcon /> }]
+      : []),
     ...(isAdmin ? [{ href: admin, label: labels.admin, icon: <ShieldIcon /> }] : []),
     { href: `/${locale}/settings`, label: labels.settings, icon: <SettingsIcon /> },
   ];
@@ -61,13 +74,13 @@ export function AccountMenu({ name, email, isAdmin, locale, labels }: Props) {
   }, []);
 
   return (
-    <div className="ms-2 hidden items-center gap-2 md:flex">
+    <div className="ms-2 hidden items-center gap-2 lg:flex">
       {/* "My learning", highlighted while you're on it. */}
       <Link
         href={dashboard}
         aria-current={active === dashboard ? "page" : undefined}
         className={cn(
-          "rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold transition",
+          "rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition",
           active === dashboard
             ? "border-ink bg-surface text-accent -translate-y-0.5 shadow-[var(--shadow-chunky-sm)]"
             : "hover:bg-surface-2 hover:text-accent border-transparent",
@@ -103,7 +116,7 @@ export function AccountMenu({ name, email, isAdmin, locale, labels }: Props) {
           <div className="border-stroke mb-1 border-b px-3 pt-2 pb-3">
             <p className="truncate font-semibold">{name}</p>
             <p className="text-ink-muted truncate text-xs">
-              <bdi dir="ltr">{email}</bdi>
+              <bdi dir="ltr">{login}</bdi>
             </p>
           </div>
           {items.map((item) => (

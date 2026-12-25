@@ -5,7 +5,7 @@
  * Submits POST /checkout with an Idempotency-Key that stays the same for this
  * page visit, so a double click or a retry after a network error returns the
  * same order instead of holding a second seat. On success it opens the order
- * page, which shows how to pay.
+ * page, which shows how to pay, or goes straight to Paymob's page (#101).
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
@@ -22,12 +22,19 @@ import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, withRefresh } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
 import { cn } from "@/lib/cn";
+import { openPaymentPage } from "@/lib/payment";
 
 type Method = "instapay" | "paymob";
 
 type Props = {
   locale: Locale;
-  cohortId: string;
+  /** A seat in a group (for the visitor's child, #374), a recorded course (#30), or a series with the chosen groups (#326). */
+  item:
+    | { cohort_id: string; student_id?: string }
+    | { course_id: string }
+    | { series_id: string; cohort_ids: string[] };
+  /** Why the form can't be sent yet (e.g. a group is not chosen); shown by the button. */
+  blocked?: string;
   /** Whether Paymob (cards, wallets) is switched on (config/features.ts). */
   paymobAvailable: boolean;
   t: Pick<Dictionary, "checkout" | "errors">;
@@ -41,7 +48,7 @@ function withLinks(template: string, links: Record<string, ReactNode>): ReactNod
   });
 }
 
-export function CheckoutForm({ locale, cohortId, paymobAvailable, t }: Props) {
+export function CheckoutForm({ locale, item, blocked, paymobAvailable, t }: Props) {
   const schema = z.object({
     method: z.enum(["instapay", "paymob"]),
     coupon: z.string().trim().max(40),
@@ -51,7 +58,7 @@ export function CheckoutForm({ locale, cohortId, paymobAvailable, t }: Props) {
 
   const router = useRouter();
   // One key per page visit: retries reuse it (see the API's idempotency rules).
-  const [idempotencyKey] = useState(() => crypto.randomUUID());
+  const [idempotencyKey, setIdempotencyKey] = useState(() => crypto.randomUUID());
   const [problem, setProblem] = useState<Problem | null>(null);
   const { register, handleSubmit, formState, control, setError } = useForm<Values>({
     resolver: zodResolver(schema),
@@ -62,22 +69,32 @@ export function CheckoutForm({ locale, cohortId, paymobAvailable, t }: Props) {
   // Create the order (holds a seat) and go to its page.
   async function onSubmit(values: Values) {
     setProblem(null);
-    // Only InstaPay is wired today; Paymob arrives with #17 (its option is disabled).
-    const provider = values.method;
-    if (provider !== "instapay") return;
     const { data, error, response } = await withRefresh(() =>
       api.POST("/checkout", {
         params: { header: { "idempotency-key": idempotencyKey } },
         body: {
-          cohort_id: cohortId,
-          provider,
-          // InstaPay takes Egyptian pounds; USD arrives with Paddle (#31).
+          cohort_ids: [], // Only a series sends groups.
+          ...item,
+          provider: values.method,
+          // Both methods take Egyptian pounds; USD arrives with Paddle (#31).
           currency: "EGP",
           coupon_code: values.coupon.trim() || null,
         },
       }),
     );
     if (response.ok && data) {
+      // The browser can bring this form back as it was. Booking again after this
+      // order was cancelled or ended must not return the old order.
+      setIdempotencyKey(crypto.randomUUID());
+      // Cards and wallets are paid on Paymob's page. If it can't open now, the
+      // order page has a button to try again.
+      if (
+        data.status === "pending" &&
+        data.provider === "paymob" &&
+        !(await openPaymentPage(data.id, locale))
+      ) {
+        return;
+      }
       router.push(`/${locale}/orders/${data.id}`);
       return;
     }
@@ -87,6 +104,8 @@ export function CheckoutForm({ locale, cohortId, paymobAvailable, t }: Props) {
       setError("coupon", { message: errorMessage(t, p) });
     } else {
       setProblem(p);
+      // Seats may have changed since the page loaded.
+      router.refresh();
     }
   }
 
@@ -117,6 +136,15 @@ export function CheckoutForm({ locale, cohortId, paymobAvailable, t }: Props) {
               className="mt-2 inline-block font-semibold underline"
             >
               {t.checkout.goToLearning}
+            </Link>
+          )}
+          {/* An unpaid order for the same course: pay that one, or let it end. */}
+          {problem.code === "unpaid_order" && problem.order_id && (
+            <Link
+              href={`/${locale}/orders/${problem.order_id}`}
+              className="mt-2 inline-block font-semibold underline"
+            >
+              {t.checkout.openOrder}
             </Link>
           )}
         </Alert>
@@ -204,7 +232,8 @@ export function CheckoutForm({ locale, cohortId, paymobAvailable, t }: Props) {
         )}
       </div>
 
-      <Button type="submit" disabled={formState.isSubmitting}>
+      {blocked && <p className="text-ink-muted text-sm">{blocked}</p>}
+      <Button type="submit" disabled={formState.isSubmitting || Boolean(blocked)}>
         {t.checkout.submit}
       </Button>
     </form>

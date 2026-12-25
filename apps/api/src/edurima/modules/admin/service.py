@@ -24,7 +24,27 @@ from edurima.modules.auth.deps import Principal, client_ip
 from edurima.modules.auth.service import get_user_contact
 
 # Target kinds that can appear in the log (the admin page translates them).
-TARGET_TYPES = ("order", "coupon", "course", "cohort", "session", "lead", "video")
+TARGET_TYPES = (
+    "order",
+    "coupon",
+    "course",
+    "cohort",
+    "session",
+    "lead",
+    "video",
+    "lesson",
+    "series",
+    "user",
+    "community_space",
+    "community_post",
+    "community_comment",
+    "exercise",
+    "game",
+    "points",
+    "organisation",
+    "agreement",
+    "project",
+)
 
 # Long texts (course descriptions) are cut to this many characters in the log:
 # the entry shows that they changed without copying whole pages.

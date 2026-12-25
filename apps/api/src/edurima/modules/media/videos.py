@@ -14,6 +14,7 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import CursorResult, or_, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
@@ -79,6 +80,39 @@ async def start_upload(
     return video
 
 
+async def from_stored_file(
+    session: AsyncSession, storage: ObjectStorage, *, title: str, key: str
+) -> Video | None:
+    """Make a video from an MP4 that is already in private storage (#30).
+
+    The file is not copied and stays with its owner (a lecture): deleting the
+    video later leaves it. A file that already has a video returns that one.
+    ``None`` means the file is gone.
+    """
+    known: Video | None = await session.scalar(
+        select(Video)
+        .where(Video.tenant_id == current_tenant(), Video.source_key == key)
+        .order_by(Video.id)
+        .limit(1)
+    )
+    if known is not None:
+        return known
+    info = await storage.head(key)
+    if info is None:
+        return None
+    video = Video(
+        tenant_id=current_tenant(),
+        title=title,
+        source_key=key,
+        source_bytes=info.size,
+        # Nothing to upload: the transcoder takes it from here.
+        status="uploaded",
+    )
+    session.add(video)
+    await session.flush()
+    return video
+
+
 async def get_video(session: AsyncSession, video_id: UUID, *, lock: bool = False) -> Video:
     """One video of the current tenant."""
     query = select(Video).where(Video.tenant_id == current_tenant(), Video.id == video_id)
@@ -86,6 +120,11 @@ async def get_video(session: AsyncSession, video_id: UUID, *, lock: bool = False
     if video is None:
         raise NotFoundError("Video not found.")
     return video
+
+
+async def find_marked(session: AsyncSession, video_id: UUID) -> Video | None:
+    """A video of any tenant, for the tool that traces leaks (#165)."""
+    return await session.get(Video, video_id)
 
 
 async def list_videos(
@@ -132,24 +171,38 @@ def retry(video: Video) -> None:
     video.status, video.error, video.attempts = "uploaded", None, 0
 
 
+async def delete_files_later(session: AsyncSession, prefix: str) -> None:
+    """Delete a folder in the background, if this transaction commits.
+
+    It happens twice, an hour apart: an upload that was still running (a
+    transcoder, a browser) may have finished after the first time.
+    """
+    for delay in (timedelta(), timedelta(hours=1)):
+        await enqueue_job(session, DELETE_JOB, {"prefix": prefix}, run_at=datetime.now(UTC) + delay)
+
+
 async def delete_video(session: AsyncSession, storage: ObjectStorage, video: Video) -> None:
     """Delete the video; its files follow in the background.
 
-    The files are deleted by a job in the same transaction. It is repeated after
-    an hour: a transcoder that was still running may have uploaded in between.
+    A transcoder that is still running loses its claim and stops.
     """
-    if video.upload_id is not None:
-        await storage.abort_multipart(video.source_key, video.upload_id)
     prefix = video_prefix(video.tenant_id, video.id)
-    await session.delete(video)
-    for delay in (timedelta(), timedelta(hours=1)):
-        await enqueue_job(session, DELETE_JOB, {"prefix": prefix}, run_at=datetime.now(UTC) + delay)
+    source_key, upload_id = video.source_key, video.upload_id
+    try:
+        await session.delete(video)
+        await session.flush()
+    except IntegrityError as error:
+        # A foreign key still points here (the savepoint of the request is rolled back).
+        raise ConflictError("A lesson uses this video.", reason="video_in_use") from error
+    if upload_id is not None:
+        await storage.abort_multipart(source_key, upload_id)
+    await delete_files_later(session, prefix)
 
 
 async def drop_abandoned_uploads(
     session: AsyncSession, storage: ObjectStorage, settings: Settings
 ) -> int:
-    """Delete uploads nobody finished: their parts cost storage. Every tenant."""
+    """Delete uploads nobody finished: their parts cost storage."""
     cutoff = datetime.now(UTC) - timedelta(hours=settings.video_upload_expiry_hours)
     videos = await session.scalars(
         select(Video)
@@ -232,6 +285,7 @@ async def save_result(
     duration_seconds: float,
     renditions: list[dict[str, object]],
     content_key: bytes,
+    mark_key: bytes | None = None,
 ) -> bool:
     """Publish the finished stream."""
     return await _update_claimed(
@@ -244,6 +298,7 @@ async def save_result(
         duration_seconds=duration_seconds,
         renditions=renditions,
         content_key=content_key,
+        mark_key=mark_key,
         output_prefix=work.output_prefix,
     )
 

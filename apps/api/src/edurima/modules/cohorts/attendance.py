@@ -20,16 +20,20 @@ room at once is the usual sign of a shared account.
 from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import UTC, datetime, timedelta
+from typing import Literal
 from uuid import UUID
 
 from sqlalchemy import func, select, update
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from edurima.core.config import Settings
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contacts
+from edurima.modules.cohorts.live import join_window
 from edurima.modules.cohorts.models import CohortSession, SessionAttendance
-from edurima.modules.learning.service import list_cohort_members
+from edurima.modules.learning.service import list_cohort_members, list_enrollment_dates
+from edurima.modules.points.service import award
 
 # A reconnect can show the new stay a little before Jitsi drops the old one.
 # Overlaps shorter than this are reconnects, not a second device.
@@ -94,7 +98,24 @@ async def record_stay(
         },
     )
     await session.execute(stmt)
+    if left_at is not None:
+        await _award_if_attended(session, lecture, user_id)
     return True
+
+
+async def _award_if_attended(session: AsyncSession, lecture: CohortSession, user_id: UUID) -> None:
+    """Points for a lecture (#377) once the closed stays add up to half its planned length."""
+    rows = await session.execute(
+        select(SessionAttendance.joined_at, SessionAttendance.left_at).where(
+            SessionAttendance.tenant_id == current_tenant(),
+            SessionAttendance.session_id == lecture.id,
+            SessionAttendance.user_id == user_id,
+            SessionAttendance.left_at.is_not(None),
+        )
+    )
+    stays = [(joined, left) for joined, left in rows]
+    if stays and merge_stays(stays, datetime.now(UTC)).minutes * 2 >= lecture.duration_minutes:
+        await award(session, user_id, "lecture", lecture.id)
 
 
 async def close_room(session: AsyncSession, *, room_name: str, closed_at: datetime) -> int:
@@ -105,7 +126,7 @@ async def close_room(session: AsyncSession, *, room_name: str, closed_at: dateti
     lecture = await _session_for_room(session, room_name)
     if lecture is None:
         return 0
-    result = await session.execute(
+    closed = await session.scalars(
         update(SessionAttendance)
         .where(
             SessionAttendance.tenant_id == current_tenant(),
@@ -114,8 +135,12 @@ async def close_room(session: AsyncSession, *, room_name: str, closed_at: dateti
             SessionAttendance.joined_at <= closed_at,
         )
         .values(left_at=closed_at, updated_at=func.now())
+        .returning(SessionAttendance.user_id)
     )
-    return result.rowcount or 0  # type: ignore[attr-defined]
+    users = list(closed)
+    for user_id in set(users):
+        await _award_if_attended(session, lecture, user_id)
+    return len(users)
 
 
 # ---------------------------------------------------------------------------
@@ -229,3 +254,124 @@ async def attendance_report(
         )
     report.sort(key=lambda r: (not r.enrolled, r.name.casefold(), r.email))
     return report
+
+
+# ---------------------------------------------------------------------------
+# One student (#378)
+# ---------------------------------------------------------------------------
+
+# "unknown": the time has passed, but nobody started the lecture and the student
+# never joined it, so it may not have taken place. We don't call that an absence.
+LectureState = Literal["coming", "open", "attended", "missed", "cancelled", "unknown"]
+
+
+@dataclass(frozen=True)
+class StudentLecture:
+    """One lecture of a student's group, and whether they were there."""
+
+    id: UUID
+    cohort_id: UUID
+    position: int
+    title_en: str
+    title_ar: str
+    starts_at: datetime
+    duration_minutes: int
+    state: LectureState
+    # Minutes in the room; 0 when they never joined.
+    minutes: int
+
+
+def _state(lecture: CohortSession, joined: bool, window: str) -> LectureState:
+    """Where a lecture stands for one student; ``window`` is the join window's reason."""
+    if window == "cancelled":
+        return "cancelled"
+    if window == "not_open_yet":
+        return "coming"
+    if window == "open":
+        return "open"
+    if joined:
+        return "attended"
+    return "unknown" if lecture.status == "scheduled" else "missed"
+
+
+async def lectures_of(
+    session: AsyncSession, settings: Settings, user_id: UUID, now: datetime | None = None
+) -> list[StudentLecture]:
+    """Every lecture of the student's groups, by time."""
+    places = {user_id: await list_enrollment_dates(session, user_id)}
+    return (await lectures_of_many(session, settings, places, now))[user_id]
+
+
+async def lectures_of_many(
+    session: AsyncSession,
+    settings: Settings,
+    places: dict[UUID, dict[UUID, datetime]],
+    now: datetime | None = None,
+) -> dict[UUID, list[StudentLecture]]:
+    """The lectures of several students, by time, with two queries (#384).
+
+    ``places`` says since when each student is in which groups. Lectures that were
+    over before a student got their place are left out: they are not absences.
+    """
+    now = now or datetime.now(UTC)
+    lectures = list(
+        await session.scalars(
+            select(CohortSession)
+            .where(
+                CohortSession.tenant_id == current_tenant(),
+                CohortSession.cohort_id.in_({c for mine in places.values() for c in mine}),
+            )
+            .order_by(CohortSession.starts_at, CohortSession.position)
+        )
+    )
+    rows = await session.execute(
+        select(
+            SessionAttendance.user_id,
+            SessionAttendance.session_id,
+            SessionAttendance.joined_at,
+            SessionAttendance.left_at,
+        ).where(
+            SessionAttendance.tenant_id == current_tenant(),
+            SessionAttendance.user_id.in_(places),
+            SessionAttendance.session_id.in_([x.id for x in lectures]),
+        )
+    )
+    stays: dict[tuple[UUID, UUID], list[tuple[datetime, datetime | None]]] = {}
+    for user_id, session_id, joined, left in rows:
+        stays.setdefault((user_id, session_id), []).append((joined, left))
+    return {
+        user_id: [
+            _student_lecture(lecture, stays.get((user_id, lecture.id)), settings, now)
+            for lecture in lectures
+            if lecture.cohort_id in since
+            and ((user_id, lecture.id) in stays or _planned_end(lecture) > since[lecture.cohort_id])
+        ]
+        for user_id, since in places.items()
+    }
+
+
+def _planned_end(lecture: CohortSession) -> datetime:
+    """When the lecture ends if nobody ends it."""
+    return lecture.starts_at + timedelta(minutes=lecture.duration_minutes)
+
+
+def _student_lecture(
+    lecture: CohortSession,
+    mine: list[tuple[datetime, datetime | None]] | None,
+    settings: Settings,
+    now: datetime,
+) -> StudentLecture:
+    """One lecture for a student who was in the room at these times."""
+    # A lost leave event must not count for hours: stop at the end of the lecture.
+    open_until = lecture.ended_at or min(now, _planned_end(lecture))
+    return StudentLecture(
+        id=lecture.id,
+        cohort_id=lecture.cohort_id,
+        position=lecture.position,
+        title_en=lecture.title_en,
+        title_ar=lecture.title_ar,
+        starts_at=lecture.starts_at,
+        duration_minutes=lecture.duration_minutes,
+        state=_state(lecture, mine is not None, join_window(lecture, settings, now).reason),
+        minutes=merge_stays(mine, open_until).minutes if mine else 0,
+    )

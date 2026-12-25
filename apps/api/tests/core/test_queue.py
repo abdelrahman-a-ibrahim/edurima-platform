@@ -17,7 +17,8 @@ from edurima.core.queue.metrics import sample_queue_metrics
 from edurima.core.queue.models import Job, OutboxEvent
 from edurima.core.queue.outbox import publish_event
 from edurima.core.queue.periodic import PeriodicRunner
-from edurima.core.queue.postgres import claim_jobs, enqueue, relay_outbox, run_job
+from edurima.core.queue.postgres import claim_jobs, drop_queued, enqueue, relay_outbox, run_job
+from edurima.core.tenancy import reset_current_tenant, set_current_tenant
 from edurima.core.tenants.models import Tenant
 from tests.conftest import TEST_DATABASE_URL, requires_db
 
@@ -35,6 +36,14 @@ async def record(ctx: registry.JobContext, payload: dict[str, Any]) -> None:
 @registry.job_handler("test.fail")
 async def fail(ctx: registry.JobContext, payload: dict[str, Any]) -> None:
     raise RuntimeError("provider down")
+
+
+TOMORROW = datetime.now(UTC) + timedelta(days=1)
+
+
+@registry.job_handler("test.later")
+async def later(ctx: registry.JobContext, payload: dict[str, Any]) -> None:
+    raise registry.Later(TOMORROW)
 
 
 registry.subscribe("test.something_happened", "test.record")
@@ -62,7 +71,7 @@ async def factory() -> AsyncIterator[async_sessionmaker[AsyncSession]]:
 async def _tenant(maker: async_sessionmaker[AsyncSession]) -> UUID:
     tenant_id = new_id()
     async with maker() as s, s.begin():
-        s.add(Tenant(id=tenant_id, name="Q", slug=f"queue-test-{tenant_id.hex[:8]}", branding={}))
+        s.add(Tenant(id=tenant_id, name="Q", slug=f"queue-test-{tenant_id.hex[-8:]}", branding={}))
     return tenant_id
 
 
@@ -126,6 +135,32 @@ async def test_unknown_job_kind_is_parked_immediately(factory) -> None:  # type:
         await enqueue(s, "test.nobody_handles_this", {})
     job = (await claim_jobs(factory))[0]
     assert await run_job(factory, job) == "dead"
+
+
+async def test_a_handler_can_ask_for_another_time(factory) -> None:  # type: ignore[no-untyped-def]
+    async with factory() as s, s.begin():
+        await enqueue(s, "test.later", {"keep": "me"}, max_attempts=1)
+    [job] = await claim_jobs(factory)
+    assert await run_job(factory, job) == "queued"
+    assert await claim_jobs(factory) == []
+    async with factory() as s:
+        waiting = await s.scalar(select(Job))
+    # Nothing failed: with a single attempt allowed, it still runs when its time comes.
+    assert waiting is not None and waiting.run_at == TOMORROW
+    assert (waiting.attempts, waiting.last_error, waiting.payload) == (0, None, {"keep": "me"})
+
+
+async def test_only_waiting_jobs_of_the_tenant_are_dropped(factory) -> None:  # type: ignore[no-untyped-def]
+    mine, other = await _tenant(factory), await _tenant(factory)
+    async with factory() as s, s.begin():
+        for tenant, number in ((mine, 1), (mine, 2), (other, 1)):
+            await enqueue(s, "test.record", {"id": number, "x": "y"}, tenant_id=tenant)
+        token = set_current_tenant(mine)
+        await drop_queued(s, "test.record", {"id": 1})
+        reset_current_tenant(token)
+    async with factory() as s:
+        left = {(j.tenant_id, j.payload["id"]) for j in await s.scalars(select(Job))}
+    assert left == {(mine, 2), (other, 1)}
 
 
 async def test_dedupe_key_prevents_duplicate_jobs(factory) -> None:  # type: ignore[no-untyped-def]
@@ -206,7 +241,10 @@ async def test_periodic_failures_do_not_count_as_success(factory) -> None:  # ty
     async def breaks(_: AsyncSession) -> int:
         raise RuntimeError("boom")
 
-    tasks = [registry.PeriodicTask("t.ok", 1, works), registry.PeriodicTask("t.bad", 1, breaks)]
+    tasks = [
+        registry.PeriodicTask("t.ok", 1, works, per_tenant=False),
+        registry.PeriodicTask("t.bad", 1, breaks, per_tenant=False),
+    ]
     await PeriodicRunner(tasks, await _tenant(factory)).run_due(factory)
     last = "periodic_task_last_success_timestamp_seconds"
     assert _sample(last, task="t.ok") > 0

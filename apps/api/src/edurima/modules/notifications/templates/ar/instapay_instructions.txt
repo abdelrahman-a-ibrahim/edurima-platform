@@ -1,9 +1,18 @@
 أهلًا {{ name }}،
 
-حجزنا لك مكانًا حتى {{ hold_until }}.
+{% if recorded or contents %}طلبك مفتوح حتى {{ hold_until }}.{% else %}حجزنا لك مكانًا حتى {{ hold_until }}.{% endif %}
 
-الدورة: {{ course_title }}
+{% if contents %}السلسلة{% else %}الدورة{% endif %}: {{ course_title }}
+{% for x in contents %}
+- {{ x.course_title }}{% if x.cohort_name %} (المجموعة: {{ x.cohort_name }}){% endif %}
+
+{% endfor %}
+{% if student %}
+الطالب: {{ student }}
+{% endif %}
+{% if cohort_name %}
 المجموعة: {{ cohort_name }}
+{% endif %}
 {% if cohort_starts %}
 بداية المجموعة: {{ cohort_starts }}
 {% endif %}

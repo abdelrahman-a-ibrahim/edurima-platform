@@ -138,6 +138,34 @@ export async function getCourse(id: string): Promise<Loaded<AdminCourseDetail>> 
   }
 }
 
+export type AdminYoung = components["schemas"]["AdminYoungOut"];
+
+/** A course's age profile, if any, and its curriculum (#370). */
+export async function getYoung(id: string): Promise<Loaded<AdminYoung>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/courses/{course_id}/young", {
+      params: { path: { course_id: id } },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type AdminSeries = components["schemas"]["AdminSeriesOut"];
+
+/** Every series of courses (#324), newest first. */
+export async function listSeries(): Promise<Loaded<AdminSeries[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/series");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type AdminLead = components["schemas"]["LeadOut"];
 
 /** Consulting and training requests (#32), newest first; `before` is the last id seen. */
@@ -149,6 +177,19 @@ export async function listLeads(query: {
   try {
     const client = await userApi();
     const { data, response } = await client.GET("/admin/leads", { params: { query } });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type CaptureReview = components["schemas"]["FlaggedAccountOut"];
+
+/** Accounts with repeated attempts to record videos (#169), the latest first. */
+export async function listCaptureReviews(): Promise<Loaded<CaptureReview[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/capture-reviews");
     return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
   } catch {
     return { ok: false, reason: "unavailable" };
@@ -171,6 +212,21 @@ export async function listVideos(query: {
   }
 }
 
+export type AdminLesson = components["schemas"]["AdminLessonOut"];
+
+/** Lessons of a recorded course (#14), in order. */
+export async function listLessons(courseId: string): Promise<Loaded<AdminLesson[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/courses/{course_id}/lessons", {
+      params: { path: { course_id: courseId } },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type AuditEntry = components["schemas"]["AuditEntryOut"];
 export const AUDIT_TARGETS = [
   "order",
@@ -180,6 +236,18 @@ export const AUDIT_TARGETS = [
   "session",
   "lead",
   "video",
+  "lesson",
+  "series",
+  "user",
+  "community_space",
+  "community_post",
+  "community_comment",
+  "exercise",
+  "game",
+  "points",
+  "organisation",
+  "agreement",
+  "project",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 
@@ -203,6 +271,165 @@ export async function listAuditLog(query: {
         query: { before: query.before, target_type: query.target, limit: query.limit ?? 50 },
       },
     });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type ReportedContent = components["schemas"]["ReportedOut"];
+export type CommunitySuspension = components["schemas"]["SuspensionOut"];
+export type AdminSpace = components["schemas"]["AdminSpaceOut"];
+
+/** Reported posts and comments waiting for a decision, hidden ones first (#361). */
+export async function listCommunityReports(): Promise<Loaded<ReportedContent[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/community/reports");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** Members who can't write in the community now (#361). */
+export async function listCommunitySuspensions(): Promise<Loaded<CommunitySuspension[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/community/suspensions");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** Every community space, closed ones too, in the order members see them (#361). */
+export async function listCommunitySpaces(): Promise<Loaded<AdminSpace[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/community/spaces");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type AdminYoungStudent = components["schemas"]["AdminYoungStudentOut"];
+
+/** Young students, newest first (#373). */
+export async function listYoungStudents(query: {
+  before?: string;
+  limit: number;
+}): Promise<Loaded<AdminYoungStudent[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/young-students", { params: { query } });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type AdminExercise = components["schemas"]["AdminExerciseOut"];
+export type ExerciseResults = components["schemas"]["ExerciseResultsOut"];
+
+/** The exercises of a course with their answers, drafts included (#376). */
+export async function listExercises(courseId: string): Promise<Loaded<AdminExercise[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/courses/{course_id}/exercises", {
+      params: { path: { course_id: courseId } },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** How each student did in one exercise (#376). */
+export async function getExerciseResults(id: string): Promise<Loaded<ExerciseResults>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/exercises/{exercise_id}/results", {
+      params: { path: { exercise_id: id } },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type AdminOrganisation = components["schemas"]["OrganisationOut"];
+export type AdminOrganisationDetail = components["schemas"]["OrganisationDetailOut"];
+export type AdminAgreement = components["schemas"]["AgreementOut"];
+
+/** Schools, universities and companies we have agreements with, newest first (#381). */
+export async function listOrganisations(query: {
+  archived?: boolean;
+  before?: string;
+  limit: number;
+}): Promise<Loaded<AdminOrganisation[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/organisations", { params: { query } });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** One organisation with its agreements (#381). */
+export async function getOrganisation(id: string): Promise<Loaded<AdminOrganisationDetail>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/organisations/{organisation_id}", {
+      params: { path: { organisation_id: id } },
+    });
+    if (response.ok && data) return { ok: true, data };
+    return {
+      ok: false,
+      reason: [404, 422].includes(response.status) ? "missing" : "unavailable",
+    };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type AdminProject = components["schemas"]["ProjectOut"];
+
+/** Projects with organisations (#385), or with one of them. Open ones first. */
+export async function listProjects(organisationId?: string): Promise<Loaded<AdminProject[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/projects", {
+      params: { query: { organisation_id: organisationId } },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+type AdminGame = components["schemas"]["AdminGameOut"];
+
+/** Every game, drafts included (#406). */
+export async function listAdminGames(): Promise<Loaded<AdminGame[]>> {
+  try {
+    const { data, response } = await (await userApi()).GET("/admin/games");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** One game with its file. */
+export async function getAdminGame(id: string): Promise<Loaded<AdminGame>> {
+  try {
+    const { data, response } = await (
+      await userApi()
+    ).GET("/admin/games/{game_id}", { params: { path: { game_id: id } } });
+    // 422: the id in the address isn't one.
+    if (response.status === 404 || response.status === 422) return { ok: false, reason: "missing" };
     return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
   } catch {
     return { ok: false, reason: "unavailable" };

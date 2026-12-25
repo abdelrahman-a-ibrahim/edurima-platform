@@ -13,7 +13,7 @@ import { CouponToggle } from "@/components/admin/coupon-toggle";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
-import { listCohorts, listCoupons } from "@/lib/admin";
+import { listCohorts, listCoupons, listCourses, listSeries } from "@/lib/admin";
 import { formatDate, formatMoney, formatNumber, interpolate } from "@/lib/format";
 
 export async function generateMetadata({
@@ -27,17 +27,26 @@ export async function generateMetadata({
 /** Form and list (request-time data). */
 async function Coupons({ locale }: { locale: Locale }) {
   await connection();
-  const [t, coupons, cohorts] = await Promise.all([
+  const [t, coupons, cohorts, courses, series] = await Promise.all([
     getDictionary(locale),
     listCoupons(),
     listCohorts(),
+    listCourses(),
+    listSeries(),
   ]);
   const c = t.adminCoupons;
   if (!coupons.ok) return <p className="text-ink-muted mt-8">{c.unavailable}</p>;
   const ar = locale === "ar";
-  const cohortName = new Map(
-    (cohorts.ok ? cohorts.data : []).map((g) => [g.id, ar ? g.name_ar : g.name_en]),
-  );
+  // What a coupon can be limited to: a group, a recorded course (#30), or a series (#326).
+  const cohortName = new Map([
+    ...(cohorts.ok ? cohorts.data : []).map((g) => [g.id, ar ? g.name_ar : g.name_en] as const),
+    ...(courses.ok ? courses.data : [])
+      .filter((x) => x.kind === "recorded")
+      .map((x) => [x.id, ar ? x.title_ar : x.title_en] as const),
+    ...(series.ok ? series.data : []).map(
+      (x) => [x.id, `${t.checkout.series.name}: ${ar ? x.title_ar : x.title_en}`] as const,
+    ),
+  ]);
   const zone = "Africa/Cairo";
 
   return (

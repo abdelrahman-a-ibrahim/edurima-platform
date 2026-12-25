@@ -1,19 +1,65 @@
 """Request and response bodies for checkout and orders."""
 
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, Field
+from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
 
 class CheckoutIn(BaseModel):
-    """Buy a seat. Only *what* to buy; the server computes the price."""
+    """Buy a seat in a group, a recorded course or a full series.
 
-    cohort_id: UUID
+    The server computes the price.
+    """
+
+    # Exactly one of the three.
+    cohort_id: UUID | None = None
+    course_id: UUID | None = None
+    series_id: UUID | None = None
+    # With a series: the chosen group of each live course and workshop in it.
+    cohort_ids: Annotated[list[UUID], Field(max_length=50)] = []
     currency: Literal["EGP", "USD"] = "EGP"
-    provider: Literal["instapay"] = "instapay"
+    provider: Literal["instapay", "paymob"] = "instapay"
     coupon_code: str | None = Field(default=None, max_length=40)
+    # The caller's child who gets the course (#374); empty: the caller does.
+    student_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_item(self) -> Self:
+        """Refuse a request that names nothing, or more than one thing."""
+        if sum(x is not None for x in (self.cohort_id, self.course_id, self.series_id)) != 1:
+            raise ValueError("Send exactly one of cohort_id, course_id and series_id.")
+        if self.cohort_ids and self.series_id is None:
+            raise ValueError("cohort_ids goes with series_id only.")
+        return self
+
+    @property
+    def item_type(self) -> str:
+        """What kind of item this is, as orders store it."""
+        if self.series_id is not None:
+            return "series"
+        return "course" if self.cohort_id is None else "cohort"
+
+    @property
+    def item_id(self) -> UUID:
+        """The id that was sent."""
+        item_id = self.cohort_id or self.course_id or self.series_id
+        assert item_id is not None  # noqa: S101 (the validator checked it)
+        return item_id
+
+
+class SeriesQuoteOut(BaseModel):
+    """What a series costs this student (before any coupon)."""
+
+    currency: str
+    price_minor: int
+    # Paid before for courses of the series they already have.
+    credit_minor: int
+    amount_minor: int
+    owned_course_ids: list[UUID]
+    # They bought the series before, so they can't buy it again.
+    bought: bool
 
 
 class PaymentReferenceIn(BaseModel):
@@ -51,6 +97,13 @@ class ProofViewOut(BaseModel):
     expires_at: datetime
 
 
+class PayIn(BaseModel):
+    """Open the hosted payment page of an order."""
+
+    # Language of the page the student is on, so they come back to the same one.
+    locale: Literal["en", "ar"]
+
+
 class PaymentOut(BaseModel):
     """How to complete payment: a redirect URL or transfer instructions."""
 
@@ -61,12 +114,18 @@ class PaymentOut(BaseModel):
 class OrderItemOut(BaseModel):
     """What was bought, for display (checkout result and order pages)."""
 
-    # Cohort slug, used to link back to its page.
+    # Slug of the cohort, recorded course or series, used to link back to its page.
     slug: str
+    # The group; empty for a recorded course and for a series.
     name_en: str
     name_ar: str
+    # Title of the course, or of the series.
     course_title_en: str
     course_title_ar: str
+    # For ages 9 to 17: a recorded one has its page in Edurima NextGen (#403).
+    young: bool = False
+    # A series: the courses in this order, each with its group. Empty otherwise.
+    contents: list["OrderItemOut"] = []
 
 
 class OrderOut(BaseModel):
@@ -78,6 +137,8 @@ class OrderOut(BaseModel):
     item_id: UUID
     currency: str
     subtotal_minor: int
+    # Paid before for courses of the series, taken off its price (#327).
+    credit_minor: int
     discount_minor: int
     amount_minor: int
     provider: str
@@ -86,9 +147,48 @@ class OrderOut(BaseModel):
     proof_status: str | None = None
     expires_at: datetime | None
     paid_at: datetime | None
+    # Unpaid and no payment started: the student may cancel it.
+    can_cancel: bool
     payment: PaymentOut | None
-    # None only if the cohort no longer exists.
+    # None only if the item no longer exists.
     item: OrderItemOut | None = None
+    # The child it is for; null when the payer is the student.
+    student_name: str | None = None
+
+
+class CheckoutStudentOut(BaseModel):
+    """Somebody the caller could buy this place for."""
+
+    id: UUID
+    full_name: str
+    # Null when they can; else the reason of ``not_eligible``, or ``enrolled``.
+    problem: str | None
+
+
+class CheckoutStudentsOut(BaseModel):
+    """Who this group or recorded course can be for (#374), so the page can ask."""
+
+    # For ages 9 to 17: the page asks who the student is.
+    young: bool
+    # The caller themselves.
+    me: CheckoutStudentOut
+    # The caller's account belongs to a guardian, who can be asked to buy.
+    has_guardian: bool
+    children: list[CheckoutStudentOut]
+
+
+class AskGuardianIn(BaseModel):
+    """What the student would like: a place in a group, or a recorded course (#403)."""
+
+    cohort_id: UUID | None = None
+    course_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_item(self) -> "AskGuardianIn":
+        """Exactly one of the two."""
+        if (self.cohort_id is None) == (self.course_id is None):
+            raise ValueError("send cohort_id or course_id, not both")
+        return self
 
 
 class AdminOrderOut(BaseModel):
@@ -97,6 +197,7 @@ class AdminOrderOut(BaseModel):
     id: UUID
     user_id: UUID
     status: str
+    item_type: str
     item_id: UUID
     currency: str
     amount_minor: int
@@ -111,6 +212,8 @@ class AdminOrderOut(BaseModel):
     order_number: str = ""
     customer_name: str | None = None
     customer_email: str | None = None
+    # The child it is for; null when the payer is the student.
+    student_name: str | None = None
     item: OrderItemOut | None = None
 
 
@@ -137,7 +240,7 @@ class AdminCouponIn(BaseModel):
     expires_at: AwareDatetime | None = None
     max_uses: Annotated[int, Field(ge=1)] | None = None
     per_user_limit: Annotated[int, Field(ge=1, le=100)] = 1
-    # Limit the coupon to one cohort (None = any).
+    # Limit the coupon to one cohort, recorded course or series (None = any).
     applies_to_item_id: UUID | None = None
     is_active: bool = True
 

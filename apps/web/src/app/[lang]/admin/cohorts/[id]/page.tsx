@@ -54,20 +54,23 @@ async function EditCohort({ params }: { params: Params }) {
           </h1>
           <CohortStatusBadge status={c.status} t={t} />
         </div>
-        <p className="text-ink-muted text-sm">
-          {interpolate(a.seats, {
-            taken: formatNumber(c.seats_taken, locale),
-            limit: formatNumber(c.seat_limit, locale),
-          })}
-          {" · "}
-          <Link
-            href={`/${locale}/courses/live/${c.slug}`}
-            target="_blank"
-            className="text-accent font-semibold"
-          >
-            {a.viewPage}
-          </Link>
-        </p>
+        {/* A private group has no public page, and its seats are in the agreement. */}
+        {c.status !== "private" && (
+          <p className="text-ink-muted text-sm">
+            {interpolate(a.seats, {
+              taken: formatNumber(c.seats_taken, locale),
+              limit: formatNumber(c.seat_limit, locale),
+            })}
+            {" · "}
+            <Link
+              href={`/${locale}/courses/live/${c.slug}`}
+              target="_blank"
+              className="text-accent font-semibold"
+            >
+              {a.viewPage}
+            </Link>
+          </p>
+        )}
         <CohortStatusActions cohortId={c.id} status={c.status} t={text} />
       </header>
 
@@ -79,7 +82,7 @@ async function EditCohort({ params }: { params: Params }) {
           cohortId={c.id}
           timeZone={c.timezone}
           lectures={c.sessions}
-          canDelete={c.seats_taken === 0}
+          canDelete={c.seats_taken === 0 && c.status !== "private"}
           closed={closed}
           t={text}
         />

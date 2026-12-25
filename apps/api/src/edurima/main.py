@@ -32,13 +32,35 @@ from edurima.models import import_all_models
 from edurima.modules.admin.router import router as admin_router
 from edurima.modules.auth.router import router as auth_router
 from edurima.modules.billing.router import router as billing_router
+from edurima.modules.billing.webhook_router import router as payment_webhooks_router
+from edurima.modules.catalog.router import router as series_admin_router
 from edurima.modules.cohorts.admin_router import router as cohorts_admin_router
 from edurima.modules.cohorts.router import router as catalog_router
+from edurima.modules.cohorts.series_router import my_router as my_series_router
+from edurima.modules.cohorts.series_router import router as series_router
 from edurima.modules.cohorts.student_router import router as live_router
 from edurima.modules.cohorts.webhook_router import router as jitsi_events_router
+from edurima.modules.cohorts.young_router import admin_router as young_admin_router
+from edurima.modules.cohorts.young_router import router as young_router
+from edurima.modules.community.router import router as community_router
+from edurima.modules.exercises.admin_router import router as exercises_admin_router
+from edurima.modules.exercises.instructor_router import router as teaching_router
+from edurima.modules.exercises.router import router as exercises_router
+from edurima.modules.family.router import router as family_router
+from edurima.modules.games.router import router as games_router
 from edurima.modules.leads.router import router as leads_router
 from edurima.modules.learning.admin_router import router as enrollments_admin_router
+from edurima.modules.learning.attachments_router import router as attachments_router
+from edurima.modules.learning.catalog_router import router as recorded_catalog_router
+from edurima.modules.learning.lessons_router import router as lessons_router
+from edurima.modules.learning.router import router as my_courses_router
 from edurima.modules.media.router import router as videos_router
+from edurima.modules.organisations.admin_router import router as organisations_admin_router
+from edurima.modules.organisations.projects_router import router as organisations_projects_router
+from edurima.modules.organisations.router import router as organisations_router
+from edurima.modules.points.router import router as points_router
+from edurima.modules.protection.router import router as protection_router
+from edurima.modules.reports.router import router as reports_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -134,13 +156,35 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     # Business module routers (each module exposes one router).
     app.include_router(auth_router)
     app.include_router(catalog_router)
+    app.include_router(recorded_catalog_router)
+    app.include_router(series_router)
+    app.include_router(my_series_router)
+    app.include_router(young_router)
+    app.include_router(young_admin_router)
     app.include_router(billing_router)
+    app.include_router(payment_webhooks_router)
     app.include_router(live_router)
     app.include_router(jitsi_events_router)
     app.include_router(cohorts_admin_router)
+    app.include_router(series_admin_router)
     app.include_router(enrollments_admin_router)
+    app.include_router(exercises_router)
+    app.include_router(exercises_admin_router)
+    app.include_router(teaching_router)
+    app.include_router(games_router)
+    app.include_router(family_router)
     app.include_router(leads_router)
     app.include_router(videos_router)
+    app.include_router(lessons_router)
+    app.include_router(my_courses_router)
+    app.include_router(attachments_router)
+    app.include_router(organisations_admin_router)
+    app.include_router(organisations_projects_router)
+    app.include_router(organisations_router)
+    app.include_router(points_router)
+    app.include_router(reports_router)
+    app.include_router(protection_router)
+    app.include_router(community_router)
     app.include_router(admin_router)
 
     # Tracing is enabled only when an OTLP endpoint is configured.

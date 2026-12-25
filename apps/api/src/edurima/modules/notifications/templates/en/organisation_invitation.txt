@@ -1,0 +1,17 @@
+Hi,
+
+{{ organisation }} invited you to Edurima {{ invited_as }}.
+{% if class_name %}
+
+Class: {{ class_name }}
+{% endif %}
+{% if student and school %}
+
+If this is for your child, log in with your own account, then choose who joins.
+{% endif %}
+
+Open the invitation with an account that uses this email: {{ email }}. If you have no account, create one with the same email, then come back to this link.
+
+{{ link }}
+
+The invitation works until {{ until }}. If you don't know {{ organisation }}, ignore this email.

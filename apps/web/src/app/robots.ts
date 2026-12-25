@@ -11,7 +11,10 @@ export default async function robots(): Promise<MetadataRoute.Robots> {
     rules: {
       userAgent: "*",
       allow: "/",
-      disallow: ["/ar/dashboard", "/en/dashboard", "/ar/checkout", "/en/checkout"],
+      disallow: ["dashboard", "learn", "checkout"].flatMap((area) => [
+        `/ar/${area}`,
+        `/en/${area}`,
+      ]),
     },
     sitemap: `${siteUrl()}/sitemap.xml`,
   };

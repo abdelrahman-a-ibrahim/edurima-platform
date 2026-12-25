@@ -15,6 +15,8 @@ from edurima.core.db.deps import ReadSession
 from edurima.core.errors import NotFoundError
 from edurima.core.pagination import decode_cursor, encode_cursor
 from edurima.core.tenancy import current_tenant
+from edurima.modules.catalog.schemas import SeriesBadgeOut
+from edurima.modules.catalog.series import badges
 from edurima.modules.catalog.service import CourseInfo, get_courses, published_course_ids
 from edurima.modules.cohorts import service
 from edurima.modules.cohorts.schemas import (
@@ -30,7 +32,9 @@ router = APIRouter(prefix="/catalog", tags=["catalog"])
 CACHE_TTL_SECONDS = 30
 
 
-def _summary(cohort: service.CohortInfo, course: CourseInfo) -> CohortSummaryOut:
+def cohort_summary(
+    cohort: service.CohortInfo, course: CourseInfo, series: SeriesBadgeOut | None
+) -> CohortSummaryOut:
     """Combine cohort and course data; cohort price overrides win."""
     return CohortSummaryOut(
         id=cohort.id,
@@ -41,6 +45,7 @@ def _summary(cohort: service.CohortInfo, course: CourseInfo) -> CohortSummaryOut
         course_title_en=course.title_en,
         course_title_ar=course.title_ar,
         kind=course.kind,
+        audience=course.audience,
         summary_en=course.summary_en,
         summary_ar=course.summary_ar,
         teaching_language=course.teaching_language,
@@ -58,6 +63,7 @@ def _summary(cohort: service.CohortInfo, course: CourseInfo) -> CohortSummaryOut
             if cohort.price_usd_minor is not None
             else course.price_usd_minor,
         ),
+        series=series,
     )
 
 
@@ -101,10 +107,14 @@ async def list_cohorts(
     page, has_more = cohorts[:limit], len(cohorts) > limit
     # Only cohorts whose course is published appear publicly.
     courses = await get_courses(session, {c.course_id for c in page})
+    in_series = await badges(session, set(courses))
     items = [
-        _summary(c, courses[c.course_id])
+        cohort_summary(c, courses[c.course_id], in_series.get(c.course_id))
         for c in page
-        if c.course_id in courses and courses[c.course_id].status == "published"
+        if c.course_id in courses
+        and courses[c.course_id].status == "published"
+        # Courses for ages 9 to 17 have their own section (#370).
+        and courses[c.course_id].audience == "adult"
     ]
     result = CohortPageOut(
         items=items, next_cursor=encode_cursor(page[-1].id) if has_more and page else None
@@ -126,8 +136,9 @@ async def get_cohort(slug: str, request: Request, session: ReadSession) -> Cohor
     if course is None or course.status != "published":
         raise NotFoundError("Cohort not found.")
     sessions = await service.get_schedule(session, cohort.id)
+    in_series = await badges(session, {course.id})
     result = CohortDetailOut(
-        **_summary(cohort, course).model_dump(),
+        **cohort_summary(cohort, course, in_series.get(course.id)).model_dump(),
         description_en=course.description_en,
         description_ar=course.description_ar,
         sessions=[

@@ -23,11 +23,13 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import DEFAULT_TENANT_ID, get_settings
 from edurima.core.db.session import create_database
+from edurima.core.tenancy import reset_current_tenant, set_current_tenant
 from edurima.core.tenants.models import Tenant
 from edurima.modules.auth.models import User
 from edurima.modules.auth.passwords import hash_password
 from edurima.modules.catalog.models import Course
 from edurima.modules.cohorts.models import Cohort, CohortSession
+from edurima.modules.community.spaces import create_default_spaces
 
 # The six sessions of the first cohort, from the "Kubernetes with Abdelrahman" series.
 # Technical titles stay in English in both languages (owner decision, 2026-12-15).
@@ -150,6 +152,13 @@ async def seed(session: AsyncSession, admin_email: str, admin_password: str | No
                 )
             )
 
+    # 4. The first community spaces (#356).
+    token = set_current_tenant(tenant.id)
+    try:
+        await create_default_spaces(session)
+    finally:
+        reset_current_tenant(token)
+
     await session.flush()
     return SeedResult(tenant_created, admin_created, course_created, generated)
 
@@ -158,10 +167,13 @@ async def _main() -> None:
     """Run the seed against ``DATABASE_URL`` and commit."""
     db = create_database(get_settings())
     email = os.environ.get("SEED_ADMIN_EMAIL", "admin@edurima.local")
+    # Every row belongs to Edurima itself, tenant number one.
+    token = set_current_tenant(DEFAULT_TENANT_ID)
     try:
         async with db.write_factory() as session, session.begin():
             result = await seed(session, email, os.environ.get("SEED_ADMIN_PASSWORD"))
     finally:
+        reset_current_tenant(token)
         await db.dispose()
 
     # Report what happened; print a generated password exactly once.

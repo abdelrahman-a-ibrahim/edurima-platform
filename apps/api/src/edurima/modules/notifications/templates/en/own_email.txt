@@ -1,0 +1,8 @@
+Hi {{ name }},
+
+You asked to use this address for your Edurima account. Open the link and choose a new password: from then on you log in with your email, and your guardian or school can't change the account any more. Your courses, results and points stay.
+
+Make the account mine:
+{{ link }}
+
+The link works for {{ expires_hours }} hours. If you didn't ask for this, ignore this email: nothing changes.

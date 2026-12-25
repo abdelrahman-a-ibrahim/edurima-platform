@@ -13,9 +13,20 @@ import { Suspense } from "react";
 import { SectionIcon } from "@/components/admin/section-icon";
 import { ADMIN_SECTIONS, type AdminSection } from "@/components/admin/sections";
 import { ArrowForwardIcon } from "@/components/icons";
+import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
-import { listCohorts, listCoupons, listCourses, listLeads, listOrders } from "@/lib/admin";
+import {
+  listCaptureReviews,
+  listCohorts,
+  listCommunityReports,
+  listCoupons,
+  listCourses,
+  listLeads,
+  listOrders,
+  listOrganisations,
+  listSeries,
+} from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): Promise<Metadata> {
@@ -27,13 +38,19 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): 
 /** One line of live status per section (null when unknown). */
 async function stats(locale: Locale, t: Dictionary): Promise<Record<string, string | null>> {
   await connection();
-  const [orders, courses, cohorts, coupons, leads] = await Promise.all([
-    listOrders("pending"),
-    listCourses(),
-    listCohorts(),
-    listCoupons(),
-    listLeads({ status: "new", limit: 100 }),
-  ]);
+  const [orders, courses, cohorts, coupons, leads, series, captures, reports, organisations] =
+    await Promise.all([
+      listOrders("pending"),
+      listCourses(),
+      listCohorts(),
+      listCoupons(),
+      listLeads({ status: "new", limit: 100 }),
+      listSeries(),
+      // Its card shows once the apps exist (#169).
+      isAvailable("apps") ? listCaptureReviews() : null,
+      listCommunityReports(),
+      listOrganisations({ limit: 200 }),
+    ]);
   const n = (count: number) => formatNumber(count, locale);
   return {
     // The list is capped at 100 rows, so 100 means "100 or more".
@@ -59,6 +76,22 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
     leads: leads.ok
       ? interpolate(t.admin.leadsStat, {
           n: leads.data.length >= 100 ? `${n(100)}+` : n(leads.data.length),
+        })
+      : null,
+    series: series.ok
+      ? interpolate(t.admin.seriesStat, { n: n(series.data.filter((s) => s.on_sale).length) })
+      : null,
+    protection: captures?.ok
+      ? interpolate(t.admin.protectionStat, { n: n(captures.data.length) })
+      : null,
+    community: reports.ok
+      ? interpolate(t.admin.communityStat, { n: n(reports.data.length) })
+      : null,
+    young: t.admin.youngStat,
+    points: t.admin.pointsStat,
+    organisations: organisations.ok
+      ? interpolate(t.admin.organisationsStat, {
+          n: n(organisations.data.reduce((sum, o) => sum + o.running, 0)),
         })
       : null,
     audit: t.admin.auditStat,

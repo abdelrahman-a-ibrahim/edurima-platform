@@ -5,16 +5,32 @@ Password strength beyond length (breached passwords, similarity to the email)
 is checked in ``service.validate_password``.
 """
 
-from typing import Literal
+import re
+from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, EmailStr, Field
+from pydantic import AfterValidator, BaseModel, EmailStr, Field, TypeAdapter
 
 # OWASP ASVS 2.1.1 (L2): at least 12 characters (#250). Existing shorter passwords
 # still log in; the rule applies when a password is set. Cap length to bound hashing cost.
 PASSWORD_MIN_LENGTH = 12
 PASSWORD_MAX_LENGTH = 128
 PasswordField = Field(min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH)
+
+
+# A child's login name (#373). It has no "@", so it can never be taken for an email.
+USERNAME = re.compile(r"[a-z0-9][a-z0-9._-]{2,29}")
+_email = TypeAdapter(EmailStr)
+
+
+def _login_name(value: str) -> str:
+    """An email, or the username of a child's account."""
+    value = value.strip()
+    if "@" in value:
+        return _email.validate_python(value)
+    if not USERNAME.fullmatch(value.lower()):
+        raise ValueError("not an email or a username")
+    return value.lower()
 
 
 class SignupIn(BaseModel):
@@ -24,12 +40,15 @@ class SignupIn(BaseModel):
     password: str = PasswordField
     full_name: str = Field(min_length=1, max_length=120)
     locale: Literal["en", "ar"] = "ar"
+    # The person says they are old enough to sign up alone (#373); younger
+    # students get their account from a guardian.
+    old_enough: Literal[True]
 
 
 class LoginIn(BaseModel):
-    """Email and password login."""
+    """Password login with an email, or with a child's username (#373)."""
 
-    email: EmailStr
+    email: Annotated[str, Field(max_length=254), AfterValidator(_login_name)]
     password: str = Field(min_length=1, max_length=128)
     # At the device limit: end the least recently used session to make room (#168).
     sign_out_oldest: bool = False
@@ -80,7 +99,11 @@ class UserOut(BaseModel):
     """The logged-in user's own profile."""
 
     id: UUID
-    email: str
+    # Null for a child's account, which has a username (#373).
+    email: str | None
+    username: str | None
+    # A guardian owns this account: they change its name and password, and delete it.
+    managed: bool
     full_name: str
     locale: str
     role: str
@@ -116,6 +139,18 @@ class MfaTokenIn(BaseModel):
 
 class MfaCodeIn(MfaTokenIn):
     """A 6-digit authenticator code, or a recovery code (``XXXX-XXXX-XXXX-XXXX``)."""
+
+    code: str = Field(min_length=6, max_length=32)
+
+
+class MfaStartIn(BaseModel):
+    """The password again, to begin the second step while logged in (#402)."""
+
+    password: str = Field(min_length=1, max_length=128)
+
+
+class MfaDisableIn(MfaStartIn):
+    """Both proofs, to turn the second step off."""
 
     code: str = Field(min_length=6, max_length=32)
 

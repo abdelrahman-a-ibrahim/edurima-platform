@@ -26,7 +26,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from edurima.core.db.base import Base, IdMixin, TenantMixin, TimestampMixin
 from edurima.core.db.types import one_of
 
-COHORT_STATUSES = ("draft", "open", "full", "running", "completed", "cancelled")
+# private: for the classes of an organisation (#383). Never listed and never sold.
+COHORT_STATUSES = ("draft", "open", "full", "running", "private", "completed", "cancelled")
 SESSION_STATUSES = ("scheduled", "live", "ended", "cancelled")
 # waiting: in the queue; offered: a freed seat is held for them until offer_expires_at;
 # claimed: they started checkout with the held seat; left / expired: no longer queued.
@@ -98,6 +99,23 @@ class CohortSession(IdMixin, TimestampMixin, TenantMixin, Base):
     room_name: Mapped[str] = mapped_column(String(80))
     # Private object-storage key of the recording (never a public link).
     recording_key: Mapped[str | None] = mapped_column(String(300))
+
+
+class CourseAlert(IdMixin, TimestampMixin, TenantMixin, Base):
+    """Someone who wants one email when a course has a group to book (#371).
+
+    The row is deleted once the email is on its way.
+    """
+
+    __tablename__ = "course_alerts"
+    __table_args__ = (Index("uq_course_alerts_user", "course_id", "user_id", unique=True),)
+
+    course_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("courses.id", ondelete="CASCADE")
+    )
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
 
 
 class WaitlistEntry(IdMixin, TimestampMixin, TenantMixin, Base):

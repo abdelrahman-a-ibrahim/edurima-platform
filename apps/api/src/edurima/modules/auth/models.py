@@ -3,12 +3,25 @@
 A user belongs to one tenant; the same email can exist in two different
 academies. Emails are case-insensitive. Passwords are stored only as argon2id
 hashes (``password_hash`` is empty for Google-only accounts).
+
+A guardian can own the accounts of their children (#373): those have a username
+instead of an email, and everything we would email them goes to the guardian. A
+school can own its students' accounts (#382): nobody is emailed about those.
 """
 
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, String, UniqueConstraint, false
+from sqlalchemy import (
+    BigInteger,
+    Boolean,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    String,
+    UniqueConstraint,
+    false,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -27,11 +40,28 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
     __table_args__ = (
         UniqueConstraint("tenant_id", "email"),
         UniqueConstraint("tenant_id", "google_sub"),
+        UniqueConstraint("tenant_id", "username"),
+        # Somebody answers for every account: the person, their guardian or their school.
+        CheckConstraint(
+            "email IS NOT NULL OR "
+            "(username IS NOT NULL AND (guardian_id IS NOT NULL OR school_account))",
+            name="reachable",
+        ),
         one_of("role", ROLES, "role"),
         one_of("locale", ("en", "ar"), "locale"),
     )
 
-    email: Mapped[str] = mapped_column(CaseInsensitiveText)
+    # None for a child's or a school's account, which has a username (#373, #382).
+    email: Mapped[str | None] = mapped_column(CaseInsensitiveText)
+    username: Mapped[str | None] = mapped_column(CaseInsensitiveText)
+    guardian_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
+    # Made by a school for one of its students, who has no email here (#382).
+    # Which school is in ``organisations``.
+    school_account: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
+    # No login until the guardian agrees; set and cleared by the ``family`` module.
+    awaiting_consent: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
     # argon2id hash; None for accounts that only use Google sign-in.
     password_hash: Mapped[str | None] = mapped_column(String(255))
     # Google's permanent account id, set at the first sign-in with Google (#82).
@@ -53,11 +83,11 @@ class User(IdMixin, TimestampMixin, TenantMixin, Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
-ONE_TIME_PURPOSES = ("verify_email", "reset_password")
+ONE_TIME_PURPOSES = ("verify_email", "reset_password", "own_email")
 
 
 class OneTimeToken(IdMixin, TimestampMixin, TenantMixin, Base):
-    """A single-use token for email verification or password reset.
+    """A single-use token for email verification, password reset or an account's first email.
 
     Only the SHA-256 hash is stored; the plain token exists only in the email
     link. A token is valid if unused and not expired.
@@ -73,6 +103,8 @@ class OneTimeToken(IdMixin, TimestampMixin, TenantMixin, Base):
     token_hash: Mapped[str] = mapped_column(String(64), unique=True)
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     used_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # "own_email" only: the address the link went to, which the account gets (#412).
+    email: Mapped[str | None] = mapped_column(CaseInsensitiveText)
 
 
 class RefreshToken(IdMixin, TimestampMixin, TenantMixin, Base):

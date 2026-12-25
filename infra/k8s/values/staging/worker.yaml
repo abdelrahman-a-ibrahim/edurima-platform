@@ -7,8 +7,8 @@ replicaCount: 1
 
 image:
   repository: ghcr.io/abdelrahman-a-ibrahim/edurima-api
-  tag: c1f7d608967847a7fc84274514df822539ff93b7
-  digest: sha256:c5c3a9eed3d6b93be19abff15ddefcb32ec7f82ab8c43d30b1d19a3a17749c21
+  tag: 9f807de809debae4d47ebe2f66fbe4e8befac7eb
+  digest: sha256:b5ea021f68bda13b6d0306591e85508f4f947159cc27b2afe54fa604f9fc1a37
 
 imagePullSecrets:
   - name: ghcr
@@ -65,3 +65,6 @@ priorityClassName: edurima-best-effort
 resources:
   requests:
     cpu: 25m
+  # Drawing a clean copy of a large image takes about 300 MB for a moment (#357).
+  limits:
+    memory: 768Mi

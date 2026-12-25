@@ -7,7 +7,7 @@ enrollment code never change.
 """
 
 from dataclasses import dataclass, field
-from typing import Any, Protocol
+from typing import Any, Literal, Protocol
 from uuid import UUID
 
 
@@ -21,6 +21,9 @@ class CheckoutRequest:
     customer_email: str
     customer_name: str
     description: str
+    customer_phone: str | None = None
+    # Page of ours the student comes back to after a hosted payment.
+    return_url: str = ""
 
 
 @dataclass(frozen=True)
@@ -36,6 +39,24 @@ class CheckoutResult:
     instructions: dict[str, Any] = field(default_factory=dict)
 
 
+@dataclass(frozen=True)
+class PaymentResult:
+    """What a provider reports about one payment. JSON-friendly: it travels as a job."""
+
+    provider: str
+    # The provider's reference of the order (``Order.provider_ref``) and of this payment.
+    provider_ref: str
+    payment_id: str
+    # "reversed": refunded or cancelled at the provider.
+    outcome: Literal["paid", "declined", "reversed"]
+    amount_minor: int
+    currency: str
+
+
+class PaymentProviderError(Exception):
+    """The gateway is unreachable or refused; the message never holds personal data."""
+
+
 class PaymentProvider(Protocol):
     """A payment gateway adapter."""
 
@@ -45,7 +66,23 @@ class PaymentProvider(Protocol):
     currencies: frozenset[str]
     # How long a pending order from this provider holds a seat, in minutes.
     hold_minutes: int
+    # True when the student pays on the provider's own page. That needs a network
+    # call, so it happens after the order is saved (``service.start_payment``) and
+    # a slow gateway never keeps seats locked. False: checkout returns instructions.
+    hosted: bool
 
     async def create_checkout(self, request: CheckoutRequest) -> CheckoutResult:
-        """Start a payment and return how the student completes it."""
+        """Start a payment and return how the student completes it.
+
+        Raises:
+            PaymentProviderError: The gateway can't be used right now.
+        """
+        ...
+
+    async def find_payment(self, provider_ref: str) -> PaymentResult | None:
+        """What happened to an order, asked by its reference (#103); None if nothing yet.
+
+        Raises:
+            PaymentProviderError: The gateway can't be asked right now.
+        """
         ...

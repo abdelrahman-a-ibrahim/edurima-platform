@@ -1,16 +1,25 @@
-وصل طلب جديد من صفحة «للشركات». ردّ على هذه الرسالة لتصل إلى صاحب الطلب مباشرة.
+وصل طلب جديد من صفحة «للمؤسسات». ردّ على هذه الرسالة لتصل إلى صاحب الطلب مباشرة.
 
 الطلب: {{ kind_label }}
 الاسم: {{ name }}
 البريد: {{ from_email }}
 {% if company %}
-الشركة: {{ company }}
+المؤسسة: {{ company }}
+{% endif %}
+{% if org_type %}
+نوعها: {{ org_type }}
 {% endif %}
 {% if phone %}
 الهاتف: {{ phone }}
 {% endif %}
 {% if team_size %}
 عدد الفريق: {{ team_size }}
+{% endif %}
+{% if students %}
+عدد الطلاب: {{ students }}
+{% endif %}
+{% if grades %}
+الصفوف أو السنوات: {{ grades }}
 {% endif %}
 اللغة: {{ language }}
 

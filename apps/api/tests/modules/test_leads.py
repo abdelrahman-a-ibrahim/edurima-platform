@@ -83,12 +83,26 @@ def test_a_request_is_stored_and_announced(app_settings: Settings) -> None:  # n
         {"phone": "call me"},
         {"team_size": 0},
         {"message": "x" * 4001},
+        {"org_type": "kindergarten"},
+        {"students": 0},
+        {"grades": "x" * 121},
         {"name": "   "},
     ],
 )
 def test_bad_forms_are_refused(app_settings: Settings, changes: dict[str, Any]) -> None:  # noqa: F811
     with TestClient(create_app(app_settings)) as client:
         assert client.post("/leads", json=_form(**changes)).status_code == 422
+
+
+def test_a_school_says_who_will_learn(app_settings: Settings) -> None:  # noqa: F811
+    school = {"org_type": "school", "students": 240, "grades": "Grades 7 to 9", "team_size": None}
+    form = _form(kind="curriculum", company="Nile School", **school)
+    with TestClient(create_app(app_settings)) as client:
+        assert client.post("/leads", json=form).status_code == 202
+        listed = client.get("/admin/leads", headers=_admin_headers(app_settings)).json()
+    lead = next(row for row in listed if row["email"] == form["email"])
+    assert {k: lead[k] for k in school} == school
+    assert lead["kind"] == "curriculum"
 
 
 def test_a_bot_gets_the_same_answer_but_nothing_is_stored(app_settings: Settings) -> None:  # noqa: F811
@@ -173,5 +187,18 @@ def test_the_team_can_reply_to_the_person(monkeypatch: pytest.MonkeyPatch) -> No
     send("team@edurima.example")
     message = mailer.sent[0]
     assert (message.to, message.reply_to) == ("team@edurima.example", payload["email"])
+    assert "Team size: 12" in message.text and "Students" not in message.text
+    # A school's request names the students and the grades.
+    payload |= {
+        "kind": "platform_access",
+        "org_type": "school",
+        "students": 240,
+        "grades": "7 to 9",
+    }
+    send("team@edurima.example")
+    school = mailer.sent[1]
+    assert "platform access" in school.subject
+    for line in ("Type: school", "Students: 240", "Grades or years: 7 to 9"):
+        assert line in school.text
     # Text from a stranger is escaped in the HTML.
     assert "<b>Mona</b>" not in message.html and "&lt;b&gt;Mona" in message.html

@@ -47,9 +47,41 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Your seat is held: pay with InstaPay to confirm",
         "ar": "مكانك محجوز: ادفع عبر إنستاباي لتأكيده",
     },
+    "payment_receipt_recorded": {
+        "en": "Your course is ready to watch: payment receipt",
+        "ar": "دورتك جاهزة للمشاهدة: إيصال الدفع",
+    },
+    "instapay_instructions_recorded": {
+        "en": "One step left: pay with InstaPay to open your course",
+        "ar": "باقي خطوة واحدة: ادفع عبر إنستاباي لفتح دورتك",
+    },
+    "payment_receipt_series": {
+        "en": "You're in! Payment receipt and what your series includes",
+        "ar": "أهلًا بك! إيصال الدفع ومحتوى السلسلة",
+    },
+    "instapay_instructions_series": {
+        "en": "One step left: pay with InstaPay to confirm your series",
+        "ar": "باقي خطوة واحدة: ادفع عبر إنستاباي لتأكيد السلسلة",
+    },
     "waitlist_offer": {
         "en": "A seat opened up for you in {course_title}",
         "ar": "أصبح لك مكان في {course_title}",
+    },
+    "guardian_request": {
+        "en": "{student} would like to join {course_title}",
+        "ar": "طلب من {student}: الانضمام إلى {course_title}",
+    },
+    "organisation_invitation": {
+        "en": "{organisation} invited you to Edurima",
+        "ar": "دعوة من {organisation} إلى إديوريما",
+    },
+    "weekly_report": {
+        "en": "{who}: the week on Edurima",
+        "ar": "أسبوع {who} على إديوريما",
+    },
+    "group_open": {
+        "en": "Booking is open: {course_title}",
+        "ar": "فُتح الحجز في {course_title}",
     },
     "recording_available": {
         "en": "Your lecture recording is ready",
@@ -63,9 +95,26 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "New request from {name}: {kind_label}",
         "ar": "طلب جديد من {name}: {kind_label}",
     },
+    "community_activity": {"en": "{headline}", "ar": "{headline}"},
+    "own_email": {
+        "en": "Confirm your email to make your Edurima account your own",
+        "ar": "أكّد بريدك ليصبح حسابك على إديوريما باسمك",
+    },
+    "grown_up": {
+        "en": "{student} is 18: the Edurima account is theirs now",
+        "ar": "أتم {student} 18 عامًا: حساب إديوريما أصبح له",
+    },
     "password_changed": {
         "en": "Your Edurima password was changed",
         "ar": "تم تغيير كلمة مرور حسابك على إديوريما",
+    },
+    "second_step_on": {
+        "en": "Two-step sign-in is on for your Edurima account",
+        "ar": "فُعّل التحقق بخطوتين لحسابك على إديوريما",
+    },
+    "second_step_off": {
+        "en": "Two-step sign-in is off for your Edurima account",
+        "ar": "أُوقف التحقق بخطوتين لحسابك على إديوريما",
     },
 }
 
@@ -82,9 +131,18 @@ def render(template: str, locale: str, context: dict[str, Any]) -> tuple[str, st
         ``(subject, html, text)``.
     """
     locale = locale if locale in LOCALES else "ar"
-    subject = SUBJECTS[template][locale].format_map(context)
+    # Orders of a recorded course (#30) and of a series (#326) have their own subjects.
+    kind = "recorded" if context.get("recorded") else "series" if context.get("contents") else ""
+    key = f"{template}_{kind}" if f"{template}_{kind}" in SUBJECTS else template
+    subject = SUBJECTS[key][locale].format_map(context)
     # Images (the logo block) are served by the web app; emails need absolute URLs.
-    context = {"asset_base": get_settings().web_base_url, **context}
+    defaults = {
+        "asset_base": get_settings().web_base_url,
+        "recorded": False,
+        "contents": [],
+        "credit": "",
+    }
+    context = {**defaults, **context}
     html = _env.get_template(f"{locale}/{template}.html").render(subject=subject, **context)
     text = _env.get_template(f"{locale}/{template}.txt").render(subject=subject, **context)
     return subject, html, text

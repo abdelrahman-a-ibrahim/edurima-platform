@@ -1,9 +1,10 @@
 "use client";
-/** Retry and delete buttons of one video (#13), and a refresh while videos are being processed. */
+/** Preview, retry and delete buttons of one video (#13), and a refresh while videos are being processed. */
 import { useRouter } from "next/navigation";
 import { useEffect, useState } from "react";
 
 import { Alert } from "@/components/forms/alert";
+import { StreamPlayer } from "@/components/learning/stream-player";
 import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, withRefresh } from "@/lib/api/client";
@@ -26,16 +27,19 @@ export function VideoRefresh() {
 export function VideoActions({
   id,
   canRetry,
+  canPlay,
   t,
 }: {
   id: string;
   canRetry: boolean;
-  t: Pick<Dictionary, "adminVideos" | "errors">;
+  canPlay: boolean;
+  t: Pick<Dictionary, "adminVideos" | "errors" | "player">;
 }) {
   const router = useRouter();
   const a = t.adminVideos;
   const [busy, setBusy] = useState(false);
   const [confirming, setConfirming] = useState(false);
+  const [preview, setPreview] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const path = { params: { path: { video_id: id } } };
 
@@ -52,7 +56,12 @@ export function VideoActions({
 
   return (
     <div className="flex flex-col gap-2">
-      {problem && <Alert tone="error">{errorMessage(t, problem)}</Alert>}
+      {problem && (
+        <Alert tone="error">
+          {problem.reason === "video_in_use" ? a.inUse : errorMessage(t, problem)}
+        </Alert>
+      )}
+      {preview && <StreamPlayer path={`/admin/videos/${id}/stream`} t={t.player} />}
       <div className="flex flex-wrap items-center gap-2">
         {confirming ? (
           <>
@@ -70,6 +79,11 @@ export function VideoActions({
           </>
         ) : (
           <>
+            {canPlay && (
+              <Button type="button" variant="secondary" onClick={() => setPreview((on) => !on)}>
+                {preview ? a.hidePreview : a.preview}
+              </Button>
+            )}
             {canRetry && (
               <Button
                 type="button"

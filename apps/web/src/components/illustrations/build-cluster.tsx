@@ -83,6 +83,7 @@ const TRAININGS: { key: ProductKey; name: string }[] = [
   { key: "workshops", name: "live-workshops" },
   { key: "labs", name: "hands-on-labs" },
   { key: "consulting", name: "team-training" },
+  { key: "nextgen", name: "nextgen-9-17" },
 ];
 
 export function BuildCluster({ t }: { t: Pick<Dictionary, "hero" | "products"> }) {

@@ -1,12 +1,12 @@
 /**
- * Shape of a legal document (terms, privacy, refunds, cookies) (#24).
+ * Shape of a legal document (terms, privacy, refunds, cookies, young students) (#24).
  *
  * Documents are plain data so the text can be reviewed by a lawyer without
  * touching components. One file per language: `en.ts` and `ar.ts`.
  */
 
 /** The legal documents, in the order they appear in navigation. */
-export const LEGAL_DOCS = ["terms", "privacy", "refunds", "cookies"] as const;
+export const LEGAL_DOCS = ["terms", "privacy", "refunds", "cookies", "young"] as const;
 export type LegalDocKey = (typeof LEGAL_DOCS)[number];
 
 /** A block of body text: a paragraph or a bullet list. */
@@ -28,7 +28,7 @@ export type LegalDoc = {
 };
 
 /** Date the current texts took effect (ISO). Bump it when any text changes. */
-export const LEGAL_UPDATED = "2026-12-18";
+export const LEGAL_UPDATED = "2026-12-24";
 
 /** Where people send legal and privacy requests. */
 export const LEGAL_EMAIL = "support@edurima.com";

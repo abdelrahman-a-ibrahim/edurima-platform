@@ -15,6 +15,7 @@ from sqlalchemy import (
     Index,
     Integer,
     String,
+    Text,
     UniqueConstraint,
     text,
 )
@@ -26,7 +27,9 @@ from edurima.core.db.types import CaseInsensitiveText, one_of
 
 ORDER_STATUSES = ("pending", "paid", "failed", "expired", "refunded")
 PAYMENT_PROVIDERS = ("instapay", "paymob", "paddle", "manual")
-ITEM_TYPES = ("cohort", "course")
+# "series" is several courses in one order (#326); the order's contents are in OrderItem.
+ITEM_TYPES = ("cohort", "course", "series")
+LINE_TYPES = ("cohort", "course")
 CURRENCIES = ("EGP", "USD")
 
 # What the antivirus job said about the payment screenshot (#152).
@@ -34,7 +37,10 @@ PROOF_STATUSES = ("scanning", "clean", "infected", "invalid")
 
 
 class Order(IdMixin, TimestampMixin, TenantMixin, Base):
-    """A purchase attempt for one cohort seat or one course."""
+    """A purchase attempt for one cohort seat, one course or a full series.
+
+    ``user_id`` pays and owns the order; ``learner_id`` gets the course.
+    """
 
     __tablename__ = "orders"
     __table_args__ = (
@@ -43,8 +49,9 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
         one_of("item_type", ITEM_TYPES, "item_type"),
         one_of("currency", CURRENCIES, "currency"),
         CheckConstraint(
-            "subtotal_minor >= 0 AND discount_minor >= 0 AND amount_minor >= 0 "
-            "AND amount_minor = subtotal_minor - discount_minor",
+            "subtotal_minor >= 0 AND credit_minor >= 0 AND discount_minor >= 0 "
+            "AND amount_minor >= 0 "
+            "AND amount_minor = subtotal_minor - credit_minor - discount_minor",
             name="amounts_consistent",
         ),
         # A provider's payment reference maps to exactly one order (dedupes webhooks).
@@ -64,11 +71,18 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     user_id: Mapped[UUID] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), index=True
     )
+    # The guardian's child who gets the course (#374). Empty: the payer is the student.
+    student_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="RESTRICT"), index=True
+    )
     item_type: Mapped[str] = mapped_column(String(16))
-    # Cohort or course id, depending on item_type.
+    # Cohort, course or series id, depending on item_type.
     item_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), index=True)
     currency: Mapped[str] = mapped_column(String(3))
     subtotal_minor: Mapped[int] = mapped_column(Integer)
+    # Paid before for courses of this series (#327); taken off before the coupon.
+    credit_minor: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
+    # What the coupon took off.
     discount_minor: Mapped[int] = mapped_column(Integer, default=0)
     amount_minor: Mapped[int] = mapped_column(Integer)
     coupon_id: Mapped[UUID | None] = mapped_column(
@@ -78,6 +92,11 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     provider: Mapped[str] = mapped_column(String(16))
     # The provider's transaction/intention reference (Paymob id, InstaPay reference ...).
     provider_ref: Mapped[str | None] = mapped_column(String(120))
+    # The provider's page where the student pays (Paymob, #101). Opening it needs no login.
+    checkout_url: Mapped[str | None] = mapped_column(Text)
+    # The provider's id of the payment that arrived for this order (#102), also when
+    # the order could not be completed and a person has to decide.
+    provider_payment_id: Mapped[str | None] = mapped_column(String(120))
     idempotency_key: Mapped[str] = mapped_column(String(80))
     # What the student told us about their payment (e.g. InstaPay transfer reference).
     customer_reference: Mapped[str | None] = mapped_column(String(120))
@@ -87,9 +106,37 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     proof_status: Mapped[str | None] = mapped_column(String(16))
     proof_etag: Mapped[str | None] = mapped_column(String(100))
     proof_uploaded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When we last asked the provider about this unpaid order (#103).
+    provider_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Seat hold expiry for pending orders (e.g. 15 minutes after checkout).
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+    @property
+    def learner_id(self) -> UUID:
+        """Who gets the course: ``user_id`` is who pays, and owns the order."""
+        return self.student_id or self.user_id
+
+
+class OrderItem(IdMixin, TimestampMixin, TenantMixin, Base):
+    """One course of a series order: a seat in the chosen group, or a recorded course.
+
+    Written once at checkout, so changing the series later never changes what
+    earlier buyers got. Orders of a single item have no rows here.
+    """
+
+    __tablename__ = "order_items"
+    __table_args__ = (
+        one_of("item_type", LINE_TYPES, "item_type"),
+        UniqueConstraint("order_id", "item_id"),
+    )
+
+    order_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE")
+    )
+    position: Mapped[int] = mapped_column(Integer)
+    item_type: Mapped[str] = mapped_column(String(16))
+    item_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), index=True)
 
 
 class Coupon(IdMixin, TimestampMixin, TenantMixin, Base):

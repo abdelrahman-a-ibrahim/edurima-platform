@@ -17,29 +17,10 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, withRefresh } from "@/lib/api/client";
 import { formatNumber, interpolate } from "@/lib/format";
+import { putFile } from "@/lib/put-file";
 
 /** Same limit as the API's RECORDING_MAX_BYTES default (checked there too). */
 const MAX_BYTES = 10 * 1024 ** 3;
-
-/** PUT the file to the presigned URL, reporting progress from 0 to 100. */
-function putFile(
-  url: string,
-  headers: Record<string, string>,
-  file: File,
-  onProgress: (percent: number) => void,
-): Promise<boolean> {
-  return new Promise((resolve) => {
-    const xhr = new XMLHttpRequest();
-    xhr.open("PUT", url);
-    for (const [name, value] of Object.entries(headers)) xhr.setRequestHeader(name, value);
-    xhr.upload.onprogress = (e) => {
-      if (e.lengthComputable) onProgress(Math.floor((e.loaded / e.total) * 100));
-    };
-    xhr.onload = () => resolve(xhr.status >= 200 && xhr.status < 300);
-    xhr.onerror = () => resolve(false);
-    xhr.send(file);
-  });
-}
 
 export function RecordingUpload({
   sessionId,

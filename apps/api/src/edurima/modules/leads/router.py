@@ -31,7 +31,7 @@ def _out(lead: Lead) -> LeadOut:
 async def send_request(
     body: LeadIn, request: Request, session: WriteSession, settings: AppSettings
 ) -> LeadReceivedOut:
-    """Ask for a consultation, an infrastructure review or team training (public)."""
+    """Ask for one of the services for companies, schools and universities (public)."""
     ip = client_ip(request, settings)
     await enforce_rate_limit(request, f"lead:ip:{ip}", limit=5, window_seconds=3600)
     await service.receive(session, body)

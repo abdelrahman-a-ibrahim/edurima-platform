@@ -31,6 +31,7 @@ const TONES: Record<ProductKey, string> = {
   workshops: "bg-coral",
   labs: "bg-teal",
   consulting: "bg-sun",
+  nextgen: "bg-slogan-3",
 };
 
 // How long each product stays on screen.

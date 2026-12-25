@@ -15,6 +15,7 @@ can run more than once (retries, crashes after the side effect).
 from collections import defaultdict
 from collections.abc import Awaitable, Callable
 from dataclasses import dataclass
+from datetime import datetime
 from typing import Any
 from uuid import UUID
 
@@ -30,6 +31,18 @@ class JobContext:
     attempt: int
     # Session in the job's own transaction: committed if the handler succeeds.
     session: AsyncSession
+
+
+class Later(Exception):  # noqa: N818 (an answer of the handler, not an error)
+    """Raised by a handler to run the same job again at ``run_at``.
+
+    Nothing failed, so it uses up no attempt. What the handler wrote is rolled back.
+    """
+
+    def __init__(self, run_at: datetime) -> None:
+        """Remember when to run."""
+        super().__init__(f"again at {run_at.isoformat()}")
+        self.run_at = run_at
 
 
 Handler = Callable[[JobContext, dict[str, Any]], Awaitable[None]]
@@ -78,16 +91,23 @@ class PeriodicTask:
     name: str
     every_seconds: int
     func: PeriodicFunc
+    per_tenant: bool = True
 
 
 _periodic: dict[str, PeriodicTask] = {}
 
 
-def periodic_task(name: str, every_seconds: int) -> Callable[[PeriodicFunc], PeriodicFunc]:
-    """Register the decorated coroutine ``func(session) -> processed_count`` as periodic."""
+def periodic_task(
+    name: str, every_seconds: int, *, per_tenant: bool = True
+) -> Callable[[PeriodicFunc], PeriodicFunc]:
+    """Register the decorated coroutine ``func(session) -> processed_count`` as periodic.
+
+    It runs once for each tenant, inside that tenant. ``per_tenant=False`` runs it
+    once and shows it every tenant's rows (metrics, the queue's own cleaning).
+    """
 
     def decorator(func: PeriodicFunc) -> PeriodicFunc:
-        _periodic[name] = PeriodicTask(name, every_seconds, func)
+        _periodic[name] = PeriodicTask(name, every_seconds, func, per_tenant)
         return func
 
     return decorator

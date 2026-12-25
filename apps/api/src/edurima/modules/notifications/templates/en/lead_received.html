@@ -2,8 +2,8 @@
 {% from "macros.html" import button, facts %}
 {% block headline %}New request: {{ kind_label }}{% endblock %}
 {% block content %}
-<p>Someone filled in the "For teams" form. Reply to this email to answer them.</p>
-{{ facts([("Name", name), ("Email", from_email), ("Company", company), ("Phone", phone), ("Team size", team_size), ("Language", language)]) }}
+<p>Someone filled in the form for organisations. Reply to this email to answer them.</p>
+{{ facts([("Name", name), ("Email", from_email), ("Organisation", company), ("Type", org_type), ("Phone", phone), ("Team size", team_size), ("Students", students), ("Grades or years", grades), ("Language", language)]) }}
 <p style="white-space:pre-line;border-inline-start:3px solid #cfd8e6;padding-inline-start:14px;">{{ message }}</p>
 {{ button(link, "Open the requests") }}
 {% endblock %}

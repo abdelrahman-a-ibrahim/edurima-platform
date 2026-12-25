@@ -72,8 +72,17 @@ jobs:
         run: uv run alembic upgrade head && uv run alembic downgrade base && uv run alembic upgrade head
 
       # The transcoding tests (#13) run the real program; without it they are skipped.
+      # Two static programs copied out of an image pinned by digest: a slow package
+      # mirror once took 8 of the job's 10 minutes and the tests were cut off (#415).
       - name: Install ffmpeg
-        run: sudo apt-get update -qq && sudo apt-get install -y -qq --no-install-recommends ffmpeg
+        timeout-minutes: 2
+        env:
+          FFMPEG: mwader/static-ffmpeg:7.1.1@sha256:11a44711684c0b9f754c047dcd64235b8b52deab251bd0e0a86f22faa160749c
+        run: |
+          box=$(docker create "$FFMPEG")
+          for tool in ffmpeg ffprobe; do sudo docker cp "$box:/$tool" /usr/local/bin/; done
+          docker rm "$box"
+          ffmpeg -version | head -1 && ffprobe -version | head -1
 
       - name: Tests (pytest + coverage)
         run: uv run pytest

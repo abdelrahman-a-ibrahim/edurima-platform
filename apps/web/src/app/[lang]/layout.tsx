@@ -17,10 +17,10 @@ import { connection } from "next/server";
 
 import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
-import { themeBootScript } from "@/components/theme-toggle";
 import { dir, isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { publicApiUrl } from "@/lib/runtime-config";
+import { themeBootScript } from "@/lib/theme";
 
 // Fonts are self-hosted by Next at build time (no runtime requests to Google).
 // Body (Latin): Geist. Headings: Bricolage Grotesque (Latin), Readex Pro (Arabic).

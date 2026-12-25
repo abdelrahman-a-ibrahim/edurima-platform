@@ -15,9 +15,11 @@ from edurima.core.observability import LOGIN_FAILURES, STAFF_NEW_LOCATIONS
 from edurima.main import create_app
 from edurima.modules.auth import mfa, service
 from edurima.modules.auth.models import User
-from tests.conftest import TEST_DATABASE_URL, requires_db
+from tests.conftest import AS_EDURIMA, TEST_DATABASE_URL, requires_db
 from tests.modules.test_auth import (  # noqa: F401
+    PASSWORD,
     _email,
+    _event_count,
     _login,
     _refresh,
     _run,
@@ -77,14 +79,14 @@ def test_recovery_codes_ignore_typing_style() -> None:
 
 # --- Over HTTP ---------------------------------------------------------------------
 async def _set_role(email: str, role: str) -> None:
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.begin() as conn:
         await conn.execute(update(User).where(User.email == email).values(role=role))
     await engine.dispose()
 
 
 async def _stored_secret(email: str) -> str | None:
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.connect() as conn:
         value = await conn.scalar(select(User.mfa_secret_encrypted).where(User.email == email))
     await engine.dispose()
@@ -306,3 +308,109 @@ def test_staff_sign_in_from_a_new_country_is_flagged_once(auth_settings: Setting
         assert sign_in(codes[1], "SA") == before + 1
         assert sign_in(codes[2], "SA") == before + 1
         assert sign_in(codes[3], "EG") == before + 1
+
+
+# --- Any account can turn it on (#402) -------------------------------------------------
+def _send(http: TestClient, path: str, **body: str) -> Any:
+    """A request from a logged-in browser."""
+    csrf = {"X-CSRF-Token": http.cookies.get("edurima_csrf") or ""}
+    return http.post(path, json=body, headers=csrf)
+
+
+def _turn_on(http: TestClient) -> tuple[str, list[str]]:
+    """Set it up from the settings page; returns the secret and the recovery codes."""
+    begun = _send(http, "/auth/mfa/start", password=PASSWORD).json()
+    assert begun["mfa"] == "setup"
+    token = {"mfa_token": begun["mfa_token"]}
+    secret = _send(http, "/auth/mfa/setup", **token).json()["secret"]
+    # The code of the step before: the current one stays unused for the test.
+    code = mfa.code_for(secret, time.time() - 30)
+    enabled = _send(http, "/auth/mfa/enable", **token, code=code)
+    assert enabled.status_code == 200, enabled.text
+    return secret, enabled.json()["recovery_codes"]
+
+
+@requires_db
+def test_a_student_turns_it_on_and_off(client: TestClient) -> None:  # noqa: F811
+    email = _email()
+    _signup_and_verify(client, email)
+    # Another device, with only the password.
+    _login(client, email)
+    elsewhere = client.cookies.get("edurima_refresh") or ""
+    client.cookies.clear()
+    _login(client, email)
+
+    # A stolen session isn't enough: the password comes first.
+    wrong = _send(client, "/auth/mfa/start", password="not my password")
+    assert (wrong.status_code, wrong.json()["code"]) == (400, "wrong_password")
+    secret, codes = _turn_on(client)
+    assert client.get("/me").json()["mfa_enabled"] is True
+    assert _run(_event_count("auth.second_step_changed", email)) == 1
+    kept = client.cookies.get("edurima_refresh") or ""
+
+    # The other device has to sign in again, this one goes on.
+    assert _refresh(client, elsewhere).status_code == 401
+    assert _refresh(client, kept).status_code == 200
+    client.cookies.clear()
+    assert _login(client, email).json()["mfa"] == "verify"
+
+    # Back in with a recovery code; turning it off needs both proofs.
+    token = _login(client, email).json()["mfa_token"]
+    assert _send(client, "/auth/mfa/verify", mfa_token=token, code=codes[0]).status_code == 200
+    off = "/auth/mfa/disable"
+    assert _send(client, off, password="not my password", code=codes[1]).status_code == 400
+    assert _send(client, off, password=PASSWORD, code=codes[0]).status_code == 401
+    assert _send(client, off, password=PASSWORD, code=mfa.code_for(secret)).status_code == 204
+    assert _run(_event_count("auth.second_step_changed", email)) == 2
+    assert _run(_stored_secret(email)) is None
+    client.cookies.clear()
+    assert _login(client, email).json()["mfa_enabled"] is False
+    # Five passwords in a quarter of an hour, then a pause: no guessing with a stolen session.
+    assert _send(client, off, password=PASSWORD, code=codes[2]).status_code == 429
+
+
+@requires_db
+def test_a_new_step_replaces_the_session_of_this_browser(client: TestClient) -> None:  # noqa: F811
+    email = _email()
+    _signup_and_verify(client, email)
+    _login(client, email)
+    _, codes = _turn_on(client)
+    before = client.cookies.get("edurima_refresh") or ""
+    begun = _send(client, "/auth/mfa/start", password=PASSWORD).json()
+    assert begun["mfa"] == "verify"
+    done = _send(client, "/auth/mfa/verify", mfa_token=begun["mfa_token"], code=codes[0])
+    assert done.status_code == 200
+    # One device, one place: the older session is gone (#168).
+    assert _refresh(client, before).status_code == 401
+
+
+@requires_db
+def test_admins_cannot_turn_it_off(client: TestClient) -> None:  # noqa: F811
+    _, codes = _enrol(client, _new_admin(client))
+    refused = _send(client, "/auth/mfa/disable", password=PASSWORD, code=codes[0])
+    assert (refused.status_code, refused.json()["code"]) == (409, "mfa_state")
+    # Without a session there is nothing to begin.
+    client.cookies.clear()
+    assert _send(client, "/auth/mfa/start", password=PASSWORD).status_code == 401
+
+
+@requires_db
+def test_a_childs_account_has_no_second_step(client: TestClient) -> None:  # noqa: F811
+    email = _email()
+    _signup_and_verify(client, email)
+    _login(client, email)
+
+    async def to_child() -> None:
+        engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
+        name = f"kid.{uuid4().hex[:10]}"
+        async with engine.begin() as conn:
+            await conn.execute(
+                update(User)
+                .where(User.email == email)
+                .values(email=None, username=name, school_account=True)
+            )
+        await engine.dispose()
+
+    _run(to_child())
+    refused = _send(client, "/auth/mfa/start", password=PASSWORD)
+    assert (refused.status_code, refused.json()["code"]) == (409, "managed_account")

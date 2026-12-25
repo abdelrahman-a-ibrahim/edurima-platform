@@ -6,27 +6,43 @@
  * - One card per group: upcoming lectures (date, time, Join), past lectures
  *   (with a "Watch recording" link once the recording is uploaded, #163), and an
  *   "Add to calendar" (.ics) link.
+ * - One card per recorded course, with the progress and "Continue" (#15).
+ * - Courses of a series sit together under its name, in order, with the
+ *   progress of the whole series and the missing courses (#328).
+ * - One card per class of a school or company, with its courses (#383).
  * - Empty state with a way to the catalog.
  *
  * Everything is per-visitor, so it renders inside <Suspense>. While a lecture
  * is close, the page re-renders itself every 30 s so Join appears on time.
  */
 import type { Metadata } from "next";
+import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { ExerciseList } from "@/components/exercises/exercise-list";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { StatusBadge } from "@/components/catalog/status-badge";
+import { CourseCard } from "@/components/learning/course-progress";
 import { Countdown } from "@/components/learning/countdown";
+import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
+import { TrophyIcon } from "@/components/icons";
 import { JoinButton } from "@/components/learning/join-button";
+import { MyClasses } from "@/components/organisations/my-classes";
+import { OrganisationNotices } from "@/components/organisations/notices";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
+import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
 import { formatDate, formatNumber, formatTime, interpolate } from "@/lib/format";
 import { endsAt, type MyCohort, nextLecture, upcoming } from "@/lib/learning";
-import { getMyCohorts, requestTime } from "@/lib/learning";
+import { getMyCohorts, getMyCourses, getMySeries, requestTime } from "@/lib/learning";
+import { canOwnAccount } from "@/lib/family-server";
+import { getMyExercises } from "@/lib/exercises";
+import { getMyClasses } from "@/lib/organisations";
+import { getMyPoints } from "@/lib/points";
 import { requireUser } from "@/lib/session";
 import { publicApiUrl } from "@/lib/runtime-config";
 
@@ -76,7 +92,10 @@ function CohortCard({
     .sort((a, b) => b.starts_at.localeCompare(a.starts_at));
 
   return (
-    <article className="border-ink bg-surface rounded-3xl border-2 p-6">
+    <article
+      id={`group-${cohort.id}`}
+      className="border-ink bg-surface scroll-mt-24 rounded-3xl border-2 p-6"
+    >
       {/* Group name and calendar export. */}
       <header className="flex flex-wrap items-start justify-between gap-3">
         <div>
@@ -155,7 +174,17 @@ function CohortCard({
 async function Dashboard({ locale }: { locale: Locale }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/dashboard`);
-  const [t, result] = await Promise.all([getDictionary(locale), getMyCohorts()]);
+  const [t, result, recorded, series, exercises, points, mine] = await Promise.all([
+    getDictionary(locale),
+    getMyCohorts(),
+    getMyCourses(),
+    getMySeries(),
+    getMyExercises(),
+    getMyPoints(),
+    getMyClasses(),
+  ]);
+  // A student of 18 can stop using a guardian's or school's account (#412).
+  const canOwn = user.managed && (await canOwnAccount());
   const firstName = user.full_name.split(" ")[0] ?? user.full_name;
   const now = requestTime();
 
@@ -163,10 +192,24 @@ async function Dashboard({ locale }: { locale: Locale }) {
     <header>
       <h1 className="font-display text-4xl font-extrabold">{t.learning.title}</h1>
       <p className="text-ink-muted mt-1">{interpolate(t.learning.welcome, { name: firstName })}</p>
+      {isAvailable("community") && !user.managed && (
+        <Link href={`/${locale}/community`} className="mt-2 inline-block font-semibold underline">
+          {t.community.fromDashboard}
+        </Link>
+      )}
+      {canOwn && (
+        <Link
+          href={`/${locale}/settings#own-account`}
+          className="border-ink bg-surface mt-6 flex flex-col rounded-2xl border-2 p-4 shadow-[var(--shadow-chunky-sm)] transition hover:-translate-y-0.5"
+        >
+          <span className="font-display text-lg font-bold">{t.learning.ownTitle}</span>
+          <span className="text-ink-muted text-sm">{t.learning.ownBody}</span>
+        </Link>
+      )}
     </header>
   );
 
-  if (!result.ok) {
+  if (!result.ok || !recorded.ok) {
     return (
       <div className="flex flex-col gap-8">
         {heading}
@@ -179,13 +222,17 @@ async function Dashboard({ locale }: { locale: Locale }) {
   }
 
   const cohorts = result.data;
+  const courses = recorded.data;
+
+  // The courses a school opened to the visitor (#383).
+  const classes = mine.ok ? mine.data : [];
 
   // Nothing booked yet: point to the catalog.
-  if (cohorts.length === 0) {
+  if (cohorts.length === 0 && courses.length === 0 && classes.length === 0) {
     return (
       <div className="flex flex-col gap-8">
         {heading}
-        <div className="border-ink bg-surface bg-blueprint rounded-3xl border-2 p-10 text-center">
+        <div className="border-ink bg-surface bg-grid-lines rounded-3xl border-2 p-10 text-center">
           <h2 className="font-display text-2xl font-bold">{t.learning.emptyTitle}</h2>
           <p className="text-ink-muted mx-auto mt-2 max-w-md">{t.learning.emptyBody}</p>
           <ButtonLink href={`/${locale}/courses`} className="mt-6">
@@ -196,6 +243,14 @@ async function Dashboard({ locale }: { locale: Locale }) {
     );
   }
 
+  // Courses of a series show there; the rest keep their own lists below.
+  const inSeries = new Set(
+    series.flatMap((x) => x.courses.flatMap((c) => (c.owned ? [c.id, ...c.cohort_ids] : []))),
+  );
+  const otherCohorts = cohorts.filter((c) => !inSeries.has(c.id));
+  const otherCourses = courses.filter((c) => !inSeries.has(c.id));
+
+  const todo = (exercises ?? []).filter((e) => e.open && !e.finished).slice(0, 3);
   const next = nextLecture(cohorts, now);
   const ar = locale === "ar";
   const soon = next && new Date(next.session.starts_at).getTime() - now < REFRESH_WINDOW_MS;
@@ -209,7 +264,7 @@ async function Dashboard({ locale }: { locale: Locale }) {
         <section
           className={cn(
             "border-ink rounded-3xl border-2 p-6 shadow-[var(--shadow-chunky)] md:p-8",
-            next.session.join_available ? "bg-accent text-accent-ink" : "bg-surface bg-blueprint",
+            next.session.join_available ? "bg-accent text-accent-ink" : "bg-surface bg-grid-lines",
           )}
         >
           <p className="text-sm font-semibold opacity-80">{t.learning.nextUp}</p>
@@ -232,16 +287,91 @@ async function Dashboard({ locale }: { locale: Locale }) {
           </div>
         </section>
       ) : (
-        <p className="text-ink-muted">{t.learning.noNext}</p>
+        cohorts.length > 0 && <p className="text-ink-muted">{t.learning.noNext}</p>
       )}
       {soon && <AutoRefresh seconds={30} />}
 
-      {/* Every group the student is in. */}
-      <div className="flex flex-col gap-6">
-        {cohorts.map((c) => (
-          <CohortCard key={c.id} cohort={c} now={now} locale={locale} t={t} />
-        ))}
-      </div>
+      {classes.length > 0 && <MyClasses classes={classes} locale={locale} t={t.organisation} />}
+
+      {/* Points of students aged 9 to 17 (#377). */}
+      {points && (
+        <Link
+          href={`/${locale}/points`}
+          className="border-ink bg-surface flex items-center gap-4 rounded-2xl border-2 p-4 shadow-[var(--shadow-chunky-sm)] transition hover:-translate-y-0.5"
+        >
+          <span className="border-ink bg-sun grid size-11 shrink-0 place-items-center rounded-lg border-2 text-[#00132f]">
+            <TrophyIcon />
+          </span>
+          <span className="flex flex-col">
+            <span className="font-display text-lg font-bold">
+              {interpolate(t.points.card, { n: formatNumber(points.this_week, locale) })}
+            </span>
+            <span className="text-ink-muted text-sm">{t.points.cardBody}</span>
+          </span>
+        </Link>
+      )}
+
+      {/* Exercises to do now; the rest are one click away (#376). */}
+      {exercises && exercises.length > 0 && (
+        <section>
+          <div className="mb-3 flex flex-wrap items-baseline justify-between gap-2">
+            <h2 className="font-display text-2xl font-extrabold">{t.exercises.title}</h2>
+            <Link href={`/${locale}/exercises`} className="text-accent font-semibold">
+              {t.exercises.all}
+            </Link>
+          </div>
+          {todo.length > 0 ? (
+            <ExerciseList exercises={todo} locale={locale} t={t.exercises} showCourse />
+          ) : (
+            <p className="text-ink-muted">{t.exercises.nothingNow}</p>
+          )}
+        </section>
+      )}
+
+      {/* Each series: its courses in order, the missing ones included (#328). */}
+      {series.map((x) => (
+        <section key={x.id} aria-labelledby={`series-${x.id}`}>
+          <SeriesHeader series={x} locale={locale} t={t.learning} />
+          <ol className="mt-4 flex flex-col gap-4">
+            {x.courses.map((c) => {
+              const course = courses.find((r) => r.id === c.id);
+              const groups = cohorts.filter((g) => c.cohort_ids.includes(g.id));
+              const level = ar ? c.level_ar : c.level_en;
+              return (
+                <li key={c.id} className="flex flex-col gap-2">
+                  {level && <p className="text-teal-ink text-sm font-semibold">{level}</p>}
+                  {groups.map((g) => (
+                    <CohortCard key={g.id} cohort={g} now={now} locale={locale} t={t} />
+                  ))}
+                  {course && <CourseCard course={course} locale={locale} t={t.learn} />}
+                  {!c.owned && <MissingCourse course={c} locale={locale} t={t.learning} />}
+                </li>
+              );
+            })}
+          </ol>
+        </section>
+      ))}
+
+      {/* Every other group the student is in. */}
+      {otherCohorts.length > 0 && (
+        <div className="flex flex-col gap-6">
+          {otherCohorts.map((c) => (
+            <CohortCard key={c.id} cohort={c} now={now} locale={locale} t={t} />
+          ))}
+        </div>
+      )}
+
+      {/* Recorded courses: watch at any time, continue where you stopped (#15). */}
+      {otherCourses.length > 0 && (
+        <section>
+          <h2 className="font-display text-2xl font-extrabold">{t.learn.recorded}</h2>
+          <div className="mt-4 grid gap-4 sm:grid-cols-2">
+            {otherCourses.map((c) => (
+              <CourseCard key={c.id} course={c} locale={locale} t={t.learn} />
+            ))}
+          </div>
+        </section>
+      )}
     </div>
   );
 }
@@ -251,6 +381,10 @@ export default async function DashboardPage({ params }: PageProps<"/[lang]/dashb
   if (!isLocale(lang)) notFound();
   return (
     <section className="mx-auto w-full max-w-4xl px-4 py-12">
+      {/* Its own boundary: the lectures don't wait for it (#382). */}
+      <Suspense fallback={null}>
+        <OrganisationNotices locale={lang} t={await getDictionary(lang)} />
+      </Suspense>
       <Suspense fallback={<div className="bg-surface-2 h-96 animate-pulse rounded-3xl" />}>
         <Dashboard locale={lang} />
       </Suspense>

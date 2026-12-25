@@ -1,5 +1,14 @@
 """Public interface of the learning module: who may access what.
 
+There are two ways in: the student's own enrollment (they paid, or an admin gave
+it to them), and a class of an organisation whose agreement runs (#383).
+
+- ``has_*_access`` and ``list_user_*`` count both. Everything that opens a course,
+  a lecture or a file asks these.
+- ``owns_*`` and ``list_own_*`` count only the first. Selling asks these: what a
+  school lends doesn't stop its student from buying, and what they buy stays
+  theirs after the agreement ends.
+
 ``grant_access`` is idempotent, so a payment processed twice (webhook retries,
 admin double-click) still results in exactly one active enrollment.
 """
@@ -13,9 +22,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.tenancy import current_tenant
 from edurima.modules.learning.models import Enrollment
+from edurima.modules.organisations import access
 
 
-async def has_cohort_access(session: AsyncSession, user_id: UUID, cohort_id: UUID) -> bool:
+async def owns_cohort(session: AsyncSession, user_id: UUID, cohort_id: UUID) -> bool:
     """Return True if the user holds an active enrollment in the cohort."""
     found = await session.scalar(
         select(Enrollment.id).where(
@@ -28,11 +38,38 @@ async def has_cohort_access(session: AsyncSession, user_id: UUID, cohort_id: UUI
     return found is not None
 
 
+async def owns_course(session: AsyncSession, user_id: UUID, course_id: UUID) -> bool:
+    """Return True if the user holds an active enrollment in the recorded course."""
+    found = await session.scalar(
+        select(Enrollment.id).where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.user_id == user_id,
+            Enrollment.course_id == course_id,
+            Enrollment.status == "active",
+        )
+    )
+    return found is not None
+
+
+async def has_cohort_access(session: AsyncSession, user_id: UUID, cohort_id: UUID) -> bool:
+    """Whether the user is in the group, by their own enrollment or through a class."""
+    return await owns_cohort(session, user_id, cohort_id) or cohort_id in (
+        await access.list_cohorts(session, user_id)
+    )
+
+
+async def has_course_access(session: AsyncSession, user_id: UUID, course_id: UUID) -> bool:
+    """Whether the user may open the course, by their own enrollment or through a class."""
+    return await owns_course(session, user_id, course_id) or course_id in (
+        await access.list_courses(session, user_id)
+    )
+
+
 async def grant_cohort_access(
     session: AsyncSession, *, user_id: UUID, cohort_id: UUID, source: str, order_id: UUID | None
 ) -> bool:
     """Give the user access to the cohort; return False if they already had it."""
-    if await has_cohort_access(session, user_id, cohort_id):
+    if await owns_cohort(session, user_id, cohort_id):
         return False
     session.add(
         Enrollment(
@@ -48,8 +85,28 @@ async def grant_cohort_access(
     return True
 
 
+async def grant_course_access(
+    session: AsyncSession, *, user_id: UUID, course_id: UUID, source: str, order_id: UUID | None
+) -> bool:
+    """Give the user access to a recorded course; return False if they already had it."""
+    if await owns_course(session, user_id, course_id):
+        return False
+    session.add(
+        Enrollment(
+            tenant_id=current_tenant(),
+            user_id=user_id,
+            course_id=course_id,
+            status="active",
+            source=source,
+            order_id=order_id,
+        )
+    )
+    await session.flush()
+    return True
+
+
 async def list_cohort_members(session: AsyncSession, cohort_id: UUID) -> list[UUID]:
-    """Return the user ids with an active enrollment in the cohort."""
+    """The students of the group: enrolled, or in a class that studies in it."""
     rows = await session.scalars(
         select(Enrollment.user_id).where(
             Enrollment.tenant_id == current_tenant(),
@@ -57,10 +114,10 @@ async def list_cohort_members(session: AsyncSession, cohort_id: UUID) -> list[UU
             Enrollment.status == "active",
         )
     )
-    return list(rows)
+    return list(dict.fromkeys([*rows, *await access.students_of(session, cohort_id)]))
 
 
-async def list_user_cohorts(session: AsyncSession, user_id: UUID) -> list[UUID]:
+async def list_own_cohorts(session: AsyncSession, user_id: UUID) -> list[UUID]:
     """Return the cohort ids the user is actively enrolled in."""
     rows = await session.scalars(
         select(Enrollment.cohort_id).where(
@@ -71,6 +128,50 @@ async def list_user_cohorts(session: AsyncSession, user_id: UUID) -> list[UUID]:
         )
     )
     return [r for r in rows if r is not None]
+
+
+async def list_user_cohorts(session: AsyncSession, user_id: UUID) -> list[UUID]:
+    """The groups the user may enter: their own, then those of their classes."""
+    own = await list_own_cohorts(session, user_id)
+    return list(dict.fromkeys([*own, *await access.list_cohorts(session, user_id)]))
+
+
+async def list_enrollment_dates(session: AsyncSession, user_id: UUID) -> dict[UUID, datetime]:
+    """When the user got their place, as a student, in each group they are in now."""
+    rows = await session.execute(
+        select(Enrollment.cohort_id, Enrollment.created_at).where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.user_id == user_id,
+            Enrollment.status == "active",
+            Enrollment.cohort_id.is_not(None),
+        )
+    )
+    own = {cohort_id: since for cohort_id, since in rows if cohort_id is not None}
+    return {**await access.places_of(session, user_id), **own}
+
+
+async def list_own_courses(session: AsyncSession, user_id: UUID) -> list[UUID]:
+    """Return the recorded courses the user is actively enrolled in, newest first."""
+    rows = await session.scalars(
+        select(Enrollment.course_id)
+        .where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.user_id == user_id,
+            Enrollment.status == "active",
+            Enrollment.course_id.is_not(None),
+        )
+        .order_by(Enrollment.id.desc())
+    )
+    return [r for r in rows if r is not None]
+
+
+async def list_user_courses(session: AsyncSession, user_id: UUID) -> list[UUID]:
+    """The courses the user may open: their own recorded ones, then those of their classes.
+
+    A class can also study a live course, with or without a group of ours.
+    """
+    own = await list_own_courses(session, user_id)
+    return list(dict.fromkeys([*own, *await access.list_courses(session, user_id)]))
 
 
 @dataclass(frozen=True)
@@ -85,10 +186,18 @@ class EnrollmentRow:
 
 
 async def list_cohort_enrollments(session: AsyncSession, cohort_id: UUID) -> list[EnrollmentRow]:
-    """Every enrollment of a cohort (any status), oldest first."""
+    """Every enrollment of a cohort (any status), oldest first; then students of classes."""
     rows = await session.scalars(
         select(Enrollment)
         .where(Enrollment.tenant_id == current_tenant(), Enrollment.cohort_id == cohort_id)
         .order_by(Enrollment.created_at)
     )
-    return [EnrollmentRow(e.user_id, e.status, e.source, e.order_id, e.created_at) for e in rows]
+    out = [EnrollmentRow(e.user_id, e.status, e.source, e.order_id, e.created_at) for e in rows]
+    active = {e.user_id for e in out if e.status == "active"}
+    through_class = await access.students_of(session, cohort_id)
+    out += [
+        EnrollmentRow(user_id, "active", "organisation", None, since)
+        for user_id, since in sorted(through_class.items(), key=lambda x: x[1])
+        if user_id not in active
+    ]
+    return out

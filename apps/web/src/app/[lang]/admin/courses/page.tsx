@@ -53,6 +53,7 @@ async function CourseList({ locale }: { locale: Locale }) {
                 <p className="text-ink-muted text-sm">
                   {course.kind === "live" ? c.kindLive : c.kindRecorded} ·{" "}
                   {formatMoney(course.price_egp_minor, "EGP", locale)}
+                  {course.audience === "young" && ` · ${c.young}`}
                 </p>
               </div>
               <div className="flex items-center gap-3 text-sm">

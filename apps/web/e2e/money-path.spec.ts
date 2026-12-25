@@ -1,7 +1,8 @@
 /**
  * The money path, end to end in a real browser (#123):
- * sign up, confirm the email, book a seat paying by InstaPay with a screenshot
- * (#152), have an admin open it and confirm the transfer, then see the lecture with an enabled Join button.
+ * sign up, confirm the email, order a seat and cancel it, book it again paying by
+ * InstaPay with a screenshot (#152), have an admin open it and confirm the
+ * transfer, then see the lecture with an enabled Join button.
  *
  * The admin side also covers the forced two-step sign-in setup (#149).
  * Paymob is not tested yet: its sandbox account is still being set up (#18).
@@ -33,6 +34,26 @@ async function logIn(page: Page, email: string, password: string) {
   await page.getByLabel("Email").fill(email);
   await page.getByLabel("Password").fill(password);
   await page.getByRole("button", { name: "Log in" }).click();
+}
+
+/** Open the seeded course from the catalogue. */
+async function openCourse(page: Page) {
+  // Like a visitor: the seeded course has one open group.
+  await page.goto("/en/courses");
+  await page
+    .getByRole("link", { name: new RegExp(env.courseTitle) })
+    .first()
+    .click();
+  await page.waitForURL(/\/en\/courses\/live\//);
+}
+
+/** From the course page to a new InstaPay order. */
+async function order(page: Page) {
+  await page.getByRole("link", { name: "Book your seat" }).click();
+  await page.getByLabel("InstaPay").check();
+  // The consent checkbox's label contains links, so find it by its role.
+  await page.getByRole("checkbox").check();
+  await page.getByRole("button", { name: "Continue to payment" }).click();
 }
 
 /** Log the admin in through the two-step setup and confirm the order by its number. */
@@ -83,6 +104,7 @@ test("a new student books a seat with InstaPay and can join the lecture", async 
     await page.getByLabel("Email").fill(student.email);
     await page.getByLabel("Password").fill(student.password);
     await page.getByLabel("English").check();
+    await page.getByRole("checkbox").check();
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.getByText("Check your email")).toBeVisible();
   });
@@ -101,19 +123,25 @@ test("a new student books a seat with InstaPay and can join the lecture", async 
   });
 
   let orderNumber = "";
-  await test.step("book a seat and pay by InstaPay", async () => {
-    // From the catalogue, like a visitor: the seeded course has one open group.
-    await page.goto("/en/courses");
-    await page
-      .getByRole("link", { name: new RegExp(env.courseTitle) })
-      .first()
-      .click();
+  await test.step("change your mind: cancel the unpaid order", async () => {
+    await openCourse(page);
+    await order(page);
+    await page.waitForURL(/\/en\/orders\//);
+    page.once("dialog", (dialog) => dialog.accept());
+    await page.getByRole("button", { name: "Cancel this order" }).click();
+    // Back on the course page; the only seat is on sale again once the short
+    // catalog cache has passed.
     await page.waitForURL(/\/en\/courses\/live\//);
-    await page.getByRole("link", { name: "Book your seat" }).click();
-    await page.getByLabel("InstaPay").check();
-    // The consent checkbox's label contains links, so find it by its role.
-    await page.getByRole("checkbox").check();
-    await page.getByRole("button", { name: "Continue to payment" }).click();
+    await expect(async () => {
+      await page.reload();
+      await expect(page.getByRole("link", { name: "Book your seat" })).toBeVisible({
+        timeout: 2_000,
+      });
+    }).toPass({ timeout: 60_000 });
+  });
+
+  await test.step("book a seat and pay by InstaPay", async () => {
+    await order(page);
 
     // The order page shows the transfer instructions and asks for the reference.
     await page.waitForURL(/\/en\/orders\//);

@@ -8,6 +8,7 @@ import {
   formatDate,
   formatDateTime,
   formatMoney,
+  formatMinutes,
   formatNumber,
   formatTime,
   interpolate,
@@ -16,6 +17,8 @@ import {
   zonedToUtcIso,
   safeNext,
   groupName,
+  formatBytes,
+  formatDuration,
 } from "./format";
 
 describe("formatMoney", () => {
@@ -55,6 +58,14 @@ describe("plainAmount", () => {
   it("gives digits a banking app accepts", () => {
     expect(plainAmount(450000)).toBe("4500");
     expect(plainAmount(450050)).toBe("4500.50");
+  });
+});
+
+describe("formatMinutes", () => {
+  it("uses the right plural in both languages", () => {
+    expect(formatMinutes(5, "ar")).toBe("٥ دقائق");
+    expect(formatMinutes(15, "ar")).toBe("١٥ دقيقة");
+    expect(formatMinutes(15, "en")).toBe("15 mins");
   });
 });
 
@@ -98,5 +109,18 @@ describe("groupName", () => {
     expect(groupName("Kubernetes", "2027-01-10", "en")).not.toBe(
       groupName("Kubernetes", "2027-01-24", "en"),
     );
+  });
+});
+
+describe("formatDuration and formatBytes", () => {
+  it("shows hours only when there are any", () => {
+    expect(formatDuration(5)).toBe("0:05");
+    expect(formatDuration(245.4)).toBe("4:05");
+    expect(formatDuration(3729)).toBe("1:02:09");
+  });
+
+  it("picks a unit people read easily", () => {
+    expect(formatBytes(10, "en")).toBe("1 kB");
+    expect(formatBytes(2_440_000, "en")).toBe("2.4 MB");
   });
 });

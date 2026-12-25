@@ -19,7 +19,7 @@ from edurima.main import create_app
 from edurima.modules.auth import google
 from edurima.modules.auth import router as auth_router
 from edurima.modules.auth.models import User
-from tests.conftest import TEST_DATABASE_URL, requires_db
+from tests.conftest import AS_EDURIMA, TEST_DATABASE_URL, requires_db
 from tests.modules.test_auth import PASSWORD, _ensure_default_tenant, _signup_and_verify
 
 pytestmark = requires_db
@@ -102,7 +102,7 @@ def _db(statement: Any) -> Any:
     """Run one statement; returns the first row of a select."""
 
     async def go() -> Any:
-        engine = create_async_engine(TEST_DATABASE_URL)
+        engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
         async with engine.begin() as conn:
             result = await conn.execute(statement)
             row = result.first() if result.returns_rows else None
@@ -145,7 +145,10 @@ def test_linking_an_unverified_account_kills_the_password_set_before(
     # An attacker signs up with the victim's email and waits.
     fake.identity = _person()
     body = {"email": fake.identity.email, "password": PASSWORD}
-    assert client.post("/auth/signup", json={**body, "full_name": "X"}).status_code == 202
+    assert (
+        client.post("/auth/signup", json={**body, "full_name": "X", "old_enough": True}).status_code
+        == 202
+    )
     assert _sign_in(client) == "/en/dashboard"
     client.cookies.clear()
     assert client.post("/auth/login", json=body).json()["code"] == "invalid_credentials"

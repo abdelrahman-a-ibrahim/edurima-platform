@@ -66,7 +66,8 @@ WEBHOOK_REJECTIONS = Counter(
     "Webhook calls refused because their secret or signature was missing or wrong",
     ["source"],
 )
-WEBHOOK_REJECTIONS.labels("jitsi")
+for _source in ("jitsi", "paymob"):
+    WEBHOOK_REJECTIONS.labels(_source)
 
 STAFF_NEW_LOCATIONS = Counter(
     "auth_staff_new_location_total",

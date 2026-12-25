@@ -14,9 +14,14 @@ def register_all_handlers() -> None:
     import edurima.modules.auth.handlers
     import edurima.modules.billing.handlers
     import edurima.modules.cohorts.handlers
+    import edurima.modules.community.handlers
+    import edurima.modules.family.handlers
     import edurima.modules.leads.handlers
     import edurima.modules.media.handlers
-    import edurima.modules.notifications.handlers  # noqa: F401
+    import edurima.modules.notifications.handlers
+    import edurima.modules.organisations.handlers
+    import edurima.modules.protection.handlers
+    import edurima.modules.reports.handlers  # noqa: F401
 
 
 def register_privacy_modules() -> None:
@@ -24,5 +29,12 @@ def register_privacy_modules() -> None:
     import edurima.modules.auth.privacy
     import edurima.modules.billing.privacy
     import edurima.modules.cohorts.privacy
+    import edurima.modules.community.privacy
+    import edurima.modules.exercises.privacy
+    import edurima.modules.family.privacy
     import edurima.modules.leads.privacy
-    import edurima.modules.learning.privacy  # noqa: F401
+    import edurima.modules.learning.privacy
+    import edurima.modules.organisations.privacy
+    import edurima.modules.points.privacy
+    import edurima.modules.protection.privacy
+    import edurima.modules.reports.privacy  # noqa: F401

@@ -7,27 +7,38 @@
  */
 
 /** The products Edurima sells (each has a name, a description and a page). */
-export type ProductKey = "liveCourses" | "recordedCourses" | "workshops" | "labs" | "consulting";
+export type ProductKey =
+  "liveCourses" | "recordedCourses" | "workshops" | "labs" | "consulting" | "nextgen";
 
 /** Everything that can be switched on: products plus capabilities such as online booking. */
-export type FeatureKey = ProductKey | "booking" | "paymob";
+export type FeatureKey = ProductKey | "booking" | "paymob" | "series" | "apps" | "community";
 export type FeatureStatus = "available" | "soon";
 
 export const features: Record<FeatureKey, FeatureStatus> = {
   // Phase 1: live courses (run as cohorts) launch first.
   liveCourses: "available",
-  // Phase 2: recorded courses, built from live-course recordings.
+  // Phase 2: recorded courses, built from live-course recordings. Everything is built (#30):
+  // switch it on when the first course is published in the admin panel.
   recordedCourses: "soon",
   // One-time short live events (e.g. "Build an MCP server" in 2 hours), sold as cohorts (#194).
   workshops: "available",
+  // Courses of one topic sold together (#322). Nothing shows until a series is published.
+  series: "available",
   // Phase 3: hands-on labs in the browser.
   labs: "soon",
-  // Expertise on request: consultations, reviews, team training, through a form (#32).
+  // Schools, universities and companies: solutions, then a form (#32, #380).
   consulting: "available",
+  // Programming and AI for ages 9 to 17 (#369), next to the adults' courses.
+  nextgen: "available",
   // Online booking (checkout) for live courses (#104). InstaPay works today.
   booking: "available",
   // Card and mobile-wallet payments through Paymob (#17): waiting for the merchant account.
   paymob: "soon",
+  // Discussions between members (#355). Everything is behind login.
+  community: "available",
+  // Our mobile and desktop apps (#157). Until they exist, admins can't make a course or lesson
+  // "app only" (#170): its students would have nowhere to watch it.
+  apps: "soon",
 };
 
 /** True when the feature is live. */
@@ -41,5 +52,6 @@ export const featurePaths: Record<ProductKey, string> = {
   recordedCourses: "/courses/recorded",
   workshops: "/courses/workshops",
   labs: "/labs",
-  consulting: "/consulting",
+  consulting: "/institutions",
+  nextgen: "/nextgen",
 };

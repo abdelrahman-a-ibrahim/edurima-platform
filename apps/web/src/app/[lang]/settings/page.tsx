@@ -8,12 +8,15 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { OwnAccount } from "@/components/settings/own-account";
 import { PasswordForm } from "@/components/settings/password-form";
 import { PrivacySection } from "@/components/settings/privacy-section";
+import { SecondStepOff } from "@/components/settings/second-step-off";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { ButtonLink } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
+import { canOwnAccount } from "@/lib/family-server";
 import { requireUser } from "@/lib/session";
 
 /** Private page: titled, never indexed. */
@@ -41,21 +44,84 @@ function NoPassword({ locale, t }: { locale: Locale; t: Dictionary }) {
   );
 }
 
+/** Two-step sign-in: on or off, and the way to change it (#402). */
+function SecondStepCard({
+  user,
+  locale,
+  t,
+}: {
+  user: { mfa_enabled: boolean; role: string };
+  locale: Locale;
+  t: Dictionary;
+}) {
+  const s = t.settings;
+  return (
+    <div className="border-stroke bg-surface flex flex-col items-start gap-4 rounded-3xl border-2 p-6">
+      <h2 className="font-display text-2xl font-extrabold">{s.secondStepTitle}</h2>
+      <p className="text-ink-muted text-sm">
+        {user.mfa_enabled ? s.secondStepOn : s.secondStepBody}
+      </p>
+      {!user.mfa_enabled && (
+        <ButtonLink
+          href={`/${locale}/two-step?next=${encodeURIComponent(`/${locale}/settings`)}`}
+          variant="secondary"
+        >
+          {t.auth.mfaEnableSubmit}
+        </ButtonLink>
+      )}
+      {/* Admins and instructors can't be without it. */}
+      {user.mfa_enabled && user.role === "student" && (
+        <SecondStepOff
+          locale={locale}
+          t={{
+            settings: s,
+            errors: t.errors,
+            auth: { mfaCode: t.auth.mfaCode, mfaCodeHint: t.auth.mfaCodeHint },
+          }}
+        />
+      )}
+    </div>
+  );
+}
+
 /** The form with the visitor's own data (request-time). */
 async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/settings`);
+  // Only an account of a guardian or a school can be taken over (#412).
+  const canOwn = user.managed && (await canOwnAccount());
   return (
     <div className="flex flex-col gap-8">
+      {canOwn && (
+        <OwnAccount
+          t={{
+            settings: t.settings,
+            errors: t.errors,
+            auth: { show: t.auth.show, hide: t.auth.hide },
+          }}
+        />
+      )}
       <SettingsForm user={user} t={{ settings: t.settings, errors: t.errors }} />
       {user.has_password ? (
         <PasswordForm t={{ settings: t.settings, errors: t.errors, auth: t.auth }} />
       ) : (
         <NoPassword locale={locale} t={t} />
       )}
+      {!user.managed && <SecondStepCard user={user} locale={locale} t={t} />}
+      {/* Guardians: their children's accounts (#373). */}
+      {user.role === "student" && !user.managed && (
+        <div className="border-stroke bg-surface flex flex-col items-start gap-4 rounded-3xl border-2 p-6">
+          <h2 className="font-display text-2xl font-extrabold">{t.family.title}</h2>
+          <p className="text-ink-muted text-sm">{t.family.body}</p>
+          <ButtonLink href={`/${locale}/family`} variant="secondary">
+            {t.family.open}
+          </ButtonLink>
+        </div>
+      )}
       <PrivacySection
         locale={locale}
         hasPassword={user.has_password}
+        canDelete={!user.managed}
         t={{ settings: t.settings, errors: t.errors, auth: t.auth }}
       />
     </div>

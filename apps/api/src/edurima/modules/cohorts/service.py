@@ -98,6 +98,16 @@ class CohortInfo:
         """Seats still available."""
         return max(0, self.seat_limit - self.seats_taken)
 
+    @property
+    def bookable(self) -> bool:
+        """Whether checkout would accept a new student now (for display; see ``reserve_seat``)."""
+        closes_at = self.booking_closes_at
+        return (
+            self.status == "open"
+            and self.seats_left > 0
+            and (closes_at is None or closes_at > datetime.now(UTC))
+        )
+
 
 @dataclass(frozen=True)
 class SessionInfo:
@@ -147,6 +157,18 @@ async def get_cohort(session: AsyncSession, cohort_id: UUID) -> CohortInfo:
     if row is None:
         raise NotFoundError("Cohort not found.")
     return _info(row[0], row[1])
+
+
+async def courses_of(session: AsyncSession, cohort_ids: set[UUID]) -> dict[UUID, UUID]:
+    """The course of each cohort (any status), keyed by cohort id."""
+    if not cohort_ids:
+        return {}
+    rows = await session.execute(
+        select(Cohort.id, Cohort.course_id).where(
+            Cohort.tenant_id == current_tenant(), Cohort.id.in_(cohort_ids)
+        )
+    )
+    return {cohort_id: course_id for cohort_id, course_id in rows}
 
 
 async def list_listed_cohorts(
@@ -207,6 +229,29 @@ async def get_schedule(session: AsyncSession, cohort_id: UUID) -> list[SessionIn
         )
         for s in rows
     ]
+
+
+@dataclass(frozen=True)
+class RecordingInfo:
+    """A lecture's recording, for making a recorded course from a group (#30)."""
+
+    title_en: str
+    title_ar: str
+    key: str
+
+
+async def list_recordings(session: AsyncSession, cohort_id: UUID) -> list[RecordingInfo]:
+    """The recordings of a cohort's lectures, in lecture order. Never public."""
+    rows = await session.scalars(
+        select(CohortSession)
+        .where(
+            CohortSession.tenant_id == current_tenant(),
+            CohortSession.cohort_id == cohort_id,
+            CohortSession.recording_key.is_not(None),
+        )
+        .order_by(CohortSession.position)
+    )
+    return [RecordingInfo(s.title_en, s.title_ar, s.recording_key or "") for s in rows]
 
 
 async def reserve_seat(

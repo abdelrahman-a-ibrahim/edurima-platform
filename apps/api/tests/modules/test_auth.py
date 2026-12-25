@@ -25,7 +25,7 @@ from edurima.modules.auth import service
 from edurima.modules.auth.deps import Principal, require_role
 from edurima.modules.auth.models import RefreshToken, User
 from edurima.modules.auth.tokens import issue_access_token
-from tests.conftest import TEST_DATABASE_URL, requires_db
+from tests.conftest import AS_EDURIMA, TEST_DATABASE_URL, requires_db
 
 pytestmark = requires_db
 
@@ -38,7 +38,7 @@ def _run(coro: Any) -> Any:
 
 
 async def _ensure_default_tenant() -> None:
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.begin() as conn:
         exists = await conn.scalar(select(Tenant.id).where(Tenant.id == DEFAULT_TENANT_ID))
         if not exists:
@@ -57,7 +57,7 @@ async def _ensure_default_tenant() -> None:
 
 async def _latest_token(topic: str, email: str) -> str | None:
     """Return the token in the newest outbox event for ``email`` (None if none)."""
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.connect() as conn:
         payload = await conn.scalar(
             select(OutboxEvent.payload)
@@ -100,7 +100,8 @@ def _email() -> str:
 def _signup_and_verify(client: TestClient, email: str) -> None:
     assert (
         client.post(
-            "/auth/signup", json={"email": email, "password": PASSWORD, "full_name": "Ahmed"}
+            "/auth/signup",
+            json={"email": email, "password": PASSWORD, "full_name": "Ahmed", "old_enough": True},
         ).status_code
         == 202
     )
@@ -117,7 +118,13 @@ def test_signup_sends_verification_and_blocks_login_until_verified(client: TestC
     email = _email()
     r = client.post(
         "/auth/signup",
-        json={"email": email, "password": PASSWORD, "full_name": "Ahmed", "locale": "en"},
+        json={
+            "email": email,
+            "password": PASSWORD,
+            "full_name": "Ahmed",
+            "locale": "en",
+            "old_enough": True,
+        },
     )
     assert r.status_code == 202 and r.json() == {"status": "accepted"}
 
@@ -138,7 +145,12 @@ def test_signup_does_not_reveal_existing_accounts(client: TestClient) -> None:
     before = _run(_latest_token("auth.verification_requested", email))
     r = client.post(
         "/auth/signup",
-        json={"email": email.upper(), "password": PASSWORD, "full_name": "Someone else"},
+        json={
+            "email": email.upper(),
+            "password": PASSWORD,
+            "full_name": "Someone else",
+            "old_enough": True,
+        },
     )
     assert r.status_code == 202 and r.json() == {"status": "accepted"}
     assert _run(_latest_token("auth.verification_requested", email)) == before
@@ -147,7 +159,12 @@ def test_signup_does_not_reveal_existing_accounts(client: TestClient) -> None:
 def test_password_containing_email_is_rejected(client: TestClient) -> None:
     r = client.post(
         "/auth/signup",
-        json={"email": "ahmedsalah@example.com", "password": "ahmedsalah-2027", "full_name": "A"},
+        json={
+            "email": "ahmedsalah@example.com",
+            "password": "ahmedsalah-2027",
+            "full_name": "A",
+            "old_enough": True,
+        },
     )
     assert r.status_code == 422 and r.json()["reason"] == "similar_to_email"
 
@@ -156,11 +173,13 @@ def test_short_password_is_rejected(client: TestClient) -> None:
     # ASVS 2.1.1: 11 characters is refused, 12 is the minimum (#250).
     for password in ("short", "Kettle-Orb1"):
         r = client.post(
-            "/auth/signup", json={"email": _email(), "password": password, "full_name": "A"}
+            "/auth/signup",
+            json={"email": _email(), "password": password, "full_name": "A", "old_enough": True},
         )
         assert r.status_code == 422 and r.json()["code"] == "validation_error"
     r = client.post(
-        "/auth/signup", json={"email": _email(), "password": "Kettle-Orb17", "full_name": "A"}
+        "/auth/signup",
+        json={"email": _email(), "password": "Kettle-Orb17", "full_name": "A", "old_enough": True},
     )
     assert r.status_code == 202
 
@@ -176,7 +195,10 @@ def test_breached_password_is_rejected(
     monkeypatch.setattr(service, "is_breached", always_breached)
     app = create_app(auth_settings.model_copy(update={"hibp_enabled": True}))
     with TestClient(app) as c:
-        r = c.post("/auth/signup", json={"email": _email(), "password": PASSWORD, "full_name": "A"})
+        r = c.post(
+            "/auth/signup",
+            json={"email": _email(), "password": PASSWORD, "full_name": "A", "old_enough": True},
+        )
     assert r.status_code == 422 and r.json()["reason"] == "breached"
 
 
@@ -363,7 +385,7 @@ def test_password_reset_flow_signs_out_everywhere(client: TestClient) -> None:
 
 async def _event_count(topic: str, email: str) -> int:
     """Count outbox events of ``topic`` for ``email``."""
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.connect() as conn:
         rows = await conn.scalars(
             select(OutboxEvent.id).where(
@@ -515,7 +537,7 @@ def test_a_logged_out_device_frees_its_slot(client: TestClient) -> None:
 
 
 async def _set_role(email: str, role: str) -> None:
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.begin() as conn:
         await conn.execute(update(User).where(User.email == email).values(role=role))
     await engine.dispose()
@@ -532,7 +554,7 @@ def test_staff_are_not_device_limited(client: TestClient) -> None:
 
 
 async def _countries(email: str) -> set[str | None]:
-    engine = create_async_engine(TEST_DATABASE_URL)
+    engine = create_async_engine(TEST_DATABASE_URL, connect_args=AS_EDURIMA)
     async with engine.connect() as conn:
         rows = await conn.scalars(
             select(RefreshToken.country)

@@ -1,9 +1,16 @@
 # `leads` module
 
-> Status: done (#32).
+> Status: done (#32, #380).
 
 ## Purpose
-Requests from the "For teams" page: a consultation, an infrastructure review or private team training. The visitor needs no account.
+Requests from the pages for schools, universities and companies (`/institutions`). The visitor needs no account.
+
+| For | Kinds |
+| --- | --- |
+| Schools and universities | `platform_access`, `curriculum`, `teacher_training` |
+| Companies | `team_training`, `platform_access`, `consultation`, `infra_review` |
+
+The API accepts any kind from any organisation; the page decides what it offers.
 
 ## Features
 - Public form with a trap field for bots and 5 requests an hour per IP address.
@@ -23,7 +30,7 @@ Requests from the "For teams" page: a consultation, an infrastructure review or 
 - Depends on: `edurima.core`, `auth` (roles, rate limit, the user's email), `admin` (audit log).
 
 ## Data
-`leads`: contact details, the message, language and status, with `tenant_id`. Personal data (#159): `privacy.py` exports and erases the requests sent with the account's email address. That is safe because nobody can log in before proving the address is theirs.
+`leads`: contact details, the kind of organisation, number of students and grades, the message, language and status, with `tenant_id`. Personal data (#159): `privacy.py` exports and erases the requests sent with the account's email address. That is safe because nobody can log in before proving the address is theirs.
 
 ## Configuration
 | Variable | Default | Meaning |

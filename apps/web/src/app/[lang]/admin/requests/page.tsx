@@ -1,5 +1,5 @@
 /**
- * Admin requests (#32): what companies asked for on the For teams page.
+ * Admin requests (#32, #380): what schools, universities and companies asked for.
  * Tabs filter by status (unanswered ones first), newest on top, with a link to
  * older ones. Answering happens by email; the buttons only record the status.
  */
@@ -59,7 +59,10 @@ function LeadCard({ lead, locale, t }: { lead: AdminLead; locale: Locale; t: Dic
           </p>
         </div>
         <div className="text-end text-sm">
-          <p className="font-semibold">{t.consulting.kinds[lead.kind]}</p>
+          <p className="font-semibold">
+            {t.consulting.kinds[lead.kind]}
+            {lead.org_type && ` · ${a.orgTypes[lead.org_type]}`}
+          </p>
           <time dateTime={lead.created_at} className="text-ink-muted">
             {formatDateTime(lead.created_at, locale, "Africa/Cairo")}
           </time>
@@ -71,6 +74,15 @@ function LeadCard({ lead, locale, t }: { lead: AdminLead; locale: Locale; t: Dic
       <p className="text-ink-muted text-sm">
         {lead.team_size && (
           <>{interpolate(a.teamSize, { n: formatNumber(lead.team_size, locale) })} · </>
+        )}
+        {lead.students && (
+          <>{interpolate(a.students, { n: formatNumber(lead.students, locale) })} · </>
+        )}
+        {lead.grades && (
+          <>
+            <bdi>{interpolate(a.grades, { list: lead.grades })}</bdi>
+            {" · "}
+          </>
         )}
         {lead.locale === "ar" ? a.writeInArabic : a.writeInEnglish}
       </p>

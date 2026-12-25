@@ -54,7 +54,12 @@ async def run_migrations_online() -> None:
 
     Only the first connection is retried (#309); a failed migration is not.
     """
-    engine = create_async_engine(_url())
+    engine = create_async_engine(
+        _url(),
+        # Data migrations change every tenant's rows (core.db.rls). This works on the
+        # direct connection only; PgBouncer refuses unknown startup settings.
+        connect_args={"server_settings": {"app.all_tenants": "on"}},
+    )
     connection = await connect_with_retry(engine)
     try:
         await connection.run_sync(_run_sync)

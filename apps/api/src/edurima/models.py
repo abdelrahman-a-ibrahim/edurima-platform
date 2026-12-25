@@ -15,6 +15,14 @@ def import_all_models() -> None:
     import edurima.modules.billing.models
     import edurima.modules.catalog.models
     import edurima.modules.cohorts.models
+    import edurima.modules.community.models
+    import edurima.modules.exercises.models
+    import edurima.modules.family.models
+    import edurima.modules.games.models
     import edurima.modules.leads.models
     import edurima.modules.learning.models
-    import edurima.modules.media.models  # noqa: F401
+    import edurima.modules.media.models
+    import edurima.modules.organisations.models
+    import edurima.modules.points.models
+    import edurima.modules.protection.models
+    import edurima.modules.reports.models  # noqa: F401

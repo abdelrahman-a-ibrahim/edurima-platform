@@ -69,6 +69,10 @@ class Settings(BaseSettings):
     # STARTTLS on submission port 587 in production; off for local Mailpit.
     smtp_starttls: bool = False
     mail_from: str = "Edurima <no-reply@edurima.com>"
+    # Emails that can wait (invitations, weekly reports) sent in one day (UTC); the
+    # rest follow on the next days, so they never use up the relay's daily limit that
+    # receipts and password links need too (#414). 0: no limit.
+    mail_waiting_per_day: int = Field(default=0, ge=0)
 
     # Our own inbox for requests from the "For teams" page (#32), and its language.
     # Unset: no email, the requests are only in the admin panel.
@@ -105,8 +109,13 @@ class Settings(BaseSettings):
     retention_sign_in_days: int = 365
     # Consulting and training requests (#32): kept one year.
     retention_leads_days: int = 365
+    # Attempts to record paid videos (#169): kept one year.
+    retention_capture_days: int = 365
     # Sent events and finished jobs carry email addresses: kept 30 days.
     retention_queue_days: int = 30
+    # Under this age a student's account needs a guardian's agreement (#373). Egypt's data
+    # law asks for it under 15; have a lawyer confirm before changing it.
+    guardian_consent_age: int = Field(default=15, ge=13, le=18)
     # Cookies are Secure (HTTPS-only) everywhere except local/test over plain HTTP.
     cookie_secure: bool = True
     cookie_domain: str | None = None
@@ -123,10 +132,25 @@ class Settings(BaseSettings):
 
     # --- Billing -----------------------------------------------------------------
     # InstaPay address students transfer to (shown on the payment instructions).
+    # This default is an example: production sells nothing by InstaPay until it is set.
     instapay_handle: str = "edurima@instapay"
     # How long a pending order holds a seat. InstaPay needs time for a manual check.
     instapay_hold_hours: int = 48
     card_hold_minutes: int = 15
+    # Paymob, cards and wallets (#101): on when the keys and at least one
+    # integration id are set. The test or live mode follows the keys.
+    paymob_secret_key: SecretStr | None = None
+    paymob_public_key: str | None = None
+    # Signs Paymob's webhook calls (#102); not the same value as the secret key.
+    paymob_hmac_secret: SecretStr | None = None
+    # Asks Paymob about payments whose webhook was lost (#103); a third value.
+    paymob_api_key: SecretStr | None = None
+    # Integration ids from the Paymob dashboard, as JSON: [123, 456].
+    paymob_integration_ids: list[int] = []
+    paymob_api_url: str = "https://accept.paymob.com"
+    paymob_checkout_url: str = "https://eg.checkout.paymob.com/"
+    # This API's webhook address, which Paymob calls after every payment (#102).
+    paymob_notification_url: str = "http://localhost:8000/webhooks/paymob"
     # How long a freed seat is held for the next student on a cohort's waitlist.
     waitlist_offer_hours: int = 24
 
@@ -170,17 +194,24 @@ class Settings(BaseSettings):
     # --- Course videos (#13) ------------------------------------------------------
     # Largest source file; it is uploaded in parts of 64 MiB.
     video_max_bytes: int = 20 * 1024**3
+    # Largest file attached to a lesson (slides, code) (#15).
+    attachment_max_bytes: int = 100 * 1024**2
     # An upload nobody finished is dropped after this many hours.
     video_upload_expiry_hours: int = Field(default=48, ge=1)
     # Where the transcoder keeps the source and its output while it works, and
     # how many CPU threads it may use (0: ffmpeg decides).
     transcode_dir: str | None = None
     transcode_threads: int = Field(default=0, ge=0)
+    # Give every viewer their own invisible mix of segments (#165). Twice the
+    # encoding time and storage; only for videos processed while it is on.
+    watermark_enabled: bool = False
 
     # --- Payment proofs and antivirus (#152) ------------------------------------
     # Largest screenshot a student may upload, and how long it is kept.
     payment_proof_max_bytes: int = 8 * 1024**2
     payment_proof_retention_days: int = Field(default=90, ge=1)
+    # Largest image in a community post (#357). ClamAV reads at most 10 MB.
+    community_image_max_bytes: int = Field(default=8 * 1024**2, le=10_000_000)
     # "clamd" asks a ClamAV service. "test-string" detects only the EICAR test
     # file: for development and tests, refused in production.
     antivirus_backend: Literal["clamd", "test-string"] = "test-string"
@@ -226,6 +257,12 @@ class Settings(BaseSettings):
                 raise ValueError("COOKIE_SECURE must be true in production")
             if self.google_enabled and not self.google_redirect_uri.startswith("https://"):
                 raise ValueError("GOOGLE_REDIRECT_URI must be https:// in production")
+            if self.paymob_enabled and self.paymob_secret_key:
+                # A test key in production would hand out courses for test cards.
+                if "test" in self.paymob_secret_key.get_secret_value().lower():
+                    raise ValueError("PAYMOB_SECRET_KEY must be a live key in production")
+                if not self.paymob_notification_url.startswith("https://"):
+                    raise ValueError("PAYMOB_NOTIFICATION_URL must be https:// in production")
             # The CORS allow-list must name exact HTTPS origins, never a wildcard.
             if any(o == "*" or not o.startswith("https://") for o in self.cors_origins):
                 raise ValueError("CORS_ORIGINS must list exact https:// origins in production")
@@ -241,6 +278,31 @@ class Settings(BaseSettings):
             self.google_client_id
             and self.google_client_secret
             and self.google_client_secret.get_secret_value()
+        )
+
+    @property
+    def instapay_enabled(self) -> bool:
+        """True when students can pay by InstaPay.
+
+        In production the address must be set on purpose: with the example one,
+        students would transfer real money to somebody else.
+        """
+        if self.is_production and "instapay_handle" not in self.model_fields_set:
+            return False
+        return bool(self.instapay_handle.strip())
+
+    @property
+    def paymob_enabled(self) -> bool:
+        """True when payments through Paymob are configured (#101)."""
+        return bool(
+            self.paymob_secret_key
+            and self.paymob_secret_key.get_secret_value()
+            and self.paymob_public_key
+            and self.paymob_hmac_secret
+            and self.paymob_hmac_secret.get_secret_value()
+            and self.paymob_api_key
+            and self.paymob_api_key.get_secret_value()
+            and self.paymob_integration_ids
         )
 
     @property

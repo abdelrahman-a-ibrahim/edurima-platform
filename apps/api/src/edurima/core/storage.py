@@ -47,8 +47,8 @@ class ObjectStorage(Protocol):
         """URL that accepts a ``PUT`` of this key with exactly this type (and size, if given)."""
         ...
 
-    def presign_get(self, key: str, *, expires_in: int) -> str:
-        """URL that reads this key until it expires."""
+    def presign_get(self, key: str, *, expires_in: int, filename: str | None = None) -> str:
+        """URL that reads this key until it expires; ``filename`` makes it a download."""
         ...
 
     async def head(self, key: str) -> ObjectInfo | None:
@@ -57,6 +57,10 @@ class ObjectStorage(Protocol):
 
     async def read(self, key: str, *, max_bytes: int) -> StoredFile | None:
         """Contents of a small object; ``None`` when missing or over ``max_bytes``."""
+        ...
+
+    async def write(self, key: str, data: bytes, *, content_type: str) -> None:
+        """Store a small object made by the platform itself."""
         ...
 
     async def delete(self, key: str) -> None:
@@ -120,9 +124,10 @@ class MemoryStorage:
         """Fake upload URL."""
         return f"memory://put/{quote(key)}?expires_in={expires_in}"
 
-    def presign_get(self, key: str, *, expires_in: int) -> str:
+    def presign_get(self, key: str, *, expires_in: int, filename: str | None = None) -> str:
         """Fake download URL."""
-        return f"memory://get/{quote(key)}?expires_in={expires_in}"
+        name = f"&filename={quote(filename)}" if filename else ""
+        return f"memory://get/{quote(key)}?expires_in={expires_in}{name}"
 
     async def head(self, key: str) -> ObjectInfo | None:
         """Info of a stored object (tests put objects into ``objects`` directly)."""
@@ -134,6 +139,10 @@ class MemoryStorage:
         if data is None or len(data) > max_bytes:
             return None
         return StoredFile(data=data, etag=self.objects[key].etag)
+
+    async def write(self, key: str, data: bytes, *, content_type: str) -> None:
+        """Same as ``put``."""
+        self.put(key, data, content_type)
 
     async def delete(self, key: str) -> None:
         """Forget the object."""

@@ -11,16 +11,17 @@ from collections.abc import AsyncIterator
 from uuid import UUID
 
 import pytest
-from sqlalchemy import text
+from sqlalchemy import make_url, text
 from sqlalchemy.ext.asyncio import AsyncSession, async_sessionmaker, create_async_engine
 
-from edurima.core.config import Settings
+from edurima.core.config import DEFAULT_TENANT_ID, Settings
 from edurima.core.ids import new_id
+from edurima.core.tenancy import all_tenants
 from edurima.core.tenants.models import Tenant
 
 # Never the development database by default: tests commit rows and empty the job
 # queue. Without a reachable "edurima_test" the database tests are skipped.
-TEST_DATABASE_URL = os.environ.get(
+_ADMIN_URL = os.environ.get(
     "DATABASE_URL", "postgresql+asyncpg://edurima:edurima-dev-only@localhost:5432/edurima_test"
 )
 
@@ -42,7 +43,46 @@ def _database_reachable(url: str) -> bool:
     return asyncio.run(probe())
 
 
-DB_AVAILABLE = _database_reachable(TEST_DATABASE_URL)
+DB_AVAILABLE = _database_reachable(_ADMIN_URL)
+
+# The role the tests work with. Row-level security (#37) does not bind superusers,
+# and the one that Docker's Postgres creates is a superuser. Production's is not.
+_TEST_ROLE, _TEST_PASSWORD = "edurima_app_test", "test-only"
+
+
+def _ordinary_role(admin_url: str) -> str:
+    """Create the ordinary role if needed; returns the database address that uses it."""
+
+    async def prepare() -> None:
+        engine = create_async_engine(admin_url)
+        try:
+            async with engine.begin() as conn:
+                # Two test runs at once must not both create it.
+                await conn.execute(text("SELECT pg_advisory_xact_lock(37)"))
+                if not await conn.scalar(
+                    text("SELECT 1 FROM pg_roles WHERE rolname = :r"), {"r": _TEST_ROLE}
+                ):
+                    await conn.execute(
+                        text(f"CREATE ROLE {_TEST_ROLE} LOGIN PASSWORD '{_TEST_PASSWORD}'")
+                    )
+                # Some tests make a table of their own.
+                await conn.execute(text(f"GRANT CREATE ON SCHEMA public TO {_TEST_ROLE}"))
+                for kind in ("TABLES", "SEQUENCES"):
+                    await conn.execute(
+                        text(f"GRANT ALL ON ALL {kind} IN SCHEMA public TO {_TEST_ROLE}")
+                    )
+        finally:
+            await engine.dispose()
+
+    asyncio.run(prepare())
+    url = make_url(admin_url).set(username=_TEST_ROLE, password=_TEST_PASSWORD)
+    return url.render_as_string(hide_password=False)
+
+
+# For tests that use a connection without a session: it works as Edurima.
+AS_EDURIMA = {"server_settings": {"app.tenant_id": str(DEFAULT_TENANT_ID)}}
+
+TEST_DATABASE_URL = _ordinary_role(_ADMIN_URL) if DB_AVAILABLE else _ADMIN_URL
 
 # Mark for tests that need a real database.
 requires_db = pytest.mark.skipif(not DB_AVAILABLE, reason="no PostgreSQL at DATABASE_URL")
@@ -72,6 +112,9 @@ async def db_session() -> AsyncIterator[AsyncSession]:
     """A session on the migrated test database; everything is rolled back afterwards."""
     engine = create_async_engine(TEST_DATABASE_URL)
     async with async_sessionmaker(engine, expire_on_commit=False)() as session:
+        # These tests make throwaway tenants, so the transaction may see them all.
+        with all_tenants():
+            await session.connection()
         yield session
         await session.rollback()
     await engine.dispose()

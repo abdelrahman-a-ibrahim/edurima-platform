@@ -7,6 +7,7 @@ const STYLE: Record<string, { label: keyof Dictionary["adminCohorts"]; tone: str
   open: { label: "statusOpen", tone: "border-success/40 bg-success/10 text-success" },
   full: { label: "statusFull", tone: "border-sun bg-sun/25 text-ink" },
   running: { label: "statusRunning", tone: "border-accent/40 bg-accent/10 text-accent" },
+  private: { label: "statusPrivate", tone: "border-teal/40 bg-teal/10 text-teal-ink" },
   completed: { label: "statusCompleted", tone: "border-stroke bg-surface-2 text-ink-muted" },
   cancelled: { label: "statusCancelled", tone: "border-danger/40 bg-danger/10 text-danger" },
 };

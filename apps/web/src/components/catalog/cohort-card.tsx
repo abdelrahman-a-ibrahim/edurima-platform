@@ -6,6 +6,7 @@
 import Link from "next/link";
 
 import { CohortStatus } from "@/components/catalog/cohort-status";
+import { SeriesBadge } from "@/components/catalog/series-badge";
 import { SeatsMeter } from "@/components/catalog/seats-meter";
 import { ArrowForwardIcon } from "@/components/icons";
 import type { Locale } from "@/i18n/config";
@@ -21,7 +22,7 @@ export function CohortCard({
 }: {
   cohort: CohortSummary;
   locale: Locale;
-  t: Pick<Dictionary, "cohort">;
+  t: Pick<Dictionary, "cohort" | "series">;
 }) {
   const ar = locale === "ar";
   return (
@@ -43,6 +44,7 @@ export function CohortCard({
         <h3 className="font-display text-xl font-bold">
           {ar ? cohort.course_title_ar : cohort.course_title_en}
         </h3>
+        <SeriesBadge badge={cohort.series} locale={locale} t={t} />
         <p className="text-ink-muted text-sm">{ar ? cohort.summary_ar : cohort.summary_en}</p>
         <p className="text-teal-ink text-xs font-semibold">
           {t.cohort.groupLabel}: {ar ? cohort.name_ar : cohort.name_en}

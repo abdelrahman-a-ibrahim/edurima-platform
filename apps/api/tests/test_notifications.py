@@ -21,12 +21,17 @@ CONTEXTS: dict[str, dict[str, object]] = {
     "verify_email": {"name": "Ahmed", "link": "https://x/y", "expires_hours": 48},
     "reset_password": {"name": "Ahmed", "link": "https://x/y", "expires_minutes": 30},
     "password_changed": {"name": "Ahmed", "link": "https://x/y"},
+    "second_step_on": {"name": "Ahmed", "link": "https://x/y"},
+    "second_step_off": {"name": "Ahmed", "link": "https://x/y"},
     "lead_received": {
         "name": "Mona",
         "from_email": "mona@company.com",
         "company": "Company",
         "phone": None,
         "team_size": 12,
+        "org_type": "company",
+        "students": None,
+        "grades": None,
         "message": "We need training.",
         "kind_label": "team training",
         "language": "English",
@@ -84,6 +89,61 @@ CONTEXTS["waitlist_offer"] = {
     "hold_until": "Fri 18 Dec 2026, 13:53",
     "link": "https://x/y",
 }
+CONTEXTS["community_activity"] = {
+    "name": "Ahmed",
+    "headline": "New comment from Mona A. on your post",
+    "post_title": "Why does my pod restart?",
+    "link": "https://x/y",
+    "settings_link": "https://x/settings",
+}
+CONTEXTS["weekly_report"] = {
+    "name": "Ahmed",
+    "who": "Omar, Laila",
+    "children": [
+        {
+            "name": "Omar Ahmed",
+            "attended": 1,
+            "held": 2,
+            "lessons": 0,
+            "exercises": 3,
+            "points": 45,
+            "next": {"course_title": "Python", "title": "Loops", "when": "Sun 24 Jan 2027, 20:00"},
+        },
+        # Nothing but one lesson, and points are off.
+        {
+            "name": "Laila Ahmed",
+            "attended": 0,
+            "held": 0,
+            "lessons": 1,
+            "exercises": 0,
+            "points": None,
+            "next": None,
+        },
+    ],
+    "link": "https://x/y",
+    "settings_link": "https://x/settings",
+}
+# Only a guardian's order names a student (#374).
+CONTEXTS["payment_receipt"]["student"] = CONTEXTS["instapay_instructions"]["student"] = ""
+CONTEXTS["organisation_invitation"] = {
+    "organisation": "Nile School",
+    "invited_as": "to learn: Omar",
+    "class_name": "7A",
+    "student": True,
+    "school": True,
+    "email": "mona@example.com",
+    "until": "Sun 24 Jan 2027",
+    "link": "https://x/y",
+}
+CONTEXTS["own_email"] = CONTEXTS["verify_email"]
+CONTEXTS["grown_up"] = {
+    "name": "Mona",
+    "student": "Omar",
+    "username": "omar",
+    "link": "https://x/y",
+}
+CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}
+CONTEXTS["group_open"] = CONTEXTS["recording_available"]
 CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]
 
 
@@ -184,6 +244,32 @@ async def test_payment_receipt_in_both_languages(monkeypatch: pytest.MonkeyPatch
     # Order number, amount and the localised dashboard link are in the receipt.
     assert "4316162B" in en.text and "EGP 4,500" in en.text and "/en/dashboard" in en.text
     assert "4,500 ج.م." in ar.text and "/ar/dashboard" in ar.text
+
+
+async def test_receipt_of_a_recorded_course_has_no_group(monkeypatch: pytest.MonkeyPatch) -> None:
+    mailer = MemoryMailer()
+    monkeypatch.setattr(handlers, "get_mailer", lambda: mailer)
+    ctx = JobContext(job_id=uuid4(), tenant_id=None, attempt=1, session=None)  # type: ignore[arg-type]
+    payload = {
+        "email": "a@x.com",
+        "name": "Mona",
+        "order_number": "4316162B",
+        "item_type": "course",
+        "course_title": "Kubernetes",
+        "cohort_name": "",
+        "cohort_starts_on": "",
+        "amount_minor": 150000,
+        "currency": "EGP",
+        "paid_at": "2026-12-15T10:00:00+00:00",
+        "schedule": [],
+    }
+    for locale in ("en", "ar"):
+        await handlers.send_payment_receipt(ctx, {**payload, "locale": locale})
+    en, ar = mailer.sent
+    assert en.subject == "Your course is ready to watch: payment receipt"
+    for words in ("seat", "Group", "schedule"):
+        assert words not in en.text + en.html
+    assert "المجموعة" not in ar.text + ar.html
 
 
 async def test_reminder_shows_a_written_date_in_each_language(

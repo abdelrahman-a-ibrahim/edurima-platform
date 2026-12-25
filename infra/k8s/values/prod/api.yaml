@@ -46,6 +46,12 @@ env:
   SMTP_HOST: smtp-relay.brevo.com
   SMTP_PORT: "587"
   SMTP_STARTTLS: "true"
+  # Set before launch (#126): students transfer money to this address. Until then
+  # InstaPay orders are refused, and `python -m edurima.preflight` fails.
+  # INSTAPAY_HANDLE: "<our address>@instapay"
+  # Paymob (#101): on once PAYMOB_SECRET_KEY, PAYMOB_PUBLIC_KEY,
+  # PAYMOB_HMAC_SECRET, PAYMOB_API_KEY and PAYMOB_INTEGRATION_IDS are in the sealed Secret (docs/runbooks/paymob.md).
+  PAYMOB_NOTIFICATION_URL: https://api.edurima.com/webhooks/paymob
   # Sign in with Google (#82): on once GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
   # are in the sealed Secret.
   GOOGLE_REDIRECT_URI: https://api.edurima.com/auth/google/callback

@@ -20,7 +20,7 @@ from edurima.core.queue.models import Job, OutboxEvent
 from edurima.core.queue.registry import periodic_task
 
 
-@periodic_task("core.purge_old_queue_rows", every_seconds=3600)
+@periodic_task("core.purge_old_queue_rows", every_seconds=3600, per_tenant=False)
 async def purge_old_queue_rows(session: AsyncSession) -> int:
     """Delete published events and finished jobs past the retention window."""
     cutoff = datetime.now(UTC) - timedelta(days=get_settings().retention_queue_days)
@@ -35,14 +35,15 @@ async def purge_old_queue_rows(session: AsyncSession) -> int:
     return int(events.rowcount or 0) + int(jobs.rowcount or 0)  # type: ignore[attr-defined]
 
 
-async def purge_queue_rows_for(session: AsyncSession, email: str, user_id: UUID) -> None:
+async def purge_queue_rows_for(session: AsyncSession, email: str | None, user_id: UUID) -> None:
     """Delete events and not-running jobs whose payload names this person.
 
     A running job is left alone (a worker holds it); it finishes and is purged
     by the periodic task later.
     """
     # Payload keys used across modules for the person: "email" and "user_id".
-    email = email.lower()
+    # A child's account has no email of its own (#373); NULL matches nothing.
+    email = email.lower() if email else None
     names_person = or_(
         func.lower(OutboxEvent.payload["email"].astext) == email,
         OutboxEvent.payload["user_id"].astext == str(user_id),

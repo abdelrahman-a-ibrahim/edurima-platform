@@ -9,8 +9,8 @@ replicaCount: 1
 
 image:
   repository: ghcr.io/abdelrahman-a-ibrahim/edurima-api
-  tag: c1f7d608967847a7fc84274514df822539ff93b7
-  digest: sha256:c5c3a9eed3d6b93be19abff15ddefcb32ec7f82ab8c43d30b1d19a3a17749c21
+  tag: 9f807de809debae4d47ebe2f66fbe4e8befac7eb
+  digest: sha256:b5ea021f68bda13b6d0306591e85508f4f947159cc27b2afe54fa604f9fc1a37
 
 imagePullSecrets:
   - name: ghcr
@@ -42,6 +42,9 @@ env:
   SMTP_PORT: "587"
   SMTP_STARTTLS: "true"
   # Own Jitsi identity (#301): production Jitsi refuses these tokens.
+  # Paymob (#101): on once PAYMOB_SECRET_KEY, PAYMOB_PUBLIC_KEY,
+  # PAYMOB_HMAC_SECRET, PAYMOB_API_KEY and PAYMOB_INTEGRATION_IDS are in the sealed Secret (docs/runbooks/paymob.md).
+  PAYMOB_NOTIFICATION_URL: https://staging-api.edurima.com/webhooks/paymob
   # Sign in with Google (#82): on once GOOGLE_CLIENT_ID and GOOGLE_CLIENT_SECRET
   # are in the sealed Secret.
   GOOGLE_REDIRECT_URI: https://staging-api.edurima.com/auth/google/callback

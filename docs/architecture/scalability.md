@@ -33,6 +33,7 @@ Terraform is split into **provider modules** (`infra/terraform/oci`, later `infr
 ## 3. Data layer built to grow
 
 - **IDs:** UUIDv7, which is time-ordered, index-friendly, safe to expose, and avoids a global sequence bottleneck. No auto-increment IDs in URLs.
+- **Row-level security** (#37) and `citext`: an index on an email works only because the cluster marks citext's functions leakproof at creation (`infra/k8s/platform/cloudnative-pg`). A managed Postgres without a superuser (RDS) can't: there, store emails in lower case as `text` first.
 - **`tenant_id` on every table** and in every composite index that serves tenant queries. This keeps multi-tenancy, partitioning and sharding possible later.
 - **Connection pooling:** PgBouncer in front of Postgres; the app uses small pools.
 - **Read/write split ready:** repositories take a `read` or `write` session, so read replicas are a config change.

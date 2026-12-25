@@ -111,7 +111,15 @@ html[lang="ar"] .font-display {
 
 /* --- Signature utilities ------------------------------------------------- */
 
-/* Blueprint grid background (fades out at the bottom). */
+/* Blueprint grid background, for cards with text on them. */
+@utility bg-grid-lines {
+  background-image:
+    linear-gradient(var(--grid) 1px, transparent 1px),
+    linear-gradient(90deg, var(--grid) 1px, transparent 1px);
+  background-size: 28px 28px;
+}
+
+/* The same grid, fading out: for an empty layer only, because it fades its content too. */
 @utility bg-blueprint {
   background-image:
     linear-gradient(var(--grid) 1px, transparent 1px),

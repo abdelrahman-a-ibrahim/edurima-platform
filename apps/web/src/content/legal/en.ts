@@ -35,7 +35,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         body: [
           {
             list: [
-              "You must be at least 16 years old, or have permission from a parent or guardian.",
+              "You must be at least 15 to open an account yourself. For anyone younger, a parent or legal guardian creates the account from their own, agrees to it, and is responsible for how it is used.",
               "An account belongs to one person. Don't share your login, and don't let anyone else attend or watch through your account.",
               "Keep your password safe and tell us at once if you think someone else used your account.",
               "The details you give us (name, email) must be true; we use them on certificates and receipts.",
@@ -156,6 +156,14 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         ],
       },
       {
+        id: "young",
+        heading: "Students aged 9 to 17",
+        body: [
+          "Under 15, a student's account works only with the agreement of their parent or legal guardian. We keep a record each time it is given or withdrawn: who, when, and which text. We also keep the student's date of birth, to know which courses fit their age.",
+          "Our messages about the student go to the guardian. From the Family page the guardian can download or correct the student's data, withdraw the agreement, and delete the account. We never use these students' data for advertising.",
+        ],
+      },
+      {
         id: "why",
         heading: "Why we use it",
         body: [
@@ -266,6 +274,20 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
           "Full refund within 14 days of purchase, as long as you have completed less than 25% of the course.",
         ],
       },
+      // Series (#326): a proposal, to be reviewed by the lawyer with the rest.
+      {
+        id: "series",
+        heading: "Full series",
+        body: [
+          {
+            list: [
+              "Each course in the series follows its own rules above: live, workshop or recorded.",
+              "While every course is still within its refund window: full refund of the series price.",
+              "After that you can return the courses still within their window. We refund what you paid for the series minus the single price of the courses you keep, if anything is left.",
+            ],
+          },
+        ],
+      },
       {
         id: "ours",
         heading: "If we cancel or don't deliver",
@@ -334,6 +356,81 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         heading: "Your choices",
         body: [
           "You can delete cookies in your browser settings at any time. Without the sign-in cookies you won't be able to log in.",
+        ],
+      },
+    ],
+  },
+
+  // ------------------------------------------------- Students aged 9 to 17
+  young: {
+    title: "Safety, privacy and AI for ages 9 to 17",
+    summary:
+      "What parents can expect from us, and how students of each age use artificial intelligence in our courses.",
+    sections: [
+      {
+        id: "account",
+        heading: "The account",
+        body: [
+          "Under 15, a parent or legal guardian creates the student's account from their own and agrees to it first. The account works only while that agreement is in force.",
+          "For an account created by a guardian we ask only for the student's name, date of birth and a username: no email address, phone number, photo, school or home address. Our messages go to the guardian.",
+        ],
+      },
+      {
+        id: "lectures",
+        heading: "In live lectures",
+        body: [
+          {
+            list: [
+              "Only the students of the group, their teacher and our team can enter the room.",
+              "Others see a short name: the first name and one letter. Nobody sees an email address.",
+              "The camera and microphone start switched off, and the student may keep the camera off for the whole course.",
+              "Only the teacher or our team can record. A recording is for the students of that group, and the student or guardian can ask us to remove a part they appear in.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "community",
+        heading: "No community with adults",
+        body: [
+          "Our community is for adult students. Accounts we know belong to someone under 18 can't open it, and the platform has no private messages between students.",
+        ],
+      },
+      {
+        id: "points",
+        heading: "Points and the weekly board",
+        body: [
+          "Students earn points for lectures, exercises and lessons, and see a weekly board of their own age group. It shows a nickname that we make up, the place and the points: never a name, a photo or a school.",
+          "The student can leave the board at any time. The guardian can switch it off from the Family page, and only the guardian can switch it on again. Leaving it changes nothing in the course.",
+        ],
+      },
+      {
+        id: "ai",
+        heading: "Artificial intelligence, by age",
+        body: [
+          "The platform has no chat assistant for students, and we don't send students' data to AI services. Tools used during a course follow these rules:",
+          {
+            list: [
+              "Ages 9 to 11: only the teacher uses a chat assistant, in front of the group. Students don't open accounts. They train small models with tools that need no account and no personal photos.",
+              "Ages 12 to 14: students write and train simple models themselves. We never require an account with an AI service; a tool that asks for one is used only within its own age rules and with the guardian's permission.",
+              "Ages 15 to 17: students may use AI tools for some tasks, within each tool's own age rules. They say where they used one, check its answer, and must be able to explain every part of their work.",
+              "At every age: no names, photos, addresses, passwords or school details go into an AI tool.",
+            ],
+          },
+        ],
+      },
+      {
+        id: "guardian",
+        heading: "What a guardian can do",
+        body: [
+          "From the Family page you can correct the student's details, change the password, download the data, withdraw your agreement or delete the account. Deleting removes the student's personal details at once; we keep only the records the law asks us to keep.",
+        ],
+      },
+      {
+        id: "report",
+        heading: "If something worries you",
+        body: [
+          "Write to us at support@edurima.com and start the subject with the word Safety. Tell us the group and the day. We read these messages before all others.",
         ],
       },
     ],

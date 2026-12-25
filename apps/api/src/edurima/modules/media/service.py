@@ -1,4 +1,4 @@
-"""Public service of the media module: private files and signed URLs (#163, #152).
+"""Public service of the media module: private files and signed URLs (#163, #152, #15).
 
 Other modules call these functions; they never talk to storage directly.
 
@@ -24,6 +24,7 @@ RECORDING_CONTENT_TYPE = "video/mp4"
 # first bytes. SVG is not allowed (it can carry scripts).
 PROOF_EXTENSIONS = {"image/jpeg": "jpg", "image/png": "png", "image/webp": "webp"}
 _PROOF_UPLOAD_TTL_SECONDS = 600
+IMAGE_UPLOAD_TTL_SECONDS = 600
 # Ask for a new URL once this share of its lifetime has passed.
 _RENEW_AT = 0.6
 
@@ -174,3 +175,105 @@ async def verify_proof_upload(
     except BadRequestError:
         await storage.delete(key)
         raise
+
+
+# --- Community images (#357) -------------------------------------------------------------
+def member_images_prefix(tenant_id: UUID, user_id: UUID) -> str:
+    """Folder of everything one member uploaded to the community."""
+    return f"tenants/{tenant_id}/community/{user_id}/"
+
+
+def create_image_upload(
+    storage: ObjectStorage, settings: Settings, *, key: str, content_type: str, size: int
+) -> UploadTicket:
+    """Presign the upload of one image; type and exact size are part of the signature."""
+    if content_type not in PROOF_EXTENSIONS:
+        raise BadRequestError("Upload a JPEG, PNG or WebP image.", reason="image_type")
+    if not 0 < size <= settings.community_image_max_bytes:
+        raise BadRequestError("The image is too large.", reason="image_size")
+    ttl = IMAGE_UPLOAD_TTL_SECONDS
+    return UploadTicket(
+        key=key,
+        url=storage.presign_put(key, content_type=content_type, expires_in=ttl, size=size),
+        headers={"Content-Type": content_type},
+        expires_at=datetime.now(UTC) + timedelta(seconds=ttl),
+    )
+
+
+def image_url(storage: ObjectStorage, settings: Settings, key: str) -> str:
+    """Signed address that shows the image for a few minutes (the caller checked access)."""
+    return storage.presign_get(key, expires_in=settings.media_url_ttl_seconds)
+
+
+# --- Files of lessons (#15) and of projects with organisations (#385) -------------------
+# Slides, documents, code and manifests. Always stored and served as a plain
+# download, so a browser never opens one as a page.
+ATTACHMENT_EXTENSIONS = frozenset(
+    {
+        "pdf",
+        "zip",
+        "pptx",
+        "docx",
+        "xlsx",
+        "txt",
+        "md",
+        "yaml",
+        "yml",
+        "json",
+        "png",
+        "jpg",
+        "drawio",
+    }
+)
+_ATTACHMENT_TYPE = "application/octet-stream"
+_ATTACHMENT_UPLOAD_TTL_SECONDS = 1800
+
+
+def lesson_prefix(tenant_id: UUID, lesson_id: UUID) -> str:
+    """Folder of one lesson's attachments."""
+    return f"tenants/{tenant_id}/lessons/{lesson_id}/"
+
+
+def project_prefix(tenant_id: UUID, project_id: UUID) -> str:
+    """Folder of the files of one project with an organisation (#385)."""
+    return f"tenants/{tenant_id}/projects/{project_id}/"
+
+
+def create_attachment_upload(
+    storage: ObjectStorage,
+    settings: Settings,
+    *,
+    prefix: str,
+    name: str,
+    size: int,
+) -> UploadTicket:
+    """Presign the upload of one file into ``prefix``; the exact size is in the signature."""
+    if name.rpartition(".")[2].lower() not in ATTACHMENT_EXTENSIONS:
+        raise BadRequestError("This file type is not allowed.", reason="attachment_type")
+    if not 0 < size <= settings.attachment_max_bytes:
+        raise BadRequestError("The file is too large.", reason="attachment_size")
+    key = f"{prefix}{new_id()}"
+    ttl = _ATTACHMENT_UPLOAD_TTL_SECONDS
+    return UploadTicket(
+        key=key,
+        url=storage.presign_put(key, content_type=_ATTACHMENT_TYPE, expires_in=ttl, size=size),
+        headers={"Content-Type": _ATTACHMENT_TYPE},
+        expires_at=datetime.now(UTC) + timedelta(seconds=ttl),
+    )
+
+
+async def verify_attachment_upload(
+    storage: ObjectStorage, settings: Settings, *, prefix: str, key: str
+) -> int:
+    """Check that ``key`` is a finished upload in ``prefix``; return its size."""
+    if not key.startswith(prefix) or ".." in key:
+        raise BadRequestError("This upload does not belong here.")
+    info = await storage.head(key)
+    if info is None or info.size > settings.attachment_max_bytes:
+        raise BadRequestError("The upload is not finished. Try again when it completes.")
+    return info.size
+
+
+def attachment_url(storage: ObjectStorage, settings: Settings, key: str, name: str) -> str:
+    """Signed address that downloads the file under its own name."""
+    return storage.presign_get(key, expires_in=settings.media_url_ttl_seconds, filename=name)

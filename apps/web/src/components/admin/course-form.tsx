@@ -13,6 +13,7 @@ import { useState } from "react";
 import { Alert } from "@/components/forms/alert";
 import { Field } from "@/components/forms/field";
 import { Button } from "@/components/ui/button";
+import { isAvailable } from "@/config/features";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api, withRefresh } from "@/lib/api/client";
@@ -30,6 +31,7 @@ const REASONS: Record<string, keyof Dictionary["adminCourses"]> = {
   slug_taken: "errSlugTaken",
   missing_summary: "errMissingSummary",
   has_cohorts: "errHasCohorts",
+  missing_units: "errMissingUnits",
 };
 
 /** 150000 -> "1500"; minor units to a form value. */
@@ -52,6 +54,7 @@ export function CourseForm({ locale, course, t }: { locale: Locale; course?: Cou
     price_usd: fromMinor(course?.price_usd_minor),
     status: course?.status ?? "draft",
   });
+  const [appOnly, setAppOnly] = useState(course?.app_only ?? false);
   const [busy, setBusy] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [saved, setSaved] = useState(false);
@@ -83,6 +86,7 @@ export function CourseForm({ locale, course, t }: { locale: Locale; course?: Cou
       price_egp_minor: Math.round(Number(v.price_egp) * 100),
       price_usd_minor: Math.round(Number(v.price_usd) * 100),
       status: v.status as "draft" | "published" | "archived",
+      app_only: appOnly,
     };
     const result = course
       ? await withRefresh(() =>
@@ -205,6 +209,21 @@ export function CourseForm({ locale, course, t }: { locale: Locale; course?: Cou
           onChange={set("price_usd")}
         />
       </div>
+      {/* Only once there is an app to watch in (#170). */}
+      {isAvailable("apps") && (
+        <label className="flex items-start gap-3 text-sm">
+          <input
+            type="checkbox"
+            className="accent-accent mt-0.5 size-4"
+            checked={appOnly}
+            onChange={(e) => setAppOnly(e.target.checked)}
+          />
+          <span>
+            <span className="font-semibold">{c.appOnly}</span>
+            <span className="text-ink-muted block">{c.appOnlyHint}</span>
+          </span>
+        </label>
+      )}
       {/* Messages sit by the button: the form is long and the top may be off screen. */}
       {problem && <Alert tone="error">{reason ? c[reason] : errorMessage(t, problem)}</Alert>}
       {saved && <Alert tone="success">{c.saved}</Alert>}

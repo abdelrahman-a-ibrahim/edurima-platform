@@ -5,7 +5,8 @@
  * Everything depends on the visitor and the slug, so it renders inside
  * <Suspense>. The price shown is for information: the server sets the real
  * price when it creates the order. A full cohort can still be booked by the
- * student a waitlist seat is held for (#130).
+ * student a waitlist seat is held for (#130). A course for ages 9 to 17 first
+ * asks who the student is (#374).
  */
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
@@ -13,17 +14,23 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CheckoutForm } from "@/components/checkout/checkout-form";
+import { StudentStep } from "@/components/checkout/student-step";
+import { Alert } from "@/components/forms/alert";
 import { ButtonLink } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { bookingState } from "@/lib/booking";
 import { getCohort } from "@/lib/catalog";
+import { chosenStudent } from "@/lib/checkout-students";
+import { getCheckoutStudents } from "@/lib/checkout-students-server";
+import { cairoToday } from "@/lib/family";
 import { formatDate, formatDateTime, formatMoney, formatNumber, interpolate } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { getWaitlistPlace } from "@/lib/waitlist";
 
-type Params = PageProps<"/[lang]/checkout/[slug]">["params"];
+type Props = PageProps<"/[lang]/checkout/[slug]">;
+type Params = Props["params"];
 
 /** Private page: titled, but never indexed. */
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
@@ -34,7 +41,7 @@ export async function generateMetadata({ params }: { params: Params }): Promise<
 }
 
 /** The page body (visitor- and cohort-specific). */
-async function CheckoutView({ params }: { params: Params }) {
+async function CheckoutView({ params, searchParams }: Pick<Props, "params" | "searchParams">) {
   await connection();
   const { lang, slug } = await params;
   if (!isLocale(lang)) notFound();
@@ -42,7 +49,12 @@ async function CheckoutView({ params }: { params: Params }) {
 
   // Booking switched off: send people back to the cohort page.
   if (!isAvailable("booking")) redirect(`/${locale}/courses/live/${slug}`);
-  await requireUser(locale, `/${locale}/checkout/${slug}`);
+  const { student: wanted } = await searchParams;
+  const back = `/${locale}/checkout/${slug}`;
+  await requireUser(
+    locale,
+    typeof wanted === "string" ? `${back}?student=${encodeURIComponent(wanted)}` : back,
+  );
 
   const [t, result] = await Promise.all([getDictionary(locale), getCohort(slug)]);
   if (!result.ok && result.reason === "missing") notFound();
@@ -60,7 +72,9 @@ async function CheckoutView({ params }: { params: Params }) {
 
   // A full group can still be booked by the student whose waitlist seat is held.
   const state = bookingState(c);
-  const place = state === "full" ? await getWaitlistPlace(c.id) : null;
+  const options = await getCheckoutStudents({ cohort_id: c.id });
+  const chosen = options?.young ? chosenStudent(options, wanted) : null;
+  const place = state === "full" ? await getWaitlistPlace(c.id, chosen?.id) : null;
   const heldUntil = place?.status === "offered" ? place.offer_expires_at : null;
 
   // Full (without a held seat), running or closed groups can't be booked.
@@ -92,13 +106,31 @@ async function CheckoutView({ params }: { params: Params }) {
             })}
           </p>
         )}
-        <div className="mt-8">
-          <CheckoutForm
-            locale={locale}
-            cohortId={c.id}
-            paymobAvailable={isAvailable("paymob")}
-            t={{ checkout: t.checkout, errors: t.errors }}
-          />
+        <div className="mt-8 flex flex-col gap-8">
+          {options?.young && (
+            <StudentStep
+              locale={locale}
+              path={back}
+              item={{ cohort_id: c.id }}
+              options={options}
+              chosen={chosen}
+              today={cairoToday()}
+              t={t}
+            />
+          )}
+          {/* A child's account is for the young section only. */}
+          {!options?.young && options?.me.problem === "adult_course" ? (
+            <Alert tone="error">{t.errors.not_eligible_adult_course}</Alert>
+          ) : options?.young && !chosen ? null : (
+            <CheckoutForm
+              // Another student is another order: start the form again.
+              key={chosen?.id}
+              locale={locale}
+              item={{ cohort_id: c.id, ...(chosen && { student_id: chosen.id }) }}
+              paymobAvailable={isAvailable("paymob")}
+              t={{ checkout: t.checkout, errors: t.errors }}
+            />
+          )}
         </div>
       </div>
 
@@ -137,11 +169,11 @@ async function CheckoutView({ params }: { params: Params }) {
   );
 }
 
-export default function CheckoutPage({ params }: PageProps<"/[lang]/checkout/[slug]">) {
+export default function CheckoutPage({ params, searchParams }: Props) {
   return (
     <section className="mx-auto w-full max-w-6xl px-4 py-12">
       <Suspense fallback={<div className="bg-surface-2 h-[32rem] animate-pulse rounded-3xl" />}>
-        <CheckoutView params={params} />
+        <CheckoutView params={params} searchParams={searchParams} />
       </Suspense>
     </section>
   );

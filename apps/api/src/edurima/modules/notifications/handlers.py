@@ -6,12 +6,14 @@ idempotent at the queue level (one job per event and subscriber); sending the
 same email twice after a crash is acceptable for these messages.
 """
 
-from datetime import UTC, datetime
+import random
+from datetime import UTC, datetime, timedelta
 from typing import Any
 
 from edurima.core.config import get_settings
 from edurima.core.logging import get_logger
-from edurima.core.queue.registry import JobContext, job_handler, subscribe
+from edurima.core.queue.jobs import count_done
+from edurima.core.queue.registry import JobContext, Later, job_handler, subscribe
 from edurima.modules.notifications.format import (
     day_word,
     format_date,
@@ -29,19 +31,60 @@ log = get_logger(__name__)
 async def _send(
     template: str, payload: dict[str, Any], context: dict[str, Any], *, reply_to: str | None = None
 ) -> None:
-    """Render ``template`` in the recipient's language and send it."""
+    """Render ``template`` in the recipient's language and send it.
+
+    A student with a school's account has no address (#382): nothing is sent.
+    """
+    if not payload["email"]:
+        log.info("email_skipped", template=template, reason="no address")
+        return
     subject, html, text = render(template, payload.get("locale", "ar"), context)
     await get_mailer().send(
         Message(to=payload["email"], subject=subject, html=html, text=text, reply_to=reply_to)
     )
 
 
-def _group(payload: dict[str, Any], locale: str) -> dict[str, str]:
+# Emails that lose nothing by arriving a day or more later (#414). Never add one that
+# somebody waits for (a password link, a receipt) or that has a time (a reminder).
+CAN_WAIT = ("notifications.send_organisation_invitation", "notifications.send_weekly_report")
+
+
+async def _wait_for_room(ctx: JobContext) -> None:
+    """Leave the email for tomorrow when today's number of such emails went out.
+
+    Workers that count at the same moment can send a few more than the number, so
+    it is set well below the relay's own limit.
+
+    Raises:
+        Later: Early tomorrow, spread over an hour. Today's emails that wait then
+            go out before the ones that are added during that day.
+    """
+    limit = get_settings().mail_waiting_per_day
+    today = datetime.now(UTC).replace(hour=0, minute=0, second=0, microsecond=0)
+    if limit and await count_done(ctx.session, CAN_WAIT, since=today) >= limit:
+        spread = random.uniform(0, 3600)  # noqa: S311 (not crypto)
+        raise Later(today + timedelta(days=1, seconds=spread))
+
+
+def _group(payload: dict[str, Any], locale: str) -> dict[str, Any]:
     """Which course and group an email is about: full names plus the group's start date."""
     return {
         "course_title": payload["course_title"],
         "cohort_name": payload["cohort_name"],
         "cohort_starts": format_date(payload.get("cohort_starts_on", ""), locale),
+        # The child it is for, when a guardian buys (#374).
+        "student": payload.get("student", ""),
+        # Recorded courses have no group, seat or schedule (#30).
+        "recorded": payload.get("item_type") == "course",
+        # A series lists its courses, each with its group (#326).
+        "contents": [
+            {
+                "course_title": x["course_title"],
+                "cohort_name": x["cohort_name"],
+                "cohort_starts": format_date(x["cohort_starts_on"], locale),
+            }
+            for x in payload.get("contents", [])
+        ],
     }
 
 
@@ -70,12 +113,40 @@ async def send_password_reset_email(ctx: JobContext, payload: dict[str, Any]) ->
     )
 
 
+@job_handler("notifications.send_own_email")
+async def send_own_email(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email the link that gives an account to its grown-up student (#412)."""
+    locale = payload.get("locale", "ar")
+    link = f"{get_settings().web_base_url}/{locale}/own-account?token={payload['token']}"
+    await _send(
+        "own_email",
+        payload,
+        {"name": payload["name"], "link": link, "expires_hours": payload["expires_hours"]},
+    )
+
+
+@job_handler("notifications.send_grown_up")
+async def send_grown_up(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell a guardian that their child is 18 now (enqueued by family, #412)."""
+    keys = ("name", "student", "username", "link")
+    await _send("grown_up", payload, {k: payload[k] for k in keys})
+
+
 @job_handler("notifications.send_password_changed_email")
 async def send_password_changed_email(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Tell the owner their password changed, with a way out if it wasn't them (#251)."""
     locale = payload.get("locale", "ar")
     link = f"{get_settings().web_base_url}/{locale}/forgot-password"
     await _send("password_changed", payload, {"name": payload["name"], "link": link})
+
+
+@job_handler("notifications.send_second_step_email")
+async def send_second_step_email(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell the owner the second step was turned on or off, with a way out (#402)."""
+    locale = payload.get("locale", "ar")
+    link = f"{get_settings().web_base_url}/{locale}/forgot-password"
+    template = "second_step_on" if payload["on"] else "second_step_off"
+    await _send(template, payload, {"name": payload["name"], "link": link})
 
 
 @job_handler("notifications.send_session_reminder")
@@ -102,6 +173,7 @@ async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None
     """Email the receipt when a payment is confirmed (enqueued by billing, #114)."""
     locale = payload.get("locale", "ar")
     timezone = payload.get("timezone", "Africa/Cairo")
+    credit = payload.get("credit_minor", 0)
     await _send(
         "payment_receipt",
         payload,
@@ -110,6 +182,7 @@ async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None
             "order_number": payload["order_number"],
             **_group(payload, locale),
             "amount": format_money(payload["amount_minor"], payload["currency"], locale),
+            "credit": format_money(credit, payload["currency"], locale) if credit else "",
             "paid_on": format_when(payload["paid_at"], timezone, locale),
             "link": f"{get_settings().web_base_url}/{locale}/dashboard",
             # Welcome part: the lecture schedule in the cohort's time zone.
@@ -178,17 +251,147 @@ async def send_waitlist_offer(ctx: JobContext, payload: dict[str, Any]) -> None:
     )
 
 
+@job_handler("notifications.send_guardian_request")
+async def send_guardian_request(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email a guardian that their child asks for a course (enqueued by billing, #374)."""
+    await _send(
+        "guardian_request",
+        payload,
+        {
+            "name": payload["name"],
+            **_group(payload, payload.get("locale", "ar")),
+            "link": payload["link"],
+        },
+    )
+
+
+@job_handler("notifications.send_weekly_report")
+async def send_weekly_report(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email a guardian about their children's last week (enqueued by reports, #378)."""
+    await _wait_for_room(ctx)
+    locale = "en" if payload.get("locale") == "en" else "ar"
+    children = [
+        {
+            **{k: child[k] for k in ("name", "attended", "held", "lessons", "exercises", "points")},
+            "next": child["next"]
+            and {
+                "course_title": child["next"]["course_title"][locale],
+                "title": child["next"]["title"][locale],
+                "when": format_when(child["next"]["starts_at"], child["next"]["timezone"], locale),
+            },
+        }
+        for child in payload["children"]
+    ]
+    names = [child["name"].split()[0] for child in children]
+    who = "، ".join(names) if locale == "ar" else ", ".join(names)
+    await _send(
+        "weekly_report",
+        payload,
+        {"who": who, "children": children}
+        | {k: payload[k] for k in ("name", "link", "settings_link")},
+    )
+
+
+# What an invitation is for, by role (#382). "{student}" is the name the school wrote.
+INVITED_AS = {
+    "manager": {
+        "en": "to manage its classes and people",
+        "ar": "لإدارة الفصول والأشخاص",
+    },
+    "teacher": {"en": "as a teacher", "ar": "للتدريس"},
+    "student": {"en": "to learn: {student}", "ar": "للدراسة: {student}"},
+}
+
+
+@job_handler("notifications.send_organisation_invitation")
+async def send_organisation_invitation(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email an invitation of a school, university or company (enqueued by organisations, #382)."""
+    # It may have waited for days: nothing is sent once the invitation is over.
+    expires_at = datetime.fromisoformat(payload["expires_at"])
+    if expires_at <= datetime.now(UTC):
+        log.info("email_skipped", template="organisation_invitation", reason="expired")
+        return
+    await _wait_for_room(ctx)
+    locale = "en" if payload.get("locale") == "en" else "ar"
+    await _send(
+        "organisation_invitation",
+        payload,
+        {
+            # A guardian can get a student's invitation, so the greeting has no name.
+            "invited_as": INVITED_AS[payload["role"]][locale].format(student=payload["name"]),
+            "student": payload["role"] == "student",
+            "school": payload["org_type"] == "school",
+            "until": format_date(expires_at.date().isoformat(), locale),
+            **{k: payload[k] for k in ("organisation", "class_name", "email", "link")},
+        },
+    )
+
+
+@job_handler("notifications.send_group_open")
+async def send_group_open(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email that a course has a group open for booking (enqueued by cohorts, #371)."""
+    await _send(
+        "group_open",
+        payload,
+        {
+            "name": payload["name"],
+            **_group(payload, payload.get("locale", "ar")),
+            "link": payload["link"],
+        },
+    )
+
+
+# The first line of a community email, also its subject. "{actor}" is a short name.
+COMMUNITY_HEADLINES = {
+    "comment": {
+        "en": "New comment from {actor} on your post",
+        "ar": "تعليق جديد من {actor} على منشورك",
+    },
+    "reply": {
+        "en": "New reply from {actor} to your comment",
+        "ar": "رد جديد من {actor} على تعليقك",
+    },
+    "answer": {"en": "Your answer was accepted", "ar": "اعتُمدت إجابتك"},
+}
+
+
+@job_handler("notifications.send_community_activity")
+async def send_community_activity(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email a comment, reply or accepted answer (enqueued by community, #359).
+
+    The text of the comment stays in the platform: an email can't be taken down.
+    """
+    locale = "en" if payload.get("locale") == "en" else "ar"
+    headline = COMMUNITY_HEADLINES[payload["kind"]][locale].format(actor=payload["actor"])
+    await _send(
+        "community_activity",
+        payload,
+        {
+            "headline": headline,
+            **{k: payload[k] for k in ("name", "post_title", "link", "settings_link")},
+        },
+    )
+
+
 # How each kind of request is named in the email to the team.
 LEAD_KINDS = {
     "consultation": {"en": "consultation", "ar": "استشارة"},
     "infra_review": {"en": "infrastructure review", "ar": "مراجعة بنية تحتية"},
     "team_training": {"en": "team training", "ar": "تدريب فريق"},
+    "platform_access": {"en": "platform access", "ar": "استخدام المنصة"},
+    "curriculum": {"en": "curriculum development", "ar": "تطوير منهج"},
+    "teacher_training": {"en": "teacher training", "ar": "تدريب معلّمين"},
+}
+ORG_TYPES = {
+    "school": {"en": "school", "ar": "مدرسة"},
+    "university": {"en": "university", "ar": "جامعة"},
+    "company": {"en": "company", "ar": "شركة"},
 }
 
 
 @job_handler("notifications.send_lead_received")
 async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
-    """Tell the team about a request from the "For teams" page (#32).
+    """Tell the team about a request from an organisation (#32, #380).
 
     Goes to ``TEAM_EMAIL``; "Reply" answers the person who asked. Without an
     address the request is still in the admin panel.
@@ -203,6 +406,9 @@ async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
         {"email": settings.team_email, "locale": locale},
         {
             **{k: payload[k] for k in ("name", "company", "phone", "team_size", "message")},
+            # Missing in requests queued before #380.
+            **{k: payload.get(k) for k in ("students", "grades")},
+            "org_type": ORG_TYPES[payload["org_type"]][locale] if payload.get("org_type") else "",
             "from_email": payload["email"],
             "kind_label": LEAD_KINDS[payload["kind"]][locale],
             "language": {"ar": "العربية", "en": "English"}[payload["lead_locale"]],
@@ -215,5 +421,7 @@ async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
 # Event subscriptions: which events trigger which emails.
 subscribe("auth.verification_requested", "notifications.send_verification_email")
 subscribe("auth.password_reset_requested", "notifications.send_password_reset_email")
+subscribe("auth.own_email_requested", "notifications.send_own_email")
 subscribe("auth.password_changed", "notifications.send_password_changed_email")
+subscribe("auth.second_step_changed", "notifications.send_second_step_email")
 subscribe("leads.received", "notifications.send_lead_received")

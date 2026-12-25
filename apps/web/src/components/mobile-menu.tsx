@@ -1,6 +1,6 @@
 "use client";
 /**
- * Mobile menu (small screens only): a pill button that opens a panel with the
+ * Mobile menu (phones and tablets only): a pill button that opens a panel with the
  * main links (current section highlighted) and the account actions ("Log in", or "My learning" + log out,
  * passed in as `account` because it depends on the session). Built on
  * <details> so it works before JavaScript loads; any link closes it.
@@ -28,7 +28,7 @@ export function MobileMenu({
   }
 
   return (
-    <details ref={ref} className="relative md:hidden">
+    <details ref={ref} className="relative lg:hidden">
       <summary
         aria-label={label}
         className={buttonClass(

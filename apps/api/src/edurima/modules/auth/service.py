@@ -20,10 +20,12 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, distinct, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
+from sqlalchemy.orm import aliased
 
 from edurima.core.config import Settings
-from edurima.core.errors import AppError, UnauthorizedError
+from edurima.core.errors import AppError, ConflictError, UnauthorizedError
 from edurima.core.ids import new_id
 from edurima.core.logging import get_logger
 from edurima.core.observability import LOGIN_FAILURES, SHARING_ALERTS, STAFF_NEW_LOCATIONS
@@ -126,6 +128,22 @@ class StaffAccountError(AppError):
     title = "Staff accounts are closed by an administrator"
 
 
+class ManagedAccountError(AppError):
+    """Only the guardian (#373) or the school (#382) can do this to a child's account."""
+
+    status_code = 409
+    code = "managed_account"
+    title = "Ask the person who manages this account"
+
+
+class ConsentNeededError(AppError):
+    """The guardian hasn't agreed to this account, or took it back (#373)."""
+
+    status_code = 403
+    code = "consent_needed"
+    title = "Your guardian needs to agree first"
+
+
 class DeviceLimitError(AppError):
     """A student is already signed in on the maximum number of devices (#168).
 
@@ -175,8 +193,22 @@ async def _user_by_email(session: AsyncSession, email: str) -> User | None:
     return result
 
 
+async def _user_by_login(session: AsyncSession, login: str) -> User | None:
+    """Find a user by what they type to log in: an email, or a child's username (#373)."""
+    if "@" in login:
+        return await _user_by_email(session, login)
+    return await session.scalar(
+        select(User).where(User.tenant_id == current_tenant(), User.username == login)
+    )
+
+
+def _login_of(user: User) -> str:
+    """The email or username a password must not contain."""
+    return user.email or user.username or ""
+
+
 async def validate_password(settings: Settings, password: str, email: str) -> None:
-    """Reject passwords that contain the email name or appear in known breaches.
+    """Reject passwords that contain the email name (or username) or appear in known breaches.
 
     Raises:
         WeakPasswordError: With ``reason`` "similar_to_email" or "breached".
@@ -194,7 +226,7 @@ async def validate_password(settings: Settings, password: str, email: str) -> No
 
 
 async def _issue_one_time_token(
-    session: AsyncSession, user: User, purpose: str, ttl: timedelta
+    session: AsyncSession, user: User, purpose: str, ttl: timedelta, *, email: str | None = None
 ) -> str:
     """Create a new single-use token for ``user`` and invalidate older ones.
 
@@ -219,6 +251,7 @@ async def _issue_one_time_token(
             purpose=purpose,
             token_hash=hash_token(token),
             expires_at=_now() + ttl,
+            email=email,
         )
     )
     await session.flush()
@@ -226,7 +259,14 @@ async def _issue_one_time_token(
 
 
 async def _consume_one_time_token(session: AsyncSession, token: str, purpose: str) -> User:
-    """Validate and use up a token; return its user.
+    """Validate and use up a token; return its user."""
+    return (await _consume_token(session, token, purpose))[0]
+
+
+async def _consume_token(
+    session: AsyncSession, token: str, purpose: str
+) -> tuple[User, OneTimeToken]:
+    """Validate and use up a token; return its user and the token's row.
 
     Raises:
         InvalidTokenError: Unknown, expired, already used, or wrong purpose.
@@ -247,7 +287,7 @@ async def _consume_one_time_token(session: AsyncSession, token: str, purpose: st
     user = await session.get(User, record.user_id)
     if user is None or not user.is_active:
         raise InvalidTokenError()
-    return user
+    return user, record
 
 
 async def _send_verification(session: AsyncSession, user: User) -> None:
@@ -468,7 +508,7 @@ async def login(
         InvalidCredentialsError, AccountDisabledError, EmailNotVerifiedError,
         DeviceLimitError.
     """
-    user = await _user_by_email(session, email)
+    user = await _user_by_login(session, email)
     # Always run one hash verification so timing doesn't reveal whether the email exists.
     if user is None or user.password_hash is None:
         verify_password(_DUMMY_HASH, password)
@@ -479,7 +519,10 @@ async def login(
         raise InvalidCredentialsError()
     if not user.is_active:
         raise AccountDisabledError()
-    if user.email_verified_at is None:
+    if user.awaiting_consent:
+        raise ConsentNeededError()
+    # A child's account has no email to confirm: a guardian or a school made it.
+    if user.email is not None and user.email_verified_at is None:
         raise EmailNotVerifiedError()
 
     # Upgrade the stored hash if hashing parameters were strengthened since.
@@ -692,6 +735,37 @@ def _decrypted_secret(settings: Settings, user: User) -> str:
     return secret
 
 
+async def mfa_start(
+    session: AsyncSession, settings: Settings, *, user_id: UUID, password: str
+) -> MfaChallenge:
+    """Begin the second step for someone who is already logged in (#402).
+
+    From the settings page, or on the way to a page that needs it. The password
+    comes first, so a stolen session can't add its own authenticator.
+
+    Raises:
+        UnauthorizedError: The account is gone or disabled.
+        ManagedAccountError: A child's account; a guardian or a school looks after it.
+        WrongPasswordError: Wrong, or the account has none yet (Google, #82).
+    """
+    user = await _user_with_password(session, user_id, password)
+    if user.email is None:
+        raise ManagedAccountError()
+    step = "verify" if user.mfa_enabled else "setup"
+    token = issue_mfa_token(settings, user_id=user.id, tenant_id=user.tenant_id)
+    return MfaChallenge(user, step, token)
+
+
+async def _user_with_password(session: AsyncSession, user_id: UUID, password: str) -> User:
+    """The logged-in user, row-locked, once their password is proven again."""
+    user = await session.get(User, user_id, with_for_update=True)
+    if user is None or not user.is_active or user.tenant_id != current_tenant():
+        raise UnauthorizedError()
+    if user.password_hash is None or not verify_password(user.password_hash, password):
+        raise WrongPasswordError()
+    return user
+
+
 async def mfa_setup(session: AsyncSession, settings: Settings, *, mfa_token: str) -> MfaSetup:
     """Create a new authenticator secret (not active until the first code is confirmed).
 
@@ -707,7 +781,7 @@ async def mfa_setup(session: AsyncSession, settings: Settings, *, mfa_token: str
     user.mfa_secret_encrypted = mfa.encrypt_secret(
         secret, user_id=user.id, encryption_key=settings.mfa_encryption_key.get_secret_value()
     )
-    uri = mfa.otpauth_uri(secret, user.email)
+    uri = mfa.otpauth_uri(secret, _login_of(user))
     return MfaSetup(secret, uri, mfa.qr_svg_data_uri(uri))
 
 
@@ -750,6 +824,9 @@ async def mfa_enable(
         for c in codes
     )
     log.info("mfa_enabled", user_id=str(user.id))
+    # Every session from before had only the password: they end, on this device too.
+    await logout_everywhere(session, user.id)
+    await _announce_second_step(session, user, on=True)
     issued = await _start_session(
         session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True, country=country
     )
@@ -765,8 +842,12 @@ async def mfa_verify(
     user_agent: str | None,
     ip: str | None,
     country: str | None = None,
+    current_refresh: str | None = None,
 ) -> IssuedSession:
     """Finish logging in with an authenticator code or a recovery code.
+
+    ``current_refresh`` is the session this browser still holds, if any: the new
+    one takes its place instead of a second device slot (#168).
 
     Raises:
         MfaTokenError, MfaStateError (MFA isn't on), InvalidMfaCodeError.
@@ -774,7 +855,37 @@ async def mfa_verify(
     user = await _user_for_mfa_token(session, settings, mfa_token)
     if not user.mfa_enabled:
         raise MfaStateError()
+    await _accept_code(session, settings, user, code)
+    await logout(session, current_refresh)
+    return await _start_session(
+        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True, country=country
+    )
 
+
+async def mfa_disable(
+    session: AsyncSession, settings: Settings, *, user_id: UUID, password: str, code: str
+) -> None:
+    """Turn the second step off with both proofs, and end every session (#402).
+
+    Raises:
+        UnauthorizedError, WrongPasswordError, InvalidMfaCodeError.
+        MfaStateError: It isn't on, or the account's role can't be without it.
+    """
+    user = await _user_with_password(session, user_id, password)
+    if not user.mfa_enabled or user.role in PRIVILEGED_ROLES:
+        raise MfaStateError()
+    await _accept_code(session, settings, user, code)
+    await _forget_second_step(session, user)
+    await _announce_second_step(session, user, on=False)
+    log.warning("mfa_disabled", user_id=str(user.id))
+
+
+async def _accept_code(session: AsyncSession, settings: Settings, user: User, code: str) -> None:
+    """Use up an authenticator code or a recovery code of a row-locked user.
+
+    Raises:
+        InvalidMfaCodeError, MfaStateError (the stored secret can't be read).
+    """
     if mfa.looks_like_recovery_code(code):
         # Recovery codes work once each.
         record = await session.scalar(
@@ -801,25 +912,43 @@ async def mfa_verify(
             raise InvalidMfaCodeError()
         user.mfa_last_step = step
 
-    return await _start_session(
-        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True, country=country
+
+async def _forget_second_step(session: AsyncSession, user: User) -> None:
+    """Remove the authenticator and the recovery codes, and end every session."""
+    user.mfa_enabled = False
+    user.mfa_secret_encrypted = None
+    user.mfa_last_step = None
+    await session.execute(delete(MfaRecoveryCode).where(MfaRecoveryCode.user_id == user.id))
+    await logout_everywhere(session, user.id)
+
+
+async def _announce_second_step(session: AsyncSession, user: User, *, on: bool) -> None:
+    """Email the owner that the second step was turned on or off (ASVS 2.2.3, #402)."""
+    await publish_event(
+        session,
+        "auth.second_step_changed",
+        {
+            "user_id": str(user.id),
+            "email": user.email or "",
+            "name": user.full_name,
+            "locale": user.locale,
+            "on": on,
+        },
     )
 
 
 async def mfa_reset(session: AsyncSession, email: str) -> bool:
     """Turn MFA off for a user who lost both phone and recovery codes (ops tool).
 
-    Their sessions end; an admin or instructor sets it up again at next login.
+    Their sessions end. An admin or instructor sets it up again at the next login,
+    the staff of an organisation before its pages open.
     Returns False if the email is unknown.
     """
     user = await _user_by_email(session, email)
     if user is None:
         return False
-    user.mfa_enabled = False
-    user.mfa_secret_encrypted = None
-    user.mfa_last_step = None
-    await session.execute(delete(MfaRecoveryCode).where(MfaRecoveryCode.user_id == user.id))
-    await logout_everywhere(session, user.id)
+    await _forget_second_step(session, user)
+    await _announce_second_step(session, user, on=False)
     log.warning("mfa_reset", user_id=str(user.id))
     return True
 
@@ -873,7 +1002,7 @@ async def refresh(
         return None
 
     user = await session.get(User, record.user_id)
-    if user is None or not user.is_active:
+    if user is None or not user.is_active or user.awaiting_consent:
         await revoke_family(session, record.family_id)
         return None
     # A session that skipped MFA can't continue once the account is an admin or
@@ -950,7 +1079,7 @@ async def confirm_password_reset(
 ) -> None:
     """Set a new password and sign the user out everywhere."""
     user = await _consume_one_time_token(session, token, "reset_password")
-    await validate_password(settings, new_password, user.email)
+    await validate_password(settings, new_password, _login_of(user))
     user.password_hash = hash_password(new_password)
     # Receiving the email proves ownership of the address.
     user.email_verified_at = user.email_verified_at or _now()
@@ -959,17 +1088,87 @@ async def confirm_password_reset(
     await _announce_password_changed(session, user)
 
 
+# --- An account becomes its student's own (#412) ---------------------------------------
+async def request_own_email(
+    session: AsyncSession, *, user_id: UUID, email: str, password: str
+) -> None:
+    """Email a link to the address that a grown-up student wants for their account.
+
+    An address that already has an account gets nothing, and the caller can't
+    tell. The ``family`` module has checked the age.
+
+    Raises:
+        UnauthorizedError: The account is gone or disabled.
+        WrongPasswordError: ``password`` is wrong.
+        ConflictError: The account has an email already (``has_email``).
+    """
+    user = await _user_with_password(session, user_id, password)
+    if user.email is not None:
+        raise ConflictError("This account has an email.", reason="has_email")
+    if await _user_by_email(session, email) is not None:
+        return
+    token = await _issue_one_time_token(session, user, "own_email", VERIFY_TTL, email=email)
+    await publish_event(
+        session,
+        "auth.own_email_requested",
+        {
+            "user_id": str(user.id),
+            "email": email,
+            "name": user.full_name,
+            "locale": user.locale,
+            "token": token,
+            "expires_hours": int(VERIFY_TTL.total_seconds() // 3600),
+        },
+    )
+
+
+async def confirm_own_email(
+    session: AsyncSession, settings: Settings, *, token: str, new_password: str
+) -> None:
+    """Give the account its email and a new password; nobody else owns it from now on.
+
+    The guardian or school may know the old password, so the student chooses
+    another and every session ends.
+
+    Raises:
+        InvalidTokenError: Unknown, expired or used, or the address got an account since.
+        WeakPasswordError: The password is too easy to guess, or is the old one
+            (``same_as_old``).
+    """
+    user, record = await _consume_token(session, token, "own_email")
+    if user.email is not None or record.email is None:
+        raise InvalidTokenError()
+    if user.password_hash is not None and verify_password(user.password_hash, new_password):
+        raise WeakPasswordError("Choose a new password.", reason="same_as_old")
+    await validate_password(settings, new_password, record.email)
+    user.email = record.email
+    user.email_verified_at = _now()
+    user.guardian_id = None
+    user.school_account = False
+    user.awaiting_consent = False
+    user.password_hash = hash_password(new_password)
+    try:
+        await session.flush()
+    except IntegrityError as error:
+        # Somebody signed up with the address after the link was sent.
+        raise InvalidTokenError() from error
+    await logout_everywhere(session, user.id)
+    log.info("account_handed_over", user_id=str(user.id))
+
+
 async def _announce_password_changed(session: AsyncSession, user: User) -> None:
     """Email the owner that the password changed (ASVS 2.2.3, #251).
 
     If someone else changed it, this email is how the owner finds out.
     """
+    contact = await get_user_contact(session, user.id)
     await publish_event(
         session,
         "auth.password_changed",
         {
             "user_id": str(user.id),
-            "email": user.email,
+            # A child's guardian gets it (#373).
+            "email": contact.email if contact else "",
             "name": user.full_name,
             "locale": user.locale,
         },
@@ -1001,7 +1200,7 @@ async def change_password(
     # Accounts without a password (none today) can't prove the current one.
     if user.password_hash is None or not verify_password(user.password_hash, current_password):
         raise WrongPasswordError()
-    await validate_password(settings, new_password, user.email)
+    await validate_password(settings, new_password, _login_of(user))
     user.password_hash = hash_password(new_password)
     # End every other session; this device stays logged in.
     await session.execute(
@@ -1020,22 +1219,27 @@ async def change_password(
 # --- Public helpers for other modules -----------------------------------------------
 @dataclass(frozen=True)
 class UserContact:
-    """Name and email of a user, for receipts and payment providers."""
+    """Name of a user and the email to write to, for receipts and payment providers.
+
+    For a child's account ``email`` is the guardian's (#373): messages about a
+    child always go to the adult. It is empty for a school's account (#382): the
+    mailer drops those messages.
+    """
 
     user_id: UUID
     email: str
     full_name: str
     locale: str
+    # As the user typed it in their profile; None when they gave none.
+    phone: str | None = None
+    role: str = "student"
+    # Set for a child's account.
+    guardian_id: UUID | None = None
 
 
 async def get_user_contact(session: AsyncSession, user_id: UUID) -> UserContact | None:
     """Return a user's contact details in the current tenant (None if unknown)."""
-    user = await session.scalar(
-        select(User).where(User.tenant_id == current_tenant(), User.id == user_id)
-    )
-    if user is None:
-        return None
-    return UserContact(user.id, user.email, user.full_name, user.locale)
+    return (await get_user_contacts(session, {user_id})).get(user_id)
 
 
 @dataclass(frozen=True)
@@ -1054,17 +1258,37 @@ async def find_user_by_email(session: AsyncSession, email: str) -> UserAccount |
     user = await _user_by_email(session, email.strip().lower())
     if user is None:
         return None
-    return UserAccount(user.id, user.email, user.full_name, user.role, user.is_active)
+    return UserAccount(user.id, user.email or "", user.full_name, user.role, user.is_active)
 
 
 async def get_user_contacts(session: AsyncSession, user_ids: set[UUID]) -> dict[UUID, UserContact]:
     """Contact details for many users in one query (admin lists), keyed by id."""
     if not user_ids:
         return {}
-    rows = await session.scalars(
-        select(User).where(User.tenant_id == current_tenant(), User.id.in_(user_ids))
+    guardian = aliased(User)
+    rows = await session.execute(
+        select(User, guardian.email)
+        .outerjoin(guardian, guardian.id == User.guardian_id)
+        .where(User.tenant_id == current_tenant(), User.id.in_(user_ids))
     )
-    return {u.id: UserContact(u.id, u.email, u.full_name, u.locale) for u in rows}
+    return {
+        u.id: UserContact(
+            u.id,
+            u.email or guardian_email or "",
+            u.full_name,
+            u.locale,
+            u.phone,
+            u.role,
+            u.guardian_id,
+        )
+        for u, guardian_email in rows
+    }
+
+
+async def list_user_ids(session: AsyncSession) -> list[UUID]:
+    """Every account of the current tenant, deleted ones too (tracing a leak, #165)."""
+    rows = await session.scalars(select(User.id).where(User.tenant_id == current_tenant()))
+    return list(rows)
 
 
 # --- Privacy: export, deletion and retention (#159) ---------------------------------
@@ -1096,6 +1320,8 @@ async def delete_account(session: AsyncSession, *, user_id: UUID, password: str)
     Raises:
         UnauthorizedError: The account is gone or disabled.
         StaffAccountError: Admins and instructors are closed by an operator.
+        ManagedAccountError: A child's account is deleted by the guardian (#373),
+            and a school's by the school (#382).
         WrongPasswordError: ``password`` is wrong.
     """
     user = await session.get(User, user_id)
@@ -1103,9 +1329,18 @@ async def delete_account(session: AsyncSession, *, user_id: UUID, password: str)
         raise UnauthorizedError()
     if user.role in PRIVILEGED_ROLES:
         raise StaffAccountError()
+    if user.email is None:
+        raise ManagedAccountError()
     if user.password_hash is None or not verify_password(user.password_hash, password):
         raise WrongPasswordError()
+    await erase_account(session, user)
 
+
+async def erase_account(session: AsyncSession, user: User) -> None:
+    """Erase every module's data about ``user``, then anonymise the account.
+
+    The caller has already checked who is asking.
+    """
     # Lock the row so a parallel request can't act on a half-deleted account.
     await session.execute(select(User.id).where(User.id == user.id).with_for_update())
     original_email = user.email
@@ -1118,10 +1353,15 @@ async def delete_account(session: AsyncSession, *, user_id: UUID, password: str)
         await session.execute(
             delete(model).where(model.tenant_id == current_tenant(), model.user_id == user.id)
         )
+    # Messages about a child went to the guardian's address: only the id finds them,
+    # or the guardian's own messages would go too.
     await purge_queue_rows_for(session, original_email, user.id)
 
     # Anonymise the account: nothing left identifies the person, and no one can log in.
     user.email = DELETED_EMAIL.format(hex=user.id.hex)
+    user.username = None
+    user.guardian_id = None
+    user.school_account = False
     user.full_name = ""
     user.phone = None
     user.password_hash = None

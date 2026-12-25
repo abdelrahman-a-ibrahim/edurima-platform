@@ -1,0 +1,10 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}فُتح الحجز في مجموعة جديدة{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>طلبت أن نخبرك عندما تُفتح مجموعة في هذه الدورة، والحجز متاح الآن.</p>
+{{ facts([("الدورة", course_title), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts)]) }}
+<p>الأماكن محدودة، والحجز لمن يسبق.</p>
+{{ button(link, "اعرض الدورة") }}
+{% endblock %}

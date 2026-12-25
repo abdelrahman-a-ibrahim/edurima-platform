@@ -1,12 +1,19 @@
 /** Icon for each admin section (#219), drawn on a coloured tile. */
 import {
   BookIcon,
+  BuildingIcon,
   CalendarIcon,
+  ChatIcon,
+  ClipboardIcon,
+  GameIcon,
+  LayersIcon,
+  LockIcon,
   MailIcon,
   VideoIcon,
   ReceiptIcon,
   ShieldIcon,
   TicketIcon,
+  TrophyIcon,
   UsersIcon,
 } from "@/components/icons";
 import { cn } from "@/lib/cn";
@@ -21,6 +28,14 @@ const ICONS = {
   coupons: TicketIcon,
   leads: MailIcon,
   videos: VideoIcon,
+  series: LayersIcon,
+  community: ChatIcon,
+  protection: LockIcon,
+  young: UsersIcon,
+  games: GameIcon,
+  points: TrophyIcon,
+  organisations: BuildingIcon,
+  projects: ClipboardIcon,
   audit: ShieldIcon,
 } as const;
 

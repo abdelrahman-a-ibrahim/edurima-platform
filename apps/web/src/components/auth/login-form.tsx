@@ -2,6 +2,7 @@
 /**
  * Login form (#89). On success, goes to the safe `next` page (or the
  * dashboard) and refreshes server components so the header shows the account.
+ * A child whose account a guardian made types a username instead of an email (#373).
  * If the email isn't confirmed yet, offers to resend the confirmation email.
  * Accounts with two-step sign-in (#149) continue to the code step instead.
  * At the device limit (#168) it explains why and offers to sign out the least
@@ -9,7 +10,7 @@
  */
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
-import { useRouter, useSearchParams } from "next/navigation";
+import { useSearchParams } from "next/navigation";
 import { useState } from "react";
 import { useForm } from "react-hook-form";
 import { z } from "zod";
@@ -21,18 +22,18 @@ import type { Locale } from "@/i18n/config";
 import { api } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
 import { safeNext } from "@/lib/format";
+import { replaceWithFullLoad } from "@/lib/full-load";
 
 import { MfaStep } from "./mfa-step";
 import type { AuthText } from "./types";
 
 export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
   const schema = z.object({
-    email: z.string().email(t.auth.invalidEmail),
+    email: z.string().trim().min(1, t.auth.required),
     password: z.string().min(1, t.auth.required),
   });
   type Values = z.infer<typeof schema>;
 
-  const router = useRouter();
   const next = safeNext(useSearchParams().get("next"), locale, `/${locale}/dashboard`);
   const [problem, setProblem] = useState<Problem | null>(null);
   const [resent, setResent] = useState(false);
@@ -41,10 +42,9 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
     resolver: zodResolver(schema),
   });
 
-  // Signed in: go to the next page and re-render server components with the session.
+  // Signed in: open the next page with the new session.
   function finish() {
-    router.replace(next);
-    router.refresh();
+    replaceWithFullLoad(next);
   }
 
   // Log in; the API sets HttpOnly session cookies, or asks for a second step.
@@ -83,6 +83,7 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
 
   return (
     <form
+      method="post"
       onSubmit={handleSubmit((values) => onSubmit(values))}
       className="flex flex-col gap-4"
       noValidate
@@ -109,9 +110,10 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
       )}
       {resent && <Alert tone="success">{t.auth.resendDone}</Alert>}
       <Field
-        label={t.auth.email}
-        type="email"
-        autoComplete="email"
+        label={t.auth.emailOrUsername}
+        autoComplete="username"
+        autoCapitalize="none"
+        spellCheck={false}
         dir="ltr"
         error={formState.errors.email?.message}
         {...register("email")}

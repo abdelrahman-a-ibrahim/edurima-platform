@@ -24,6 +24,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/agreements/{agreement_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Save Agreement
+         * @description Change seats, dates or courses, also while it runs; audited.
+         */
+        put: operations["admin_save_agreement_admin_agreements__agreement_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/agreements/{agreement_id}/activate": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Activate Agreement
+         * @description Both sides agreed: access opens on the first day. Audited.
+         */
+        post: operations["admin_activate_agreement_admin_agreements__agreement_id__activate_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/agreements/{agreement_id}/end": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin End Agreement
+         * @description Stop an agreement now; access closes at once. Audited.
+         */
+        post: operations["admin_end_agreement_admin_agreements__agreement_id__end_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/attachments/{attachment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Admin Delete Attachment
+         * @description Remove a file from its lesson and from storage; audited.
+         */
+        delete: operations["admin_delete_attachment_admin_attachments__attachment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/audit-log": {
         parameters: {
             query?: never;
@@ -37,6 +117,66 @@ export interface paths {
          */
         get: operations["admin_audit_log_admin_audit_log_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/capture-reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Capture Reviews
+         * @description Accounts with repeated attempts, the latest first.
+         */
+        get: operations["admin_capture_reviews_admin_capture_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/capture-reviews/{user_id}/done": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Capture Reviewed
+         * @description Take an account off the list; new attempts start counting from zero. Audited.
+         */
+        post: operations["admin_capture_reviewed_admin_capture_reviews__user_id__done_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/classes/{class_id}/courses/{course_id}/group": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Class Group
+         * @description Choose the private group in which we teach a live course to a class (#383); audited.
+         */
+        put: operations["set_class_group_admin_classes__class_id__courses__course_id__group_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -195,6 +335,134 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/community/members/{user_id}/suspension": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Suspend
+         * @description Stop a member from writing in the community; they still read. Audited.
+         */
+        put: operations["admin_suspend_admin_community_members__user_id__suspension_put"];
+        post?: never;
+        /**
+         * Admin Lift Suspension
+         * @description Let a member write again; safe to repeat. Audited.
+         */
+        delete: operations["admin_lift_suspension_admin_community_members__user_id__suspension_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/community/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Reports
+         * @description What waits for a decision: hidden things first, then the most reported.
+         */
+        get: operations["admin_list_reports_admin_community_reports_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/community/reports/decide": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Decide Report
+         * @description Keep the reported thing, or take it down. Audited.
+         */
+        post: operations["admin_decide_report_admin_community_reports_decide_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/community/spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Spaces
+         * @description Every space, closed ones too.
+         */
+        get: operations["admin_list_spaces_admin_community_spaces_get"];
+        put?: never;
+        /**
+         * Admin Create Space
+         * @description Add a space, for everyone or for one course. Audited.
+         */
+        post: operations["admin_create_space_admin_community_spaces_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/community/spaces/{space_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Space
+         * @description Rename, move or close a space. Audited.
+         */
+        patch: operations["admin_update_space_admin_community_spaces__space_id__patch"];
+        trace?: never;
+    };
+    "/admin/community/suspensions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Suspensions
+         * @description Members who can't write now.
+         */
+        get: operations["admin_list_suspensions_admin_community_suspensions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/coupons": {
         parameters: {
             query?: never;
@@ -289,6 +557,318 @@ export interface paths {
         patch: operations["admin_update_course_admin_courses__course_id__patch"];
         trace?: never;
     };
+    "/admin/courses/{course_id}/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Exercises
+         * @description Every exercise of a course, drafts included.
+         */
+        get: operations["admin_exercises_admin_courses__course_id__exercises_get"];
+        put?: never;
+        /**
+         * Admin Add Exercise
+         * @description Write a new exercise; audited.
+         */
+        post: operations["admin_add_exercise_admin_courses__course_id__exercises_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}/lessons": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Lessons
+         * @description The lessons of a recorded course, in order.
+         */
+        get: operations["admin_lessons_admin_courses__course_id__lessons_get"];
+        put?: never;
+        /**
+         * Admin Add Lesson
+         * @description Add a lesson at the end; audited.
+         */
+        post: operations["admin_add_lesson_admin_courses__course_id__lessons_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}/lessons/from-cohort": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Lessons From Cohort
+         * @description Turn a live group's recordings into lessons (#30); audited on the course.
+         */
+        post: operations["admin_lessons_from_cohort_admin_courses__course_id__lessons_from_cohort_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}/lessons/order": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Order Lessons
+         * @description Put the lessons in a new order.
+         */
+        put: operations["admin_order_lessons_admin_courses__course_id__lessons_order_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}/lessons/release": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Release Lessons
+         * @description Set every release date at once (weekly drip); audited on the course.
+         */
+        put: operations["admin_release_lessons_admin_courses__course_id__lessons_release_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}/recorded-copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Make Recorded
+         * @description Start the recorded version of a live course, as a draft (#403). Audited.
+         */
+        post: operations["admin_make_recorded_admin_courses__course_id__recorded_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}/units": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Save Units
+         * @description Replace the course's curriculum. Audited by unit titles.
+         */
+        put: operations["admin_save_units_admin_courses__course_id__units_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/courses/{course_id}/young": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Get Young
+         * @description The course's age profile, if any, and its curriculum.
+         */
+        get: operations["admin_get_young_admin_courses__course_id__young_get"];
+        /**
+         * Admin Save Young
+         * @description Sell the course in Edurima NextGen, or change its profile. Audited.
+         */
+        put: operations["admin_save_young_admin_courses__course_id__young_put"];
+        post?: never;
+        /**
+         * Admin Drop Young
+         * @description Move the course back to the adults' catalog, as a draft. Audited.
+         */
+        delete: operations["admin_drop_young_admin_courses__course_id__young_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/exercises/{exercise_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Save Exercise
+         * @description Replace the exercise and its questions; audited.
+         */
+        put: operations["admin_save_exercise_admin_exercises__exercise_id__put"];
+        post?: never;
+        /**
+         * Admin Delete Exercise
+         * @description Delete an exercise nobody has tried; audited.
+         */
+        delete: operations["admin_delete_exercise_admin_exercises__exercise_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/exercises/{exercise_id}/results": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Exercise Results
+         * @description Each student's best try, and which questions are hard.
+         */
+        get: operations["admin_exercise_results_admin_exercises__exercise_id__results_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Games
+         * @description Every game, drafts included.
+         */
+        get: operations["admin_list_games_admin_games_get"];
+        put?: never;
+        /**
+         * Admin Create Game
+         * @description Add a game, as a draft; its file comes next. Audited.
+         */
+        post: operations["admin_create_game_admin_games_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/games/{game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Get Game
+         * @description One game.
+         */
+        get: operations["admin_get_game_admin_games__game_id__get"];
+        /**
+         * Admin Save Game
+         * @description Change, publish or hide a game. Audited.
+         */
+        put: operations["admin_save_game_admin_games__game_id__put"];
+        post?: never;
+        /**
+         * Admin Delete Game
+         * @description Remove a game and its file. Audited.
+         */
+        delete: operations["admin_delete_game_admin_games__game_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/games/{game_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Upload Game
+         * @description Upload the game's HTML file, or a newer one. Audited.
+         */
+        put: operations["admin_upload_game_admin_games__game_id__file_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/games/{game_id}/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Play Game
+         * @description Try a game before publishing it.
+         */
+        get: operations["admin_play_game_admin_games__game_id__play_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/leads": {
         parameters: {
             query?: never;
@@ -327,6 +907,70 @@ export interface paths {
          * @description Move a request to another status; audited.
          */
         patch: operations["admin_update_lead_admin_leads__lead_id__patch"];
+        trace?: never;
+    };
+    "/admin/lessons/{lesson_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Admin Delete Lesson
+         * @description Delete a lesson (its video stays in the library); audited.
+         */
+        delete: operations["admin_delete_lesson_admin_lessons__lesson_id__delete"];
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Lesson
+         * @description Change a lesson; audited.
+         */
+        patch: operations["admin_update_lesson_admin_lessons__lesson_id__patch"];
+        trace?: never;
+    };
+    "/admin/lessons/{lesson_id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Add Attachment
+         * @description Attach a finished upload; audited.
+         */
+        post: operations["admin_add_attachment_admin_lessons__lesson_id__attachments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/lessons/{lesson_id}/attachments/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Start Attachment
+         * @description A signed upload address for one file.
+         */
+        post: operations["admin_start_attachment_admin_lessons__lesson_id__attachments_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/admin/orders": {
@@ -385,6 +1029,326 @@ export interface paths {
          */
         get: operations["admin_payment_proof_admin_orders__order_id__payment_proof_get"];
         put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/organisations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Organisations
+         * @description Organisations, newest first.
+         */
+        get: operations["admin_organisations_admin_organisations_get"];
+        put?: never;
+        /**
+         * Admin Add Organisation
+         * @description Add an organisation; audited.
+         */
+        post: operations["admin_add_organisation_admin_organisations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/organisations/{organisation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Organisation
+         * @description One organisation with its agreements.
+         */
+        get: operations["admin_organisation_admin_organisations__organisation_id__get"];
+        /**
+         * Admin Save Organisation
+         * @description Change an organisation, or archive it; audited.
+         */
+        put: operations["admin_save_organisation_admin_organisations__organisation_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/organisations/{organisation_id}/agreements": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Add Agreement
+         * @description Write a draft agreement; it gives no access yet. Audited.
+         */
+        post: operations["admin_add_agreement_admin_organisations__organisation_id__agreements_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/organisations/{organisation_id}/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Add Project
+         * @description Start following a project; audited.
+         */
+        post: operations["admin_add_project_admin_organisations__organisation_id__projects_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/points/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Board
+         * @description One group's board with the names behind the nicknames.
+         */
+        get: operations["admin_board_admin_points_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/points/settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Point Settings
+         * @description The values in force.
+         */
+        get: operations["admin_point_settings_admin_points_settings_get"];
+        /**
+         * Admin Save Point Settings
+         * @description Change the values from now on; points already earned stay. Audited.
+         */
+        put: operations["admin_save_point_settings_admin_points_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/project-files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Admin Delete Project File
+         * @description Remove a file from the project and from storage; audited.
+         */
+        delete: operations["admin_delete_project_file_admin_project_files__file_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/project-files/{file_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Download Project File
+         * @description A short-lived download address.
+         */
+        get: operations["admin_download_project_file_admin_project_files__file_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/projects": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Projects
+         * @description Every project, or those of one organisation.
+         */
+        get: operations["admin_projects_admin_projects_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/projects/{project_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Save Project
+         * @description Change the stage, dates, title or notes; audited.
+         */
+        put: operations["admin_save_project_admin_projects__project_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/projects/{project_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Add Project File
+         * @description Keep a finished upload; audited.
+         */
+        post: operations["admin_add_project_file_admin_projects__project_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/projects/{project_id}/files/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Start Project File
+         * @description A signed upload address for one file.
+         */
+        post: operations["admin_start_project_file_admin_projects__project_id__files_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Series
+         * @description Every series, any status, newest first.
+         */
+        get: operations["admin_list_series_admin_series_get"];
+        put?: never;
+        /**
+         * Admin Create Series
+         * @description Create a draft series; audited with its prices.
+         */
+        post: operations["admin_create_series_admin_series_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/series/{series_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Get Series
+         * @description One series with its courses.
+         */
+        get: operations["admin_get_series_admin_series__series_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Admin Update Series
+         * @description Edit, publish or archive a series; audited.
+         */
+        patch: operations["admin_update_series_admin_series__series_id__patch"];
+        trace?: never;
+    };
+    "/admin/series/{series_id}/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Set Series Courses
+         * @description Replace the courses, their order and level names; audited.
+         */
+        put: operations["admin_set_series_courses_admin_series__series_id__courses_put"];
         post?: never;
         delete?: never;
         options?: never;
@@ -607,6 +1571,86 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/videos/{video_id}/stream/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Stream Key
+         * @description The key of the segments.
+         */
+        get: operations["admin_stream_key_admin_videos__video_id__stream_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/videos/{video_id}/stream/{playlist}.m3u8": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Stream Playlist
+         * @description ``master.m3u8`` lists the qualities; ``720p.m3u8`` lists signed segments.
+         */
+        get: operations["admin_stream_playlist_admin_videos__video_id__stream__playlist__m3u8_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/young-students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Young Students
+         * @description Young students, newest first, with their guardian and the agreement in force.
+         */
+        get: operations["admin_young_students_admin_young_students_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/attachments/{attachment_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Attachment
+         * @description A short-lived download address, for students who may watch the lesson.
+         */
+        get: operations["download_attachment_attachments__attachment_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/google/callback": {
         parameters: {
             query?: never;
@@ -737,6 +1781,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/mfa/disable": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Disable
+         * @description Turn the second step off with the password and a code; every session ends (#402).
+         */
+        post: operations["mfa_disable_auth_mfa_disable_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/mfa/enable": {
         parameters: {
             query?: never;
@@ -777,6 +1841,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/mfa/start": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Mfa Start
+         * @description Begin the second step while logged in, with the password again (#402).
+         *
+         *     The answer is the same as at login: "setup" the first time, "verify" after.
+         */
+        post: operations["mfa_start_auth_mfa_start_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/mfa/verify": {
         parameters: {
             query?: never;
@@ -791,6 +1877,26 @@ export interface paths {
          * @description Finish logging in with an authenticator code or a recovery code.
          */
         post: operations["mfa_verify_auth_mfa_verify_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/auth/own-email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Own Email
+         * @description The link that makes an account its student's own: a new password goes with it (#412).
+         */
+        post: operations["confirm_own_email_auth_own_email_confirm_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -982,6 +2088,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Games
+         * @description The published games; the pages group them by subject and age.
+         */
+        get: operations["list_games_catalog_games_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/games/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Game
+         * @description One game with how to play it.
+         */
+        get: operations["get_game_catalog_games__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/recorded-courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Recorded Courses
+         * @description Published recorded courses that have lessons, newest first.
+         */
+        get: operations["list_recorded_courses_catalog_recorded_courses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/recorded-courses/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Recorded Course
+         * @description One course with its outline.
+         */
+        get: operations["get_recorded_course_catalog_recorded_courses__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Series
+         * @description Series on sale, newest first.
+         */
+        get: operations["list_series_catalog_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/series/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Series
+         * @description One series with its courses and their open groups.
+         */
+        get: operations["get_series_catalog_series__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/young-courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Young Courses
+         * @description Courses for ages 9 to 17; the page groups them by age and subject.
+         */
+        get: operations["list_young_courses_catalog_young_courses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/young-courses/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Young Course
+         * @description One course with its curriculum, and its groups or recorded lessons.
+         */
+        get: operations["get_young_course_catalog_young_courses__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/checkout": {
         parameters: {
             query?: never;
@@ -993,12 +2259,182 @@ export interface paths {
         put?: never;
         /**
          * Checkout
-         * @description Reserve a seat and return the pending order with payment instructions.
+         * @description Order a seat, a recorded course or a series; returns the order and how to pay it.
          *
          *     Requires an ``Idempotency-Key`` header: retrying with the same key returns
          *     the same order instead of creating a second one.
          */
         post: operations["checkout_checkout_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/ask-guardian": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Ask Guardian
+         * @description A child asks their guardian, by email, to buy a place or a recorded course (#374).
+         */
+        post: operations["ask_guardian_checkout_ask_guardian_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/checkout/students": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Checkout Students
+         * @description Who the caller could buy this group or recorded course for, and why not (#374, #403).
+         *
+         *     Takes exactly one of the two ids. For display: checkout checks again.
+         */
+        get: operations["checkout_students_checkout_students_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classes/{class_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Class Detail
+         * @description A class with its people, for its teachers and the managers.
+         */
+        get: operations["class_detail_classes__class_id__get"];
+        /**
+         * Save Class
+         * @description Change the name and the courses.
+         */
+        put: operations["save_class_classes__class_id__put"];
+        post?: never;
+        /**
+         * Delete Class
+         * @description Delete a class that has no students.
+         */
+        delete: operations["delete_class_classes__class_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classes/{class_id}/accounts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Accounts
+         * @description Accounts for students without an email. The passwords are in this answer only.
+         */
+        post: operations["add_accounts_classes__class_id__accounts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classes/{class_id}/members": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add To Class
+         * @description Put people of the organisation in this class too.
+         */
+        post: operations["add_to_class_classes__class_id__members_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classes/{class_id}/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove From Class
+         * @description Take somebody out of this class; they stay in the organisation.
+         */
+        delete: operations["remove_from_class_classes__class_id__members__member_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classes/{class_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Class Progress
+         * @description How a class is doing, for its teachers and the managers.
+         */
+        get: operations["class_progress_classes__class_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/classes/{class_id}/progress.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Class Progress
+         * @description The same class as a CSV file.
+         */
+        get: operations["export_class_progress_classes__class_id__progress_csv_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1014,13 +2450,15 @@ export interface paths {
         };
         /**
          * My Waitlist Place
-         * @description The student's place on this cohort's waitlist (null = not on it).
+         * @description The place of the caller, or of their child, on this cohort's waitlist (null = not on it).
          */
         get: operations["my_waitlist_place_cohorts__cohort_id__waitlist_get"];
         put?: never;
         /**
          * Join Waitlist
          * @description Join a full cohort's waitlist (calling again returns the same place).
+         *
+         *     A guardian names the child (``student_id``) for a course for ages 9 to 17 (#374).
          */
         post: operations["join_waitlist_cohorts__cohort_id__waitlist_post"];
         /**
@@ -1028,6 +2466,618 @@ export interface paths {
          * @description Leave the waitlist; a seat held for the student moves to the next person.
          */
         delete: operations["leave_waitlist_cohorts__cohort_id__waitlist_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/comments/{comment_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Edit Comment
+         * @description Change your own comment.
+         */
+        put: operations["edit_comment_community_comments__comment_id__put"];
+        post?: never;
+        /**
+         * Delete Comment
+         * @description Take down your own comment; staff can take down any comment of their space (audited).
+         */
+        delete: operations["delete_comment_community_comments__comment_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/comments/{comment_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Like Comment
+         * @description Like a comment; safe to repeat.
+         */
+        put: operations["like_comment_community_comments__comment_id__like_put"];
+        post?: never;
+        /**
+         * Unlike Comment
+         * @description Take a like back; safe to repeat.
+         */
+        delete: operations["unlike_comment_community_comments__comment_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/images": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Image Upload
+         * @description Ask where to upload one image for a post.
+         */
+        post: operations["start_image_upload_community_images_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/me": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Me
+         * @description The caller's own state: suspension, unread notices and settings.
+         */
+        get: operations["get_me_community_me_get"];
+        /**
+         * Update Me
+         * @description Switch emails about the community on or off.
+         */
+        put: operations["update_me_community_me_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/notices": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Notices
+         * @description The latest comments, replies and accepted answers for the caller.
+         */
+        get: operations["list_notices_community_notices_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/notices/read": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Read Notices
+         * @description Mark notices as read: all, or those about one post.
+         */
+        post: operations["read_notices_community_notices_read_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/posts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Posts
+         * @description Posts the caller may see, latest activity first.
+         */
+        get: operations["list_posts_community_posts_get"];
+        put?: never;
+        /**
+         * Create Post
+         * @description Publish a discussion or a question.
+         */
+        post: operations["create_post_community_posts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/posts/{post_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Post
+         * @description One post with its comments.
+         */
+        get: operations["get_post_community_posts__post_id__get"];
+        /**
+         * Edit Post
+         * @description Change your own post.
+         */
+        put: operations["edit_post_community_posts__post_id__put"];
+        post?: never;
+        /**
+         * Delete Post
+         * @description Take down your own post; staff can take down any post of their space (audited).
+         */
+        delete: operations["delete_post_community_posts__post_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/posts/{post_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Answer
+         * @description Accept a comment as the answer to your question, or take it back.
+         */
+        put: operations["set_answer_community_posts__post_id__answer_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/posts/{post_id}/comments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Create Comment
+         * @description Comment on a post, or reply to a comment.
+         */
+        post: operations["create_comment_community_posts__post_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/posts/{post_id}/flags": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Set Flags
+         * @description Pin or lock a post; staff of its space (audited).
+         */
+        patch: operations["set_flags_community_posts__post_id__flags_patch"];
+        trace?: never;
+    };
+    "/community/posts/{post_id}/like": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Like Post
+         * @description Like a post; safe to repeat.
+         */
+        put: operations["like_post_community_posts__post_id__like_put"];
+        post?: never;
+        /**
+         * Unlike Post
+         * @description Take a like back; safe to repeat.
+         */
+        delete: operations["unlike_post_community_posts__post_id__like_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/reports": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Content
+         * @description Ask an admin to look at a post or comment; safe to repeat.
+         */
+        post: operations["report_content_community_reports_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/community/spaces": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Spaces
+         * @description The spaces the caller sees: the general ones, and those of their courses.
+         */
+        get: operations["list_spaces_community_spaces_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/courses/{course_id}/alert": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Alert
+         * @description Whether the student asked to hear when a group opens.
+         */
+        get: operations["my_alert_courses__course_id__alert_get"];
+        /**
+         * Turn Alert On
+         * @description Ask for one email when a group of this course opens.
+         */
+        put: operations["turn_alert_on_courses__course_id__alert_put"];
+        post?: never;
+        /**
+         * Turn Alert Off
+         * @description Take the request back.
+         */
+        delete: operations["turn_alert_off_courses__course_id__alert_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exercises/{exercise_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open Exercise
+         * @description One exercise with the last try. Someone else's course answers 404.
+         */
+        get: operations["open_exercise_exercises__exercise_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/exercises/{exercise_id}/attempts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Attempt
+         * @description Mark a try: which questions are right, and the answers after the last one.
+         */
+        post: operations["send_attempt_exercises__exercise_id__attempts_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Children
+         * @description The caller's own children.
+         */
+        get: operations["my_children_family_children_get"];
+        put?: never;
+        /**
+         * Add Child
+         * @description Create a child's account. Rate limited: the answer says if a username is taken.
+         */
+        post: operations["add_child_family_children_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children/{child_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /**
+         * Change Child
+         * @description Correct the child's name or birth date.
+         */
+        patch: operations["change_child_family_children__child_id__patch"];
+        trace?: never;
+    };
+    "/family/children/{child_id}/consent": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give Consent
+         * @description The guardian agrees to the text in force.
+         */
+        put: operations["give_consent_family_children__child_id__consent_put"];
+        post?: never;
+        /**
+         * Withdraw Consent
+         * @description The guardian takes it back: the child can't log in any more.
+         */
+        delete: operations["withdraw_consent_family_children__child_id__consent_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children/{child_id}/delete": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Delete Child
+         * @description Erase the child's account and data, with the guardian's own password.
+         */
+        post: operations["delete_child_family_children__child_id__delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children/{child_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Child
+         * @description Download everything we hold about the child, as a file.
+         */
+        get: operations["export_child_family_children__child_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children/{child_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set Child Password
+         * @description Give the child a new password (for a forgotten one).
+         */
+        put: operations["set_child_password_family_children__child_id__password_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children/{child_id}/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Child Points
+         * @description A child's points, for their guardian.
+         */
+        get: operations["child_points_family_children__child_id__points_get"];
+        /**
+         * Change Child Points
+         * @description Take a child off the board, or let them back on it.
+         */
+        put: operations["change_child_points_family_children__child_id__points_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/children/{child_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Child Progress
+         * @description Lectures, attendance, lessons, exercises and points of the caller's own child.
+         */
+        get: operations["child_progress_family_children__child_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/rules": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Family Rules
+         * @description Ages and the consent text in force (public: sign-up shows them).
+         */
+        get: operations["family_rules_family_rules_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/family/weekly-email": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Weekly Email
+         * @description Whether the caller gets the weekly email about their children (yes by default).
+         */
+        get: operations["weekly_email_family_weekly_email_get"];
+        /**
+         * Choose Weekly Email
+         * @description Switch the weekly email on or off.
+         */
+        put: operations["choose_weekly_email_family_weekly_email_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/{slug}/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Play Game
+         * @description The game itself, for the frame on its page.
+         */
+        get: operations["play_game_games__slug__play_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
         options?: never;
         head?: never;
         patch?: never;
@@ -1045,6 +3095,66 @@ export interface paths {
          * @description Liveness: return ok as long as the process can serve requests.
          */
         get: operations["healthz_healthz_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instructor/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Groups
+         * @description The groups the caller is assigned to, the newest first. Empty for a student.
+         */
+        get: operations["my_groups_instructor_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instructor/groups/{cohort_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Results
+         * @description Each student and each exercise of the group, in numbers.
+         */
+        get: operations["group_results_instructor_groups__cohort_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instructor/groups/{cohort_id}/exercises/{exercise_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Exercise Results
+         * @description One exercise in this group: best tries, who hasn't tried, and the hard questions.
+         */
+        get: operations["group_exercise_results_instructor_groups__cohort_id__exercises__exercise_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -1104,9 +3214,91 @@ export interface paths {
         put?: never;
         /**
          * Send Request
-         * @description Ask for a consultation, an infrastructure review or team training (public).
+         * @description Ask for one of the services for companies, schools and universities (public).
          */
         post: operations["send_request_leads_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lessons/{lesson_id}/attachments": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lesson Attachments
+         * @description Files of a lesson the student may watch.
+         */
+        get: operations["lesson_attachments_lessons__lesson_id__attachments_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lessons/{lesson_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Lesson Progress
+         * @description Save the position (the player sends it while playing) or mark the lesson.
+         */
+        put: operations["save_lesson_progress_lessons__lesson_id__progress_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lessons/{lesson_id}/stream/key": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lesson Key
+         * @description The key that decrypts the lesson's segments.
+         */
+        get: operations["lesson_key_lessons__lesson_id__stream_key_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/lessons/{lesson_id}/stream/{playlist}.m3u8": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Lesson Playlist
+         * @description ``master.m3u8`` lists the qualities; ``720p.m3u8`` lists signed segments.
+         *
+         *     The segment addresses work for ``MEDIA_URL_TTL_SECONDS``: ask again before.
+         */
+        get: operations["lesson_playlist_lessons__lesson_id__stream__playlist__m3u8_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1135,6 +3327,88 @@ export interface paths {
          * @description Update the caller's own name or email language (needs CSRF header).
          */
         patch: operations["update_me_me_patch"];
+        trace?: never;
+    };
+    "/me/birth-date": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Set My Birth Date
+         * @description A student with their own account tells their age, before a course for ages 9 to 17.
+         */
+        put: operations["set_my_birth_date_me_birth_date_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/board": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Board
+         * @description The board of the caller's own age group; there is no way to ask for another.
+         */
+        get: operations["my_board_me_board_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/capture-events": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Report Capture
+         * @description Our apps call this when the student records or photographs the screen.
+         *
+         *     People can only report themselves, so nobody can frame another account.
+         */
+        post: operations["report_capture_me_capture_events_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Classes
+         * @description The caller's classes with their courses, and until when they are open (#383).
+         */
+        get: operations["my_classes_me_classes_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
         trace?: never;
     };
     "/me/cohorts": {
@@ -1180,6 +3454,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/courses": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Courses
+         * @description The student's recorded courses with their progress.
+         */
+        get: operations["my_courses_me_courses_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/courses/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Course
+         * @description One course with its lessons. Admins see any course, as a student would.
+         */
+        get: operations["my_course_me_courses__course_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/delete": {
         parameters: {
             query?: never;
@@ -1197,6 +3511,26 @@ export interface paths {
          *     clears this browser's cookies. Same rate limit as changing the password.
          */
         post: operations["delete_my_account_me_delete_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/exercises": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Exercises
+         * @description Exercises of the student's courses, closed ones included.
+         */
+        get: operations["my_exercises_me_exercises_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -1226,6 +3560,180 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Handover
+         * @description Whether the caller is 18 and still uses a guardian's or a school's account (#412).
+         */
+        get: operations["my_handover_me_handover_get"];
+        put?: never;
+        /**
+         * Request Handover
+         * @description Email a link to the student's own address. The answer never says if it has an account.
+         */
+        post: operations["request_handover_me_handover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Invitations
+         * @description Invitations sent to the caller's own email.
+         */
+        get: operations["my_invitations_me_invitations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invitations/{invitation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Decline Invitation
+         * @description Say no.
+         */
+        delete: operations["decline_invitation_me_invitations__invitation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/invitations/{invitation_id}/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Invitation
+         * @description Join, or let one of the caller's children join.
+         */
+        post: operations["accept_invitation_me_invitations__invitation_id__accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/organisations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Organisations
+         * @description Where the caller manages or teaches.
+         */
+        get: operations["my_organisations_me_organisations_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/points": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Points
+         * @description The caller's points. 404 for adults and while points are off.
+         */
+        get: operations["my_points_me_points_get"];
+        /**
+         * Change My Points
+         * @description Leave or join the board, or take another nickname.
+         */
+        put: operations["change_my_points_me_points_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/series": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Series
+         * @description Series the student has a course of, with progress and what is missing.
+         *
+         *     An archived series still groups the student's courses. Courses that are not
+         *     published are listed only if the student has them. Courses of a school's class
+         *     aren't theirs, so they don't count here (#383).
+         */
+        get: operations["my_series_me_series_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/series/{series_id}/quote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Series Quote
+         * @description What the full series costs the caller, given the courses they already have (#327).
+         *
+         *     For display: checkout computes the price again.
+         */
+        get: operations["series_quote_me_series__series_id__quote_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/orders/{order_id}": {
         parameters: {
             query?: never;
@@ -1240,6 +3748,48 @@ export interface paths {
         get: operations["get_order_orders__order_id__get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{order_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Order
+         * @description Cancel an unpaid order and release its seats, e.g. to pay in another way.
+         */
+        post: operations["cancel_order_orders__order_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/orders/{order_id}/pay": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Payment
+         * @description Open the hosted payment page of a pending order (Paymob, #101).
+         *
+         *     Safe to repeat: the same order always gets the same page.
+         */
+        post: operations["start_payment_orders__order_id__pay_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -1306,6 +3856,166 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/organisations/{organisation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Organisation Home
+         * @description Agreements, classes and people; a teacher gets only their own classes.
+         */
+        get: operations["organisation_home_organisations__organisation_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/classes": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Class
+         * @description A new class in one of the agreements.
+         */
+        post: operations["add_class_organisations__organisation_id__classes_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Invite
+         * @description Invite people by email. Rate limited: every one of them gets an email.
+         */
+        post: operations["invite_organisations__organisation_id__invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/invitations/{invitation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel Invitation
+         * @description Take an invitation back.
+         */
+        delete: operations["cancel_invitation_organisations__organisation_id__invitations__invitation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/members/{member_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Member
+         * @description Take somebody out; an account the school made is erased with all its data.
+         */
+        delete: operations["remove_member_organisations__organisation_id__members__member_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/members/{member_id}/password": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reset Password
+         * @description A new password for an account the school made; teachers for their own classes.
+         */
+        post: operations["reset_password_organisations__organisation_id__members__member_id__password_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/progress": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Organisation Progress
+         * @description Each class in a few numbers; a teacher gets only their own classes.
+         */
+        get: operations["organisation_progress_organisations__organisation_id__progress_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/organisations/{organisation_id}/progress.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Export Organisation Progress
+         * @description Every student of the classes the caller may see, as a CSV file.
+         */
+        get: operations["export_organisation_progress_organisations__organisation_id__progress_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/readyz": {
         parameters: {
             query?: never;
@@ -1358,7 +4068,8 @@ export interface paths {
          * @description A fresh streaming URL for a lecture recording (enrolled students and staff).
          *
          *     Watching is unlimited while the enrollment lasts. Not enrolled, unknown
-         *     lecture, or no recording yet all answer 404.
+         *     lecture, or no recording yet all answer 404. Recordings of an app-only course
+         *     (#170) are refused here, except to admins.
          */
         get: operations["recording_url_sessions__session_id__recording_get"];
         put?: never;
@@ -1373,6 +4084,16 @@ export interface paths {
 export type webhooks = Record<string, never>;
 export interface components {
     schemas: {
+        /**
+         * AcceptIn
+         * @description The answer; for a student, who joins.
+         */
+        AcceptIn: {
+            /** Birth Date */
+            birth_date?: string | null;
+            /** Student Id */
+            student_id?: string | null;
+        };
         /**
          * AccountDeleteIn
          * @description Delete my account (#159): the password again, so an open session alone can't.
@@ -1421,6 +4142,27 @@ export interface components {
              * @default false
              */
             overlapping: boolean;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
+         * AdminBoardRowOut
+         * @description A place with the student behind the nickname, for admins only.
+         */
+        AdminBoardRowOut: {
+            /** Name */
+            name: string;
+            /** Nickname Ar */
+            nickname_ar: string;
+            /** Nickname En */
+            nickname_en: string;
+            /** Place */
+            place: number;
+            /** Points */
+            points: number;
             /**
              * User Id
              * Format: uuid
@@ -1679,6 +4421,13 @@ export interface components {
          * @description Everything about a course (the edit page).
          */
         AdminCourseDetailOut: {
+            /** App Only */
+            app_only: boolean;
+            /**
+             * Audience
+             * @default adult
+             */
+            audience: string;
             /**
              * Cohort Count
              * @default 0
@@ -1722,6 +4471,11 @@ export interface components {
          * @description A new course; prices in minor units (piasters / cents).
          */
         AdminCourseIn: {
+            /**
+             * App Only
+             * @default false
+             */
+            app_only: boolean;
             /**
              * Description Ar
              * @default
@@ -1777,6 +4531,11 @@ export interface components {
          */
         AdminCourseOut: {
             /**
+             * Audience
+             * @default adult
+             */
+            audience: string;
+            /**
              * Cohort Count
              * @default 0
              */
@@ -1809,6 +4568,8 @@ export interface components {
          * @description Changes to a course; omitted fields stay as they are.
          */
         AdminCoursePatch: {
+            /** App Only */
+            app_only?: boolean | null;
             /** Description Ar */
             description_ar?: string | null;
             /** Description En */
@@ -1861,6 +4622,145 @@ export interface components {
             user_id: string;
         };
         /**
+         * AdminExerciseIn
+         * @description The whole exercise, as the form holds it.
+         */
+        AdminExerciseIn: {
+            /** After Lecture */
+            after_lecture?: number | null;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            /**
+             * Max Tries
+             * @default 3
+             */
+            max_tries: number;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Questions
+             * @default []
+             */
+            questions: components["schemas"]["AdminQuestion"][];
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminExerciseOut
+         * @description An exercise with its answers and how many students tried it.
+         */
+        AdminExerciseOut: {
+            /** After Lecture */
+            after_lecture?: number | null;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lesson Id */
+            lesson_id?: string | null;
+            /**
+             * Max Tries
+             * @default 3
+             */
+            max_tries: number;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Questions
+             * @default []
+             */
+            questions: components["schemas"]["AdminQuestion"][];
+            /** Solved */
+            solved: number;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Tried */
+            tried: number;
+        };
+        /**
+         * AdminGameOut
+         * @description A game in the admin panel.
+         */
+        AdminGameOut: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /** File Bytes */
+            file_bytes: number;
+            /** File Name */
+            file_name: string;
+            /**
+             * How Ar
+             * @default
+             */
+            how_ar: string;
+            /**
+             * How En
+             * @default
+             */
+            how_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Secondary
+             * @default false
+             */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /**
+             * Summary Ar
+             * @default
+             */
+            summary_ar: string;
+            /**
+             * Summary En
+             * @default
+             */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Version */
+            version: string;
+        };
+        /**
          * AdminInstructorIn
          * @description Assign an instructor by the email of their account (role must be instructor).
          */
@@ -1885,6 +4785,97 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /**
+         * AdminLessonIn
+         * @description A new lesson.
+         */
+        AdminLessonIn: {
+            /**
+             * App Only
+             * @default false
+             */
+            app_only: boolean;
+            /** Release At */
+            release_at?: string | null;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Video Id */
+            video_id?: string | null;
+        };
+        /**
+         * AdminLessonOut
+         * @description One lesson with the state of its video.
+         */
+        AdminLessonOut: {
+            /** App Only */
+            app_only: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Release At */
+            release_at: string | null;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Video Id */
+            video_id: string | null;
+            /** Video Status */
+            video_status: string | null;
+            /** Video Title */
+            video_title: string | null;
+        };
+        /**
+         * AdminLessonPatch
+         * @description Fields to change; the ones left out stay.
+         */
+        AdminLessonPatch: {
+            /**
+             * App Only
+             * @default false
+             */
+            app_only: boolean;
+            /** Release At */
+            release_at?: string | null;
+            /**
+             * Title Ar
+             * @default
+             */
+            title_ar: string;
+            /**
+             * Title En
+             * @default
+             */
+            title_en: string;
+            /** Video Id */
+            video_id?: string | null;
+        };
+        /**
+         * AdminOption
+         * @description An option; for ``order`` the list itself is the right order.
+         */
+        AdminOption: {
+            /** Id */
+            id?: string | null;
+            /**
+             * Right
+             * @default false
+             */
+            right: boolean;
+            /**
+             * Text Ar
+             * @default
+             */
+            text_ar: string;
+            /** Text En */
+            text_en: string;
         };
         /**
          * AdminOrderOut
@@ -1919,6 +4910,8 @@ export interface components {
              * Format: uuid
              */
             item_id: string;
+            /** Item Type */
+            item_type: string;
             /**
              * Order Number
              * @default
@@ -1934,11 +4927,60 @@ export interface components {
             provider_ref: string | null;
             /** Status */
             status: string;
+            /** Student Name */
+            student_name?: string | null;
             /**
              * User Id
              * Format: uuid
              */
             user_id: string;
+        };
+        /**
+         * AdminQuestion
+         * @description A question with its answer: only admins ever receive this.
+         */
+        AdminQuestion: {
+            /**
+             * Accepted
+             * @default []
+             */
+            accepted: string[];
+            /**
+             * Code
+             * @default
+             */
+            code: string;
+            /**
+             * Explanation Ar
+             * @default
+             */
+            explanation_ar: string;
+            /**
+             * Explanation En
+             * @default
+             */
+            explanation_en: string;
+            /** Id */
+            id?: string | null;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "one" | "many" | "order" | "number" | "text";
+            /**
+             * Options
+             * @default []
+             */
+            options: components["schemas"]["AdminOption"][];
+            /** Prompt Ar */
+            prompt_ar: string;
+            /** Prompt En */
+            prompt_en: string;
+            /**
+             * Tolerance
+             * @default 0
+             */
+            tolerance: number;
         };
         /**
          * AdminRecordingIn
@@ -1969,6 +5011,159 @@ export interface components {
             key: string;
             /** Url */
             url: string;
+        };
+        /**
+         * AdminSeriesCourseOut
+         * @description A course in a series, with its own price.
+         */
+        AdminSeriesCourseOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Kind */
+            kind: string;
+            /** Level Ar */
+            level_ar: string;
+            /** Level En */
+            level_en: string;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Status */
+            status: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSeriesCoursesIn
+         * @description All courses of the series, in order.
+         */
+        AdminSeriesCoursesIn: {
+            /** Courses */
+            courses: components["schemas"]["AdminSeriesPlaceIn"][];
+        };
+        /**
+         * AdminSeriesIn
+         * @description A new series (always a draft); prices in minor units (piasters / cents).
+         */
+        AdminSeriesIn: {
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en: string;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Summary Ar
+             * @default
+             */
+            summary_ar: string;
+            /**
+             * Summary En
+             * @default
+             */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSeriesOut
+         * @description A series with its courses in order.
+         */
+        AdminSeriesOut: {
+            /** Courses */
+            courses: components["schemas"]["AdminSeriesCourseOut"][];
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** On Sale */
+            on_sale: boolean;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            /** Slug */
+            slug: string;
+            /** Status */
+            status: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSeriesPatch
+         * @description Changes to a series; omitted and null fields stay as they are.
+         */
+        AdminSeriesPatch: {
+            /** Description Ar */
+            description_ar?: string | null;
+            /** Description En */
+            description_en?: string | null;
+            /** Price Egp Minor */
+            price_egp_minor?: number | null;
+            /** Price Usd Minor */
+            price_usd_minor?: number | null;
+            /** Slug */
+            slug?: string | null;
+            /** Status */
+            status?: ("draft" | "published" | "archived") | null;
+            /** Summary Ar */
+            summary_ar?: string | null;
+            /** Summary En */
+            summary_en?: string | null;
+            /** Title Ar */
+            title_ar?: string | null;
+            /** Title En */
+            title_en?: string | null;
+        };
+        /**
+         * AdminSeriesPlaceIn
+         * @description A course to put in the series, with an optional level name.
+         */
+        AdminSeriesPlaceIn: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /**
+             * Level Ar
+             * @default
+             */
+            level_ar: string;
+            /**
+             * Level En
+             * @default
+             */
+            level_en: string;
         };
         /**
          * AdminSessionIn
@@ -2038,6 +5233,361 @@ export interface components {
             title_en?: string | null;
         };
         /**
+         * AdminSpaceIn
+         * @description A new space.
+         */
+        AdminSpaceIn: {
+            /** Course Id */
+            course_id?: string | null;
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /** Slug */
+            slug: string;
+            /**
+             * Staff Posts Only
+             * @default false
+             */
+            staff_posts_only: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSpaceOut
+         * @description A space in the admin list.
+         */
+        AdminSpaceOut: {
+            /** Archived */
+            archived: boolean;
+            /** Course Id */
+            course_id: string | null;
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Position */
+            position: number;
+            /** Post Count */
+            post_count: number;
+            /** Slug */
+            slug: string;
+            /** Staff Posts Only */
+            staff_posts_only: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * AdminSpacePatch
+         * @description Fields to change; the ones left out stay.
+         */
+        AdminSpacePatch: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /**
+             * Description Ar
+             * @default
+             */
+            description_ar: string;
+            /**
+             * Description En
+             * @default
+             */
+            description_en: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
+             * Staff Posts Only
+             * @default false
+             */
+            staff_posts_only: boolean;
+            /**
+             * Title Ar
+             * @default
+             */
+            title_ar: string;
+            /**
+             * Title En
+             * @default
+             */
+            title_en: string;
+        };
+        /**
+         * AdminYoungOut
+         * @description A course's young side in the admin panel.
+         */
+        AdminYoungOut: {
+            profile: components["schemas"]["YoungProfileBody"] | null;
+            /** Units */
+            units: components["schemas"]["UnitBody"][];
+        };
+        /**
+         * AdminYoungStudentOut
+         * @description A row of the admin list.
+         */
+        AdminYoungStudentOut: {
+            /** Active */
+            active: boolean;
+            /** Age */
+            age: number;
+            /** Consent At */
+            consent_at: string | null;
+            /** Consent Version */
+            consent_version: string | null;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Managed */
+            managed: boolean;
+            /** Username */
+            username: string | null;
+        };
+        /**
+         * AgreementIn
+         * @description The whole agreement form.
+         */
+        AgreementIn: {
+            /**
+             * Course Ids
+             * @default []
+             */
+            course_ids: string[];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /** Seats */
+            seats: number;
+            /**
+             * Staff Places
+             * @default 20
+             */
+            staff_places: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * AgreementOut
+         * @description An agreement and what it is today.
+         */
+        AgreementOut: {
+            /**
+             * Course Ids
+             * @default []
+             */
+            course_ids: string[];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
+            /** Seats */
+            seats: number;
+            /**
+             * Staff Places
+             * @default 20
+             */
+            staff_places: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "upcoming" | "running" | "finished" | "ended";
+            /** Title */
+            title: string;
+        };
+        /**
+         * AgreementSummaryOut
+         * @description An agreement, for the organisation's managers. Our notes stay with us.
+         */
+        AgreementSummaryOut: {
+            /** Courses */
+            courses: components["schemas"]["CourseOut"][];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Seats */
+            seats: number;
+            /** Seats Used */
+            seats_used: number;
+            /** Staff Places */
+            staff_places: number;
+            /** Staff Used */
+            staff_used: number;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "upcoming" | "running" | "finished" | "ended";
+            /** Title */
+            title: string;
+        };
+        /**
+         * AlertOut
+         * @description Whether the student is told when a group of the course opens (#371).
+         */
+        AlertOut: {
+            /** On */
+            on: boolean;
+        };
+        /**
+         * AnswerIn
+         * @description The accepted comment; null takes the answer back.
+         */
+        AnswerIn: {
+            /** Comment Id */
+            comment_id: string | null;
+        };
+        /**
+         * AskGuardianIn
+         * @description What the student would like: a place in a group, or a recorded course (#403).
+         */
+        AskGuardianIn: {
+            /** Cohort Id */
+            cohort_id?: string | null;
+            /** Course Id */
+            course_id?: string | null;
+        };
+        /**
+         * AttachmentIn
+         * @description A finished upload.
+         */
+        AttachmentIn: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * AttachmentOut
+         * @description One file; ask for its download address when it is clicked.
+         */
+        AttachmentOut: {
+            /** Bytes */
+            bytes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * AttachmentUploadIn
+         * @description The file an admin is about to upload.
+         */
+        AttachmentUploadIn: {
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+        };
+        /**
+         * AttachmentUploadOut
+         * @description Where to ``PUT`` the file, and with which headers.
+         */
+        AttachmentUploadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * AttemptIn
+         * @description The answers by question: option ids, or one written answer.
+         */
+        AttemptIn: {
+            /** Answers */
+            answers: {
+                [key: string]: string[];
+            };
+        };
+        /**
          * AuditEntryOut
          * @description One audit entry for the admin page.
          */
@@ -2082,17 +5632,120 @@ export interface components {
             target_type: string;
         };
         /**
-         * CheckoutIn
-         * @description Buy a seat. Only *what* to buy; the server computes the price.
+         * AuthorOut
+         * @description Who wrote it. Never an email, a phone or a student's full name.
          */
-        CheckoutIn: {
+        AuthorOut: {
+            /** Name */
+            name: string;
+            /** Staff */
+            staff: boolean;
+        };
+        /**
+         * BirthDateIn
+         * @description The caller's own date of birth.
+         */
+        BirthDateIn: {
             /**
-             * Cohort Id
+             * Birth Date
+             * Format: date
+             */
+            birth_date: string;
+        };
+        /**
+         * BoardOut
+         * @description One week of one age group: the first places, then the student if further down.
+         */
+        BoardOut: {
+            /**
+             * Ends At
+             * Format: date-time
+             */
+            ends_at: string;
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "9-11" | "12-14" | "15-17";
+            /** Rows */
+            rows: components["schemas"]["BoardRowOut"][];
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+        };
+        /**
+         * BoardRowOut
+         * @description One place. Never a real name, and never an id.
+         */
+        BoardRowOut: {
+            /** Me */
+            me: boolean;
+            /** Nickname Ar */
+            nickname_ar: string;
+            /** Nickname En */
+            nickname_en: string;
+            /** Place */
+            place: number;
+            /** Points */
+            points: number;
+        };
+        /**
+         * CaptureIn
+         * @description What the app noticed.
+         */
+        CaptureIn: {
+            /**
+             * Content Id
              * Format: uuid
              */
-            cohort_id: string;
+            content_id: string;
+            /**
+             * Content Type
+             * @enum {string}
+             */
+            content_type: "lesson" | "lecture";
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "screenshot" | "recording";
+            /**
+             * Platform
+             * @enum {string}
+             */
+            platform: "ios" | "android" | "windows" | "macos";
+        };
+        /**
+         * CaptureOut
+         * @description What the app should tell the student.
+         */
+        CaptureOut: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "warn" | "review";
+        };
+        /**
+         * CheckoutIn
+         * @description Buy a seat in a group, a recorded course or a full series.
+         *
+         *     The server computes the price.
+         */
+        CheckoutIn: {
+            /** Cohort Id */
+            cohort_id?: string | null;
+            /**
+             * Cohort Ids
+             * @default []
+             */
+            cohort_ids: string[];
             /** Coupon Code */
             coupon_code?: string | null;
+            /** Course Id */
+            course_id?: string | null;
             /**
              * Currency
              * @default EGP
@@ -2102,15 +5755,300 @@ export interface components {
             /**
              * Provider
              * @default instapay
-             * @constant
+             * @enum {string}
              */
-            provider: "instapay";
+            provider: "instapay" | "paymob";
+            /** Series Id */
+            series_id?: string | null;
+            /** Student Id */
+            student_id?: string | null;
+        };
+        /**
+         * CheckoutStudentOut
+         * @description Somebody the caller could buy this place for.
+         */
+        CheckoutStudentOut: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Problem */
+            problem: string | null;
+        };
+        /**
+         * CheckoutStudentsOut
+         * @description Who this group or recorded course can be for (#374), so the page can ask.
+         */
+        CheckoutStudentsOut: {
+            /** Children */
+            children: components["schemas"]["CheckoutStudentOut"][];
+            /** Has Guardian */
+            has_guardian: boolean;
+            me: components["schemas"]["CheckoutStudentOut"];
+            /** Young */
+            young: boolean;
+        };
+        /**
+         * ChildDeleteIn
+         * @description The guardian's own password: deleting can't be undone.
+         */
+        ChildDeleteIn: {
+            /** Password */
+            password: string;
+        };
+        /**
+         * ChildIn
+         * @description A new child.
+         */
+        ChildIn: {
+            /**
+             * Birth Date
+             * Format: date
+             */
+            birth_date: string;
+            consent?: components["schemas"]["ConsentIn"] | null;
+            /** Full Name */
+            full_name: string;
+            /** Password */
+            password: string;
+            /** Username */
+            username: string;
+        };
+        /**
+         * ChildOut
+         * @description A child, for their guardian.
+         */
+        ChildOut: {
+            /** Active */
+            active: boolean;
+            /** Adult */
+            adult: boolean;
+            /** Age */
+            age: number;
+            /**
+             * Birth Date
+             * Format: date
+             */
+            birth_date: string;
+            /** Consent At */
+            consent_at: string | null;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Username */
+            username: string;
+        };
+        /**
+         * ChildPasswordIn
+         * @description A new password for the child.
+         */
+        ChildPasswordIn: {
+            /** New Password */
+            new_password: string;
+        };
+        /**
+         * ChildPatch
+         * @description Corrections; only what is sent changes.
+         */
+        ChildPatch: {
+            /**
+             * Birth Date
+             * Format: date
+             * @default 0001-01-01
+             */
+            birth_date: string;
+            /**
+             * Full Name
+             * @default
+             */
+            full_name: string;
+        };
+        /**
+         * ClassDetailOut
+         * @description One class with its people.
+         */
+        ClassDetailOut: {
+            /** Admin */
+            admin: boolean;
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /** Consent Version */
+            consent_version: string;
+            /** Course Ids */
+            course_ids: string[];
+            /** Courses */
+            courses: components["schemas"]["CourseOut"][];
+            /** Groups */
+            groups: components["schemas"]["ClassGroupOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invitations */
+            invitations: components["schemas"]["InvitationOut"][];
+            /** Manager */
+            manager: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
+            /** Organisation Name */
+            organisation_name: string;
+            /** People */
+            people: components["schemas"]["PersonOut"][];
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "upcoming" | "running" | "finished" | "ended";
+            /** Students */
+            students: number;
+            /** Teachers */
+            teachers: string[];
+        };
+        /**
+         * ClassGroupOut
+         * @description The private group in which we teach a live course to a class (#383).
+         */
+        ClassGroupOut: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+        };
+        /**
+         * ClassIn
+         * @description A class: its name and which of the agreed courses it studies.
+         */
+        ClassIn: {
+            /**
+             * Course Ids
+             * @default []
+             */
+            course_ids: string[];
+            /** Name */
+            name: string;
+        };
+        /**
+         * ClassOut
+         * @description A class in a list.
+         */
+        ClassOut: {
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /** Course Ids */
+            course_ids: string[];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "upcoming" | "running" | "finished" | "ended";
+            /** Students */
+            students: number;
+            /** Teachers */
+            teachers: string[];
+        };
+        /**
+         * ClassProgressOut
+         * @description Everything about how a class is doing.
+         */
+        ClassProgressOut: {
+            /** Courses */
+            courses: components["schemas"]["ProgressCourseOut"][];
+            /** Exercises */
+            exercises: components["schemas"]["ExerciseProgressOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
+            /** Organisation Name */
+            organisation_name: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "draft" | "upcoming" | "running" | "finished" | "ended";
+            /** Students */
+            students: components["schemas"]["StudentProgressOut"][];
+            summary: components["schemas"]["ClassSummaryOut"];
+        };
+        /**
+         * ClassSummaryOut
+         * @description A class in four numbers. Each is a percentage, or None when there is nothing to count.
+         */
+        ClassSummaryOut: {
+            /** Active */
+            active: number;
+            /** Attendance */
+            attendance: number | null;
+            /**
+             * Class Id
+             * Format: uuid
+             */
+            class_id: string;
+            /** Exercises */
+            exercises: number | null;
+            /** Lessons */
+            lessons: number | null;
+            /** Score */
+            score: number | null;
+            /** Students */
+            students: number;
         };
         /**
          * CohortDetailOut
          * @description Everything the cohort page shows.
          */
         CohortDetailOut: {
+            /** Audience */
+            audience: string;
             /** Booking Closes At */
             booking_closes_at: string | null;
             /** Course Slug */
@@ -2139,6 +6077,7 @@ export interface components {
             seat_limit: number;
             /** Seats Left */
             seats_left: number;
+            series: components["schemas"]["SeriesBadgeOut"] | null;
             /** Sessions */
             sessions: components["schemas"]["SessionOut"][];
             /** Slug */
@@ -2174,6 +6113,8 @@ export interface components {
          * @description One cohort card in the catalog.
          */
         CohortSummaryOut: {
+            /** Audience */
+            audience: string;
             /** Booking Closes At */
             booking_closes_at: string | null;
             /** Course Slug */
@@ -2198,6 +6139,7 @@ export interface components {
             seat_limit: number;
             /** Seats Left */
             seats_left: number;
+            series: components["schemas"]["SeriesBadgeOut"] | null;
             /** Slug */
             slug: string;
             /**
@@ -2217,6 +6159,180 @@ export interface components {
             timezone: string;
         };
         /**
+         * CommentEditIn
+         * @description The author's new text.
+         */
+        CommentEditIn: {
+            /** Body */
+            body: string;
+        };
+        /**
+         * CommentIn
+         * @description A new comment, or a reply when ``parent_id`` is set.
+         */
+        CommentIn: {
+            /** Body */
+            body: string;
+            /** Parent Id */
+            parent_id?: string | null;
+        };
+        /**
+         * CommentOut
+         * @description A comment, or the place of a removed one that still has replies.
+         */
+        CommentOut: {
+            author: components["schemas"]["AuthorOut"] | null;
+            /** Body */
+            body: string;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /** Hidden */
+            hidden: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Is Answer */
+            is_answer: boolean;
+            /** Like Count */
+            like_count: number;
+            /** Liked */
+            liked: boolean;
+            /** Mine */
+            mine: boolean;
+            /** Parent Id */
+            parent_id: string | null;
+            /** Removed */
+            removed: boolean;
+        };
+        /**
+         * ConsentIn
+         * @description The guardian ticked the consent text shown on the page.
+         */
+        ConsentIn: {
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+            /** Version */
+            version: string;
+        };
+        /**
+         * CourseNumbersOut
+         * @description What one student did in one course.
+         */
+        CourseNumbersOut: {
+            /** Asked */
+            asked: number;
+            /** Attended */
+            attended: number;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Exercises Done */
+            exercises_done: number;
+            /** Held */
+            held: number;
+            /** Lessons Done */
+            lessons_done: number;
+            /** Right */
+            right: number;
+        };
+        /**
+         * CourseOut
+         * @description A course of an agreement.
+         */
+        CourseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "live" | "recorded";
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * CreatedOut
+         * @description The id of what was written.
+         */
+        CreatedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * CredentialsOut
+         * @description How a student logs in. We show a password once and keep only its hash.
+         */
+        CredentialsOut: {
+            /** Full Name */
+            full_name: string;
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Password */
+            password: string;
+            /** Username */
+            username: string;
+        };
+        /**
+         * DecisionIn
+         * @description Keep it, or take it down.
+         */
+        DecisionIn: {
+            /** Comment Id */
+            comment_id?: string | null;
+            /** Keep */
+            keep: boolean;
+            /** Post Id */
+            post_id?: string | null;
+        };
+        /**
+         * DownloadOut
+         * @description An address that works for minutes.
+         */
+        DownloadOut: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * DripIn
+         * @description Open the lessons one by one, or (without a start) all at once.
+         */
+        DripIn: {
+            /**
+             * Every Days
+             * @default 7
+             */
+            every_days: number;
+            /** Starts At */
+            starts_at: string | null;
+        };
+        /**
          * EmailIn
          * @description A request that needs only an email (resend verification, forgot password).
          */
@@ -2227,10 +6343,638 @@ export interface components {
              */
             email: string;
         };
+        /**
+         * ExerciseDetailOut
+         * @description An open exercise with its questions.
+         */
+        ExerciseDetailOut: {
+            /** After Lecture */
+            after_lecture: number | null;
+            /** Best */
+            best: number | null;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Items */
+            items: components["schemas"]["QuestionOut"][];
+            /** Lesson Id */
+            lesson_id: string | null;
+            /** Max Tries */
+            max_tries: number;
+            /** Open */
+            open: boolean;
+            /** Opens At */
+            opens_at: string | null;
+            /** Questions */
+            questions: number;
+            /** Solved */
+            solved: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Tries Used */
+            tries_used: number;
+        };
+        /**
+         * ExerciseOut
+         * @description One line in the student's list.
+         */
+        ExerciseOut: {
+            /** After Lecture */
+            after_lecture: number | null;
+            /** Best */
+            best: number | null;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lesson Id */
+            lesson_id: string | null;
+            /** Max Tries */
+            max_tries: number;
+            /** Open */
+            open: boolean;
+            /** Opens At */
+            opens_at: string | null;
+            /** Questions */
+            questions: number;
+            /** Solved */
+            solved: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Tries Used */
+            tries_used: number;
+        };
+        /**
+         * ExerciseProgressOut
+         * @description One exercise and how the class did in it.
+         */
+        ExerciseProgressOut: {
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            /** Done By */
+            done_by: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Score */
+            score: number | null;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * ExerciseReport
+         * @description An exercise that is open, or was answered. The answers themselves stay with the student.
+         */
+        ExerciseReport: {
+            /** Best */
+            best: number | null;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Finished */
+            finished: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Max Tries */
+            max_tries: number;
+            /** Questions */
+            questions: number;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Tries Used */
+            tries_used: number;
+        };
+        /**
+         * ExerciseResultsOut
+         * @description The results page of one exercise.
+         */
+        ExerciseResultsOut: {
+            /** Questions */
+            questions: components["schemas"]["QuestionResultOut"][];
+            /** Students */
+            students: components["schemas"]["StudentResultOut"][];
+        };
+        /**
+         * FeedOut
+         * @description One page of the feed.
+         */
+        FeedOut: {
+            /** Items */
+            items: components["schemas"]["PostSummaryOut"][];
+            /** Next Cursor */
+            next_cursor: string | null;
+            /** Pinned */
+            pinned: components["schemas"]["PostSummaryOut"][];
+        };
+        /**
+         * FlaggedAccountOut
+         * @description An account that awaits a review.
+         */
+        FlaggedAccountOut: {
+            /** Attempts */
+            attempts: number;
+            /** Email */
+            email: string;
+            /**
+             * First At
+             * Format: date-time
+             */
+            first_at: string;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Name */
+            name: string;
+            /** Platforms */
+            platforms: string[];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
+         * FlagsIn
+         * @description What staff change; the fields left out stay.
+         */
+        FlagsIn: {
+            /** Locked */
+            locked?: boolean | null;
+            /** Pinned */
+            pinned?: boolean | null;
+        };
+        /**
+         * FromCohortIn
+         * @description The live group whose recordings become lessons.
+         */
+        FromCohortIn: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+        };
+        /**
+         * GameDetailOut
+         * @description The page of one game.
+         */
+        GameDetailOut: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /** How Ar */
+            how_ar: string;
+            /** How En */
+            how_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Secondary */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Version */
+            version: string;
+        };
+        /**
+         * GameIn
+         * @description The whole game, as the admin's form holds it.
+         */
+        GameIn: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /**
+             * How Ar
+             * @default
+             */
+            how_ar: string;
+            /**
+             * How En
+             * @default
+             */
+            how_en: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Secondary
+             * @default false
+             */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /**
+             * Summary Ar
+             * @default
+             */
+            summary_ar: string;
+            /**
+             * Summary En
+             * @default
+             */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * GameOut
+         * @description A game's card.
+         */
+        GameOut: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Secondary */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * GroupExerciseOut
+         * @description One published exercise of the group's course.
+         */
+        GroupExerciseOut: {
+            /** After Lecture */
+            after_lecture: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Solved */
+            solved: number;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Tried */
+            tried: number;
+        };
+        /**
+         * GroupExerciseResultsOut
+         * @description One exercise in one group.
+         */
+        GroupExerciseResultsOut: {
+            /** Group Name Ar */
+            group_name_ar: string;
+            /** Group Name En */
+            group_name_en: string;
+            /** Questions */
+            questions: components["schemas"]["QuestionResultOut"][];
+            /** Students */
+            students: components["schemas"]["StudentResultOut"][];
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Waiting */
+            waiting: string[];
+        };
+        /**
+         * GroupIn
+         * @description The group for a live course of a class, or none.
+         */
+        GroupIn: {
+            /** Cohort Id */
+            cohort_id: string | null;
+        };
+        /**
+         * GroupReport
+         * @description A live course: attendance and every lecture.
+         */
+        GroupReport: {
+            /** Attended */
+            attended: number;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Held */
+            held: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lectures */
+            lectures: components["schemas"]["LectureOut"][];
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Timezone */
+            timezone: string;
+        };
+        /**
+         * GroupResultsOut
+         * @description The page of one group.
+         */
+        GroupResultsOut: {
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Exercise Rows */
+            exercise_rows: components["schemas"]["GroupExerciseOut"][];
+            /** Exercises */
+            exercises: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Status */
+            status: string;
+            /** Student Rows */
+            student_rows: components["schemas"]["GroupStudentOut"][];
+            /** Students */
+            students: number;
+            /** Timezone */
+            timezone: string;
+        };
+        /**
+         * GroupStudentOut
+         * @description One student of the group over all its exercises.
+         */
+        GroupStudentOut: {
+            /** Last At */
+            last_at: string | null;
+            /** Name */
+            name: string;
+            /** Solved */
+            solved: number;
+            /** Tried */
+            tried: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
+         * GuardianChoiceIn
+         * @description Whether the child may be on the board.
+         */
+        GuardianChoiceIn: {
+            /** Allowed */
+            allowed: boolean;
+        };
         /** HTTPValidationError */
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HandoverIn
+         * @description The address the student wants for the account, with today's password.
+         */
+        HandoverIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * HandoverOut
+         * @description Whether the caller can make the account their own (#412).
+         */
+        HandoverOut: {
+            /** Available */
+            available: boolean;
+        };
+        /**
+         * ImageIn
+         * @description An uploaded image and what it shows.
+         */
+        ImageIn: {
+            /**
+             * Alt
+             * @default
+             */
+            alt: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+        };
+        /**
+         * ImageOut
+         * @description An image of a post. Others see it once it is ready; its author sees every state.
+         */
+        ImageOut: {
+            /** Alt */
+            alt: string;
+            /** Height */
+            height: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "processing" | "ready" | "rejected";
+            /** Url */
+            url: string | null;
+            /** Width */
+            width: number | null;
+        };
+        /**
+         * ImageUploadIn
+         * @description The file the browser is about to send.
+         */
+        ImageUploadIn: {
+            /** Content Type */
+            content_type: string;
+            /** Size */
+            size: number;
+        };
+        /**
+         * ImageUploadOut
+         * @description Where to ``PUT`` the file; the id then goes into the post.
+         */
+        ImageUploadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * InvitationOut
+         * @description An invitation that waits for an answer.
+         */
+        InvitationOut: {
+            /** Class Id */
+            class_id: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "manager" | "teacher" | "student";
+        };
+        /**
+         * InviteIn
+         * @description Invite people in one role; students always to a class.
+         */
+        InviteIn: {
+            /** Class Id */
+            class_id?: string | null;
+            /** People */
+            people: components["schemas"]["InviteeIn"][];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "manager" | "teacher" | "student";
+        };
+        /**
+         * InviteeIn
+         * @description Who to invite. For a young student it can be the guardian's email.
+         */
+        InviteeIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Full Name */
+            full_name: string;
         };
         /**
          * JoinOut
@@ -2248,10 +6992,12 @@ export interface components {
             jwt: string;
             /** Room */
             room: string;
+            /** Young */
+            young: boolean;
         };
         /**
          * LeadIn
-         * @description The form on the "For teams" page.
+         * @description The form on the pages for schools, universities and companies.
          */
         LeadIn: {
             /** Company */
@@ -2261,11 +7007,13 @@ export interface components {
              * Format: email
              */
             email: string;
+            /** Grades */
+            grades?: string | null;
             /**
              * Kind
              * @enum {string}
              */
-            kind: "consultation" | "infra_review" | "team_training";
+            kind: "consultation" | "infra_review" | "team_training" | "platform_access" | "curriculum" | "teacher_training";
             /**
              * Locale
              * @default ar
@@ -2276,8 +7024,12 @@ export interface components {
             message: string;
             /** Name */
             name: string;
+            /** Org Type */
+            org_type?: ("school" | "university" | "company") | null;
             /** Phone */
             phone?: string | null;
+            /** Students */
+            students?: number | null;
             /** Team Size */
             team_size?: number | null;
             /**
@@ -2300,6 +7052,8 @@ export interface components {
             created_at: string;
             /** Email */
             email: string;
+            /** Grades */
+            grades: string | null;
             /**
              * Id
              * Format: uuid
@@ -2309,13 +7063,15 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "consultation" | "infra_review" | "team_training";
+            kind: "consultation" | "infra_review" | "team_training" | "platform_access" | "curriculum" | "teacher_training";
             /** Locale */
             locale: string;
             /** Message */
             message: string;
             /** Name */
             name: string;
+            /** Org Type */
+            org_type: ("school" | "university" | "company") | null;
             /** Phone */
             phone: string | null;
             /**
@@ -2323,6 +7079,8 @@ export interface components {
              * @enum {string}
              */
             status: "new" | "contacted" | "closed";
+            /** Students */
+            students: number | null;
             /** Team Size */
             team_size: number | null;
         };
@@ -2350,14 +7108,50 @@ export interface components {
             status: "received";
         };
         /**
+         * LectureOut
+         * @description One live lecture, and whether the student was there.
+         */
+        LectureOut: {
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Minutes */
+            minutes: number;
+            /** Position */
+            position: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "coming" | "open" | "attended" | "missed" | "cancelled" | "unknown";
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * LikesOut
+         * @description The count after a like or unlike.
+         */
+        LikesOut: {
+            /** Like Count */
+            like_count: number;
+        };
+        /**
          * LoginIn
-         * @description Email and password login.
+         * @description Password login with an email, or with a child's username (#373).
          */
         LoginIn: {
-            /**
-             * Email
-             * Format: email
-             */
+            /** Email */
             email: string;
             /** Password */
             password: string;
@@ -2376,6 +7170,36 @@ export interface components {
             changed: boolean;
             /** Status */
             status: string;
+        };
+        /**
+         * MeIn
+         * @description The caller's settings.
+         */
+        MeIn: {
+            /** Email Notices */
+            email_notices: boolean;
+        };
+        /**
+         * MeOut
+         * @description What the caller may do in the community.
+         */
+        MeOut: {
+            /** Email Notices */
+            email_notices: boolean;
+            /** Suspended */
+            suspended: boolean;
+            /** Suspended Until */
+            suspended_until: string | null;
+            /** Unread */
+            unread: number;
+        };
+        /**
+         * MembersIn
+         * @description People who already belong to the organisation.
+         */
+        MembersIn: {
+            /** Member Ids */
+            member_ids: string[];
         };
         /**
          * MfaChallengeOut
@@ -2404,6 +7228,16 @@ export interface components {
             mfa_token: string;
         };
         /**
+         * MfaDisableIn
+         * @description Both proofs, to turn the second step off.
+         */
+        MfaDisableIn: {
+            /** Code */
+            code: string;
+            /** Password */
+            password: string;
+        };
+        /**
          * MfaEnabledOut
          * @description MFA is on and the user is logged in; recovery codes are shown only this once.
          */
@@ -2425,6 +7259,14 @@ export interface components {
             secret: string;
         };
         /**
+         * MfaStartIn
+         * @description The password again, to begin the second step while logged in (#402).
+         */
+        MfaStartIn: {
+            /** Password */
+            password: string;
+        };
+        /**
          * MfaTokenIn
          * @description The token from the password step.
          */
@@ -2443,10 +7285,76 @@ export interface components {
             usd_minor: number;
         };
         /**
+         * MyChoiceIn
+         * @description Join or leave the board, or ask for another nickname.
+         */
+        MyChoiceIn: {
+            /**
+             * New Nickname
+             * @default false
+             */
+            new_nickname: boolean;
+            /** On Board */
+            on_board?: boolean | null;
+        };
+        /**
+         * MyClassCourseOut
+         * @description A course of my class. ``cohort_id``: the group with its lectures, if we teach it.
+         */
+        MyClassCourseOut: {
+            /** Cohort Id */
+            cohort_id: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "live" | "recorded";
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * MyClassOut
+         * @description A class the caller studies or teaches in, for their first page (#383).
+         */
+        MyClassOut: {
+            /** Courses */
+            courses: components["schemas"]["MyClassCourseOut"][];
+            /**
+             * Ends On
+             * Format: date
+             */
+            ends_on: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Open */
+            open: boolean;
+            /** Organisation Name */
+            organisation_name: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+        };
+        /**
          * MyCohortOut
          * @description A cohort on the student's dashboard.
          */
         MyCohortOut: {
+            /** App Only */
+            app_only: boolean;
             /**
              * Id
              * Format: uuid
@@ -2466,10 +7374,374 @@ export interface components {
             timezone: string;
         };
         /**
+         * MyCourseDetailOut
+         * @description The course page: every lesson, locked ones included.
+         */
+        MyCourseDetailOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lessons */
+            lessons: components["schemas"]["MyLessonOut"][];
+            /** Lessons Done */
+            lessons_done: number;
+            /** Lessons Total */
+            lessons_total: number;
+            /** Next Lesson Id */
+            next_lesson_id: string | null;
+            /** Percent */
+            percent: number;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * MyCourseOut
+         * @description A course on the student's dashboard.
+         */
+        MyCourseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lessons Done */
+            lessons_done: number;
+            /** Lessons Total */
+            lessons_total: number;
+            /** Next Lesson Id */
+            next_lesson_id: string | null;
+            /** Percent */
+            percent: number;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * MyInvitationOut
+         * @description An invitation, for the person who got it.
+         */
+        MyInvitationOut: {
+            /** Ask Birth Date */
+            ask_birth_date: boolean;
+            /** Ask Student */
+            ask_student: boolean;
+            /** Class Name */
+            class_name: string | null;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+            /** Organisation Name */
+            organisation_name: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "manager" | "teacher" | "student";
+        };
+        /**
+         * MyLessonOut
+         * @description One lesson in the course's list.
+         */
+        MyLessonOut: {
+            /** App Only */
+            app_only: boolean;
+            /** Completed */
+            completed: boolean;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Playable */
+            playable: boolean;
+            /** Position */
+            position: number;
+            /** Position Seconds */
+            position_seconds: number;
+            /** Release At */
+            release_at: string | null;
+            /** Released */
+            released: boolean;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * MyOrganisationOut
+         * @description An organisation the caller manages or teaches in.
+         */
+        MyOrganisationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Manager */
+            manager: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+        };
+        /**
+         * MyPointsOut
+         * @description A student's points and how they appear on the board.
+         */
+        MyPointsOut: {
+            /**
+             * Group
+             * @enum {string}
+             */
+            group: "9-11" | "12-14" | "15-17";
+            /** Guardian Allows */
+            guardian_allows: boolean;
+            /** Nickname Ar */
+            nickname_ar: string | null;
+            /** Nickname En */
+            nickname_en: string | null;
+            /** On Board */
+            on_board: boolean;
+            /** This Week */
+            this_week: number;
+            /** Total */
+            total: number;
+            values: components["schemas"]["PointValues"];
+        };
+        /**
+         * MySeriesCourseOut
+         * @description One course of a series on "My learning" (#328).
+         */
+        MySeriesCourseOut: {
+            /** Cohort Ids */
+            cohort_ids: string[];
+            /** Group Slug */
+            group_slug: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Level Ar */
+            level_ar: string;
+            /** Level En */
+            level_en: string;
+            /** On Sale */
+            on_sale: boolean;
+            /** Owned */
+            owned: boolean;
+            /** Percent */
+            percent: number;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * MySeriesOut
+         * @description A series the student has at least one course of.
+         */
+        MySeriesOut: {
+            /** Courses */
+            courses: components["schemas"]["MySeriesCourseOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Next Course Id */
+            next_course_id: string | null;
+            /** On Sale */
+            on_sale: boolean;
+            /** Percent */
+            percent: number;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * NewAccountIn
+         * @description A student without an email.
+         */
+        NewAccountIn: {
+            /**
+             * Birth Date
+             * Format: date
+             */
+            birth_date: string;
+            /** Full Name */
+            full_name: string;
+            /** Username */
+            username?: string | null;
+        };
+        /**
+         * NewAccountsIn
+         * @description Accounts for a class. Larger classes send several requests.
+         */
+        NewAccountsIn: {
+            consent: components["schemas"]["SchoolConsentIn"];
+            /** Students */
+            students: components["schemas"]["NewAccountIn"][];
+        };
+        /**
+         * NewClassIn
+         * @description A class belongs to one agreement for good.
+         */
+        NewClassIn: {
+            /**
+             * Agreement Id
+             * Format: uuid
+             */
+            agreement_id: string;
+            /**
+             * Course Ids
+             * @default []
+             */
+            course_ids: string[];
+            /** Name */
+            name: string;
+        };
+        /**
+         * NextLectureOut
+         * @description The soonest lecture of all groups, with what is needed to show its time.
+         */
+        NextLectureOut: {
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Duration Minutes */
+            duration_minutes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Minutes */
+            minutes: number;
+            /** Position */
+            position: number;
+            /**
+             * Starts At
+             * Format: date-time
+             */
+            starts_at: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "coming" | "open" | "attended" | "missed" | "cancelled" | "unknown";
+            /** Timezone */
+            timezone: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * NoticeOut
+         * @description Something that happened to the caller's post or comment.
+         */
+        NoticeOut: {
+            actor: components["schemas"]["AuthorOut"];
+            /**
+             * Comment Id
+             * Format: uuid
+             */
+            comment_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "comment" | "reply" | "answer";
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+            /** Post Title */
+            post_title: string;
+            /** Read */
+            read: boolean;
+        };
+        /**
+         * NoticesReadIn
+         * @description Which notices were read; without a post, all of them.
+         */
+        NoticesReadIn: {
+            /** Post Id */
+            post_id?: string | null;
+        };
+        /**
+         * OptionOut
+         * @description One option to choose or to put in order.
+         */
+        OptionOut: {
+            /** Id */
+            id: string;
+            /** Text Ar */
+            text_ar: string;
+            /** Text En */
+            text_en: string;
+        };
+        /**
+         * OrderIn
+         * @description Every lesson of the course, in the new order.
+         */
+        OrderIn: {
+            /** Lesson Ids */
+            lesson_ids: string[];
+        };
+        /**
          * OrderItemOut
          * @description What was bought, for display (checkout result and order pages).
          */
         OrderItemOut: {
+            /**
+             * Contents
+             * @default []
+             */
+            contents: components["schemas"]["OrderItemOut"][];
             /** Course Title Ar */
             course_title_ar: string;
             /** Course Title En */
@@ -2480,6 +7752,11 @@ export interface components {
             name_en: string;
             /** Slug */
             slug: string;
+            /**
+             * Young
+             * @default false
+             */
+            young: boolean;
         };
         /**
          * OrderOut
@@ -2488,6 +7765,10 @@ export interface components {
         OrderOut: {
             /** Amount Minor */
             amount_minor: number;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Credit Minor */
+            credit_minor: number;
             /** Currency */
             currency: string;
             /** Customer Reference */
@@ -2518,8 +7799,182 @@ export interface components {
             provider: string;
             /** Status */
             status: string;
+            /** Student Name */
+            student_name?: string | null;
             /** Subtotal Minor */
             subtotal_minor: number;
+        };
+        /**
+         * OrganisationDetailOut
+         * @description One organisation with all its agreements, latest first.
+         */
+        OrganisationDetailOut: {
+            /** Agreements */
+            agreements: components["schemas"]["AgreementOut"][];
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Contact Email */
+            contact_email?: string | null;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+            /** Running */
+            running: number;
+        };
+        /**
+         * OrganisationHomeOut
+         * @description The organisation's page. A teacher gets their own classes and nothing else.
+         */
+        OrganisationHomeOut: {
+            /** Agreements */
+            agreements: components["schemas"]["AgreementSummaryOut"][];
+            /** Classes */
+            classes: components["schemas"]["ClassOut"][];
+            /** Consent Version */
+            consent_version: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Invitations */
+            invitations: components["schemas"]["InvitationOut"][];
+            /** Manager */
+            manager: boolean;
+            /** Name */
+            name: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+            /** Staff */
+            staff: components["schemas"]["PersonOut"][];
+            /** Without Class */
+            without_class: components["schemas"]["PersonOut"][];
+        };
+        /**
+         * OrganisationIn
+         * @description The whole form.
+         */
+        OrganisationIn: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Contact Email */
+            contact_email?: string | null;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+        };
+        /**
+         * OrganisationOut
+         * @description An organisation, for the list.
+         */
+        OrganisationOut: {
+            /**
+             * Archived
+             * @default false
+             */
+            archived: boolean;
+            /** Contact Email */
+            contact_email?: string | null;
+            /**
+             * Contact Name
+             * @default
+             */
+            contact_name: string;
+            /** Contact Phone */
+            contact_phone?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Org Type
+             * @enum {string}
+             */
+            org_type: "school" | "university" | "company";
+            /** Running */
+            running: number;
+        };
+        /**
+         * OutlineLessonOut
+         * @description One line of the course outline.
+         */
+        OutlineLessonOut: {
+            /** App Only */
+            app_only: boolean;
+            /** Duration Seconds */
+            duration_seconds: number | null;
+            /** Position */
+            position: number;
+            /** Release At */
+            release_at: string | null;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
         };
         /**
          * PartOut
@@ -2550,6 +8005,17 @@ export interface components {
             new_password: string;
         };
         /**
+         * PayIn
+         * @description Open the hosted payment page of an order.
+         */
+        PayIn: {
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+        };
+        /**
          * PaymentOut
          * @description How to complete payment: a redirect URL or transfer instructions.
          */
@@ -2573,6 +8039,210 @@ export interface components {
             reference: string;
         };
         /**
+         * PersonOut
+         * @description A member. ``email`` is empty for an account the school made.
+         */
+        PersonOut: {
+            /** Class Ids */
+            class_ids: string[];
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "manager" | "teacher" | "student";
+            /** School Account */
+            school_account: boolean;
+            /** Username */
+            username: string | null;
+        };
+        /**
+         * PointValues
+         * @description What each thing is worth, and the switch for all of it.
+         */
+        PointValues: {
+            /** Enabled */
+            enabled: boolean;
+            /** Exercise */
+            exercise: number;
+            /** Lecture */
+            lecture: number;
+            /** Lesson */
+            lesson: number;
+        };
+        /**
+         * PointsReport
+         * @description Points this week and altogether.
+         */
+        PointsReport: {
+            /** This Week */
+            this_week: number;
+            /** Total */
+            total: number;
+        };
+        /**
+         * PostEditIn
+         * @description The author's new text.
+         */
+        PostEditIn: {
+            /** Body */
+            body: string;
+            /** Images */
+            images?: components["schemas"]["ImageIn"][] | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * PostIn
+         * @description A new post.
+         */
+        PostIn: {
+            /** Body */
+            body: string;
+            /** Images */
+            images?: components["schemas"]["ImageIn"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "discussion" | "question";
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * PostOut
+         * @description A post with its full text and what the caller may do.
+         */
+        PostOut: {
+            /** Answered */
+            answered: boolean;
+            author: components["schemas"]["AuthorOut"];
+            /** Body */
+            body: string;
+            /** Can Accept */
+            can_accept: boolean;
+            /** Can Delete */
+            can_delete: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+            /** Can Moderate */
+            can_moderate: boolean;
+            /** Comment Count */
+            comment_count: number;
+            /** Comments */
+            comments: components["schemas"]["CommentOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Edited At */
+            edited_at: string | null;
+            /** Excerpt */
+            excerpt: string;
+            /** Hidden */
+            hidden: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Images */
+            images: components["schemas"]["ImageOut"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "discussion" | "question";
+            /**
+             * Last Activity At
+             * Format: date-time
+             */
+            last_activity_at: string;
+            /** Like Count */
+            like_count: number;
+            /** Liked */
+            liked: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Mine */
+            mine: boolean;
+            /** Pinned */
+            pinned: boolean;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * PostSummaryOut
+         * @description A post in the feed.
+         */
+        PostSummaryOut: {
+            /** Answered */
+            answered: boolean;
+            author: components["schemas"]["AuthorOut"];
+            /** Comment Count */
+            comment_count: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Excerpt */
+            excerpt: string;
+            /** Hidden */
+            hidden: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Images */
+            images: components["schemas"]["ImageOut"][];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "discussion" | "question";
+            /**
+             * Last Activity At
+             * Format: date-time
+             */
+            last_activity_at: string;
+            /** Like Count */
+            like_count: number;
+            /** Liked */
+            liked: boolean;
+            /** Locked */
+            locked: boolean;
+            /** Pinned */
+            pinned: boolean;
+            /**
+             * Space Id
+             * Format: uuid
+             */
+            space_id: string;
+            /** Title */
+            title: string;
+        };
+        /**
          * ProfilePatch
          * @description Changes to the caller's own profile; omitted fields stay as they are.
          */
@@ -2588,6 +8258,184 @@ export interface components {
              * @enum {string}
              */
             locale: "en" | "ar";
+        };
+        /**
+         * ProgressCourseOut
+         * @description A course of a class and how much there is to do in it.
+         */
+        ProgressCourseOut: {
+            /** Exercises */
+            exercises: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "live" | "recorded";
+            /** Lessons */
+            lessons: number;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * ProgressIn
+         * @description Where the student is, or an explicit "complete" / "not complete".
+         */
+        ProgressIn: {
+            /** Completed */
+            completed?: boolean | null;
+            /** Position Seconds */
+            position_seconds?: number | null;
+        };
+        /**
+         * ProgressOut
+         * @description What is stored now.
+         */
+        ProgressOut: {
+            /** Completed */
+            completed: boolean;
+            /** Position Seconds */
+            position_seconds: number;
+        };
+        /**
+         * ProjectDownloadOut
+         * @description An address that works for minutes.
+         */
+        ProjectDownloadOut: {
+            /** Url */
+            url: string;
+        };
+        /**
+         * ProjectFileIn
+         * @description A finished upload.
+         */
+        ProjectFileIn: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ProjectFileOut
+         * @description One file; ask for its download address when it is clicked.
+         */
+        ProjectFileOut: {
+            /** Bytes */
+            bytes: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * ProjectIn
+         * @description The whole form.
+         */
+        ProjectIn: {
+            /** Due On */
+            due_on?: string | null;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Stage
+             * @default planning
+             * @enum {string}
+             */
+            stage: "planning" | "work" | "review" | "delivered" | "stopped";
+            /** Starts On */
+            starts_on?: string | null;
+            /** Title */
+            title: string;
+        };
+        /**
+         * ProjectOut
+         * @description A project with its files, newest file first.
+         */
+        ProjectOut: {
+            /** Due On */
+            due_on?: string | null;
+            /** Files */
+            files: components["schemas"]["ProjectFileOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Late */
+            late: boolean;
+            /**
+             * Notes
+             * @default
+             */
+            notes: string;
+            /**
+             * Organisation Id
+             * Format: uuid
+             */
+            organisation_id: string;
+            /** Organisation Name */
+            organisation_name: string;
+            /**
+             * Stage
+             * @default planning
+             * @enum {string}
+             */
+            stage: "planning" | "work" | "review" | "delivered" | "stopped";
+            /** Starts On */
+            starts_on?: string | null;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
+        /**
+         * ProjectUploadIn
+         * @description The file an admin is about to upload.
+         */
+        ProjectUploadIn: {
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
+        };
+        /**
+         * ProjectUploadOut
+         * @description Where to ``PUT`` the file, and with which headers.
+         */
+        ProjectUploadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
         };
         /**
          * ProofConfirmIn
@@ -2643,6 +8491,144 @@ export interface components {
             url: string;
         };
         /**
+         * QuestionOut
+         * @description One question. The last three fields stay empty until the last try is over.
+         */
+        QuestionOut: {
+            /** Accepted */
+            accepted: string[] | null;
+            /** Answer */
+            answer: string[];
+            /** Code */
+            code: string;
+            /** Explanation Ar */
+            explanation_ar: string | null;
+            /** Explanation En */
+            explanation_en: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "one" | "many" | "order" | "number" | "text";
+            /** Options */
+            options: components["schemas"]["OptionOut"][];
+            /** Prompt Ar */
+            prompt_ar: string;
+            /** Prompt En */
+            prompt_en: string;
+            /** Right */
+            right: boolean | null;
+        };
+        /**
+         * QuestionResultOut
+         * @description How many students had a question right in their first try.
+         */
+        QuestionResultOut: {
+            /** Prompt Ar */
+            prompt_ar: string;
+            /** Prompt En */
+            prompt_en: string;
+            /**
+             * Question Id
+             * Format: uuid
+             */
+            question_id: string;
+            /** Right First */
+            right_first: number;
+        };
+        /**
+         * RecordedCourseDetailOut
+         * @description The course page.
+         */
+        RecordedCourseDetailOut: {
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lesson Count */
+            lesson_count: number;
+            /** Lessons */
+            lessons: components["schemas"]["OutlineLessonOut"][];
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            series: components["schemas"]["SeriesBadgeOut"] | null;
+            /** Slug */
+            slug: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Teaching Language */
+            teaching_language: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * RecordedCourseOut
+         * @description A recorded course on sale.
+         */
+        RecordedCourseOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lesson Count */
+            lesson_count: number;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number;
+            series: components["schemas"]["SeriesBadgeOut"] | null;
+            /** Slug */
+            slug: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Teaching Language */
+            teaching_language: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * RecordedReport
+         * @description A recorded course and how much of it is complete.
+         */
+        RecordedReport: {
+            /** Done */
+            done: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Lessons */
+            lessons: number;
+            /** Percent */
+            percent: number;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
          * RecordingOut
          * @description A short-lived URL to stream a lecture recording (#163).
          *
@@ -2664,6 +8650,83 @@ export interface components {
             url: string;
         };
         /**
+         * ReportIn
+         * @description Why the member thinks an admin should look.
+         */
+        ReportIn: {
+            /** Comment Id */
+            comment_id?: string | null;
+            /**
+             * Note
+             * @default
+             */
+            note: string;
+            /** Post Id */
+            post_id?: string | null;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "spam" | "abuse" | "off_topic" | "other";
+        };
+        /**
+         * ReportOut
+         * @description One report in the queue.
+         */
+        ReportOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Note */
+            note: string;
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "spam" | "abuse" | "off_topic" | "other";
+            /** Reporter Name */
+            reporter_name: string;
+        };
+        /**
+         * ReportedOut
+         * @description A reported post or comment, with all its open reports.
+         */
+        ReportedOut: {
+            /**
+             * Author Id
+             * Format: uuid
+             */
+            author_id: string;
+            /** Author Name */
+            author_name: string;
+            /** Author Suspended */
+            author_suspended: boolean;
+            /** Body */
+            body: string;
+            /** Comment Id */
+            comment_id: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Hidden */
+            hidden: boolean;
+            /** Images */
+            images: components["schemas"]["ImageOut"][];
+            /**
+             * Post Id
+             * Format: uuid
+             */
+            post_id: string;
+            /** Post Title */
+            post_title: string;
+            /** Reports */
+            reports: components["schemas"]["ReportOut"][];
+        };
+        /**
          * ResetConfirmIn
          * @description Set a new password using a reset token.
          */
@@ -2672,6 +8735,176 @@ export interface components {
             new_password: string;
             /** Token */
             token: string;
+        };
+        /**
+         * ResultOut
+         * @description The best try of one student in one exercise.
+         */
+        ResultOut: {
+            /**
+             * Exercise Id
+             * Format: uuid
+             */
+            exercise_id: string;
+            /** Right */
+            right: number;
+            /** Total */
+            total: number;
+            /** Tries */
+            tries: number;
+        };
+        /**
+         * RulesOut
+         * @description What the pages need to say about ages (public).
+         */
+        RulesOut: {
+            /** Consent Age */
+            consent_age: number;
+            /** Consent Version */
+            consent_version: string;
+            /** Oldest */
+            oldest: number;
+            /** Youngest */
+            youngest: number;
+        };
+        /**
+         * SchoolConsentIn
+         * @description The school confirms the text shown on the page: the guardians agreed.
+         */
+        SchoolConsentIn: {
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+            /** Version */
+            version: string;
+        };
+        /**
+         * SeriesBadgeOut
+         * @description Where a course sits in its series, e.g. "Level 1" of "Kubernetes" (#325).
+         */
+        SeriesBadgeOut: {
+            /** Level Ar */
+            level_ar: string;
+            /** Level En */
+            level_en: string;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * SeriesCourseOut
+         * @description One course of a series, in order.
+         */
+        SeriesCourseOut: {
+            /** Available */
+            available: boolean;
+            /** Groups */
+            groups: components["schemas"]["CohortSummaryOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Level Ar */
+            level_ar: string;
+            /** Level En */
+            level_en: string;
+            price: components["schemas"]["Money"];
+            /** Slug */
+            slug: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * SeriesDetailOut
+         * @description The series page.
+         */
+        SeriesDetailOut: {
+            /** Available */
+            available: boolean;
+            /** Course Count */
+            course_count: number;
+            /** Courses */
+            courses: components["schemas"]["SeriesCourseOut"][];
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            price: components["schemas"]["Money"];
+            separate_price: components["schemas"]["Money"];
+            /** Slug */
+            slug: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * SeriesOut
+         * @description A series card: courses of one topic, sold one by one or together (#325).
+         */
+        SeriesOut: {
+            /** Available */
+            available: boolean;
+            /** Course Count */
+            course_count: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            price: components["schemas"]["Money"];
+            separate_price: components["schemas"]["Money"];
+            /** Slug */
+            slug: string;
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * SeriesQuoteOut
+         * @description What a series costs this student (before any coupon).
+         */
+        SeriesQuoteOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Bought */
+            bought: boolean;
+            /** Credit Minor */
+            credit_minor: number;
+            /** Currency */
+            currency: string;
+            /** Owned Course Ids */
+            owned_course_ids: string[];
+            /** Price Minor */
+            price_minor: number;
         };
         /**
          * SessionOut
@@ -2750,8 +8983,38 @@ export interface components {
              * @enum {string}
              */
             locale: "en" | "ar";
+            /**
+             * Old Enough
+             * @constant
+             */
+            old_enough: true;
             /** Password */
             password: string;
+        };
+        /**
+         * SpaceOut
+         * @description A space the caller sees.
+         */
+        SpaceOut: {
+            /** Can Post */
+            can_post: boolean;
+            /** Course Id */
+            course_id: string | null;
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Slug */
+            slug: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
         };
         /**
          * StatusOut
@@ -2762,12 +9025,175 @@ export interface components {
             status: string;
         };
         /**
+         * StudentProgressOut
+         * @description One student of the class. Only the class's courses: the rest is their own business.
+         */
+        StudentProgressOut: {
+            /** Courses */
+            courses: components["schemas"]["CourseNumbersOut"][];
+            /** Full Name */
+            full_name: string;
+            /** Last Active */
+            last_active: string | null;
+            /**
+             * Member Id
+             * Format: uuid
+             */
+            member_id: string;
+            /** Results */
+            results: components["schemas"]["ResultOut"][];
+        };
+        /**
+         * StudentReport
+         * @description Everything about one student's learning.
+         */
+        StudentReport: {
+            /** Courses */
+            courses: components["schemas"]["RecordedReport"][];
+            /** Exercises */
+            exercises: components["schemas"]["ExerciseReport"][];
+            /** Full Name */
+            full_name: string;
+            /** Groups */
+            groups: components["schemas"]["GroupReport"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            next_lecture: components["schemas"]["NextLectureOut"] | null;
+            points: components["schemas"]["PointsReport"] | null;
+        };
+        /**
+         * StudentResultOut
+         * @description One student's tries.
+         */
+        StudentResultOut: {
+            /** Best */
+            best: number;
+            /**
+             * Last At
+             * Format: date-time
+             */
+            last_at: string;
+            /** Name */
+            name: string;
+            /** Solved */
+            solved: boolean;
+            /** Total */
+            total: number;
+            /** Tries */
+            tries: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
+         * SuspendIn
+         * @description For how long, and a note for other admins.
+         */
+        SuspendIn: {
+            /** Days */
+            days: number | null;
+            /**
+             * Reason
+             * @default
+             */
+            reason: string;
+        };
+        /**
+         * SuspensionOut
+         * @description A suspended member.
+         */
+        SuspensionOut: {
+            /** Email */
+            email: string;
+            /** Name */
+            name: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Until */
+            until: string | null;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
+         * TaughtGroupOut
+         * @description One group the instructor teaches.
+         */
+        TaughtGroupOut: {
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Exercises */
+            exercises: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Status */
+            status: string;
+            /** Students */
+            students: number;
+            /** Timezone */
+            timezone: string;
+        };
+        /**
          * TokenIn
          * @description A one-time token from an email link.
          */
         TokenIn: {
             /** Token */
             token: string;
+        };
+        /**
+         * UnitBody
+         * @description One unit of the curriculum.
+         */
+        UnitBody: {
+            /**
+             * Body Ar
+             * @default
+             */
+            body_ar: string;
+            /**
+             * Body En
+             * @default
+             */
+            body_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * UnitsIn
+         * @description The whole curriculum, in order.
+         */
+        UnitsIn: {
+            /** Units */
+            units: components["schemas"]["UnitBody"][];
         };
         /**
          * UploadOut
@@ -2786,7 +9212,7 @@ export interface components {
          */
         UserOut: {
             /** Email */
-            email: string;
+            email: string | null;
             /** Email Verified */
             email_verified: boolean;
             /** Full Name */
@@ -2800,10 +9226,14 @@ export interface components {
             id: string;
             /** Locale */
             locale: string;
+            /** Managed */
+            managed: boolean;
             /** Mfa Enabled */
             mfa_enabled: boolean;
             /** Role */
             role: string;
+            /** Username */
+            username: string | null;
         };
         /** ValidationError */
         ValidationError: {
@@ -2871,6 +9301,162 @@ export interface components {
             /** Status */
             status: string;
         };
+        /**
+         * WeeklyEmailChoice
+         * @description Whether the guardian gets the weekly email.
+         */
+        WeeklyEmailChoice: {
+            /** Wanted */
+            wanted: boolean;
+        };
+        /**
+         * YoungCourseDetailOut
+         * @description The course page: everything a parent asks before buying.
+         */
+        YoungCourseDetailOut: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /** Available */
+            available: boolean;
+            /** Description Ar */
+            description_ar: string;
+            /** Description En */
+            description_en: string;
+            /** Groups */
+            groups: components["schemas"]["CohortSummaryOut"][];
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * Lessons
+             * @default []
+             */
+            lessons: components["schemas"]["OutlineLessonOut"][];
+            /** Needs Ar */
+            needs_ar: string;
+            /** Needs En */
+            needs_en: string;
+            price: components["schemas"]["Money"];
+            /** Project Ar */
+            project_ar: string;
+            /** Project En */
+            project_en: string;
+            /** Secondary */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Teaching Language */
+            teaching_language: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Unit Count */
+            unit_count: number;
+            /** Units */
+            units: components["schemas"]["UnitBody"][];
+        };
+        /**
+         * YoungCourseOut
+         * @description A course card in Edurima NextGen.
+         */
+        YoungCourseOut: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /** Available */
+            available: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            price: components["schemas"]["Money"];
+            /** Secondary */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Teaching Language */
+            teaching_language: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Unit Count */
+            unit_count: number;
+        };
+        /**
+         * YoungProfileBody
+         * @description Who the course is for, and what the student needs and builds.
+         */
+        YoungProfileBody: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /**
+             * Needs Ar
+             * @default
+             */
+            needs_ar: string;
+            /**
+             * Needs En
+             * @default
+             */
+            needs_en: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
+             * Project Ar
+             * @default
+             */
+            project_ar: string;
+            /**
+             * Project En
+             * @default
+             */
+            project_en: string;
+            /**
+             * Secondary
+             * @default false
+             */
+            secondary: boolean;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+        };
     };
     responses: never;
     parameters: never;
@@ -2902,12 +9488,140 @@ export interface operations {
             };
         };
     };
+    admin_save_agreement_admin_agreements__agreement_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_activate_agreement_admin_agreements__agreement_id__activate_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_end_agreement_admin_agreements__agreement_id__end_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                agreement_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_attachment_admin_attachments__attachment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_audit_log_admin_audit_log_get: {
         parameters: {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "game" | "points" | "organisation" | "agreement" | "project") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -2925,6 +9639,89 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["AuditEntryOut"][];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_capture_reviews_admin_capture_reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FlaggedAccountOut"][];
+                };
+            };
+        };
+    };
+    admin_capture_reviewed_admin_capture_reviews__user_id__done_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_class_group_admin_classes__class_id__courses__course_id__group_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GroupIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -3218,6 +10015,225 @@ export interface operations {
             };
         };
     };
+    admin_suspend_admin_community_members__user_id__suspension_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_lift_suspension_admin_community_members__user_id__suspension_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_reports_admin_community_reports_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReportedOut"][];
+                };
+            };
+        };
+    };
+    admin_decide_report_admin_community_reports_decide_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_spaces_admin_community_spaces_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSpaceOut"][];
+                };
+            };
+        };
+    };
+    admin_create_space_admin_community_spaces_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSpaceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSpaceOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_space_admin_community_spaces__space_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                space_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSpacePatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_suspensions_admin_community_suspensions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SuspensionOut"][];
+                };
+            };
+        };
+    };
     admin_list_coupons_admin_coupons_get: {
         parameters: {
             query?: never;
@@ -3425,6 +10441,715 @@ export interface operations {
             };
         };
     };
+    admin_exercises_admin_courses__course_id__exercises_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminExerciseOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_exercise_admin_courses__course_id__exercises_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminExerciseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminExerciseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_lessons_admin_courses__course_id__lessons_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_lesson_admin_courses__course_id__lessons_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLessonIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_lessons_from_cohort_admin_courses__course_id__lessons_from_cohort_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FromCohortIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_order_lessons_admin_courses__course_id__lessons_order_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrderIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_release_lessons_admin_courses__course_id__lessons_release_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DripIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_make_recorded_admin_courses__course_id__recorded_copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_units_admin_courses__course_id__units_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UnitsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminYoungOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_young_admin_courses__course_id__young_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminYoungOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_young_admin_courses__course_id__young_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["YoungProfileBody"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminYoungOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_drop_young_admin_courses__course_id__young_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_exercise_admin_exercises__exercise_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminExerciseIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminExerciseOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_exercise_admin_exercises__exercise_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_exercise_results_admin_exercises__exercise_id__results_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseResultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_games_admin_games_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGameOut"][];
+                };
+            };
+        };
+    };
+    admin_create_game_admin_games_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_game_admin_games__game_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_game_admin_games__game_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_game_admin_games__game_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_upload_game_admin_games__game_id__file_put: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/html": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_play_game_admin_games__game_id__play_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The game */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_leads_admin_leads_get: {
         parameters: {
             query?: {
@@ -3481,6 +11206,142 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["LeadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_lesson_admin_lessons__lesson_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_lesson_admin_lessons__lesson_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminLessonPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_attachment_admin_lessons__lesson_id__attachments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_start_attachment_admin_lessons__lesson_id__attachments_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttachmentUploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentUploadOut"];
                 };
             };
             /** @description Validation Error */
@@ -3576,6 +11437,647 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProofViewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_organisations_admin_organisations_get: {
+        parameters: {
+            query?: {
+                archived?: boolean;
+                /** @description Last id of the previous page */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_organisation_admin_organisations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganisationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_organisation_admin_organisations__organisation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_organisation_admin_organisations__organisation_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["OrganisationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_agreement_admin_organisations__organisation_id__agreements_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AgreementIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AgreementOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_project_admin_organisations__organisation_id__projects_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_board_admin_points_board_get: {
+        parameters: {
+            query: {
+                group: "9-11" | "12-14" | "15-17";
+                week?: "this" | "last";
+                size?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminBoardRowOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_point_settings_admin_points_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointValues"];
+                };
+            };
+        };
+    };
+    admin_save_point_settings_admin_points_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PointValues"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PointValues"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_project_file_admin_project_files__file_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_download_project_file_admin_project_files__file_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectDownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_projects_admin_projects_get: {
+        parameters: {
+            query?: {
+                organisation_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_project_admin_projects__project_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_add_project_file_admin_projects__project_id__files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectFileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_start_project_file_admin_projects__project_id__files_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                project_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProjectUploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProjectUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_series_admin_series_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSeriesOut"][];
+                };
+            };
+        };
+    };
+    admin_create_series_admin_series_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSeriesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_series_admin_series__series_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_update_series_admin_series__series_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSeriesPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSeriesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_set_series_courses_admin_series__series_id__courses_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminSeriesCoursesIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminSeriesOut"];
                 };
             };
             /** @description Validation Error */
@@ -4004,6 +12506,129 @@ export interface operations {
             };
         };
     };
+    admin_stream_key_admin_videos__video_id__stream_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_stream_playlist_admin_videos__video_id__stream__playlist__m3u8_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                video_id: string;
+                playlist: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_young_students_admin_young_students_get: {
+        parameters: {
+            query?: {
+                /** @description Last id of the previous page */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminYoungStudentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_attachment_attachments__attachment_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                attachment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     google_callback_auth_google_callback_get: {
         parameters: {
             query?: {
@@ -4159,6 +12784,37 @@ export interface operations {
             };
         };
     };
+    mfa_disable_auth_mfa_disable_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaDisableIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mfa_enable_auth_mfa_enable_post: {
         parameters: {
             query?: never;
@@ -4225,6 +12881,39 @@ export interface operations {
             };
         };
     };
+    mfa_start_auth_mfa_start_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MfaStartIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MfaChallengeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     mfa_verify_auth_mfa_verify_post: {
         parameters: {
             query?: never;
@@ -4246,6 +12935,37 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["UserOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    confirm_own_email_auth_own_email_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -4536,6 +13256,210 @@ export interface operations {
             };
         };
     };
+    list_games_catalog_games_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"][];
+                };
+            };
+        };
+    };
+    get_game_catalog_games__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_recorded_courses_catalog_recorded_courses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedCourseOut"][];
+                };
+            };
+        };
+    };
+    get_recorded_course_catalog_recorded_courses__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RecordedCourseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_series_catalog_series_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesOut"][];
+                };
+            };
+        };
+    };
+    get_series_catalog_series__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_young_courses_catalog_young_courses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YoungCourseOut"][];
+                };
+            };
+        };
+    };
+    get_young_course_catalog_young_courses__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["YoungCourseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     checkout_checkout_post: {
         parameters: {
             query?: never;
@@ -4571,9 +13495,331 @@ export interface operations {
             };
         };
     };
-    my_waitlist_place_cohorts__cohort_id__waitlist_get: {
+    ask_guardian_checkout_ask_guardian_post: {
         parameters: {
             query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskGuardianIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    checkout_students_checkout_students_get: {
+        parameters: {
+            query?: {
+                cohort_id?: string | null;
+                course_id?: string | null;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CheckoutStudentsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    class_detail_classes__class_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_class_classes__class_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ClassIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_class_classes__class_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_accounts_classes__class_id__accounts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewAccountsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialsOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_to_class_classes__class_id__members_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MembersIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_from_class_classes__class_id__members__member_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    class_progress_classes__class_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_class_progress_classes__class_id__progress_csv_get: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path: {
+                class_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_waitlist_place_cohorts__cohort_id__waitlist_get: {
+        parameters: {
+            query?: {
+                student_id?: string | null;
+            };
             header?: never;
             path: {
                 cohort_id: string;
@@ -4604,7 +13850,9 @@ export interface operations {
     };
     join_waitlist_cohorts__cohort_id__waitlist_post: {
         parameters: {
-            query?: never;
+            query?: {
+                student_id?: string | null;
+            };
             header?: never;
             path: {
                 cohort_id: string;
@@ -4635,7 +13883,9 @@ export interface operations {
     };
     leave_waitlist_cohorts__cohort_id__waitlist_delete: {
         parameters: {
-            query?: never;
+            query?: {
+                student_id?: string | null;
+            };
             header?: never;
             path: {
                 cohort_id: string;
@@ -4650,6 +13900,1253 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_comment_community_comments__comment_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_comment_community_comments__comment_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    like_comment_community_comments__comment_id__like_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlike_comment_community_comments__comment_id__like_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_image_upload_community_images_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ImageUploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ImageUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_me_community_me_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MeOut"];
+                };
+            };
+        };
+    };
+    update_me_community_me_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MeIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_notices_community_notices_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NoticeOut"][];
+                };
+            };
+        };
+    };
+    read_notices_community_notices_read_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NoticesReadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_posts_community_posts_get: {
+        parameters: {
+            query?: {
+                space_id?: string | null;
+                view?: "all" | "unanswered" | "mine";
+                q?: string;
+                cursor?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FeedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_post_community_posts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_post_community_posts__post_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PostOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    edit_post_community_posts__post_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PostEditIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_post_community_posts__post_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_answer_community_posts__post_id__answer_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_comment_community_posts__post_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CommentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CreatedOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_flags_community_posts__post_id__flags_patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FlagsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    like_post_community_posts__post_id__like_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    unlike_post_community_posts__post_id__like_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                post_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LikesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_content_community_reports_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReportIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_spaces_community_spaces_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SpaceOut"][];
+                };
+            };
+        };
+    };
+    my_alert_courses__course_id__alert_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turn_alert_on_courses__course_id__alert_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turn_alert_off_courses__course_id__alert_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AlertOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_exercise_exercises__exercise_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    send_attempt_exercises__exercise_id__attempts_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AttemptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_children_family_children_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildOut"][];
+                };
+            };
+        };
+    };
+    add_child_family_children_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_child_family_children__child_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_consent_family_children__child_id__consent_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ConsentIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_consent_family_children__child_id__consent_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ChildOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_child_family_children__child_id__delete_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildDeleteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_child_family_children__child_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_child_password_family_children__child_id__password_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ChildPasswordIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    child_points_family_children__child_id__points_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    change_child_points_family_children__child_id__points_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GuardianChoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    child_progress_family_children__child_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StudentReport"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    family_rules_family_rules_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RulesOut"];
+                };
+            };
+        };
+    };
+    weekly_email_family_weekly_email_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyEmailChoice"];
+                };
+            };
+        };
+    };
+    choose_weekly_email_family_weekly_email_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WeeklyEmailChoice"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WeeklyEmailChoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    play_game_games__slug__play_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The game */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
+                };
             };
             /** @description Validation Error */
             422: {
@@ -4680,6 +15177,89 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    my_groups_instructor_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaughtGroupOut"][];
+                };
+            };
+        };
+    };
+    group_results_instructor_groups__cohort_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupResultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    group_exercise_results_instructor_groups__cohort_id__exercises__exercise_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupExerciseResultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -4775,6 +15355,131 @@ export interface operations {
             };
         };
     };
+    lesson_attachments_lessons__lesson_id__attachments_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AttachmentOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_lesson_progress_lessons__lesson_id__progress_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProgressIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProgressOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesson_key_lessons__lesson_id__stream_key_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    lesson_playlist_lessons__lesson_id__stream__playlist__m3u8_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lesson_id: string;
+                playlist: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     me_me_get: {
         parameters: {
             query?: never;
@@ -4824,6 +15529,121 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    set_my_birth_date_me_birth_date_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["BirthDateIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_board_me_board_get: {
+        parameters: {
+            query?: {
+                week?: "this" | "last";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["BoardOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    report_capture_me_capture_events_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CaptureIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CaptureOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_classes_me_classes_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyClassOut"][];
                 };
             };
         };
@@ -4879,6 +15699,57 @@ export interface operations {
             };
         };
     };
+    my_courses_me_courses_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCourseOut"][];
+                };
+            };
+        };
+    };
+    my_course_me_courses__course_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyCourseDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     delete_my_account_me_delete_post: {
         parameters: {
             query?: never;
@@ -4910,6 +15781,26 @@ export interface operations {
             };
         };
     };
+    my_exercises_me_exercises_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ExerciseOut"][];
+                };
+            };
+        };
+    };
     export_my_data_me_export_get: {
         parameters: {
             query?: never;
@@ -4932,6 +15823,267 @@ export interface operations {
             };
         };
     };
+    my_handover_me_handover_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+        };
+    };
+    request_handover_me_handover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_invitations_me_invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyInvitationOut"][];
+                };
+            };
+        };
+    };
+    decline_invitation_me_invitations__invitation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_invitation_me_invitations__invitation_id__accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AcceptIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_organisations_me_organisations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyOrganisationOut"][];
+                };
+            };
+        };
+    };
+    my_points_me_points_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPointsOut"];
+                };
+            };
+        };
+    };
+    change_my_points_me_points_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["MyChoiceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_series_me_series_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MySeriesOut"][];
+                };
+            };
+        };
+    };
+    series_quote_me_series__series_id__quote_get: {
+        parameters: {
+            query?: {
+                currency?: "EGP" | "USD";
+            };
+            header?: never;
+            path: {
+                series_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SeriesQuoteOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_order_orders__order_id__get: {
         parameters: {
             query?: never;
@@ -4950,6 +16102,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_order_orders__order_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_payment_orders__order_id__pay_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PayIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PaymentOut"];
                 };
             };
             /** @description Validation Error */
@@ -5056,6 +16274,259 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    organisation_home_organisations__organisation_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrganisationHomeOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_class_organisations__organisation_id__classes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["NewClassIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    invite_organisations__organisation_id__invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["InviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_invitation_organisations__organisation_id__invitations__invitation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_member_organisations__organisation_id__members__member_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reset_password_organisations__organisation_id__members__member_id__password_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+                member_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CredentialsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    organisation_progress_organisations__organisation_id__progress_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ClassSummaryOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_organisation_progress_organisations__organisation_id__progress_csv_get: {
+        parameters: {
+            query?: {
+                locale?: "ar" | "en";
+            };
+            header?: never;
+            path: {
+                organisation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

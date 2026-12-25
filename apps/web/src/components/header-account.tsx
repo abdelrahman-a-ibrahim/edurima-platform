@@ -14,6 +14,7 @@ import { LogoutButton } from "@/components/logout-button";
 import { NavLinks } from "@/components/nav-links";
 import { SilentRefresh } from "@/components/session/silent-refresh";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
+import { isAvailable } from "@/config/features";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { getCurrentUser, hasRenewableSession } from "@/lib/session";
@@ -21,7 +22,7 @@ import { getCurrentUser, hasRenewableSession } from "@/lib/session";
 /** The logged-out state (also used as the Suspense fallback). */
 export function LoginButton({ locale, t }: { locale: Locale; t: Dictionary }) {
   return (
-    <ButtonLink href={`/${locale}/login`} className="ms-2 hidden md:inline-flex">
+    <ButtonLink href={`/${locale}/login`} className="ms-2 hidden lg:inline-flex">
       {t.nav.login}
     </ButtonLink>
   );
@@ -41,11 +42,14 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
   return (
     <AccountMenu
       name={user.full_name}
-      email={user.email}
+      login={user.email ?? user.username ?? ""}
       isAdmin={user.role === "admin"}
       locale={locale}
       labels={{
         dashboard: t.nav.dashboard,
+        // The community is for adults (#375).
+        community: isAvailable("community") && !user.managed ? t.nav.community : null,
+        teaching: user.role === "instructor" ? t.teaching.title : null,
         admin: t.nav.admin,
         settings: t.nav.settings,
         logout: t.nav.logout,
@@ -76,6 +80,12 @@ export async function MobileAccount({ locale, t }: { locale: Locale; t: Dictiona
         variant="mobile"
         items={[
           { href: `/${locale}/dashboard`, label: t.nav.dashboard },
+          ...(isAvailable("community") && !user.managed
+            ? [{ href: `/${locale}/community`, label: t.nav.community }]
+            : []),
+          ...(user.role === "instructor"
+            ? [{ href: `/${locale}/teaching`, label: t.teaching.title }]
+            : []),
           ...(user.role === "admin" ? [{ href: `/${locale}/admin`, label: t.nav.admin }] : []),
           { href: `/${locale}/settings`, label: t.nav.settings },
         ]}

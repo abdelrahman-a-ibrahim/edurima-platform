@@ -1,0 +1,27 @@
+Hi {{ name }},
+
+Here is last week, from Saturday to Friday.
+
+{% for child in children %}
+{{ child.name }}
+{% if child.held %}
+- Lectures attended: {{ child.attended }} of {{ child.held }}
+{% endif %}
+{% if child.lessons %}
+- Lessons completed: {{ child.lessons }}
+{% endif %}
+{% if child.exercises %}
+- Exercises answered: {{ child.exercises }}
+{% endif %}
+{% if child.points %}
+- Points this week: {{ child.points }}
+{% endif %}
+{% if child.next %}
+- Next lecture: {{ child.next.title }} ({{ child.next.course_title }}), {{ child.next.when }}
+{% endif %}
+
+{% endfor %}
+See the details: {{ link }}
+
+We send this every Saturday.
+Stop these emails: {{ settings_link }}

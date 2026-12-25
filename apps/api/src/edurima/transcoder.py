@@ -22,6 +22,7 @@ from edurima.core.config import Settings, get_settings
 from edurima.core.db.session import create_database
 from edurima.core.logging import configure_logging, get_logger
 from edurima.core.storage import ObjectStorage, create_storage
+from edurima.core.tenancy import all_tenants
 from edurima.models import import_all_models
 from edurima.modules.media import videos
 from edurima.modules.media.transcoding import Transcoded, UnsupportedVideoError, transcode
@@ -62,7 +63,13 @@ async def _produce(storage: ObjectStorage, settings: Settings, work: videos.Work
         source, out = scratch / "source.mp4", scratch / "out"
         out.mkdir()
         await storage.download_file(work.source_key, source)
-        result = await transcode(source, out, scratch, threads=settings.transcode_threads)
+        result = await transcode(
+            source,
+            out,
+            scratch,
+            threads=settings.transcode_threads,
+            watermark=settings.watermark_enabled,
+        )
         # Free the disk before the upload: the source can be 20 GiB.
         source.unlink()
         await _upload_folder(storage, out, work.output_prefix)
@@ -124,6 +131,7 @@ async def run_once(
                 duration_seconds=result.source.duration_seconds,
                 renditions=[asdict(rendition) for rendition in result.renditions],
                 content_key=result.content_key,
+                mark_key=result.mark_key,
             )
             log.info("video_ready", video_id=str(work.video_id), published=saved)
     # Nothing points at the output of a run that did not end well.
@@ -144,7 +152,10 @@ async def main(*, watch: bool) -> None:
         asyncio.get_running_loop().add_signal_handler(sig, stop.set)
     try:
         while not stop.is_set():
-            if await run_once(db.write_factory, storage, settings, stop):
+            # Videos of every tenant, oldest first.
+            with all_tenants():
+                worked = await run_once(db.write_factory, storage, settings, stop)
+            if worked:
                 continue
             if not watch:
                 break

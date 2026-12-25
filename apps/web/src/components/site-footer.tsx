@@ -81,7 +81,8 @@ export function SiteFooter({ locale, t }: { locale: Locale; t: Dictionary }) {
             { href: at("/courses"), label: t.nav.courses },
             { href: at("/courses/workshops"), label: t.nav.workshops },
             { href: at("/labs"), label: t.nav.labs },
-            { href: at("/consulting"), label: t.nav.consulting },
+            { href: at("/nextgen"), label: t.nav.nextgen },
+            { href: at("/institutions"), label: t.nav.consulting },
           ]}
         />
         <LinkColumn
@@ -99,6 +100,7 @@ export function SiteFooter({ locale, t }: { locale: Locale; t: Dictionary }) {
             { href: at("/legal/privacy"), label: t.footer.privacy },
             { href: at("/legal/refunds"), label: t.footer.refunds },
             { href: at("/legal/cookies"), label: t.footer.cookies },
+            { href: at("/legal/young"), label: t.footer.young },
           ]}
         />
       </div>

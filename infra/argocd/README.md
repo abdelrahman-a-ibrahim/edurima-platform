@@ -5,7 +5,7 @@ Argo CD (#56) runs the whole cluster from this folder. One root Application
 piece of the platform or of the Edurima app (#57).
 
 `on-demand/` is outside the root: those Applications are started and stopped
-by hand (today only `jitsi-staging`, #301).
+by hand: `jitsi-staging` (#301), and `cloudflared` (#142) until its secret exists.
 
 ## Bootstrap (once per cluster)
 

@@ -20,7 +20,7 @@ from edurima.core.queue.registry import periodic_task
 # --- Counted as things happen -----------------------------------------------------
 JOBS = Counter(
     "jobs_total",
-    "Background job attempts by outcome: done, queued (will retry) or dead",
+    "Background job attempts by outcome: done, queued (will retry), postponed or dead",
     ["kind", "result"],
 )
 JOB_DURATION = Histogram(
@@ -52,7 +52,7 @@ OUTBOX_UNPUBLISHED = Gauge(
 )
 
 
-@periodic_task("core.sample_queue_metrics", every_seconds=30)
+@periodic_task("core.sample_queue_metrics", every_seconds=30, per_tenant=False)
 async def sample_queue_metrics(session: AsyncSession) -> int:
     """Refresh the queue gauges for all tenants; always returns 0 (nothing processed)."""
     now = datetime.now(UTC)

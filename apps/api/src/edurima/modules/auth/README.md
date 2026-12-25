@@ -11,6 +11,7 @@ Who you are and what you may do: accounts, email verification, login sessions, p
 | Sign-up | Unverified account + verification email. Same `202` answer whether or not the email exists (no account enumeration). |
 | Email verification | Single-use token (random 256-bit, stored as SHA-256), valid 48 h; a new one invalidates older ones. Login is blocked until verified. |
 | Login | argon2id check; the same timing and error for unknown email and wrong password; hash upgraded automatically when parameters change. |
+| Children's accounts | `managed.py` (#373), used by `family`: a username instead of an email, owned by a guardian (`users.guardian_id`). Messages go to the guardian. The child can't delete the account or change the name. `users.awaiting_consent` stops login and session renewal (`consent_needed`). |
 | Sign in with Google | Optional (#82), on when a Google client is configured. Finds the account by Google's permanent id, links it by email, or creates a student. Students only: staff keep password plus authenticator. See below. |
 | Sessions | Short-lived JWT access token (15 min) + rotating opaque refresh token, both in HttpOnly cookies; refresh cookie only sent to `/auth`. Students: 30 days, renewed on every refresh. Admins and instructors: 12 hours from login, never extended, then log in again with MFA (ASVS 3.3.2, #252). |
 | Device limit | Students can be signed in on at most `MAX_DEVICES` (2) devices (#168). A third login is refused with `409 device_limit`; resending it with `sign_out_oldest: true` ends the least recently used session and continues. Signing in again on the same browser replaces that browser's session, and logging out frees the slot. Staff are exempt (MFA plus 12-hour sessions). See below. |
@@ -45,6 +46,8 @@ HTTP (see `/docs`):
 | `POST /auth/mfa/setup` | New authenticator secret, `otpauth://` URI and QR code (SVG data URI) for an `mfa_token` |
 | `POST /auth/mfa/enable` | First code turns MFA on; returns 10 recovery codes (shown once) and sets cookies |
 | `POST /auth/mfa/verify` | Code or recovery code; sets cookies |
+| `POST /auth/mfa/start` | Begin the second step while logged in, with the password again; answers like a login that needs it (#402) |
+| `POST /auth/mfa/disable` | Turn the second step off with the password and a code (204); every session ends. Refused for admins and instructors |
 | `POST /auth/refresh` | Rotate tokens |
 | `POST /auth/logout` | End this session |
 | `POST /auth/logout-all` | End all sessions (CSRF header required) |
@@ -102,8 +105,10 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 - **Secret storage:** AES-GCM with `MFA_ENCRYPTION_KEY`, with the user id as associated data, so a secret copied onto another account doesn't decrypt.
 - **Recovery codes:** 10 codes of 16 characters, stored as SHA-256, each usable once; spaces, dashes and case don't matter. Enabling again replaces them.
 - **Sessions:** the access token carries `mfa: true` and the refresh family remembers it. An admin or instructor token without it gets `401`, and refreshing an older session without it (say, a student promoted to admin) ends that session.
-- **Rate limits:** 20 attempts a minute per IP and 10 an hour per account on the MFA endpoints.
-- **Lost phone and codes:** after checking identity out of band, an operator runs `uv run python scripts/reset_mfa.py someone@example.com` (inside the API pod in production). MFA is turned off, the codes are deleted and every session ends; an admin or instructor sets it up again at the next login.
+- **From the settings page (#402):** any account with its own email and password can turn it on or off. `/auth/mfa/start` asks for the password again and returns the same `mfa_token` as a login. Turning it on ends every session that had only the password; turning it off ends them all. Both send the owner an email (`auth.second_step_changed`).
+- **Pages that need it:** `require_second_step(principal)` answers `403 second_step_needed` to a session with only a password. The staff of organisations need it (`organisations/permissions.py`).
+- **Rate limits:** 20 attempts a minute per IP and 10 an hour per account on the MFA endpoints; 5 passwords in 15 minutes on `start` and `disable`.
+- **Lost phone and codes:** after checking identity out of band, an operator runs `uv run python scripts/reset_mfa.py someone@example.com` (inside the API pod in production). MFA is turned off, the codes are deleted and every session ends; an admin or instructor sets it up again at the next login, the staff of an organisation before its pages open.
 
 ## Sign in with Google (#82)
 Code in `google.py` (rules) and `edurima/adapters/google.py` (protocol). Authorization code flow with PKCE.

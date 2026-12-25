@@ -27,8 +27,9 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 
 ## 4. Application (API and web)
 
-- **Authentication:** argon2id hashing, email verification, breached-password check (HIBP k-anonymity), lockout and rate limits, **TOTP MFA required for admins and instructors**.
+- **Authentication:** argon2id hashing, email verification, breached-password check (HIBP k-anonymity), lockout and rate limits, **TOTP MFA required for admins, instructors and the staff of organisations** (every other adult account can turn it on).
 - **Sessions:** short-lived access token + rotating refresh token in `HttpOnly; Secure; SameSite=Lax` cookies; refresh-token reuse detection; "log out all devices".
+- **Tenants:** PostgreSQL row-level security on every tenant table is a second lock behind the query filters (#37, `apps/api/src/edurima/core/README.md`). It fails closed.
 - **Authorization:** every query scoped by `tenant_id` and owner. Object-level checks on every endpoint prevent IDOR (one student reading another's data); tests cover them.
 - **Input/output:** Pydantic validation on every input; ORM-parameterised SQL only; strict CSP, no inline scripts; output encoding by React.
 - **CSRF** protection on cookie-authenticated writes; strict CORS allow-list.
@@ -65,7 +66,7 @@ These rules are **binding**. The target is **OWASP ASVS level 2** for the API an
 
 ### Recordings and videos
 - **Never on public or unlisted YouTube.** Videos live in **private R2**, streamed as **HLS with AES-128 encryption**. The decryption key is served by the API only to enrolled, logged-in users.
-- **Short-lived signed URLs** (minutes), bound to the user's session and checked at the edge by a Cloudflare Worker.
+- **Short-lived signed URLs** (minutes). The API checks login, enrollment and release date on every playlist and key request, then signs the segment addresses for storage; the player renews them silently (#14). No edge worker is needed: a copied address dies within minutes, and the segments are encrypted.
 - **No visible watermark (product decision, 2026-12-13).** Viewing must stay clean and comfortable. Leaks are traced with an **invisible forensic watermark** instead (see below).
 - **Concurrent device limit (#168):** at most 2 live sessions per student account. A third login is refused with a clear message; the student may choose to sign out the least recently used device and continue. Logins from too many IPs or countries in 24 hours raise an account-sharing alert (log and metric).
 - **Abuse detection:** alert on one account streaming from many IPs or countries, or unusual download volume.
@@ -77,14 +78,14 @@ A web page **cannot detect** screen-recording software: browsers expose no such 
 
 | Layer | Where | Effect | Cost |
 | --- | --- | --- | --- |
-| **DRM** (Widevine, FairPlay, PlayReady) via a multi-DRM video provider | Web | On many browser/OS combinations (e.g. Safari/FairPlay, Edge/PlayReady, Android with hardware Widevine) the protected video appears **black** in screenshots and recordings. Coverage is not 100% on every desktop browser. | Paid provider; enabled once revenue covers it (10× rule) |
+| **DRM** (Widevine, FairPlay, PlayReady) via a multi-DRM video provider | Web | On many browser/OS combinations (e.g. Safari/FairPlay, Edge/PlayReady, Android with hardware Widevine) the protected video appears **black** in screenshots and recordings. Coverage is not 100% on every desktop browser. | About $300 a month; provider and trigger in [ADR 0003](../adr/0003-drm-provider-and-trigger.md) |
 | **Mobile app** (React Native / Expo) | Android | `FLAG_SECURE`: the OS blocks screenshots and screen recording of the player. Reliable. | Free |
 | **Mobile app** | iOS | Detects capture (`UIScreen.isCaptured` / capture notifications): pause playback, show a warning, log the event against the account. Reliable. | Free |
 | **Desktop app** (Electron/Tauri) | Windows, macOS | Window content protection (`setContentProtection`, `WDA_EXCLUDEFROMCAPTURE`): recorders capture a black window. | Free |
-| **Invisible forensic watermark** (A/B segment variants) | All recordings | Nothing visible to the student. Each viewer gets a unique sequence of two imperceptibly different HLS segment variants that encodes their account, so a leaked copy, even a phone-camera recording of the screen, can be traced to the account. | Free to build (ffmpeg + our packager; about 2× storage); a paid provider is an alternative |
-| Soft web signals | Web | Pause when the tab is hidden or loses focus, devtools hints, concurrent-device limit. Deterrence only. | Free |
+| **Invisible forensic watermark** (A/B segment variants) | All recordings | Nothing visible to the student. Each viewer gets a unique sequence of two imperceptibly different HLS segment variants that encodes their account, so a leaked copy, even a phone-camera recording of the screen, can be traced to the account. Built (#165) but off until a person has checked it by eye and with a real phone: [runbook](../runbooks/leaked-recording.md). | Free to build (ffmpeg + our packager; about 2× storage); a paid provider is an alternative |
+| Soft web signals | Web | Done in both players (#172): pause when the tab is hidden or the window loses focus, a note when developer tools look open, no right-click menu. Deterrence only, not protection: a page can't see recording software, and the devtools check is a guess. | Free |
 
-**Policy for premium content:** once the apps exist, the highest-value recordings can be set to **"app only"** (watched only in the mobile or desktop app), where blocking is enforced by the OS. Capture events are logged and repeated attempts lead to account review.
+**Policy for premium content:** once the apps exist, the highest-value recordings can be set to **"app only"** (watched only in the mobile or desktop app), where blocking is enforced by the OS. The switch and the server-side refusal exist already (#170); the admin panel shows the switch once the `apps` feature is on, because before that nobody could watch. Capture events are logged per account and repeated attempts put it on an admin list for review (#169, `protection` module); nothing is blocked automatically.
 
 **Content protection = invisible watermark + recording blocker.** No visible marks anywhere. Recordings get the forensic watermark and the recording blocker (DRM on the web, OS-level blocking in the apps).
 

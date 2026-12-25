@@ -75,7 +75,7 @@ jobs:
             done
           done > rendered.yaml
           # Platform manifests applied as plain YAML (Valkey #134, namespaces #55).
-          for f in infra/k8s/platform/valkey/valkey.yaml infra/k8s/platform/clamav/clamav.yaml infra/k8s/platform/namespaces/*.yaml \
+          for f in infra/k8s/platform/valkey/valkey.yaml infra/k8s/platform/clamav/clamav.yaml infra/k8s/platform/cloudflared/cloudflared.yaml infra/k8s/platform/namespaces/*.yaml \
             infra/k8s/platform/cloudnative-pg/namespace.yaml infra/k8s/platform/cloudnative-pg/network-policy.yaml \
             infra/k8s/platform/cert-manager/namespace.yaml \
             infra/k8s/platform/argocd/namespace.yaml \
@@ -192,6 +192,15 @@ jobs:
             apply /p/kyverno/policies/disallow-privileged-containers.yaml \
             /p/kyverno/policies/require-requests-and-memory-limits.yaml \
             --resource /p/clamav/clamav.yaml --values-file /p/kyverno/tests/values.yaml
+
+      # The tunnel (#142): its routes with the real cloudflared, then the policies.
+      - name: Cloudflare Tunnel routes and policies
+        run: |
+          infra/k8s/platform/cloudflared/tests/routes-test.sh
+          docker run --rm -v "$PWD/infra/k8s/platform:/p" "$KYVERNO_IMAGE" \
+            apply /p/kyverno/policies/disallow-privileged-containers.yaml \
+            /p/kyverno/policies/require-requests-and-memory-limits.yaml \
+            --resource /p/cloudflared/cloudflared.yaml --values-file /p/kyverno/tests/values.yaml
 
   namespaces:
     runs-on: ubuntu-latest

@@ -55,3 +55,14 @@ spec:
             summary: "lecture reminders stopped in {{ $labels.namespace }}"
             description: "The reminder check last succeeded {{ $value | humanizeDuration }} ago; students may miss a lecture."
             runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#lectureremindersstopped
+
+        # A student paid and has no course, was charged twice, or was refunded in
+        # the provider's dashboard (#102). Nobody is refunded automatically.
+        - alert: PaymentNeedsAttention
+          expr: sum by (namespace, reason) (increase(billing_payment_problems_total{job="worker"}[15m])) > 0
+          labels:
+            severity: critical
+          annotations:
+            summary: "a payment needs a person in {{ $labels.namespace }}: {{ $labels.reason }}"
+            description: "Money arrived that could not be matched to an open order. The worker's log has the order and the payment ids."
+            runbook_url: https://github.com/abdelrahman-a-ibrahim/edurima-platform/blob/main/infra/k8s/platform/monitoring/README.md#paymentneedsattention

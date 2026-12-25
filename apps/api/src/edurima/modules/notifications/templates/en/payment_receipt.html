@@ -1,10 +1,11 @@
 {% extends "en/base.html" %}
-{% from "macros.html" import button, facts %}
+{% from "macros.html" import bought, button, facts %}
 {% block headline %}You're in!{% endblock %}
 {% block content %}
 <p>Hi {{ name }},</p>
-<p>We've received your payment and your seat is confirmed.</p>
-{{ facts([("Course", course_title), ("Group", cohort_name), ("Group starts", cohort_starts), ("Order number", order_number), ("Amount paid", amount), ("Paid on", paid_on)]) }}
+<p>{% if recorded %}We've received your payment. {% if student %}The course is open now in {{ student }}'s account.{% else %}Your course is open: watch it whenever you like.{% endif %}{% elif contents %}We've received your payment. Everything in the series is yours: recorded courses are open now, and your seats in the groups are confirmed.{% else %}We've received your payment and your seat is confirmed.{% endif %}</p>
+{{ facts([("Series" if contents else "Course", course_title), ("Student", student), ("Group", cohort_name), ("Group starts", cohort_starts), ("Order number", order_number), ("Paid before for your courses", credit), ("Amount paid", amount), ("Paid on", paid_on)]) }}
+{{ bought(contents, "What's included", "Group", "Group starts") }}
 {% if schedule %}
 <p style="margin:24px 0 8px;font-weight:700;">Your lecture schedule ({{ timezone }} time)</p>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="border-collapse:collapse;font-size:14px;">
@@ -15,5 +16,5 @@
 <p style="font-size:13px;color:#5b6b80;">Join from My learning: the join button appears shortly before each lecture.</p>
 {% endif %}
 {{ button(link, "Open My learning") }}
-<p style="font-size:13px;color:#6b7280;">Keep this email: it is your receipt. Your lecture schedule and join buttons are in My learning.</p>
+<p style="font-size:13px;color:#6b7280;">Keep this email: it is your receipt.{% if not recorded %} Your lecture schedule and join buttons are in My learning.{% endif %}</p>
 {% endblock %}

@@ -1,12 +1,22 @@
-"""Enrollments: a user's right to access a cohort (phase 1) or a course (phase 2).
+"""Enrollments (who may access what) and the lessons of recorded courses.
 
 Access rights come only from an active enrollment. Enrollments are created by
 the billing flow when an order is paid, or manually by an admin (audited).
 """
 
+from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import CheckConstraint, ForeignKey, Index, String, text
+from sqlalchemy import (
+    BigInteger,
+    CheckConstraint,
+    DateTime,
+    ForeignKey,
+    Index,
+    String,
+    UniqueConstraint,
+    text,
+)
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -58,3 +68,60 @@ class Enrollment(IdMixin, TimestampMixin, TenantMixin, Base):
     order_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT")
     )
+
+
+class Lesson(IdMixin, TimestampMixin, TenantMixin, Base):
+    """One lesson of a recorded course (#14)."""
+
+    __tablename__ = "lessons"
+    __table_args__ = (
+        # Checked at commit, so lessons can swap places in one transaction.
+        UniqueConstraint("course_id", "position", deferrable=True, initially="DEFERRED"),
+    )
+
+    course_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("courses.id", ondelete="RESTRICT")
+    )
+    # 1, 2, 3 ... in the order students watch them.
+    position: Mapped[int]
+    title_en: Mapped[str] = mapped_column(String(200))
+    title_ar: Mapped[str] = mapped_column(String(200))
+    # RESTRICT: a video that a lesson uses can't be deleted.
+    video_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("videos.id", ondelete="RESTRICT"), index=True
+    )
+    # Students can watch from this moment (weekly drip). Empty: at once.
+    release_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Plays only in our apps, even when its course does not ask for that (#170).
+    app_only: Mapped[bool] = mapped_column(default=False, server_default=text("false"))
+
+
+class LessonAttachment(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A file students download with a lesson (#15)."""
+
+    __tablename__ = "lesson_attachments"
+
+    lesson_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("lessons.id", ondelete="CASCADE"), index=True
+    )
+    # Shown to students and used as the name of the download.
+    name: Mapped[str] = mapped_column(String(200))
+    key: Mapped[str] = mapped_column(String(300))
+    bytes: Mapped[int] = mapped_column(BigInteger)
+
+
+class LessonProgress(IdMixin, TimestampMixin, TenantMixin, Base):
+    """How far one student got in one lesson (#15)."""
+
+    __tablename__ = "lesson_progress"
+    __table_args__ = (UniqueConstraint("user_id", "lesson_id"),)
+
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE")
+    )
+    lesson_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("lessons.id", ondelete="CASCADE"), index=True
+    )
+    # Where to continue, in seconds.
+    position_seconds: Mapped[int] = mapped_column(default=0, server_default="0")
+    completed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

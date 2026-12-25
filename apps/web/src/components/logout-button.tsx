@@ -1,10 +1,10 @@
 "use client";
 /** Logs out (ends this device's session on the API), then refreshes the page. */
-import { useRouter } from "next/navigation";
 import { useState } from "react";
 
 import { buttonClass } from "@/components/ui/button";
 import { api } from "@/lib/api/client";
+import { replaceWithFullLoad } from "@/lib/full-load";
 
 export function LogoutButton({
   label,
@@ -21,15 +21,13 @@ export function LogoutButton({
   /** Optional icon shown before the label. */
   children?: React.ReactNode;
 }) {
-  const router = useRouter();
   const [busy, setBusy] = useState(false);
 
   async function logout() {
     setBusy(true);
     await api.POST("/auth/logout");
-    // Server components re-render without the session (header shows "Log in" again).
-    router.replace(home);
-    router.refresh();
+    // A full load renders everything without the session (header shows "Log in" again).
+    replaceWithFullLoad(home);
   }
 
   return (

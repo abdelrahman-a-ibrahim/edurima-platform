@@ -1,0 +1,8 @@
+Hi {{ name }},
+
+Two-step sign-in was just turned on for your Edurima account. From now on we ask for a code from your authenticator app after your password. Your other devices were signed out.
+
+Keep your recovery codes somewhere safe: each one lets you in once if you lose your phone.
+
+If it wasn't you, reset your password now, then contact support so we can give the account back to you:
+{{ link }}

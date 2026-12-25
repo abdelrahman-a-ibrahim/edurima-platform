@@ -1,5 +1,8 @@
 "use client";
-/** Reset-password form (#91): sets a new password with the token from the email link. */
+/**
+ * Sets a new password with the token from an email link: after "forgot password"
+ * (#91), or when a grown-up student makes the account their own (#412).
+ */
 import { zodResolver } from "@hookform/resolvers/zod";
 import { useSearchParams } from "next/navigation";
 import { useState } from "react";
@@ -16,7 +19,15 @@ import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
 
 import type { AuthText } from "./types";
 
-export function ResetPasswordForm({ locale, t }: { locale: Locale; t: AuthText }) {
+export function ResetPasswordForm({
+  locale,
+  ownAccount = false,
+  t,
+}: {
+  locale: Locale;
+  ownAccount?: boolean;
+  t: AuthText;
+}) {
   const schema = z.object({
     new_password: z
       .string()
@@ -31,9 +42,10 @@ export function ResetPasswordForm({ locale, t }: { locale: Locale; t: AuthText }
 
   async function onSubmit(values: Values) {
     setProblem(null);
-    const { response, error } = await api.POST("/auth/password-reset/confirm", {
-      body: { token, new_password: values.new_password },
-    });
+    const body = { token, new_password: values.new_password };
+    const { response, error } = ownAccount
+      ? await api.POST("/auth/own-email/confirm", { body })
+      : await api.POST("/auth/password-reset/confirm", { body });
     if (response.ok) setDone(true);
     else setProblem((error as Problem) ?? {});
   }
@@ -41,13 +53,18 @@ export function ResetPasswordForm({ locale, t }: { locale: Locale; t: AuthText }
   if (done) {
     return (
       <div className="flex flex-col gap-4">
-        <Alert tone="success">{t.auth.resetDone}</Alert>
+        <Alert tone="success">{ownAccount ? t.auth.ownDone : t.auth.resetDone}</Alert>
         <ButtonLink href={`/${locale}/login`}>{t.auth.goToLogin}</ButtonLink>
       </div>
     );
   }
   return (
-    <form onSubmit={handleSubmit(onSubmit)} className="flex flex-col gap-4" noValidate>
+    <form
+      method="post"
+      onSubmit={handleSubmit(onSubmit)}
+      className="flex flex-col gap-4"
+      noValidate
+    >
       {problem && <Alert tone="error">{errorMessage(t, problem)}</Alert>}
       <Field
         label={t.auth.newPassword}
@@ -60,7 +77,7 @@ export function ResetPasswordForm({ locale, t }: { locale: Locale; t: AuthText }
         {...register("new_password")}
       />
       <Button type="submit" disabled={formState.isSubmitting}>
-        {t.auth.resetSubmit}
+        {ownAccount ? t.auth.ownSubmit : t.auth.resetSubmit}
       </Button>
     </form>
   );

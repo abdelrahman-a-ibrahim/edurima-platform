@@ -26,6 +26,7 @@ dependencies = [
     "pydantic-settings>=2.16.4",
     "pydantic[email]>=2.14.4",
     "pyjwt>=2.15.1",
+    "pyvips[binary]>=3.2",
     "redis>=5.2",
     "segno>=1.6.6",
     "sqlalchemy[asyncio]>=2.0",
@@ -70,6 +71,7 @@ convention = "google"  # Google-style docstrings, as required by docs/standards/
 
 [tool.ruff.lint.per-file-ignores]
 "tests/**" = ["S101", "S105", "S106", "D"]  # asserts are how pytest works; test docstrings optional
+"src/edurima/nextgen_content.py" = ["E501"]  # long texts in two languages
 "migrations/versions/**" = ["E501", "D415"]  # generated SQL constraint strings
 
 # --- Static typing (mypy) ----------------------------------------------------
@@ -78,6 +80,11 @@ python_version = "3.12"
 strict = true
 mypy_path = "src"
 packages = ["edurima"]
+
+# pyvips ships no type information.
+[[tool.mypy.overrides]]
+module = "pyvips.*"
+ignore_missing_imports = true
 
 # --- Tests (pytest) ----------------------------------------------------------
 [tool.pytest.ini_options]
@@ -110,20 +117,34 @@ modules = [
     "edurima.modules.auth",
     "edurima.modules.catalog",
     "edurima.modules.cohorts",
+    "edurima.modules.community",
     "edurima.modules.billing",
+    "edurima.modules.exercises",
+    "edurima.modules.family",
+    "edurima.modules.games",
     "edurima.modules.leads",
     "edurima.modules.learning",
     "edurima.modules.media",
     "edurima.modules.notifications",
+    "edurima.modules.organisations",
+    "edurima.modules.points",
+    "edurima.modules.protection",
+    "edurima.modules.reports",
 ]
 # Allowed cross-module calls: only into another module's public `service`.
 ignore_imports = [
     "edurima.modules.cohorts.router -> edurima.modules.catalog.service",
-    "edurima.modules.billing.service -> edurima.modules.catalog.service",
-    "edurima.modules.billing.service -> edurima.modules.cohorts.service",
-    "edurima.modules.billing.service -> edurima.modules.learning.service",
+    # "My cohorts" and recordings ask whether the course is app-only (#170).
+    "edurima.modules.cohorts.student_router -> edurima.modules.catalog.service",
+    "edurima.modules.billing.items -> edurima.modules.catalog.service",
+    "edurima.modules.billing.items -> edurima.modules.catalog.series",
+    "edurima.modules.billing.items -> edurima.modules.cohorts.service",
+    "edurima.modules.billing.items -> edurima.modules.learning.lessons",
+    "edurima.modules.billing.items -> edurima.modules.learning.service",
     "edurima.modules.billing.service -> edurima.modules.auth.service",
     "edurima.modules.billing.router -> edurima.modules.auth.service",
+    # Paymob's webhook reads the settings through auth's dependency (#102).
+    "edurima.modules.billing.webhook_router -> edurima.modules.auth.deps",
     # Payment screenshots (#152): upload checks and signed URLs live in media.
     "edurima.modules.billing.proofs -> edurima.modules.media.service",
     "edurima.modules.cohorts.student_router -> edurima.modules.auth.service",
@@ -133,6 +154,7 @@ ignore_imports = [
     "edurima.modules.cohorts.admin_router -> edurima.modules.auth.service",
     "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.service",
     "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.admin",
+    "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.copies",
     "edurima.modules.cohorts.admin_router -> edurima.modules.catalog.models",
     "edurima.modules.cohorts.admin_router -> edurima.modules.media.service",
     "edurima.modules.cohorts.student_router -> edurima.modules.media.service",
@@ -149,6 +171,9 @@ ignore_imports = [
     # The waitlist emails the student a seat offer: their contact and the course title.
     "edurima.modules.cohorts.waitlist -> edurima.modules.auth.service",
     "edurima.modules.cohorts.waitlist -> edurima.modules.catalog.service",
+    # "Tell me when a group opens" (#371): who to email, and about which course.
+    "edurima.modules.cohorts.alerts -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.alerts -> edurima.modules.catalog.service",
     # A workshop cohort takes one lecture (#194): admin checks the course kind.
     "edurima.modules.cohorts.admin -> edurima.modules.catalog.service",
     # The audit log (#153): admin records actions with the caller's IP and email;
@@ -157,12 +182,179 @@ ignore_imports = [
     "edurima.modules.admin.service -> edurima.modules.auth.service",
     "edurima.modules.billing.router -> edurima.modules.admin.service",
     "edurima.modules.cohorts.admin_router -> edurima.modules.admin.service",
+    # Series of courses: badges on courses, and the public page with groups and
+    # lessons (#325); admin changes are audited (#324).
+    "edurima.modules.cohorts.schemas -> edurima.modules.catalog.schemas",
+    "edurima.modules.cohorts.router -> edurima.modules.catalog.schemas",
+    "edurima.modules.cohorts.router -> edurima.modules.catalog.series",
+    "edurima.modules.cohorts.series_router -> edurima.modules.catalog.series",
+    "edurima.modules.cohorts.series_router -> edurima.modules.learning.lessons",
+    # The student's own series with their progress (#328).
+    "edurima.modules.cohorts.series_router -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.series_router -> edurima.modules.learning.progress",
+    "edurima.modules.cohorts.series_router -> edurima.modules.learning.service",
+    "edurima.modules.learning.catalog_router -> edurima.modules.catalog.schemas",
+    "edurima.modules.learning.catalog_router -> edurima.modules.catalog.series",
+    "edurima.modules.catalog.router -> edurima.modules.admin.service",
+    # Courses for ages 9 to 17 (#370): the pages show groups; admin changes are audited.
+    "edurima.modules.cohorts.young_router -> edurima.modules.catalog.young",
+    "edurima.modules.cohorts.young_router -> edurima.modules.learning.lessons",
+    # A recorded course shows its lessons before anyone buys it (#403).
+    "edurima.modules.cohorts.young_router -> edurima.modules.learning.outline",
+    "edurima.modules.cohorts.young_schemas -> edurima.modules.learning.outline",
+    "edurima.modules.cohorts.young_router -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.young_router -> edurima.modules.admin.service",
     # Requests from the "For teams" page (#32): status changes are audited, and
     # a person's requests are found by their account's email.
     "edurima.modules.leads.router -> edurima.modules.admin.service",
     "edurima.modules.leads.privacy -> edurima.modules.auth.service",
+    # Capture attempts (#169): the admin list shows names, and reviews are audited.
+    "edurima.modules.protection.router -> edurima.modules.admin.service",
+    "edurima.modules.protection.router -> edurima.modules.auth.service",
     # Course videos (#13): uploads and deletions are audited.
     "edurima.modules.media.router -> edurima.modules.admin.service",
+    # Lessons of recorded courses (#14): admin changes are audited, the course
+    # must exist and be a recorded one, and media serves the stream.
+    "edurima.modules.learning.lessons_router -> edurima.modules.admin.service",
+    "edurima.modules.learning.lessons_router -> edurima.modules.auth.deps",
+    "edurima.modules.learning.lessons -> edurima.modules.catalog.service",
+    "edurima.modules.learning.lessons -> edurima.modules.media.streams",
+    "edurima.modules.learning.lessons_router -> edurima.modules.media.streams",
+    "edurima.modules.learning.lessons -> edurima.modules.media.service",
+    "edurima.modules.learning.lessons -> edurima.modules.media.videos",
+    # A recorded course from a live group's recordings, and its public page (#30).
+    "edurima.modules.learning.lessons -> edurima.modules.cohorts.service",
+    "edurima.modules.learning.catalog_router -> edurima.modules.catalog.service",
+    "edurima.modules.learning.outline -> edurima.modules.catalog.service",
+    "edurima.modules.learning.outline -> edurima.modules.media.streams",
+    # The student's courses, progress and attachments (#15).
+    "edurima.modules.learning.progress -> edurima.modules.catalog.service",
+    "edurima.modules.learning.progress -> edurima.modules.media.streams",
+    "edurima.modules.learning.router -> edurima.modules.auth.deps",
+    "edurima.modules.learning.router -> edurima.modules.catalog.service",
+    "edurima.modules.learning.attachments_router -> edurima.modules.admin.service",
+    "edurima.modules.learning.attachments_router -> edurima.modules.auth.deps",
+    "edurima.modules.learning.attachments_router -> edurima.modules.media.service",
+    # Community (#356): who studies or teaches which course opens its space;
+    # names of the authors; staff actions are audited.
+    "edurima.modules.community.access -> edurima.modules.cohorts.service",
+    "edurima.modules.community.access -> edurima.modules.learning.service",
+    "edurima.modules.community.spaces -> edurima.modules.catalog.service",
+    # Names and addresses of the people who are told about a comment (#359).
+    "edurima.modules.community.names -> edurima.modules.auth.service",
+    "edurima.modules.community.notices -> edurima.modules.auth.service",
+    # Staff posts are never hidden automatically, admins never suspended (#358).
+    "edurima.modules.community.moderation -> edurima.modules.auth.service",
+    # Images of posts (#357): signed URLs and the clean copy.
+    "edurima.modules.community.images -> edurima.modules.media.service",
+    "edurima.modules.community.images -> edurima.modules.media.images",
+    "edurima.modules.community.router -> edurima.modules.media.service",
+    "edurima.modules.community.router -> edurima.modules.auth.service",
+    "edurima.modules.community.router -> edurima.modules.admin.service",
+    # Exercises (#376): whose course it is and when its lesson or lecture opens;
+    # admin changes are audited, and results show names.
+    "edurima.modules.exercises.service -> edurima.modules.catalog.service",
+    "edurima.modules.exercises.service -> edurima.modules.cohorts.service",
+    "edurima.modules.exercises.service -> edurima.modules.learning.lessons",
+    "edurima.modules.exercises.service -> edurima.modules.learning.service",
+    "edurima.modules.exercises.router -> edurima.modules.auth.deps",
+    "edurima.modules.exercises.admin -> edurima.modules.catalog.service",
+    "edurima.modules.exercises.admin -> edurima.modules.learning.lessons",
+    "edurima.modules.exercises.admin_router -> edurima.modules.admin.service",
+    "edurima.modules.exercises.admin_router -> edurima.modules.auth.deps",
+    "edurima.modules.exercises.results -> edurima.modules.auth.service",
+    # An instructor's own groups and the students in them (#405).
+    "edurima.modules.exercises.instructor_router -> edurima.modules.auth.deps",
+    "edurima.modules.exercises.instructor_router -> edurima.modules.catalog.service",
+    "edurima.modules.exercises.instructor_router -> edurima.modules.cohorts.service",
+    "edurima.modules.exercises.instructor_router -> edurima.modules.learning.service",
+    # Games (#406): who is asking, and the audit log.
+    "edurima.modules.games.router -> edurima.modules.admin.service",
+    "edurima.modules.games.router -> edurima.modules.auth.deps",
+    # Points of students aged 9 to 17 (#377): age, login state and the guardian's children;
+    # lectures, lessons and exercises report what was finished.
+    "edurima.modules.points.service -> edurima.modules.auth.managed",
+    "edurima.modules.points.service -> edurima.modules.family.service",
+    "edurima.modules.points.router -> edurima.modules.admin.service",
+    "edurima.modules.points.router -> edurima.modules.auth.deps",
+    "edurima.modules.points.router -> edurima.modules.auth.managed",
+    "edurima.modules.points.router -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.attendance -> edurima.modules.points.service",
+    "edurima.modules.learning.router -> edurima.modules.points.service",
+    "edurima.modules.exercises.router -> edurima.modules.points.service",
+    # Children's accounts (#373): auth keeps the account, family the age and consent.
+    "edurima.modules.family.service -> edurima.modules.auth.managed",
+    "edurima.modules.family.handover -> edurima.modules.auth.managed",
+    "edurima.modules.family.handover -> edurima.modules.auth.service",
+    "edurima.modules.family.router -> edurima.modules.auth.schemas",
+    # Who a place may be for (#374): the course's ages against the student's.
+    "edurima.modules.family.places -> edurima.modules.auth.managed",
+    "edurima.modules.family.places -> edurima.modules.catalog.young",
+    "edurima.modules.billing.service -> edurima.modules.auth.managed",
+    "edurima.modules.billing.service -> edurima.modules.family.places",
+    "edurima.modules.billing.students -> edurima.modules.auth.managed",
+    "edurima.modules.billing.students -> edurima.modules.auth.service",
+    "edurima.modules.billing.students -> edurima.modules.family.places",
+    "edurima.modules.billing.students -> edurima.modules.family.service",
+    "edurima.modules.billing.students -> edurima.modules.learning.lessons",
+    "edurima.modules.cohorts.student_router -> edurima.modules.auth.managed",
+    "edurima.modules.cohorts.student_router -> edurima.modules.family.places",
+    # Rules for students aged 9 to 17 (#375).
+    "edurima.modules.cohorts.student_router -> edurima.modules.family.service",
+    "edurima.modules.community.access -> edurima.modules.family.service",
+    "edurima.modules.family.service -> edurima.modules.auth.service",
+    "edurima.modules.family.privacy -> edurima.modules.auth.managed",
+    # Password and username rules are the same everywhere.
+    "edurima.modules.family.schemas -> edurima.modules.auth.schemas",
+    # A guardian's view of one child (#378): read from the modules that own the data.
+    "edurima.modules.reports.schemas -> edurima.modules.cohorts.attendance",
+    "edurima.modules.reports.service -> edurima.modules.catalog.service",
+    "edurima.modules.reports.service -> edurima.modules.cohorts.attendance",
+    "edurima.modules.reports.service -> edurima.modules.cohorts.service",
+    "edurima.modules.reports.service -> edurima.modules.exercises.service",
+    "edurima.modules.reports.service -> edurima.modules.learning.progress",
+    "edurima.modules.reports.service -> edurima.modules.learning.service",
+    "edurima.modules.reports.service -> edurima.modules.points.service",
+    "edurima.modules.reports.router -> edurima.modules.auth.managed",
+    "edurima.modules.reports.weekly -> edurima.modules.auth.managed",
+    "edurima.modules.reports.weekly -> edurima.modules.auth.service",
+    "edurima.modules.reports.weekly -> edurima.modules.catalog.service",
+    "edurima.modules.reports.weekly -> edurima.modules.cohorts.attendance",
+    "edurima.modules.reports.weekly -> edurima.modules.cohorts.service",
+    "edurima.modules.reports.weekly -> edurima.modules.exercises.service",
+    "edurima.modules.reports.weekly -> edurima.modules.learning.progress",
+    "edurima.modules.reports.weekly -> edurima.modules.points.service",
+    # Organisations and agreements (#381): the agreed courses, and audited admin changes.
+    "edurima.modules.organisations.agreements -> edurima.modules.catalog.service",
+    "edurima.modules.organisations.admin_router -> edurima.modules.admin.service",
+    "edurima.modules.organisations.admin_router -> edurima.modules.auth.deps",
+    # Projects with organisations (#385): admin only, audited, with files in storage.
+    "edurima.modules.organisations.projects_router -> edurima.modules.admin.service",
+    "edurima.modules.organisations.projects_router -> edurima.modules.auth.deps",
+    "edurima.modules.organisations.projects_router -> edurima.modules.media.service",
+    # Classes and people (#382): accounts, ages and consent stay with their modules.
+    "edurima.modules.organisations.schemas -> edurima.modules.auth.schemas",
+    "edurima.modules.organisations.permissions -> edurima.modules.auth.deps",
+    "edurima.modules.organisations.router -> edurima.modules.admin.service",
+    "edurima.modules.organisations.classes -> edurima.modules.auth.managed",
+    "edurima.modules.organisations.classes -> edurima.modules.catalog.service",
+    "edurima.modules.organisations.people -> edurima.modules.auth.managed",
+    "edurima.modules.organisations.people -> edurima.modules.auth.service",
+    "edurima.modules.organisations.seats -> edurima.modules.auth.service",
+    "edurima.modules.organisations.people -> edurima.modules.family.places",
+    "edurima.modules.organisations.people -> edurima.modules.family.service",
+    "edurima.modules.organisations.privacy -> edurima.modules.auth.managed",
+    # Access through a class (#383): learning answers for everybody who asks, and
+    # the admin links a class to a private group.
+    "edurima.modules.learning.service -> edurima.modules.organisations.access",
+    "edurima.modules.organisations.classes -> edurima.modules.cohorts.service",
+    # The school's dashboard (#384) collects numbers from the modules that own them.
+    "edurima.modules.organisations.progress -> edurima.modules.auth.managed",
+    "edurima.modules.organisations.progress -> edurima.modules.catalog.service",
+    "edurima.modules.organisations.progress -> edurima.modules.cohorts.attendance",
+    "edurima.modules.organisations.progress -> edurima.modules.exercises.service",
+    "edurima.modules.organisations.progress -> edurima.modules.learning.lessons",
+    "edurima.modules.organisations.progress -> edurima.modules.learning.progress",
     # Every module's router may use auth's dependencies (login, roles, CSRF, rate limits).
     "edurima.modules.*.router -> edurima.modules.auth.deps",
 ]

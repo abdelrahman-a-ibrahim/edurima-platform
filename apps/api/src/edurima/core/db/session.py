@@ -18,6 +18,7 @@ from sqlalchemy.ext.asyncio import (
 )
 
 from edurima.core.config import Settings
+from edurima.core.db import rls  # noqa: F401 (every session names its tenant to PostgreSQL)
 
 
 @dataclass

@@ -58,3 +58,6 @@ class Video(IdMixin, TimestampMixin, TenantMixin, Base):
     # AES-128 key of the segments. The segments are in the bucket and the key is
     # here: a leak of only one of the two shows no video. Only the API hands it out.
     content_key: Mapped[bytes | None] = mapped_column(LargeBinary)
+    # Secret of the invisible watermark (#165). Set: every segment exists in two
+    # versions, and each viewer gets their own mix.
+    mark_key: Mapped[bytes | None] = mapped_column(LargeBinary)

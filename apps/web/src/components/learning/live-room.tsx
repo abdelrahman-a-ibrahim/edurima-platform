@@ -118,7 +118,17 @@ export function LiveRoom({
         lang: locale,
         width: "100%",
         height: "100%",
-        configOverwrite: { prejoinPageEnabled: true, disableDeepLinking: true },
+        configOverwrite: {
+          prejoinPageEnabled: true,
+          disableDeepLinking: true,
+          // Ages 9 to 17 (#375): camera and microphone start off, no private chat. These
+          // are room settings; the short name comes from the API, inside the ticket.
+          ...(data.young && {
+            startWithVideoMuted: true,
+            startWithAudioMuted: true,
+            remoteVideoMenu: { disablePrivateChat: "all" },
+          }),
+        },
       });
       meeting.current = jitsi;
       setState({ kind: "live" });

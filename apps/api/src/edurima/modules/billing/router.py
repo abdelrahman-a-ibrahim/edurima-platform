@@ -5,7 +5,7 @@ endpoints additionally require the ``admin`` role.
 """
 
 from dataclasses import asdict
-from typing import Annotated
+from typing import Annotated, Literal
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Header, Query, Request
@@ -14,7 +14,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
 from edurima.core.db.deps import ReadSession, WriteSession
-from edurima.core.errors import UnauthorizedError
+from edurima.core.errors import BadRequestError, UnauthorizedError
 from edurima.core.logging import get_logger
 from edurima.core.storage import Storage
 from edurima.core.tenancy import current_tenant
@@ -28,23 +28,28 @@ from edurima.modules.auth.deps import (
     require_role,
 )
 from edurima.modules.auth.service import UserContact, get_user_contact, get_user_contacts
-from edurima.modules.billing import coupons_admin, proofs, service
+from edurima.modules.billing import coupons_admin, items, proofs, service, students
 from edurima.modules.billing.models import ORDER_STATUSES, Coupon, Order
+from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.schemas import (
     AdminCouponIn,
     AdminCouponOut,
     AdminCouponPatch,
     AdminOrderOut,
+    AskGuardianIn,
     CheckoutIn,
+    CheckoutStudentsOut,
     MarkPaidOut,
     OrderItemOut,
     OrderOut,
+    PayIn,
     PaymentOut,
     PaymentReferenceIn,
     ProofConfirmIn,
     ProofUploadIn,
     ProofUploadOut,
     ProofViewOut,
+    SeriesQuoteOut,
 )
 
 router = APIRouter(tags=["billing"])
@@ -71,8 +76,8 @@ def _payment(order: Order, settings: Settings) -> PaymentOut | None:
 
 
 async def _item_out(session: AsyncSession, order: Order) -> OrderItemOut | None:
-    """Describe the bought cohort (name and course title) for the order pages."""
-    item = await service.describe_item(session, order)
+    """Describe what was bought (titles and groups) for the order pages."""
+    item = (await items.describe_orders(session, [order])).get(order.id)
     return OrderItemOut(**asdict(item)) if item else None
 
 
@@ -85,6 +90,7 @@ async def _order_out(session: AsyncSession, order: Order, settings: Settings) ->
         item_id=order.item_id,
         currency=order.currency,
         subtotal_minor=order.subtotal_minor,
+        credit_minor=order.credit_minor,
         discount_minor=order.discount_minor,
         amount_minor=order.amount_minor,
         provider=order.provider,
@@ -92,8 +98,10 @@ async def _order_out(session: AsyncSession, order: Order, settings: Settings) ->
         proof_status=order.proof_status,
         expires_at=order.expires_at,
         paid_at=order.paid_at,
+        can_cancel=service.can_cancel(order),
         payment=_payment(order, settings),
         item=await _item_out(session, order),
+        student_name=await service.student_name(session, order),
     )
 
 
@@ -106,7 +114,7 @@ async def checkout(
     settings: AppSettings,
     idempotency_key: Annotated[str, Header(min_length=8, max_length=80)],
 ) -> OrderOut:
-    """Reserve a seat and return the pending order with payment instructions.
+    """Order a seat, a recorded course or a series; returns the order and how to pay it.
 
     Requires an ``Idempotency-Key`` header: retrying with the same key returns
     the same order instead of creating a second one.
@@ -121,7 +129,10 @@ async def checkout(
         session,
         settings,
         buyer=service.Buyer(contact.user_id, contact.email, contact.full_name),
-        cohort_id=body.cohort_id,
+        item_type=body.item_type,
+        item_id=body.item_id,
+        cohort_ids=set(body.cohort_ids),
+        student_id=body.student_id,
         currency=body.currency,
         provider_name=body.provider,
         coupon_code=body.coupon_code,
@@ -130,12 +141,108 @@ async def checkout(
     return await _order_out(session, outcome.order, settings)
 
 
+@router.get("/checkout/students")
+async def checkout_students(
+    user: CurrentUser,
+    session: ReadSession,
+    settings: AppSettings,
+    cohort_id: UUID | None = None,
+    course_id: UUID | None = None,
+) -> CheckoutStudentsOut:
+    """Who the caller could buy this group or recorded course for, and why not (#374, #403).
+
+    Takes exactly one of the two ids. For display: checkout checks again.
+    """
+    if (cohort_id is None) == (course_id is None):
+        raise BadRequestError("Send cohort_id or course_id, not both.", reason="one_item")
+    line = await students.line_for(session, cohort_id, course_id)
+    return await students.options(session, settings, user.user_id, line)
+
+
+@router.post("/checkout/ask-guardian", status_code=202)
+async def ask_guardian(
+    body: AskGuardianIn,
+    request: Request,
+    user: CurrentUser,
+    session: WriteSession,
+    settings: AppSettings,
+) -> None:
+    """A child asks their guardian, by email, to buy a place or a recorded course (#374)."""
+    await enforce_rate_limit(
+        request, f"ask-guardian:user:{user.user_id}", limit=10, window_seconds=86400
+    )
+    line = await students.line_for(session, body.cohort_id, body.course_id)
+    await students.ask_guardian(session, settings, user.user_id, line)
+
+
+@router.get("/me/series/{series_id}/quote")
+async def series_quote(
+    series_id: UUID,
+    user: CurrentUser,
+    session: ReadSession,
+    currency: Annotated[Literal["EGP", "USD"], Query()] = "EGP",
+) -> SeriesQuoteOut:
+    """What the full series costs the caller, given the courses they already have (#327).
+
+    For display: checkout computes the price again.
+    """
+    item = await items.load(session, "series", series_id, [])
+    price = item.price_egp_minor if currency == "EGP" else item.price_usd_minor
+    paid = await items.paid_before(session, series_id, user.user_id, currency)
+    q = await quote(
+        session,
+        base_price_minor=price,
+        currency=currency,
+        user_id=user.user_id,
+        item_id=series_id,
+        coupon_code=None,
+        paid_before_minor=paid,
+    )
+    return SeriesQuoteOut(
+        currency=currency,
+        price_minor=price,
+        credit_minor=q.credit_minor,
+        amount_minor=q.amount_minor,
+        owned_course_ids=await items.owned_in_series(session, series_id, user.user_id),
+        bought=await items.bought_series(session, series_id, user.user_id),
+    )
+
+
 @router.get("/orders/{order_id}")
 async def get_order(
     order_id: UUID, user: CurrentUser, session: ReadSession, settings: AppSettings
 ) -> OrderOut:
     """Return one of the caller's orders (others' orders look like 404)."""
     order = await service.get_order(session, order_id, user_id=user.user_id)
+    return await _order_out(session, order, settings)
+
+
+@router.post("/orders/{order_id}/pay")
+async def start_payment(
+    order_id: UUID,
+    body: PayIn,
+    request: Request,
+    user: CurrentUser,
+    session: WriteSession,
+    settings: AppSettings,
+) -> PaymentOut:
+    """Open the hosted payment page of a pending order (Paymob, #101).
+
+    Safe to repeat: the same order always gets the same page.
+    """
+    await enforce_rate_limit(request, f"pay:user:{user.user_id}", limit=20, window_seconds=3600)
+    url = await service.start_payment(
+        session, settings, order_id, user_id=user.user_id, locale=body.locale
+    )
+    return PaymentOut(redirect_url=url)
+
+
+@router.post("/orders/{order_id}/cancel")
+async def cancel_order(
+    order_id: UUID, user: CurrentUser, session: WriteSession, settings: AppSettings
+) -> OrderOut:
+    """Cancel an unpaid order and release its seats, e.g. to pay in another way."""
+    order = await service.cancel_order(session, order_id, user_id=user.user_id)
     return await _order_out(session, order, settings)
 
 
@@ -210,15 +317,17 @@ async def admin_payment_proof(
 
 # --- Admin payments queue (#107, part of #111) ------------------------------------------
 def _admin_order_out(
-    o: Order, contacts: dict[UUID, UserContact], items: dict[UUID, service.ItemInfo]
+    o: Order, contacts: dict[UUID, UserContact], names: dict[UUID, items.ItemInfo]
 ) -> AdminOrderOut:
     """One row of the admin orders table."""
     contact = contacts.get(o.user_id)
-    item = items.get(o.item_id)
+    student = contacts.get(o.student_id) if o.student_id else None
+    item = names.get(o.id)
     return AdminOrderOut(
         id=o.id,
         user_id=o.user_id,
         status=o.status,
+        item_type=o.item_type,
         item_id=o.item_id,
         currency=o.currency,
         amount_minor=o.amount_minor,
@@ -232,6 +341,7 @@ def _admin_order_out(
         order_number=service.order_number(o.id),
         customer_name=contact.full_name if contact else None,
         customer_email=contact.email if contact else None,
+        student_name=student.full_name if student else None,
         item=OrderItemOut(**asdict(item)) if item else None,
     )
 
@@ -258,9 +368,11 @@ async def admin_list_orders(
         query = query.where(Order.status == status)
     rows = list(await session.scalars(query.order_by(order_by).limit(limit)))
     # Names, emails and cohort titles in a few batched lookups (not per row).
-    contacts = await get_user_contacts(session, {o.user_id for o in rows})
-    items = await service.describe_items(session, rows)
-    return [_admin_order_out(o, contacts, items) for o in rows]
+    contacts = await get_user_contacts(
+        session, {o.user_id for o in rows} | {o.learner_id for o in rows}
+    )
+    names = await items.describe_orders(session, rows)
+    return [_admin_order_out(o, contacts, names) for o in rows]
 
 
 @router.post("/admin/orders/{order_id}/mark-paid")

@@ -1,10 +1,11 @@
 {% extends "en/base.html" %}
-{% from "macros.html" import button, facts %}
-{% block headline %}Your seat is held. One step left{% endblock %}
+{% from "macros.html" import bought, button, facts %}
+{% block headline %}{% if recorded or contents %}One step left{% else %}Your seat is held. One step left{% endif %}{% endblock %}
 {% block content %}
 <p>Hi {{ name }},</p>
-<p>Your seat is held until <strong>{{ hold_until }}</strong>.</p>
-{{ facts([("Course", course_title), ("Group", cohort_name), ("Group starts", cohort_starts)]) }}
+<p>{% if recorded or contents %}Your order is open until{% else %}Your seat is held until{% endif %} <strong>{{ hold_until }}</strong>.</p>
+{{ facts([("Series" if contents else "Course", course_title), ("Student", student), ("Group", cohort_name), ("Group starts", cohort_starts)]) }}
+{{ bought(contents, "What's included", "Group", "Group starts") }}
 <p>Pay with InstaPay in 3 steps:</p>
 <table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:16px 0;background:#f5f8fc;border-radius:12px;">
   <tr><td style="padding:16px 20px;">

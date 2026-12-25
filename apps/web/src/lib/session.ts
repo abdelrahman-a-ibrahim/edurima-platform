@@ -14,6 +14,7 @@ import type { Locale } from "@/i18n/config";
 
 import { userApi } from "./api/server";
 import type { components } from "./api/schema";
+import { SESSION_HINT_COOKIE } from "./session-gate";
 
 export type CurrentUser = components["schemas"]["UserOut"];
 
@@ -40,9 +41,6 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
 export async function hasRenewableSession(): Promise<boolean> {
   return (await cookies()).has(SESSION_HINT_COOKIE);
 }
-
-/** Cookie whose presence means "a refresh token probably exists". */
-export const SESSION_HINT_COOKIE = "edurima_csrf";
 
 /**
  * Return the logged-in user. Otherwise renew the session silently when
