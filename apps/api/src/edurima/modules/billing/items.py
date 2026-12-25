@@ -32,6 +32,7 @@ from edurima.modules.cohorts.service import (
 )
 from edurima.modules.learning.lessons import get_course_on_sale
 from edurima.modules.learning.service import (
+    end_enrollment,
     grant_cohort_access,
     grant_course_access,
     list_own_cohorts,
@@ -78,6 +79,8 @@ class ItemInfo:
     name_ar: str
     course_title_en: str
     course_title_ar: str
+    # The group or recorded course itself; empty for a series.
+    item_id: UUID | None = None
     # First day of the group, to tell groups apart in emails.
     starts_on: date | None = None
     timezone: str = "Africa/Cairo"
@@ -134,8 +137,9 @@ async def owned_in_series(session: AsyncSession, series_id: UUID, user_id: UUID)
 async def paid_before(session: AsyncSession, series_id: UUID, user_id: UUID, currency: str) -> int:
     """What the student paid, in ``currency``, for courses of the series they still have.
 
-    Only paid orders of a single group or recorded course count. Refunded orders
-    don't, and neither do free or manual enrollments, which have no payment.
+    Only paid orders of a single group or recorded course count, without the part
+    given back since (#421). Refunded orders don't, and neither do free or manual
+    enrollments, which have no payment.
     """
     owned = await owned_in_series(session, series_id, user_id)
     orders = list(
@@ -152,7 +156,11 @@ async def paid_before(session: AsyncSession, series_id: UUID, user_id: UUID, cur
         )
     )
     course_of = await courses_of(session, {o.item_id for o in orders if o.item_type == "cohort"})
-    return sum(o.amount_minor for o in orders if course_of.get(o.item_id, o.item_id) in owned)
+    return sum(
+        o.amount_minor - o.refunded_minor
+        for o in orders
+        if course_of.get(o.item_id, o.item_id) in owned
+    )
 
 
 async def plan(
@@ -339,6 +347,19 @@ async def grant(session: AsyncSession, order: Order, *, source: str) -> None:
         await leave_waitlist(session, item_id, order.learner_id)
 
 
+async def take_back(session: AsyncSession, order: Order, lines: list[Line]) -> None:
+    """Close courses of a paid order and give their seats to the next students (#421).
+
+    Only the enrollment this order made ends: the same course through another
+    order or through a class stays open.
+    """
+    # In the order every checkout locks groups (see ``_seats``).
+    for item_type, item_id in sorted(lines, key=lambda line: line.item_id):
+        await end_enrollment(session, order_id=order.id, item_id=item_id)
+        if item_type == "cohort":
+            await release_seat(session, item_id)
+
+
 # --- Texts -----------------------------------------------------------------------------------
 async def describe(session: AsyncSession, line: Line) -> ItemInfo | None:
     """Names of one group or recorded course; None if it is gone."""
@@ -347,7 +368,9 @@ async def describe(session: AsyncSession, line: Line) -> ItemInfo | None:
         if found is None:
             return None
         young = found.audience == "young"
-        return ItemInfo(found.slug, "", "", found.title_en, found.title_ar, young=young)
+        return ItemInfo(
+            found.slug, "", "", found.title_en, found.title_ar, item_id=line.item_id, young=young
+        )
     try:
         cohort = await get_cohort(session, line.item_id)
     except NotFoundError:
@@ -361,6 +384,7 @@ async def describe(session: AsyncSession, line: Line) -> ItemInfo | None:
         name_ar=cohort.name_ar,
         course_title_en=course.title_en,
         course_title_ar=course.title_ar,
+        item_id=line.item_id,
         starts_on=cohort.starts_on,
         timezone=cohort.timezone,
         young=course.audience == "young",

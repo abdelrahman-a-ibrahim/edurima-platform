@@ -66,7 +66,7 @@ One real student, on a phone with mobile data, in Arabic:
 - [ ] Sign up, confirm the email, and buy a seat with real money by each payment method that is on
 - [ ] The confirmation email arrives; the seat count goes down by one
 - [ ] Join a test lecture together with a computer on another network: sound and picture in both directions ([live-session.md](live-session.md))
-- [ ] Refund the payment; the course closes for that student
+- [ ] Send the money back in the bank app, then record it under Admin → Orders → Paid → "Record a refund"; the course closes for that student and the seat count goes down
 
 Phone and tablet:
 - [ ] The home, course and checkout pages on a real iPhone and a real Android phone

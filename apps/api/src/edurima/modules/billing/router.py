@@ -28,8 +28,8 @@ from edurima.modules.auth.deps import (
     require_role,
 )
 from edurima.modules.auth.service import UserContact, get_user_contact, get_user_contacts
-from edurima.modules.billing import coupons_admin, items, proofs, service, students
-from edurima.modules.billing.models import ORDER_STATUSES, Coupon, Order
+from edurima.modules.billing import coupons_admin, items, proofs, refunds, service, students
+from edurima.modules.billing.models import ORDER_STATUSES, Coupon, Order, OrderRefund
 from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.schemas import (
     AdminCouponIn,
@@ -49,6 +49,9 @@ from edurima.modules.billing.schemas import (
     ProofUploadIn,
     ProofUploadOut,
     ProofViewOut,
+    RefundIn,
+    RefundOut,
+    RefundResultOut,
     SeriesQuoteOut,
 )
 
@@ -83,6 +86,10 @@ async def _item_out(session: AsyncSession, order: Order) -> OrderItemOut | None:
 
 async def _order_out(session: AsyncSession, order: Order, settings: Settings) -> OrderOut:
     """Build the owner's view of an order, including what was bought."""
+    # Most orders have no refund: ask only when there can be one.
+    returned: set[UUID] = set()
+    if order.refunded_minor or order.status in ("paid", "refunded"):
+        returned = refunds.returned_items((await refunds.of_orders(session, {order.id}))[order.id])
     return OrderOut(
         id=order.id,
         status=order.status,
@@ -99,6 +106,8 @@ async def _order_out(session: AsyncSession, order: Order, settings: Settings) ->
         expires_at=order.expires_at,
         paid_at=order.paid_at,
         can_cancel=service.can_cancel(order),
+        refunded_minor=order.refunded_minor,
+        returned_item_ids=sorted(returned),
         payment=_payment(order, settings),
         item=await _item_out(session, order),
         student_name=await service.student_name(session, order),
@@ -317,7 +326,10 @@ async def admin_payment_proof(
 
 # --- Admin payments queue (#107, part of #111) ------------------------------------------
 def _admin_order_out(
-    o: Order, contacts: dict[UUID, UserContact], names: dict[UUID, items.ItemInfo]
+    o: Order,
+    contacts: dict[UUID, UserContact],
+    names: dict[UUID, items.ItemInfo],
+    given_back: list[OrderRefund],
 ) -> AdminOrderOut:
     """One row of the admin orders table."""
     contact = contacts.get(o.user_id)
@@ -343,6 +355,8 @@ def _admin_order_out(
         customer_email=contact.email if contact else None,
         student_name=student.full_name if student else None,
         item=OrderItemOut(**asdict(item)) if item else None,
+        refunded_minor=o.refunded_minor,
+        refunds=[RefundOut.model_validate(r, from_attributes=True) for r in given_back],
     )
 
 
@@ -372,7 +386,8 @@ async def admin_list_orders(
         session, {o.user_id for o in rows} | {o.learner_id for o in rows}
     )
     names = await items.describe_orders(session, rows)
-    return [_admin_order_out(o, contacts, names) for o in rows]
+    given_back = await refunds.of_orders(session, {o.id for o in rows})
+    return [_admin_order_out(o, contacts, names, given_back[o.id]) for o in rows]
 
 
 @router.post("/admin/orders/{order_id}/mark-paid")
@@ -405,6 +420,52 @@ async def admin_mark_paid(
             after=snapshot(order, fields),
         )
     return MarkPaidOut(changed=changed, status=order.status)
+
+
+@router.post("/admin/orders/{order_id}/refund")
+async def admin_refund(
+    order_id: UUID,
+    body: RefundIn,
+    request: Request,
+    admin: AdminUser,
+    session: WriteSession,
+    idempotency_key: Annotated[str, Header(min_length=8, max_length=80)],
+) -> RefundResultOut:
+    """Record money that was already given back, and close the courses it was for (#421).
+
+    This doesn't move money. A repeated request with the same ``Idempotency-Key``
+    changes nothing.
+    """
+    order, done = await refunds.record_refund(
+        session,
+        order_id,
+        refunds.Refund(
+            amount_minor=body.amount_minor,
+            reason=body.reason,
+            reference=(body.reference or "").strip() or None,
+            item_ids=frozenset(body.item_ids),
+        ),
+        idempotency_key=idempotency_key,
+    )
+    # A repeated click leaves one entry.
+    if done:
+        await audit(
+            session,
+            request,
+            admin,
+            action="order.refund",
+            target_type="order",
+            target_id=order_id,
+            before={"refunded_minor": order.refunded_minor - body.amount_minor},
+            after={
+                "refunded_minor": order.refunded_minor,
+                "currency": order.currency,
+                "status": order.status,
+                "reason": body.reason,
+                "closed": sorted(str(x) for x in body.item_ids),
+            },
+        )
+    return RefundResultOut(changed=done, status=order.status, refunded_minor=order.refunded_minor)
 
 
 # ---------------------------------------------------------------- Coupons (#115)

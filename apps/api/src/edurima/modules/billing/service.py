@@ -450,6 +450,8 @@ async def mark_paid(
         select(Order)
         .where(Order.tenant_id == current_tenant(), Order.id == order_id)
         .with_for_update()
+        # Read again even if the caller loaded it: another admin may have just confirmed it.
+        .execution_options(populate_existing=True)
     )
     if order is None:
         raise NotFoundError("Order not found.")

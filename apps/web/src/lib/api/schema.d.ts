@@ -1036,6 +1036,29 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/orders/{order_id}/refund": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Refund
+         * @description Record money that was already given back, and close the courses it was for (#421).
+         *
+         *     This doesn't move money. A repeated request with the same ``Idempotency-Key``
+         *     changes nothing.
+         */
+        post: operations["admin_refund_admin_orders__order_id__refund_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/organisations": {
         parameters: {
             query?: never;
@@ -4925,6 +4948,16 @@ export interface components {
             provider: string;
             /** Provider Ref */
             provider_ref: string | null;
+            /**
+             * Refunded Minor
+             * @default 0
+             */
+            refunded_minor: number;
+            /**
+             * Refunds
+             * @default []
+             */
+            refunds: components["schemas"]["RefundOut"][];
             /** Status */
             status: string;
             /** Student Name */
@@ -7746,6 +7779,8 @@ export interface components {
             course_title_ar: string;
             /** Course Title En */
             course_title_en: string;
+            /** Item Id */
+            item_id?: string | null;
             /** Name Ar */
             name_ar: string;
             /** Name En */
@@ -7797,6 +7832,16 @@ export interface components {
             proof_status?: string | null;
             /** Provider */
             provider: string;
+            /**
+             * Refunded Minor
+             * @default 0
+             */
+            refunded_minor: number;
+            /**
+             * Returned Item Ids
+             * @default []
+             */
+            returned_item_ids: string[];
             /** Status */
             status: string;
             /** Student Name */
@@ -8648,6 +8693,57 @@ export interface components {
             renew_after: string;
             /** Url */
             url: string;
+        };
+        /**
+         * RefundIn
+         * @description Money the admin already returned, and the courses to close with it (#421).
+         */
+        RefundIn: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Item Ids
+             * @default []
+             */
+            item_ids: string[];
+            /**
+             * Reason
+             * @enum {string}
+             */
+            reason: "window" | "not_delivered" | "goodwill" | "other";
+            /** Reference */
+            reference?: string | null;
+        };
+        /**
+         * RefundOut
+         * @description One recorded refund.
+         */
+        RefundOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Item Ids */
+            item_ids: string[];
+            /** Reason */
+            reason: string;
+            /** Reference */
+            reference: string | null;
+        };
+        /**
+         * RefundResultOut
+         * @description The order after a refund.
+         */
+        RefundResultOut: {
+            /** Changed */
+            changed: boolean;
+            /** Refunded Minor */
+            refunded_minor: number;
+            /** Status */
+            status: string;
         };
         /**
          * ReportIn
@@ -11437,6 +11533,43 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProofViewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_refund_admin_orders__order_id__refund_post: {
+        parameters: {
+            query?: never;
+            header: {
+                "idempotency-key": string;
+            };
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RefundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RefundResultOut"];
                 };
             };
             /** @description Validation Error */

@@ -1,0 +1,27 @@
+أهلًا {{ name }}،
+
+{% if amount %}أعدنا {{ amount }} إلى وسيلة الدفع التي استخدمتها. قد يستغرق ظهور المبلغ في حسابك حتى 10 أيام عمل.{% else %}حدّثنا طلبك.{% endif %}
+
+
+رقم الطلب: {{ order_number }}
+{% if amount %}
+المبلغ المُعاد: {{ amount }}
+{% endif %}
+{% if reference %}
+مرجع التحويل: {{ reference }}
+{% endif %}
+{% if student %}
+الطالب: {{ student }}
+{% endif %}
+{% if closed %}
+
+أُغلق مع هذا الطلب:
+{% for x in closed %}
+- {{ x.course_title }}{% if x.cohort_name %} (المجموعة: {{ x.cohort_name }}){% endif %}
+
+{% endfor %}
+{% endif %}
+
+افتح طلبك: {{ link }}
+
+هل هناك خطأ؟ راسلنا من صفحة الطلب.

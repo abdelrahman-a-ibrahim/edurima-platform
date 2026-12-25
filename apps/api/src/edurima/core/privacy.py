@@ -62,11 +62,13 @@ async def erase_user_data(session: AsyncSession, user_id: UUID) -> list[str]:
 
 
 def as_json(value: Any) -> Any:
-    """Make a column value JSON-ready: datetimes as ISO 8601, UUIDs as strings."""
+    """Make a column value JSON-ready: datetimes as ISO 8601, UUIDs as strings, lists too."""
     if isinstance(value, datetime):
         return value.isoformat()
     if isinstance(value, UUID):
         return str(value)
+    if isinstance(value, list):
+        return [as_json(item) for item in value]
     return value
 
 

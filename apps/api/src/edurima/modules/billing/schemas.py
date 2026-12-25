@@ -122,6 +122,8 @@ class OrderItemOut(BaseModel):
     # Title of the course, or of the series.
     course_title_en: str
     course_title_ar: str
+    # The group or recorded course itself; null for a series.
+    item_id: UUID | None = None
     # For ages 9 to 17: a recorded one has its page in Edurima NextGen (#403).
     young: bool = False
     # A series: the courses in this order, each with its group. Empty otherwise.
@@ -149,6 +151,9 @@ class OrderOut(BaseModel):
     paid_at: datetime | None
     # Unpaid and no payment started: the student may cancel it.
     can_cancel: bool
+    # Given back so far, and the groups and recorded courses closed with it (#421).
+    refunded_minor: int = 0
+    returned_item_ids: list[UUID] = []
     payment: PaymentOut | None
     # None only if the item no longer exists.
     item: OrderItemOut | None = None
@@ -191,6 +196,43 @@ class AskGuardianIn(BaseModel):
         return self
 
 
+class RefundIn(BaseModel):
+    """Money the admin already returned, and the courses to close with it (#421)."""
+
+    # In minor units; 0 closes courses without giving money back.
+    amount_minor: Annotated[int, Field(ge=0, le=100_000_000)]
+    reason: Literal["window", "not_delivered", "goodwill", "other"]
+    reference: Annotated[str, Field(max_length=120)] | None = None
+    # Groups and recorded courses of the order that close now.
+    item_ids: Annotated[list[UUID], Field(max_length=50)] = []
+
+    @model_validator(mode="after")
+    def _does_something(self) -> Self:
+        """Refuse a refund that returns nothing and closes nothing."""
+        if self.amount_minor == 0 and not self.item_ids:
+            raise ValueError("Send an amount, courses to close, or both.")
+        return self
+
+
+class RefundOut(BaseModel):
+    """One recorded refund."""
+
+    amount_minor: int
+    reason: str
+    reference: str | None
+    item_ids: list[UUID]
+    created_at: datetime
+
+
+class RefundResultOut(BaseModel):
+    """The order after a refund."""
+
+    # False: this refund was already recorded (a repeated click).
+    changed: bool
+    status: str
+    refunded_minor: int
+
+
 class AdminOrderOut(BaseModel):
     """An order as an admin sees it in the payments queue."""
 
@@ -215,6 +257,9 @@ class AdminOrderOut(BaseModel):
     # The child it is for; null when the payer is the student.
     student_name: str | None = None
     item: OrderItemOut | None = None
+    # Money given back so far, oldest first (#421).
+    refunded_minor: int = 0
+    refunds: list[RefundOut] = []
 
 
 class MarkPaidOut(BaseModel):

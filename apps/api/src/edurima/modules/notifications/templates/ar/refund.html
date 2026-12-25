@@ -1,0 +1,11 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import bought, button, facts %}
+{% block headline %}{% if amount %}أعدنا إليك المبلغ{% else %}تغيّر طلبك{% endif %}{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>{% if amount %}أعدنا {{ amount }} إلى وسيلة الدفع التي استخدمتها. قد يستغرق ظهور المبلغ في حسابك حتى 10 أيام عمل.{% else %}حدّثنا طلبك.{% endif %}</p>
+{{ facts([("رقم الطلب", order_number), ("المبلغ المُعاد", amount), ("مرجع التحويل", reference), ("الطالب", student)]) }}
+{{ bought(closed, "أُغلق مع هذا الطلب", "المجموعة", "بداية المجموعة") }}
+{{ button(link, "افتح طلبك") }}
+<p style="font-size:13px;color:#5b6b80;">هل هناك خطأ؟ راسلنا من صفحة الطلب.</p>
+{% endblock %}

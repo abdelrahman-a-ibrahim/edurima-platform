@@ -138,6 +138,7 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
       : statusView(order, locale, t);
   const recorded = order.item_type === "course";
   const series = order.item_type === "series";
+  const refunded = order.refunded_minor ?? 0;
   // A guardian's order: the course is in the child's account, not in this one (#403).
   const forChild = recorded && Boolean(order.student_name);
   const youngPage = recorded && order.item?.young;
@@ -224,6 +225,10 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
                               {ar ? x.name_ar : x.name_en}
                             </span>
                           )}
+                          {/* Given back on its own (#421). */}
+                          {x.item_id && order.returned_item_ids?.includes(x.item_id) && (
+                            <span className="text-ink-muted block">{t.checkout.closedCourse}</span>
+                          )}
                         </li>
                       ))}
                     </ul>
@@ -262,6 +267,13 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
           <dd className="font-display text-lg font-extrabold">
             {formatMoney(order.amount_minor, order.currency, locale)}
           </dd>
+          {/* Given back so far (#421). */}
+          {refunded > 0 && (
+            <>
+              <dt className="text-ink-muted">{t.checkout.refundedAmount}</dt>
+              <dd>{formatMoney(refunded, order.currency, locale)}</dd>
+            </>
+          )}
           <dt className="text-ink-muted">{t.checkout.orderNumber}</dt>
           <dd className="font-mono">
             <bdi dir="ltr">{orderNumber(order)}</bdi>
@@ -294,7 +306,7 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
         {(order.status === "failed" || (order.status === "expired" && !late)) && (
           <ButtonLink href={coursePath}>{t.checkout.tryAgain}</ButtonLink>
         )}
-        {order.status !== "paid" && (
+        {(order.status !== "paid" || refunded > 0) && (
           <ButtonLink
             href={`mailto:${LEGAL_EMAIL}?subject=${orderNumber(order)}`}
             variant="secondary"

@@ -11,6 +11,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `handlers.py`: jobs `notifications.send_verification_email` `notifications.send_password_reset_email` and `notifications.send_password_changed_email`.
 - `notifications.send_own_email` (event `auth.own_email_requested`: the link that makes an account its student's own) and `notifications.send_grown_up` (enqueued by `family`: tells a guardian that the student is 18, #412).
 - `notifications.send_session_reminder` (enqueued by `cohorts`, 24 h and 1 h).
+- `notifications.send_refund` (enqueued by `billing` when an admin records a refund, #421): the amount, the transfer reference and the courses that closed.
 - `notifications.send_payment_receipt` (enqueued by `billing` when a payment is confirmed; one per order, #114). It doubles as the cohort welcome: it lists the lecture schedule in the cohort's time zone (#110).
 - `notifications.send_instapay_instructions` (enqueued by `billing` at checkout for InstaPay orders: address, exact amount, reference code, hold deadline, link to the order page; one per order, #110).
 - `notifications.send_recording_available` (template and handler ready; triggered when recordings ship, #30).

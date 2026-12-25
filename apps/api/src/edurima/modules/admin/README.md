@@ -13,7 +13,7 @@ Admin-only endpoints that coordinate other modules through their services (never
 | Append-only | A database trigger refuses `UPDATE`, `DELETE` and `TRUNCATE` on `audit_log` for every role, the app's included. Fixing a wrong change means a new change, which is logged too. |
 | Admin page | `GET /admin/audit-log`: newest first, filter by target kind or one target, keyset paging on the entry id (`before`), 1–200 per page (default 50). Admin role only. |
 
-Audited today: payment confirmations, coupon create and update, course create and update, cohort create and update, lecture create, update and delete. **New admin writes must call `record`**: refunds (#18) and enrollment changes when they are built.
+Audited today: payment confirmations, coupon create and update, course create and update, cohort create and update, lecture create, update and delete. Refunds too (#421). **New admin writes must call `record`.**
 
 ## Public interface
 - `service.record(session, request, actor, *, action, target_type, target_id, before=None, after=None)`: add an entry (flushes; the caller's transaction commits it).

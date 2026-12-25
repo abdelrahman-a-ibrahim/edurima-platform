@@ -198,6 +198,28 @@ async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None
     )
 
 
+@job_handler("notifications.send_refund")
+async def send_refund(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email the payer what was given back and which courses closed (billing, #421)."""
+    locale = payload.get("locale", "ar")
+    amount = payload["amount_minor"]
+    await _send(
+        "refund",
+        payload,
+        {
+            "name": payload["name"],
+            "order_number": payload["order_number"],
+            # Empty when courses closed without money going back.
+            "amount": format_money(amount, payload["currency"], locale) if amount else "",
+            "reference": payload["reference"],
+            # A closed group has no start date to show.
+            "closed": [{**x, "cohort_starts": ""} for x in payload["closed"]],
+            "link": f"{get_settings().web_base_url}/{locale}/orders/{payload['order_id']}",
+            "student": payload["student"],
+        },
+    )
+
+
 @job_handler("notifications.send_instapay_instructions")
 async def send_instapay_instructions(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email how to pay a new InstaPay order (enqueued by billing at checkout, #110)."""
