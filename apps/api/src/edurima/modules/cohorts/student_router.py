@@ -24,6 +24,7 @@ from edurima.modules.auth.service import get_user_contact
 from edurima.modules.catalog.service import get_courses
 from edurima.modules.cohorts import alerts, live, service
 from edurima.modules.cohorts.access import ensure_access, ensure_teaches
+from edurima.modules.cohorts.feedback_router import MyFeedbackOut, my_feedback
 from edurima.modules.cohorts.files_router import SessionFileOut, files_of
 from edurima.modules.cohorts.ics import build_calendar
 from edurima.modules.cohorts.messages_router import CohortMessageOut, messages_of
@@ -52,6 +53,8 @@ class SessionStatusOut(BaseModel):
     has_recording: bool
     # Slides, code and other files of the lecture (#424).
     files: list[SessionFileOut]
+    # The student was there and can say how it was, or did (#437).
+    feedback: MyFeedbackOut | None
 
 
 class MyCohortOut(BaseModel):
@@ -111,11 +114,14 @@ class JoinOut(BaseModel):
 
 
 async def _sessions_out(
-    session: ReadSession, settings: AppSettings, cohort_id: UUID
+    session: ReadSession, settings: AppSettings, cohort_id: UUID, *, student_id: UUID | None
 ) -> list[SessionStatusOut]:
+    """The group's lectures; ``student_id`` is None for its own instructor."""
     out = []
     schedule = await service.get_schedule(session, cohort_id)
-    files = await files_of(session, [info.id for info in schedule])
+    ids = [info.id for info in schedule]
+    files = await files_of(session, ids)
+    feedback = await my_feedback(session, settings, student_id, ids) if student_id else {}
     for info in schedule:
         record = await live.get_session(session, info.id)
         window = live.join_window(record, settings)
@@ -132,6 +138,7 @@ async def _sessions_out(
                 join_reason=window.reason,
                 has_recording=record.recording_key is not None,
                 files=files.get(info.id, []),
+                feedback=feedback.get(info.id),
             )
         )
     return out
@@ -147,6 +154,7 @@ async def my_cohorts(
     cohorts they teach (#255).
     """
     cohort_ids = await list_user_cohorts(session, user.user_id)
+    taught: list[UUID] = []
     if user.role == "instructor":
         taught = await service.taught_cohort_ids(session, user.user_id)
         cohort_ids = [*cohort_ids, *(c for c in taught if c not in cohort_ids)]
@@ -164,7 +172,12 @@ async def my_cohorts(
                 status=cohort.status,
                 timezone=cohort.timezone,
                 app_only=course.app_only,
-                sessions=await _sessions_out(session, settings, cohort.id),
+                sessions=await _sessions_out(
+                    session,
+                    settings,
+                    cohort.id,
+                    student_id=None if cohort.id in taught else user.user_id,
+                ),
                 messages=messages.get(cohort.id, []),
             )
         )

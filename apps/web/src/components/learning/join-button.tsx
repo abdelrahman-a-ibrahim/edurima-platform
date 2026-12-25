@@ -38,7 +38,14 @@ export function JoinButton({
         ? t.learning.cancelled
         : t.learning.joinSoon;
   return (
-    <span aria-disabled className={buttonClass("pill", "cursor-default text-sm opacity-70")}>
+    <span
+      aria-disabled
+      // The sentence takes two lines on the smallest phones instead of pushing the page wide.
+      className={buttonClass(
+        "pill",
+        "cursor-default text-center text-sm whitespace-normal! opacity-70",
+      )}
+    >
       {reason}
     </span>
   );

@@ -187,6 +187,9 @@ ignore_imports = [
     # Messages to a group (#433): its students, their addresses and the course title.
     "edurima.modules.cohorts.messages_router -> edurima.modules.admin.service",
     "edurima.modules.cohorts.messages_router -> edurima.modules.auth.deps",
+    # Who answers about a lecture, and their names for admins (#437).
+    "edurima.modules.cohorts.feedback_router -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.feedback_router -> edurima.modules.auth.service",
     "edurima.modules.cohorts.messages_router -> edurima.modules.auth.service",
     "edurima.modules.cohorts.messages_router -> edurima.modules.catalog.service",
     "edurima.modules.cohorts.messages_router -> edurima.modules.learning.service",

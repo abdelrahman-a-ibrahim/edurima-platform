@@ -1597,6 +1597,42 @@
         "title": "AdminExerciseOut",
         "type": "object"
       },
+      "AdminFeedbackOut": {
+        "description": "One answer with its name, for admins.",
+        "properties": {
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "user_id",
+          "name",
+          "rating",
+          "comment",
+          "updated_at"
+        ],
+        "title": "AdminFeedbackOut",
+        "type": "object"
+      },
       "AdminGameOut": {
         "description": "A game in the admin panel.",
         "properties": {
@@ -6254,6 +6290,29 @@
         "title": "FeedOut",
         "type": "object"
       },
+      "FeedbackIn": {
+        "description": "The student's answer; sending it again replaces it.",
+        "properties": {
+          "comment": {
+            "default": "",
+            "maxLength": 1000,
+            "pattern": "^[^\\x00]*$",
+            "title": "Comment",
+            "type": "string"
+          },
+          "rating": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rating",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "rating"
+        ],
+        "title": "FeedbackIn",
+        "type": "object"
+      },
       "FlaggedAccountOut": {
         "description": "An account that awaits a review.",
         "properties": {
@@ -7551,6 +7610,51 @@
         "title": "LeadReceivedOut",
         "type": "object"
       },
+      "LectureFeedbackOut": {
+        "description": "One lecture for its instructor: never who said what.",
+        "properties": {
+          "answers": {
+            "title": "Answers",
+            "type": "integer"
+          },
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "comments": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Comments",
+            "type": "array"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          },
+          "session_id": {
+            "format": "uuid",
+            "title": "Session Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "session_id",
+          "answers",
+          "needed",
+          "average",
+          "comments"
+        ],
+        "title": "LectureFeedbackOut",
+        "type": "object"
+      },
       "LectureOut": {
         "description": "One live lecture, and whether the student was there.",
         "properties": {
@@ -8243,6 +8347,43 @@
           "next_lesson_id"
         ],
         "title": "MyCourseOut",
+        "type": "object"
+      },
+      "MyFeedbackOut": {
+        "description": "The caller's answer for a lecture they were in.",
+        "properties": {
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "rating": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Rating"
+          },
+          "until": {
+            "format": "date-time",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "open",
+          "until",
+          "rating",
+          "comment"
+        ],
+        "title": "MyFeedbackOut",
         "type": "object"
       },
       "MyInvitationOut": {
@@ -12196,6 +12337,16 @@
             "title": "Duration Minutes",
             "type": "integer"
           },
+          "feedback": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MyFeedbackOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "files": {
             "items": {
               "$ref": "#/components/schemas/SessionFileOut"
@@ -12253,7 +12404,8 @@
           "join_available",
           "join_reason",
           "has_recording",
-          "files"
+          "files",
+          "feedback"
         ],
         "title": "SessionStatusOut",
         "type": "object"
@@ -18329,6 +18481,54 @@
         ]
       }
     },
+    "/admin/sessions/{session_id}/feedback": {
+      "get": {
+        "description": "Every answer with its name, the lowest rating first. Admin only.",
+        "operationId": "admin_session_feedback_admin_sessions__session_id__feedback_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminFeedbackOut"
+                  },
+                  "title": "Response Admin Session Feedback Admin Sessions  Session Id  Feedback Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Session Feedback",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
     "/admin/sessions/{session_id}/recording": {
       "delete": {
         "description": "Remove a lecture's recording and delete the file. Audited.",
@@ -20773,6 +20973,54 @@
         "summary": "Export Class Progress",
         "tags": [
           "organisations"
+        ]
+      }
+    },
+    "/cohorts/{cohort_id}/feedback": {
+      "get": {
+        "description": "Averages and comments of the group's lectures, without names (its staff only).",
+        "operationId": "group_feedback_cohorts__cohort_id__feedback_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LectureFeedbackOut"
+                  },
+                  "title": "Response Group Feedback Cohorts  Cohort Id  Feedback Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Group Feedback",
+        "tags": [
+          "live sessions"
         ]
       }
     },
@@ -24968,6 +25216,60 @@
           }
         },
         "summary": "Download Session File",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/feedback": {
+      "put": {
+        "description": "Rate a lecture the caller was in, or change the answer, within a week of it.",
+        "operationId": "give_feedback_sessions__session_id__feedback_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FeedbackIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyFeedbackOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Give Feedback",
         "tags": [
           "live sessions"
         ]

@@ -21,6 +21,7 @@ const session = (id: string, startsAt: string, status = "scheduled", minutes = 1
   join_reason: "not_open_yet",
   has_recording: false,
   files: [],
+  feedback: null,
 });
 const now = Date.parse("2027-01-24T18:30:00Z");
 

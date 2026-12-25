@@ -17,6 +17,7 @@ from sqlalchemy import (
     ForeignKey,
     Index,
     Integer,
+    SmallInteger,
     String,
     Text,
     UniqueConstraint,
@@ -256,3 +257,28 @@ class SessionAttendance(IdMixin, TimestampMixin, TenantMixin, Base):
     joined_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     # Empty while the person is still in the room (or the leave event was lost).
     left_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SessionFeedback(IdMixin, TimestampMixin, TenantMixin, Base):
+    """What one student thinks of one lecture (#437): a rating and a few words.
+
+    Instructors never see whose it is; admins do.
+    """
+
+    __tablename__ = "session_feedback"
+    __table_args__ = (
+        UniqueConstraint("session_id", "user_id"),
+        CheckConstraint("rating BETWEEN 1 AND 5", name="rating"),
+    )
+
+    session_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("cohort_sessions.id", ondelete="CASCADE")
+    )
+    # Index: a user's answers (personal-data export and erasure).
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    # 1 (bad) to 5 (very good).
+    rating: Mapped[int] = mapped_column(SmallInteger)
+    # Plain text; empty when they gave only a rating.
+    comment: Mapped[str] = mapped_column(Text, default="")
