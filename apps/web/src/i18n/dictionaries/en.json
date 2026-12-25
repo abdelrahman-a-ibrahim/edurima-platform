@@ -169,7 +169,11 @@
     "bad_request_class_missing": "Choose a class first.",
     "conflict_private_group": "A private group can't go on sale or change its course. Only a draft can become private.",
     "conflict_wrong_group": "Choose a private group of this course.",
-    "conflict_no_staff_places": "The agreement has no more places for teachers and managers. Contact us to add some."
+    "conflict_no_staff_places": "The agreement has no more places for teachers and managers. Contact us to add some.",
+    "conflict_adult_student": "This student is an adult now and decides about the account alone.",
+    "conflict_has_email": "This account already has its own email.",
+    "forbidden_not_adult_student": "This is for students of 18 or older who use a guardian's or school's account.",
+    "weak_password_same_as_old": "Choose a new password: somebody else may know the old one."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -296,7 +300,11 @@
     "oldEnough": "I am {n} or older.",
     "oldEnoughRequired": "Tick the box to confirm. A parent or guardian creates accounts for younger students.",
     "ageNote": "To open your own account, with email or Google, you must be {n} or older. Younger students use an account their parent or guardian creates.",
-    "ageNoteLink": "Create an account for my child"
+    "ageNoteLink": "Create an account for my child",
+    "ownTitle": "Make the account yours",
+    "ownBody": "Choose a password that only you know. After this you log in with your email, and nobody else manages the account.",
+    "ownSubmit": "Make it mine",
+    "ownDone": "The account is yours now. Log in with your email and the new password."
   },
   "cohort": {
     "startsOn": "Starts",
@@ -536,7 +544,9 @@
     "seriesComplete": "Get the rest of the series",
     "seriesMissing": "Not in your courses yet",
     "seriesBuy": "View this course",
-    "seriesClosed": "Not open for booking right now"
+    "seriesClosed": "Not open for booking right now",
+    "ownTitle": "You're 18: make this account yours",
+    "ownBody": "Add your own email. Your courses, results and points stay."
   },
   "recording": {
     "title": "Lecture recording",
@@ -1024,7 +1034,13 @@
     "secondStepOn": "On. After your password we ask for a code from your authenticator app.",
     "secondStepNoPassword": "You sign in with Google. Set a password first: with two-step sign-in you log in with your email, the password and a code.",
     "secondStepTurnOff": "Turn off two-step sign-in",
-    "secondStepOffBody": "We'll sign you out on all your devices, and your password alone will open the account. The pages of a school or a company stay closed until you turn it on again."
+    "secondStepOffBody": "We'll sign you out on all your devices, and your password alone will open the account. The pages of a school or a company stay closed until you turn it on again.",
+    "ownTitle": "Make this account yours",
+    "ownBody": "You're 18 or older, so you can stop using your guardian's or school's account. Add your own email and we'll send you a link. Your courses, results and points stay.",
+    "ownEmail": "Your own email",
+    "ownPassword": "Your password now",
+    "ownSubmit": "Send me the link",
+    "ownSent": "If {email} has no Edurima account yet, a link is on its way. It works for 48 hours."
   },
   "adminAudit": {
     "title": "Audit log",
@@ -1697,7 +1713,8 @@
     "newPassword": "New password",
     "yourPassword": "Your own password",
     "download": "Download the data",
-    "safetyLink": "Read the safety and AI rules"
+    "safetyLink": "Read the safety and AI rules",
+    "adult": "An adult now, so decisions about this account are theirs. They can add their own email in Settings; until then you can set a new password for them."
   },
   "adminFamily": {
     "title": "NextGen students",

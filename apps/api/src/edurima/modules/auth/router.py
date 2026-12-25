@@ -536,6 +536,25 @@ async def confirm_password_reset(
     return response
 
 
+@router.post("/auth/own-email/confirm", status_code=status.HTTP_204_NO_CONTENT)
+async def confirm_own_email(
+    body: ResetConfirmIn,
+    request: Request,
+    response: Response,
+    session: WriteSession,
+    settings: AppSettings,
+) -> Response:
+    """The link that makes an account its student's own: a new password goes with it (#412)."""
+    ip = client_ip(request, settings)
+    await enforce_rate_limit(request, f"own-email-confirm:ip:{ip}", limit=10, window_seconds=HOUR)
+    await service.confirm_own_email(
+        session, settings, token=body.token, new_password=body.new_password
+    )
+    response.status_code = status.HTTP_204_NO_CONTENT
+    _clear_session_cookies(response, settings)
+    return response
+
+
 @router.post("/auth/password/change", status_code=status.HTTP_204_NO_CONTENT)
 async def change_password(
     body: PasswordChangeIn,

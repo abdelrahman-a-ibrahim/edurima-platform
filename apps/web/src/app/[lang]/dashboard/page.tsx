@@ -39,6 +39,7 @@ import { cn } from "@/lib/cn";
 import { formatDate, formatNumber, formatTime, interpolate } from "@/lib/format";
 import { endsAt, type MyCohort, nextLecture, upcoming } from "@/lib/learning";
 import { getMyCohorts, getMyCourses, getMySeries, requestTime } from "@/lib/learning";
+import { canOwnAccount } from "@/lib/family-server";
 import { getMyExercises } from "@/lib/exercises";
 import { getMyClasses } from "@/lib/organisations";
 import { getMyPoints } from "@/lib/points";
@@ -182,6 +183,8 @@ async function Dashboard({ locale }: { locale: Locale }) {
     getMyPoints(),
     getMyClasses(),
   ]);
+  // A student of 18 can stop using a guardian's or school's account (#412).
+  const canOwn = user.managed && (await canOwnAccount());
   const firstName = user.full_name.split(" ")[0] ?? user.full_name;
   const now = requestTime();
 
@@ -192,6 +195,15 @@ async function Dashboard({ locale }: { locale: Locale }) {
       {isAvailable("community") && !user.managed && (
         <Link href={`/${locale}/community`} className="mt-2 inline-block font-semibold underline">
           {t.community.fromDashboard}
+        </Link>
+      )}
+      {canOwn && (
+        <Link
+          href={`/${locale}/settings#own-account`}
+          className="border-ink bg-surface mt-6 flex flex-col rounded-2xl border-2 p-4 shadow-[var(--shadow-chunky-sm)] transition hover:-translate-y-0.5"
+        >
+          <span className="font-display text-lg font-bold">{t.learning.ownTitle}</span>
+          <span className="text-ink-muted text-sm">{t.learning.ownBody}</span>
         </Link>
       )}
     </header>

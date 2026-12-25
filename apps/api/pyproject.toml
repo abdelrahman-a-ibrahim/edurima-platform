@@ -284,6 +284,9 @@ ignore_imports = [
     "edurima.modules.exercises.router -> edurima.modules.points.service",
     # Children's accounts (#373): auth keeps the account, family the age and consent.
     "edurima.modules.family.service -> edurima.modules.auth.managed",
+    "edurima.modules.family.handover -> edurima.modules.auth.managed",
+    "edurima.modules.family.handover -> edurima.modules.auth.service",
+    "edurima.modules.family.router -> edurima.modules.auth.schemas",
     # Who a place may be for (#374): the course's ages against the student's.
     "edurima.modules.family.places -> edurima.modules.auth.managed",
     "edurima.modules.family.places -> edurima.modules.catalog.young",

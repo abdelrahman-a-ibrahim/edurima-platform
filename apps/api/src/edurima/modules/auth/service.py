@@ -20,11 +20,12 @@ from typing import Any
 from uuid import UUID
 
 from sqlalchemy import delete, distinct, func, select, update
+from sqlalchemy.exc import IntegrityError
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
 from edurima.core.config import Settings
-from edurima.core.errors import AppError, UnauthorizedError
+from edurima.core.errors import AppError, ConflictError, UnauthorizedError
 from edurima.core.ids import new_id
 from edurima.core.logging import get_logger
 from edurima.core.observability import LOGIN_FAILURES, SHARING_ALERTS, STAFF_NEW_LOCATIONS
@@ -225,7 +226,7 @@ async def validate_password(settings: Settings, password: str, email: str) -> No
 
 
 async def _issue_one_time_token(
-    session: AsyncSession, user: User, purpose: str, ttl: timedelta
+    session: AsyncSession, user: User, purpose: str, ttl: timedelta, *, email: str | None = None
 ) -> str:
     """Create a new single-use token for ``user`` and invalidate older ones.
 
@@ -250,6 +251,7 @@ async def _issue_one_time_token(
             purpose=purpose,
             token_hash=hash_token(token),
             expires_at=_now() + ttl,
+            email=email,
         )
     )
     await session.flush()
@@ -257,7 +259,14 @@ async def _issue_one_time_token(
 
 
 async def _consume_one_time_token(session: AsyncSession, token: str, purpose: str) -> User:
-    """Validate and use up a token; return its user.
+    """Validate and use up a token; return its user."""
+    return (await _consume_token(session, token, purpose))[0]
+
+
+async def _consume_token(
+    session: AsyncSession, token: str, purpose: str
+) -> tuple[User, OneTimeToken]:
+    """Validate and use up a token; return its user and the token's row.
 
     Raises:
         InvalidTokenError: Unknown, expired, already used, or wrong purpose.
@@ -278,7 +287,7 @@ async def _consume_one_time_token(session: AsyncSession, token: str, purpose: st
     user = await session.get(User, record.user_id)
     if user is None or not user.is_active:
         raise InvalidTokenError()
-    return user
+    return user, record
 
 
 async def _send_verification(session: AsyncSession, user: User) -> None:
@@ -1077,6 +1086,74 @@ async def confirm_password_reset(
     # A reset usually means the old password may be compromised: end all sessions.
     await logout_everywhere(session, user.id)
     await _announce_password_changed(session, user)
+
+
+# --- An account becomes its student's own (#412) ---------------------------------------
+async def request_own_email(
+    session: AsyncSession, *, user_id: UUID, email: str, password: str
+) -> None:
+    """Email a link to the address that a grown-up student wants for their account.
+
+    An address that already has an account gets nothing, and the caller can't
+    tell. The ``family`` module has checked the age.
+
+    Raises:
+        UnauthorizedError: The account is gone or disabled.
+        WrongPasswordError: ``password`` is wrong.
+        ConflictError: The account has an email already (``has_email``).
+    """
+    user = await _user_with_password(session, user_id, password)
+    if user.email is not None:
+        raise ConflictError("This account has an email.", reason="has_email")
+    if await _user_by_email(session, email) is not None:
+        return
+    token = await _issue_one_time_token(session, user, "own_email", VERIFY_TTL, email=email)
+    await publish_event(
+        session,
+        "auth.own_email_requested",
+        {
+            "user_id": str(user.id),
+            "email": email,
+            "name": user.full_name,
+            "locale": user.locale,
+            "token": token,
+            "expires_hours": int(VERIFY_TTL.total_seconds() // 3600),
+        },
+    )
+
+
+async def confirm_own_email(
+    session: AsyncSession, settings: Settings, *, token: str, new_password: str
+) -> None:
+    """Give the account its email and a new password; nobody else owns it from now on.
+
+    The guardian or school may know the old password, so the student chooses
+    another and every session ends.
+
+    Raises:
+        InvalidTokenError: Unknown, expired or used, or the address got an account since.
+        WeakPasswordError: The password is too easy to guess, or is the old one
+            (``same_as_old``).
+    """
+    user, record = await _consume_token(session, token, "own_email")
+    if user.email is not None or record.email is None:
+        raise InvalidTokenError()
+    if user.password_hash is not None and verify_password(user.password_hash, new_password):
+        raise WeakPasswordError("Choose a new password.", reason="same_as_old")
+    await validate_password(settings, new_password, record.email)
+    user.email = record.email
+    user.email_verified_at = _now()
+    user.guardian_id = None
+    user.school_account = False
+    user.awaiting_consent = False
+    user.password_hash = hash_password(new_password)
+    try:
+        await session.flush()
+    except IntegrityError as error:
+        # Somebody signed up with the address after the link was sent.
+        raise InvalidTokenError() from error
+    await logout_everywhere(session, user.id)
+    log.info("account_handed_over", user_id=str(user.id))
 
 
 async def _announce_password_changed(session: AsyncSession, user: User) -> None:

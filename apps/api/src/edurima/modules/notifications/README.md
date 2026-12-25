@@ -9,6 +9,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `mailer.py`: `Mailer` port with `SmtpMailer` (Mailpit locally, Brevo in production, any SMTP relay later) and `MemoryMailer` (tests). Multipart text + HTML.
 - `render.py`: Jinja2 templates per language (`templates/en`, `templates/ar`), RTL layout for Arabic, autoescaping, strict variables, subjects per language.
 - `handlers.py`: jobs `notifications.send_verification_email` `notifications.send_password_reset_email` and `notifications.send_password_changed_email`.
+- `notifications.send_own_email` (event `auth.own_email_requested`: the link that makes an account its student's own) and `notifications.send_grown_up` (enqueued by `family`: tells a guardian that the student is 18, #412).
 - `notifications.send_session_reminder` (enqueued by `cohorts`, 24 h and 1 h).
 - `notifications.send_payment_receipt` (enqueued by `billing` when a payment is confirmed; one per order, #114). It doubles as the cohort welcome: it lists the lecture schedule in the cohort's time zone (#110).
 - `notifications.send_instapay_instructions` (enqueued by `billing` at checkout for InstaPay orders: address, exact amount, reference code, hold deadline, link to the order page; one per order, #110).
@@ -32,7 +33,7 @@ Every template has HTML and plain-text versions in `templates/en` and `templates
 None for other modules. Publish an event instead (see [events catalogue](../../../../../../docs/architecture/events.md)).
 
 ## Connections
-- Subscribes to: `auth.verification_requested`, `auth.password_reset_requested`, `auth.password_changed`, `auth.second_step_changed`, `leads.received`.
+- Subscribes to: `auth.verification_requested`, `auth.password_reset_requested`, `auth.password_changed`, `auth.own_email_requested`, `auth.second_step_changed`, `leads.received`.
 - Depends on: `edurima.core` (queue registry, config); an SMTP relay.
 - Runs in: the worker process (`python -m edurima.worker`), never in API requests.
 

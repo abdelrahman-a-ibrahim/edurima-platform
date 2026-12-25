@@ -135,6 +135,13 @@ CONTEXTS["organisation_invitation"] = {
     "until": "Sun 24 Jan 2027",
     "link": "https://x/y",
 }
+CONTEXTS["own_email"] = CONTEXTS["verify_email"]
+CONTEXTS["grown_up"] = {
+    "name": "Mona",
+    "student": "Omar",
+    "username": "omar",
+    "link": "https://x/y",
+}
 CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}
 CONTEXTS["group_open"] = CONTEXTS["recording_available"]
 CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]

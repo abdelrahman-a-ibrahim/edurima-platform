@@ -4018,6 +4018,10 @@
             "title": "Active",
             "type": "boolean"
           },
+          "adult": {
+            "title": "Adult",
+            "type": "boolean"
+          },
           "age": {
             "title": "Age",
             "type": "integer"
@@ -4059,6 +4063,7 @@
           "username",
           "birth_date",
           "age",
+          "adult",
           "active",
           "consent_at"
         ],
@@ -6260,6 +6265,42 @@
           }
         },
         "title": "HTTPValidationError",
+        "type": "object"
+      },
+      "HandoverIn": {
+        "description": "The address the student wants for the account, with today's password.",
+        "properties": {
+          "email": {
+            "format": "email",
+            "title": "Email",
+            "type": "string"
+          },
+          "password": {
+            "maxLength": 128,
+            "minLength": 1,
+            "title": "Password",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "password"
+        ],
+        "title": "HandoverIn",
+        "type": "object"
+      },
+      "HandoverOut": {
+        "description": "Whether the caller can make the account their own (#412).",
+        "properties": {
+          "available": {
+            "title": "Available",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "available"
+        ],
+        "title": "HandoverOut",
         "type": "object"
       },
       "ImageIn": {
@@ -17188,6 +17229,41 @@
         ]
       }
     },
+    "/auth/own-email/confirm": {
+      "post": {
+        "description": "The link that makes an account its student's own: a new password goes with it (#412).",
+        "operationId": "confirm_own_email_auth_own_email_confirm_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ResetConfirmIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Confirm Own Email",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
     "/auth/password-reset": {
       "post": {
         "description": "Email a reset link (same answer whether or not the email exists).",
@@ -21190,6 +21266,68 @@
         "summary": "Export My Data",
         "tags": [
           "auth"
+        ]
+      }
+    },
+    "/me/handover": {
+      "get": {
+        "description": "Whether the caller is 18 and still uses a guardian's or a school's account (#412).",
+        "operationId": "my_handover_me_handover_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HandoverOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Handover",
+        "tags": [
+          "family"
+        ]
+      },
+      "post": {
+        "description": "Email a link to the student's own address. The answer never says if it has an account.",
+        "operationId": "request_handover_me_handover_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HandoverIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "202": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/StatusOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Request Handover",
+        "tags": [
+          "family"
         ]
       }
     },

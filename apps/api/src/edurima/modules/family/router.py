@@ -15,7 +15,8 @@ from edurima.modules.auth.deps import (
     enforce_rate_limit,
     require_role,
 )
-from edurima.modules.family import places, service
+from edurima.modules.auth.schemas import StatusOut
+from edurima.modules.family import handover, places, service
 from edurima.modules.family.schemas import (
     AdminYoungStudentOut,
     BirthDateIn,
@@ -25,6 +26,8 @@ from edurima.modules.family.schemas import (
     ChildPasswordIn,
     ChildPatch,
     ConsentIn,
+    HandoverIn,
+    HandoverOut,
     RulesOut,
 )
 
@@ -55,6 +58,25 @@ async def set_my_birth_date(
 ) -> None:
     """A student with their own account tells their age, before a course for ages 9 to 17."""
     await places.set_own_birth_date(session, settings, user.user_id, body.birth_date)
+
+
+@router.get("/me/handover")
+async def my_handover(user: CurrentUser, session: ReadSession) -> HandoverOut:
+    """Whether the caller is 18 and still uses a guardian's or a school's account (#412)."""
+    return HandoverOut(available=await handover.is_available(session, user.user_id))
+
+
+@router.post("/me/handover", status_code=status.HTTP_202_ACCEPTED)
+async def request_handover(
+    body: HandoverIn, user: CurrentUser, request: Request, session: WriteSession
+) -> StatusOut:
+    """Email a link to the student's own address. The answer never says if it has an account."""
+    email = str(body.email).lower()
+    # Few tries: the password is checked here, and somebody else's inbox gets the email.
+    await enforce_rate_limit(request, f"handover:user:{user.user_id}", limit=5, window_seconds=HOUR)
+    await enforce_rate_limit(request, f"handover:email:{email}", limit=3, window_seconds=HOUR)
+    await handover.request(session, user.user_id, email=email, password=body.password)
+    return StatusOut(status="accepted")
 
 
 @router.get("/family/children")

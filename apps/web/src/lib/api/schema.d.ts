@@ -1883,6 +1883,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/auth/own-email/confirm": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Confirm Own Email
+         * @description The link that makes an account its student's own: a new password goes with it (#412).
+         */
+        post: operations["confirm_own_email_auth_own_email_confirm_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/auth/password-reset": {
         parameters: {
             query?: never;
@@ -3534,6 +3554,30 @@ export interface paths {
         get: operations["export_my_data_me_export_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/handover": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Handover
+         * @description Whether the caller is 18 and still uses a guardian's or a school's account (#412).
+         */
+        get: operations["my_handover_me_handover_get"];
+        put?: never;
+        /**
+         * Request Handover
+         * @description Email a link to the student's own address. The answer never says if it has an account.
+         */
+        post: operations["request_handover_me_handover_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -5780,6 +5824,8 @@ export interface components {
         ChildOut: {
             /** Active */
             active: boolean;
+            /** Adult */
+            adult: boolean;
             /** Age */
             age: number;
             /**
@@ -6781,6 +6827,27 @@ export interface components {
         HTTPValidationError: {
             /** Detail */
             detail?: components["schemas"]["ValidationError"][];
+        };
+        /**
+         * HandoverIn
+         * @description The address the student wants for the account, with today's password.
+         */
+        HandoverIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /** Password */
+            password: string;
+        };
+        /**
+         * HandoverOut
+         * @description Whether the caller can make the account their own (#412).
+         */
+        HandoverOut: {
+            /** Available */
+            available: boolean;
         };
         /**
          * ImageIn
@@ -12880,6 +12947,37 @@ export interface operations {
             };
         };
     };
+    confirm_own_email_auth_own_email_confirm_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ResetConfirmIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     request_password_reset_auth_password_reset_post: {
         parameters: {
             query?: never;
@@ -15721,6 +15819,59 @@ export interface operations {
                     "application/json": {
                         [key: string]: unknown;
                     };
+                };
+            };
+        };
+    };
+    my_handover_me_handover_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HandoverOut"];
+                };
+            };
+        };
+    };
+    request_handover_me_handover_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HandoverIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            202: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StatusOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

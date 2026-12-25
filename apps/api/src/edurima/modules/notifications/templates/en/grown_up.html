@@ -1,0 +1,9 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}{{ student }} is 18 now{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>{{ student }} is an adult now, so decisions about the Edurima account are theirs. You can no longer change its details, stop it, download its data or delete it from your page.</p>
+<p>Please ask {{ student }} to log in with the username {{ username }}, open Settings, and add their own email. The courses, results and points stay. Until then, you can still set a new password for them if they forget it.</p>
+{{ button(link, "Log in") }}
+{% endblock %}

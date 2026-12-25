@@ -96,6 +96,14 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "ar": "طلب جديد من {name}: {kind_label}",
     },
     "community_activity": {"en": "{headline}", "ar": "{headline}"},
+    "own_email": {
+        "en": "Confirm your email to make your Edurima account your own",
+        "ar": "أكّد بريدك ليصبح حسابك على إديوريما باسمك",
+    },
+    "grown_up": {
+        "en": "{student} is 18: the Edurima account is theirs now",
+        "ar": "أتم {student} 18 عامًا: حساب إديوريما أصبح له",
+    },
     "password_changed": {
         "en": "Your Edurima password was changed",
         "ar": "تم تغيير كلمة مرور حسابك على إديوريما",
