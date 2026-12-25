@@ -32,6 +32,13 @@ export function getTaughtGroups(): Promise<Loaded<TaughtGroup[]>> {
   return load((c) => c.GET("/instructor/groups"));
 }
 
+/** What the students said about each lecture, without names (#437). */
+export function getGroupFeedback(id: string): Promise<Loaded<Schemas["LectureFeedbackOut"][]>> {
+  return load((c) =>
+    c.GET("/cohorts/{cohort_id}/feedback", { params: { path: { cohort_id: id } } }),
+  );
+}
+
 /** Students and exercises of one group. */
 export function getGroupResults(id: string): Promise<Loaded<GroupResults>> {
   return load((c) =>

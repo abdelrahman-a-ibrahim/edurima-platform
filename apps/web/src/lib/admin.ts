@@ -113,6 +113,22 @@ export async function getSessionAttendance(sessionId: string): Promise<Loaded<Ad
   }
 }
 
+export type AdminFeedback = components["schemas"]["AdminFeedbackOut"];
+
+/** What the students said about a lecture, with names (#437). */
+export async function getSessionFeedback(sessionId: string): Promise<Loaded<AdminFeedback[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/sessions/{session_id}/feedback", {
+      params: { path: { session_id: sessionId } },
+    });
+    if (response.status === 404 || response.status === 422) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 /** All coupons, newest first. */
 export async function listCoupons(): Promise<Loaded<AdminCoupon[]>> {
   try {

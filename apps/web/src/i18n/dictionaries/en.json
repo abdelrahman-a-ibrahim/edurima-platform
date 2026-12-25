@@ -190,7 +190,10 @@
     "bad_request_other_course": "Choose another group of the same course.",
     "bad_request_unknown_place": "This group or course no longer exists. Refresh the page.",
     "conflict_same_email": "This is your email already.",
-    "bad_request_sales_range": "Choose at most a year, first day first."
+    "bad_request_sales_range": "Choose at most a year, first day first.",
+    "forbidden_not_attended": "Only students who were in the lecture can rate it.",
+    "conflict_feedback_early": "You can rate the lecture when it is over.",
+    "conflict_feedback_closed": "A week has passed since the lecture, so its rating is closed."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -2755,5 +2758,27 @@
     "fileTitle": "File for the accountant",
     "fileBody": "One row for each payment and each refund in these days. It opens in Excel and Google Sheets. It has the names of the people who paid, and each download is in the audit log.",
     "download": "Download the file"
+  },
+  "feedback": {
+    "title": "What the students said",
+    "rate": "Rate the lecture",
+    "change": "Change your rating",
+    "yours": "Your rating: {n} of 5",
+    "thanks": "Thank you. Your answer is saved.",
+    "question": "How was “{lecture}”?",
+    "low": "Bad",
+    "high": "Very good",
+    "comment": "What was good, and what should be better? (optional)",
+    "who": "Your instructor sees the average and the comments, without names, and only when three students or more have answered. Our team sees your name.",
+    "until": "You can change your answer until {until}.",
+    "send": "Send",
+    "cancel": "Cancel",
+    "average": "Rating: {n} of 5",
+    "answers": "answers: {n}",
+    "tooFew": "Students who rated it: {n}. You see the rating and the comments from {needed} answers on, so nobody can be guessed.",
+    "comments": "Comments ({n})",
+    "adminBody": "The lowest rating comes first. The instructor sees no names.",
+    "none": "Nobody has answered yet.",
+    "outOf": "{n} of 5"
   }
 }

@@ -1,5 +1,6 @@
 /**
- * One group, for its instructor: its lectures with their files (#424),
+ * One group, for its instructor: its lectures with their files (#424) and what
+ * the students said about them (#437),
  * messages to its students (#433), its exercises and its students in numbers (#405).
  */
 import type { Metadata } from "next";
@@ -8,6 +9,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { LectureFeedback } from "@/components/teaching/lecture-feedback";
 import { LectureFiles } from "@/components/teaching/lecture-files";
 import { WriteToGroup } from "@/components/teaching/write-to-group";
 import { isLocale } from "@/i18n/config";
@@ -15,7 +17,7 @@ import { getDictionary } from "@/i18n/get-dictionary";
 import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
 import { getMyCohorts } from "@/lib/learning";
 import { requireUser } from "@/lib/session";
-import { getGroupResults } from "@/lib/teaching";
+import { getGroupFeedback, getGroupResults } from "@/lib/teaching";
 
 type Props = PageProps<"/[lang]/teaching/[cohortId]">;
 
@@ -48,10 +50,11 @@ async function Group({ params }: Props) {
   if (!isLocale(lang)) notFound();
   const here = `/${lang}/teaching/${cohortId}`;
   await requireUser(lang, here);
-  const [t, result, mine] = await Promise.all([
+  const [t, result, mine, feedback] = await Promise.all([
     getDictionary(lang),
     getGroupResults(cohortId),
     getMyCohorts(),
+    getGroupFeedback(cohortId),
   ]);
   const g = t.teaching;
   if (!result.ok && result.reason === "missing") notFound();
@@ -60,6 +63,7 @@ async function Group({ params }: Props) {
   // The schedule comes with "my groups"; taught groups are among them.
   const own = mine.ok ? mine.data.find((c) => c.id === cohortId) : undefined;
   const lectures = own?.sessions ?? [];
+  const said = new Map(feedback.ok ? feedback.data.map((x) => [x.session_id, x]) : []);
   const ar = lang === "ar";
   const n = (value: number) => formatNumber(value, lang);
   const of = (value: number, total: number) =>
@@ -97,6 +101,9 @@ async function Group({ params }: Props) {
                   locale={lang}
                   t={{ adminFiles: t.adminFiles, errors: t.errors }}
                 />
+              )}
+              {said.has(s.id) && (
+                <LectureFeedback feedback={said.get(s.id)!} locale={lang} f={t.feedback} />
               )}
             </li>
           ))}

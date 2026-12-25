@@ -1,8 +1,9 @@
-"""Personal data held by ``cohorts`` (#159): waitlist places, attendance and group alerts.
+"""Personal data held by ``cohorts`` (#159): what they joined, wait for and say.
 
-Export: every waitlist entry and every lecture stay (#176). Erase: leave any
-active waitlist first (a seat held for the student moves on to the next
-person), then delete the history; attendance rows are deleted too.
+Export: every waitlist entry, lecture stay (#176) and answer about a lecture
+(#437). Erase: leave any active waitlist first (a seat held for the student
+moves on to the next person), then delete the history; attendance rows and
+answers are deleted too.
 Instructor assignments are staff data; staff accounts are not self-deleted.
 """
 
@@ -18,6 +19,7 @@ from edurima.modules.cohorts.models import (
     ACTIVE_WAITLIST_STATUSES,
     CourseAlert,
     SessionAttendance,
+    SessionFeedback,
     WaitlistEntry,
 )
 from edurima.modules.cohorts.service import leave_waitlist
@@ -25,6 +27,7 @@ from edurima.modules.cohorts.service import leave_waitlist
 WAITLIST_FIELDS = ("cohort_id", "status", "created_at", "offered_at", "offer_expires_at")
 ALERT_FIELDS = ("course_id", "created_at")
 ATTENDANCE_FIELDS = ("session_id", "joined_at", "left_at")
+FEEDBACK_FIELDS = ("session_id", "rating", "comment", "created_at", "updated_at")
 
 
 async def _entries(session: AsyncSession, user_id: UUID) -> list[WaitlistEntry]:
@@ -75,6 +78,27 @@ async def erase_attendance(session: AsyncSession, user_id: UUID) -> None:
     await session.execute(
         delete(SessionAttendance).where(
             SessionAttendance.tenant_id == current_tenant(), SessionAttendance.user_id == user_id
+        )
+    )
+
+
+@personal_data_exporter("lecture_feedback")
+async def export_feedback(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """What the user said about lectures, oldest first (#437)."""
+    rows = await session.scalars(
+        select(SessionFeedback)
+        .where(SessionFeedback.tenant_id == current_tenant(), SessionFeedback.user_id == user_id)
+        .order_by(SessionFeedback.id)
+    )
+    return rows_to_json(list(rows), FEEDBACK_FIELDS)
+
+
+@personal_data_eraser("cohorts.feedback")
+async def erase_feedback(session: AsyncSession, user_id: UUID) -> None:
+    """Delete every answer of the user: a comment can say who wrote it."""
+    await session.execute(
+        delete(SessionFeedback).where(
+            SessionFeedback.tenant_id == current_tenant(), SessionFeedback.user_id == user_id
         )
     )
 

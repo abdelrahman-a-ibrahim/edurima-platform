@@ -33,6 +33,7 @@ import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
 import { TrophyIcon } from "@/components/icons";
 import { GroupMessages } from "@/components/learning/group-messages";
 import { JoinButton } from "@/components/learning/join-button";
+import { RateLecture } from "@/components/learning/rate-lecture";
 import { MyClasses } from "@/components/organisations/my-classes";
 import { OrganisationNotices } from "@/components/organisations/notices";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
@@ -172,6 +173,17 @@ function CohortCard({
                   </ButtonLink>
                 ) : (
                   <StatusBadge status="soon" label={t.learning.recordingSoon} />
+                )}
+                {/* The student was there: how was it (#437)? */}
+                {s.feedback && (
+                  <RateLecture
+                    sessionId={s.id}
+                    lecture={ar ? s.title_ar : s.title_en}
+                    feedback={s.feedback}
+                    locale={locale}
+                    timeZone={tz}
+                    t={{ feedback: t.feedback, errors: t.errors }}
+                  />
                 )}
                 {s.files.length > 0 && (
                   <div className="w-full">

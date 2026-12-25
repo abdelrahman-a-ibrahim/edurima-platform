@@ -1,5 +1,6 @@
 /**
- * One lecture's attendance (#176): who joined, for how long, and a CSV.
+ * One lecture's attendance (#176): who joined, for how long, and a CSV; and what the
+ * students said about it (#437), here with their names.
  *
  * Data comes from the Jitsi room events the API records. Enrolled members are
  * listed even when absent; people who joined without an enrollment (staff,
@@ -15,7 +16,7 @@ import { Suspense } from "react";
 import { buttonClass } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { getCohort, getSessionAttendance } from "@/lib/admin";
+import { getCohort, getSessionAttendance, getSessionFeedback } from "@/lib/admin";
 import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
 import { publicApiUrl } from "@/lib/runtime-config";
 
@@ -34,10 +35,11 @@ async function Attendance({ params }: { params: Params }) {
   const { lang, id, sessionId } = await params;
   if (!isLocale(lang)) notFound();
   const locale: Locale = lang;
-  const [t, cohort, rows] = await Promise.all([
+  const [t, cohort, rows, feedback] = await Promise.all([
     getDictionary(locale),
     getCohort(id),
     getSessionAttendance(sessionId),
+    getSessionFeedback(sessionId),
   ]);
   const e = t.adminAttendance;
 
@@ -137,6 +139,39 @@ async function Attendance({ params }: { params: Params }) {
           </div>
         </>
       )}
+
+      {/* Answers, the lowest rating first: those need somebody to call. */}
+      <section className="mt-10">
+        <h2 className="font-display text-xl font-extrabold">{t.feedback.title}</h2>
+        <p className="text-ink-muted mt-1 max-w-2xl text-sm">{t.feedback.adminBody}</p>
+        {!feedback.ok ? (
+          <p className="text-ink-muted mt-3">{e.unavailable}</p>
+        ) : feedback.data.length === 0 ? (
+          <p className="text-ink-muted mt-3">{t.feedback.none}</p>
+        ) : (
+          <ul className="mt-3 flex flex-col gap-2">
+            {feedback.data.map((x) => (
+              <li key={x.user_id} className="border-stroke bg-surface rounded-2xl border-2 p-4">
+                <p>
+                  <Link
+                    href={`/${locale}/admin/people/${x.user_id}`}
+                    className="text-accent font-semibold"
+                  >
+                    <bdi>{x.name}</bdi>
+                  </Link>{" "}
+                  · {interpolate(t.feedback.outOf, { n: formatNumber(x.rating, locale) })}{" "}
+                  <span className="text-ink-muted text-sm">· {when(x.updated_at)}</span>
+                </p>
+                {x.comment && (
+                  <p dir="auto" className="mt-1 [overflow-wrap:anywhere] whitespace-pre-line">
+                    {x.comment}
+                  </p>
+                )}
+              </li>
+            ))}
+          </ul>
+        )}
+      </section>
     </>
   );
 }

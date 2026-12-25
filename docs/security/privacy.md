@@ -49,6 +49,7 @@ confirmed by the lawyer; until then nothing purges orders.
 - Settings, "Download my data", calls `GET /me/export`.
 - The file is JSON with one section per module: `account`, `sign_ins`,
   `orders`, `order_items`, `order_refunds`, `enrollments`, `lesson_progress`, `waitlist`, `group_alerts`, `team_requests`,
+  `new_emails`, `attendance`, `lecture_feedback`,
   `community_posts`, `community_comments`, `community_images`, `community_likes`,
   `community_reports`, `community_suspension`, `community_notices`,
   `young_student`, `guardian_consents`, `exercise_attempts`, `points`, `weekly_email`, plus `exported_at`.
@@ -58,6 +59,8 @@ confirmed by the lawyer; until then nothing purges orders.
 - A child's account holds a name, a date of birth and a username, nothing else. In the live
   rooms of students under 18 others see a first name and one letter, and no email. They have no community (#375). The
   weekly board shows a made-up nickname (#377).
+- What a student says about a lecture (#437) reaches the instructor without a name, and
+  only from three answers on. Admins see the name.
 - A guardian reads a child's attendance, lessons, exercise results and points on
   `/family/[childId]` (#378); a weekly email repeats the numbers and can be switched off.
 - A guardian downloads a child's file from the Family page (`GET /family/children/{id}/export`).

@@ -1707,6 +1707,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/sessions/{session_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Session Feedback
+         * @description Every answer with its name, the lowest rating first. Admin only.
+         */
+        get: operations["admin_session_feedback_admin_sessions__session_id__feedback_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sessions/{session_id}/recording": {
         parameters: {
             query?: never;
@@ -2780,6 +2800,26 @@ export interface paths {
          * @description The same class as a CSV file.
          */
         get: operations["export_class_progress_classes__class_id__progress_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cohorts/{cohort_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Feedback
+         * @description Averages and comments of the group's lectures, without names (its staff only).
+         */
+        get: operations["group_feedback_cohorts__cohort_id__feedback_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4511,6 +4551,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/sessions/{session_id}/feedback": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Give Feedback
+         * @description Rate a lecture the caller was in, or change the answer, within a week of it.
+         */
+        put: operations["give_feedback_sessions__session_id__feedback_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/sessions/{session_id}/files": {
         parameters: {
             query?: never;
@@ -5211,6 +5271,28 @@ export interface components {
             title_en: string;
             /** Tried */
             tried: number;
+        };
+        /**
+         * AdminFeedbackOut
+         * @description One answer with its name, for admins.
+         */
+        AdminFeedbackOut: {
+            /** Comment */
+            comment: string;
+            /** Name */
+            name: string;
+            /** Rating */
+            rating: number;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /**
          * AdminGameOut
@@ -7286,6 +7368,19 @@ export interface components {
             pinned: components["schemas"]["PostSummaryOut"][];
         };
         /**
+         * FeedbackIn
+         * @description The student's answer; sending it again replaces it.
+         */
+        FeedbackIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /** Rating */
+            rating: number;
+        };
+        /**
          * FlaggedAccountOut
          * @description An account that awaits a review.
          */
@@ -7885,6 +7980,25 @@ export interface components {
             status: "received";
         };
         /**
+         * LectureFeedbackOut
+         * @description One lecture for its instructor: never who said what.
+         */
+        LectureFeedbackOut: {
+            /** Answers */
+            answers: number;
+            /** Average */
+            average: number | null;
+            /** Comments */
+            comments: string[];
+            /** Needed */
+            needed: number;
+            /**
+             * Session Id
+             * Format: uuid
+             */
+            session_id: string;
+        };
+        /**
          * LectureOut
          * @description One live lecture, and whether the student was there.
          */
@@ -8219,6 +8333,23 @@ export interface components {
             title_ar: string;
             /** Title En */
             title_en: string;
+        };
+        /**
+         * MyFeedbackOut
+         * @description The caller's answer for a lecture they were in.
+         */
+        MyFeedbackOut: {
+            /** Comment */
+            comment: string;
+            /** Open */
+            open: boolean;
+            /** Rating */
+            rating: number | null;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
         };
         /**
          * MyInvitationOut
@@ -10067,6 +10198,7 @@ export interface components {
         SessionStatusOut: {
             /** Duration Minutes */
             duration_minutes: number;
+            feedback: components["schemas"]["MyFeedbackOut"] | null;
             /** Files */
             files: components["schemas"]["SessionFileOut"][];
             /** Has Recording */
@@ -13849,6 +13981,37 @@ export interface operations {
             };
         };
     };
+    admin_session_feedback_admin_sessions__session_id__feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminFeedbackOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_attach_recording_admin_sessions__session_id__recording_put: {
         parameters: {
             query?: never;
@@ -15530,6 +15693,37 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    group_feedback_cohorts__cohort_id__feedback_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LectureFeedbackOut"][];
+                };
             };
             /** @description Validation Error */
             422: {
@@ -18485,6 +18679,41 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["SessionFileDownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    give_feedback_sessions__session_id__feedback_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                session_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FeedbackIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyFeedbackOut"];
                 };
             };
             /** @description Validation Error */
