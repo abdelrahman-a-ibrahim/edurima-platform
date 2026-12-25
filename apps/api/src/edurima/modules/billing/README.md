@@ -20,6 +20,7 @@ Everything about money: what something costs, holding a seat while the student p
 | Coupons (#99) | Percent or fixed, start and expiry, total uses, per-user limit, optional item restriction, case-insensitive codes; each failure has a precise `reason`. Total and per-user limits count paid orders plus unpaid orders still holding the coupon, under a row lock, so two buyers can't take its last use (#122). `used_count` goes up when paid; a late payment on a coupon used up meanwhile still enrolls and logs `coupon_over_limit_late_payment`. |
 | Payment screenshot (#152) | Optional image of the InstaPay transfer (`proofs.py`). The browser uploads it straight to private storage with a URL signed for its exact type and size; a job then checks the real file type and scans it. Only a `clean` file can be opened, by an admin, with a link that works for 5 minutes. A bad file is deleted and the student is asked for another. Deleted after 90 days, and at once when the student deletes their account. |
 | Paid → enrolled (#100) | `mark_paid` in one transaction: order paid, enrollment granted (idempotent), coupon use counted, `billing.order_paid` published. Late payments re-take a seat if one is free. |
+| Sales report (#436) | `GET /admin/sales?from=&to=` sums what was paid, refunded and kept per month and per course; `GET /admin/sales.csv` is the file for the accountant: see below. |
 | Refunds (#421) | `POST /admin/orders/{id}/refund` records money an admin **already sent back** (bank app or provider dashboard) and closes the chosen courses: see below. |
 | Expiry | Periodic task (every 60 s, one worker at a time via an advisory lock) expires unpaid holds and releases their seats. A hold never outlives booking: it ends when booking closes (an hour before the first lecture), with at least 30 minutes to pay. |
 | Admin queue (#107) | `GET /admin/orders?status=pending` and `POST /admin/orders/{id}/mark-paid` (admin role). |
@@ -61,6 +62,15 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 
 ## Recorded courses (#30)
 `POST /checkout` takes `cohort_id` or `course_id`, exactly one. `items.py` holds everything that differs between the two: the price, seats (recorded courses have none), enrollment, and names for pages and emails. A recorded course can be bought when it is published and has at least one lesson. Orders, coupons, InstaPay and expiry are the same for both.
+
+## Sales report (#436)
+`sales.py` and `sales_router.py`, for admins, at most 366 days at a time.
+
+- **Days** are Cairo days. A payment counts on the day it was confirmed (`paid_at`), a refund on the day it was recorded, so a month can be below zero.
+- **Currencies** are never added together: every total, month and course has one line per currency.
+- **Courses:** all groups of a course are one line. A series is its own line, because its one price can't be divided over its courses.
+- **What isn't a sale:** free places, unpaid orders, and refunds of 0 (a course that closed without money going back).
+- **The file** has one row per payment and per refund, with the refund in its own column and no email addresses. Cells that start like a formula are neutralised (`core/spreadsheet.py`). Every download is in the audit log (`sales.export`).
 
 ## Refunds (#421)
 `refunds.record_refund` writes one `order_refunds` row in the same transaction as everything that follows from it. It never moves money.

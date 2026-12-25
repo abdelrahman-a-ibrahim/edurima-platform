@@ -73,6 +73,13 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
         # Retried checkout requests with the same key return the same order.
         UniqueConstraint("tenant_id", "user_id", "idempotency_key"),
         Index("ix_orders_status_expires_at", "status", "expires_at"),
+        # The sales report asks by the day of the payment (#436).
+        Index(
+            "ix_orders_paid_at",
+            "tenant_id",
+            "paid_at",
+            postgresql_where=text("paid_at IS NOT NULL"),
+        ),
     )
 
     user_id: Mapped[UUID] = mapped_column(
@@ -161,6 +168,8 @@ class OrderRefund(IdMixin, TimestampMixin, TenantMixin, Base):
         CheckConstraint("amount_minor >= 0", name="amount_non_negative"),
         # A repeated click sends the same key and finds the first refund.
         UniqueConstraint("order_id", "idempotency_key"),
+        # The sales report asks by the day of the refund (#436).
+        Index("ix_order_refunds_created_at", "tenant_id", "created_at"),
     )
 
     order_id: Mapped[UUID] = mapped_column(

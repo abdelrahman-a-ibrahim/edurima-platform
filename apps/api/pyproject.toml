@@ -139,6 +139,13 @@ ignore_imports = [
     # "My cohorts" and recordings ask whether the course is app-only (#170).
     "edurima.modules.cohorts.student_router -> edurima.modules.catalog.service",
     "edurima.modules.billing.items -> edurima.modules.catalog.service",
+    # The sales report names what was sold and who paid (#436).
+    "edurima.modules.billing.sales -> edurima.modules.auth.service",
+    "edurima.modules.billing.sales -> edurima.modules.catalog.series",
+    "edurima.modules.billing.sales -> edurima.modules.catalog.service",
+    "edurima.modules.billing.sales -> edurima.modules.cohorts.service",
+    "edurima.modules.billing.sales_router -> edurima.modules.admin.service",
+    "edurima.modules.billing.sales_router -> edurima.modules.auth.deps",
     "edurima.modules.billing.items -> edurima.modules.catalog.series",
     "edurima.modules.billing.items -> edurima.modules.cohorts.service",
     "edurima.modules.billing.items -> edurima.modules.learning.lessons",

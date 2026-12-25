@@ -7906,6 +7906,40 @@
         "title": "Money",
         "type": "object"
       },
+      "MoneyOut": {
+        "description": "Sums in one currency. ``net_minor`` can be below zero.",
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "net_minor": {
+            "title": "Net Minor",
+            "type": "integer"
+          },
+          "orders": {
+            "title": "Orders",
+            "type": "integer"
+          },
+          "paid_minor": {
+            "title": "Paid Minor",
+            "type": "integer"
+          },
+          "refunded_minor": {
+            "title": "Refunded Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "orders",
+          "paid_minor",
+          "refunded_minor",
+          "net_minor"
+        ],
+        "title": "MoneyOut",
+        "type": "object"
+      },
       "MyChoiceIn": {
         "description": "Join or leave the board, or ask for another nickname.",
         "properties": {
@@ -11569,6 +11603,132 @@
         "title": "RulesOut",
         "type": "object"
       },
+      "SalesCourseOut": {
+        "description": "One course, all groups together, or one series. No title: it was deleted.",
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "kind": {
+            "enum": [
+              "course",
+              "series"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "net_minor": {
+            "title": "Net Minor",
+            "type": "integer"
+          },
+          "orders": {
+            "title": "Orders",
+            "type": "integer"
+          },
+          "paid_minor": {
+            "title": "Paid Minor",
+            "type": "integer"
+          },
+          "refunded_minor": {
+            "title": "Refunded Minor",
+            "type": "integer"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "currency",
+          "orders",
+          "paid_minor",
+          "refunded_minor",
+          "net_minor",
+          "kind",
+          "title_en",
+          "title_ar"
+        ],
+        "title": "SalesCourseOut",
+        "type": "object"
+      },
+      "SalesMonthOut": {
+        "description": "One month: its first day.",
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "month": {
+            "format": "date",
+            "title": "Month",
+            "type": "string"
+          },
+          "net_minor": {
+            "title": "Net Minor",
+            "type": "integer"
+          },
+          "orders": {
+            "title": "Orders",
+            "type": "integer"
+          },
+          "paid_minor": {
+            "title": "Paid Minor",
+            "type": "integer"
+          },
+          "refunded_minor": {
+            "title": "Refunded Minor",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "currency",
+          "orders",
+          "paid_minor",
+          "refunded_minor",
+          "net_minor",
+          "month"
+        ],
+        "title": "SalesMonthOut",
+        "type": "object"
+      },
+      "SalesOut": {
+        "description": "The report; every list has one line per currency.",
+        "properties": {
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/SalesCourseOut"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "months": {
+            "items": {
+              "$ref": "#/components/schemas/SalesMonthOut"
+            },
+            "title": "Months",
+            "type": "array"
+          },
+          "totals": {
+            "items": {
+              "$ref": "#/components/schemas/MoneyOut"
+            },
+            "title": "Totals",
+            "type": "array"
+          }
+        },
+        "required": [
+          "totals",
+          "months",
+          "courses"
+        ],
+        "title": "SalesOut",
+        "type": "object"
+      },
       "SchoolConsentIn": {
         "description": "The school confirms the text shown on the page: the guardians agreed.",
         "properties": {
@@ -13474,7 +13634,8 @@
                     "points",
                     "organisation",
                     "agreement",
-                    "project"
+                    "project",
+                    "sales"
                   ],
                   "type": "string"
                 },
@@ -17645,6 +17806,129 @@
         "summary": "Admin Start Project File",
         "tags": [
           "admin"
+        ]
+      }
+    },
+    "/admin/sales": {
+      "get": {
+        "description": "Paid, refunded and net in a range of at most a year.",
+        "operationId": "admin_sales_admin_sales_get",
+        "parameters": [
+          {
+            "description": "First day, in Cairo",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "description": "First day, in Cairo",
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, included",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "Last day, included",
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SalesOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Sales",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/sales.csv": {
+      "get": {
+        "description": "Every payment and refund in the range, for Excel. The download is audited.",
+        "operationId": "admin_export_sales_admin_sales_csv_get",
+        "parameters": [
+          {
+            "description": "First day, in Cairo",
+            "in": "query",
+            "name": "from",
+            "required": true,
+            "schema": {
+              "description": "First day, in Cairo",
+              "format": "date",
+              "title": "From",
+              "type": "string"
+            }
+          },
+          {
+            "description": "Last day, included",
+            "in": "query",
+            "name": "to",
+            "required": true,
+            "schema": {
+              "description": "Last day, included",
+              "format": "date",
+              "title": "To",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "locale",
+            "required": false,
+            "schema": {
+              "default": "en",
+              "enum": [
+                "en",
+                "ar"
+              ],
+              "title": "Locale",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Export Sales",
+        "tags": [
+          "billing"
         ]
       }
     },

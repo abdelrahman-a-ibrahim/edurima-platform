@@ -189,7 +189,8 @@
     "conflict_cannot_study": "An admin's or suspended account can't take a course.",
     "bad_request_other_course": "Choose another group of the same course.",
     "bad_request_unknown_place": "This group or course no longer exists. Refresh the page.",
-    "conflict_same_email": "This is your email already."
+    "conflict_same_email": "This is your email already.",
+    "bad_request_sales_range": "Choose at most a year, first day first."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -657,7 +658,9 @@
     "gamesBody": "Programming and AI games for ages 9 to 17.",
     "people": "People",
     "peopleBody": "Find an account, see what it has, suspend it or make an instructor.",
-    "peopleStat": "Every account"
+    "peopleStat": "Every account",
+    "sales": "Sales",
+    "salesBody": "Paid, refunded and net, per month and per course."
   },
   "adminOrders": {
     "title": "Orders",
@@ -1130,7 +1133,8 @@
       "organisation": "Organisations",
       "agreement": "Agreements",
       "project": "Projects",
-      "game": "Games"
+      "game": "Games",
+      "sales": "Sales"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -1204,7 +1208,8 @@
       "cohort_message_delete": "Deleted a message to a group",
       "place_give": "Gave a free place",
       "place_move": "Moved a student to another group",
-      "place_end": "Ended a free place"
+      "place_end": "Ended a free place",
+      "sales_export": "Downloaded the sales file"
     },
     "emptyValue": "(empty)"
   },
@@ -2723,5 +2728,32 @@
     "reason": "Reason (kept in the audit log)",
     "cancel": "Cancel",
     "nothing": "There is no group with a free seat and no recorded course to give."
+  },
+  "adminSales": {
+    "title": "Sales",
+    "body": "What came in, what went back and what stayed. Days are Cairo days. A refund counts on the day it was recorded, not on the day of its order.",
+    "range": "Days",
+    "thisMonth": "This month",
+    "lastMonth": "Last month",
+    "thisYear": "This year",
+    "from": "From",
+    "to": "To",
+    "show": "Show",
+    "badRange": "Choose the first day before the last one, and at most a year. This month is shown instead.",
+    "unavailable": "Can't load the sales right now. Refresh in a moment.",
+    "empty": "No payments or refunds in these days.",
+    "orders": "Orders",
+    "paid": "Paid",
+    "refunded": "Refunded",
+    "net": "Net",
+    "byMonth": "Per month",
+    "month": "Month",
+    "byCourse": "Per course",
+    "course": "Course",
+    "series": "Series",
+    "deleted": "Deleted course",
+    "fileTitle": "File for the accountant",
+    "fileBody": "One row for each payment and each refund in these days. It opens in Excel and Google Sheets. It has the names of the people who paid, and each download is in the audit log.",
+    "download": "Download the file"
   }
 }
