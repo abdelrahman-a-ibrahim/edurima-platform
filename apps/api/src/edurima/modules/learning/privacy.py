@@ -15,7 +15,16 @@ from edurima.core.privacy import personal_data_eraser, personal_data_exporter, r
 from edurima.core.tenancy import current_tenant
 from edurima.modules.learning.models import Enrollment, LessonProgress
 
-ENROLLMENT_FIELDS = ("id", "cohort_id", "course_id", "status", "source", "order_id", "created_at")
+ENROLLMENT_FIELDS = (
+    "id",
+    "cohort_id",
+    "course_id",
+    "status",
+    "source",
+    "order_id",
+    "bought_cohort_id",
+    "created_at",
+)
 PROGRESS_FIELDS = ("lesson_id", "position_seconds", "completed_at", "updated_at")
 
 

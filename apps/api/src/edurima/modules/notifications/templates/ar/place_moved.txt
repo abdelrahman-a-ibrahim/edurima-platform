@@ -1,0 +1,21 @@
+أهلًا {{ name }}،
+
+{% if student %}نقلنا {{ student }}{% else %}نقلناك{% endif %} إلى مجموعة أخرى من الدورة نفسها، وهذه بياناتها ومواعيدها.
+
+الدورة: {{ course_title }}
+{% if student %}
+الطالب: {{ student }}
+{% endif %}
+{% if cohort_name %}
+المجموعة: {{ cohort_name }}
+بداية المجموعة: {{ cohort_starts }}
+{% endif %}
+
+{% if schedule %}
+المحاضرات القادمة (بتوقيت {{ timezone }}):
+{% for row in schedule %}
+- {{ row.title }}: {{ row.when }}
+{% endfor %}
+
+{% endif %}
+افتح «تعلّمي»: {{ link }}

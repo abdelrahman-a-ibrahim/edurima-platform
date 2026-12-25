@@ -23,7 +23,8 @@ from sqlalchemy.orm import Mapped, mapped_column
 from edurima.core.db.base import Base, IdMixin, TenantMixin, TimestampMixin
 from edurima.core.db.types import one_of
 
-ENROLLMENT_STATUSES = ("active", "cancelled", "refunded")
+# moved: the student has a place in another group instead (#434).
+ENROLLMENT_STATUSES = ("active", "cancelled", "refunded", "moved")
 ENROLLMENT_SOURCES = ("paid", "manual", "free")
 
 
@@ -67,6 +68,11 @@ class Enrollment(IdMixin, TimestampMixin, TenantMixin, Base):
     # The order that paid for this enrollment (None for manual or free).
     order_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="RESTRICT")
+    )
+    # The group the order names, when an admin moved the student to this one (#434).
+    # A refund of that order closes this place.
+    bought_cohort_id: Mapped[UUID | None] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("cohorts.id", ondelete="RESTRICT"), index=True
     )
 
 

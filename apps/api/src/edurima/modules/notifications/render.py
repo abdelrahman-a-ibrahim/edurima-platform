@@ -108,6 +108,14 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "{student} is 18: the Edurima account is theirs now",
         "ar": "أتم {student} 18 عامًا: حساب إديوريما أصبح له",
     },
+    "place_given": {
+        "en": "You have a place in {course_title}",
+        "ar": "أصبح لك مكان في دورة {course_title}",
+    },
+    "place_moved": {
+        "en": "Your new group: {course_title}",
+        "ar": "مجموعتك الجديدة: {course_title}",
+    },
     "group_message": {
         "en": "{course_title}: {title}",
         "ar": "{course_title}: {title}",

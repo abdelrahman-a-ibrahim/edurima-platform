@@ -56,7 +56,7 @@ Adding a group's recordings can be repeated: lectures that are already in the co
 ## Data
 Personal data (#159): `privacy.py` exports the user's enrollments and progress for `GET /me/export`. Progress is deleted with the account. Enrollments stay after account deletion, linked only to the anonymised user.
 
-`enrollments`: a CHECK constraint requires exactly one of `cohort_id` / `course_id`; partial unique indexes allow only one **active** enrollment per user per cohort and per course. All rows carry `tenant_id`.
+`enrollments`: a CHECK constraint requires exactly one of `cohort_id` / `course_id`; partial unique indexes allow only one **active** enrollment per user per cohort and per course. A student an admin moved (#434) has the old row as `moved` and a new row in the new group with the same `order_id`; `bought_cohort_id` names the group of the order, so a refund (`end_enrollment`) closes the place they have now. All rows carry `tenant_id`.
 
 `lessons`: course, position (unique per course, checked at commit so lessons can swap), titles, video, release date, app-only.
 

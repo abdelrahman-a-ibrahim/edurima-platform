@@ -165,6 +165,7 @@ CONTEXTS["schedule_change"] = {
     ],
     "link": "https://x/y",
 }
+CONTEXTS["place_given"] = CONTEXTS["place_moved"] = CONTEXTS["payment_receipt"]
 CONTEXTS["group_message"] = {
     **CONTEXTS["recording_available"],
     "student": "",

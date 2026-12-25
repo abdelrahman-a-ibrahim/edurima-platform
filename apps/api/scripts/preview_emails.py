@@ -73,6 +73,8 @@ async def main() -> None:
         # A student whose transfer was confirmed 20 minutes before the lecture.
         await h.send_session_reminder(ctx, {**data, "kind": "1h", "starts_at": starts_in(1 / 3)})
         await h.send_recording_available(ctx, data)
+        for kind in ("given", "moved"):
+            await h.send_place(ctx, {**data, "kind": kind, "student": ""})
         await h.send_group_message(
             ctx,
             {
@@ -103,7 +105,7 @@ async def main() -> None:
                 "settings_link": data["link"],
             },
         )
-    print("Sent 26 emails. Open http://localhost:8025")
+    print("Sent 30 emails. Open http://localhost:8025")
 
 
 if __name__ == "__main__":

@@ -210,6 +210,15 @@ ignore_imports = [
     "edurima.modules.admin.people_router -> edurima.modules.cohorts.service",
     "edurima.modules.admin.people_router -> edurima.modules.learning.service",
     "edurima.modules.admin.people_router -> edurima.modules.organisations.people",
+    # Free places and moves (#434): the rules of a sale, without the money.
+    "edurima.modules.admin.places -> edurima.modules.auth.deps",
+    "edurima.modules.admin.places -> edurima.modules.auth.people",
+    "edurima.modules.admin.places -> edurima.modules.auth.service",
+    "edurima.modules.admin.places -> edurima.modules.billing.items",
+    "edurima.modules.admin.places -> edurima.modules.cohorts.service",
+    "edurima.modules.admin.places -> edurima.modules.family.places",
+    "edurima.modules.admin.places -> edurima.modules.learning.lessons",
+    "edurima.modules.admin.places -> edurima.modules.learning.service",
     "edurima.modules.billing.router -> edurima.modules.admin.service",
     "edurima.modules.cohorts.admin_router -> edurima.modules.admin.service",
     # Series of courses: badges on courses, and the public page with groups and

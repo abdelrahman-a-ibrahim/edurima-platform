@@ -58,6 +58,10 @@ class PlaceOut(BaseModel):
 
     item_id: UUID
     kind: Literal["cohort", "course"]
+    # The course of a group, to find other groups to move to (#434).
+    course_id: UUID | None
+    # An order paid for it: it ends with a refund, not by hand.
+    ordered: bool
     # Empty when it no longer exists.
     course_title_en: str
     course_title_ar: str
@@ -144,13 +148,21 @@ async def admin_people(
 
 
 async def _place(
-    session: ReadSession, item: items.Line, *, status: str, source: str, since: datetime
+    session: ReadSession,
+    item: items.Line,
+    *,
+    status: str,
+    source: str,
+    since: datetime,
+    ordered: bool = False,
 ) -> PlaceOut:
     """A group or course with its names."""
     info = await items.describe(session, item)
     return PlaceOut(
         item_id=item.item_id,
         kind="course" if item.item_type == "course" else "cohort",
+        course_id=next(iter(await items.course_ids(session, [item])), None),
+        ordered=ordered,
         course_title_en=info.course_title_en if info else "",
         course_title_ar=info.course_title_ar if info else "",
         group_en=info.name_en if info else "",
@@ -174,6 +186,7 @@ async def admin_person(
             status=row.status,
             source=row.source,
             since=row.since,
+            ordered=row.ordered,
         )
         for row in await enrollments_of(session, user_id)
     ]

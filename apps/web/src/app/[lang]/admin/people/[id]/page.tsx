@@ -1,6 +1,7 @@
 /**
  * One person for the admin (#422): the account, what it has, its orders, and what
- * admins did to it before. The actions are in ``PersonActions``.
+ * admins did to it before. The actions are in ``PersonActions``; places are given,
+ * moved and ended in ``PersonPlaces`` (#434).
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,10 +10,11 @@ import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
 
 import { PersonActions } from "@/components/admin/person-actions";
+import { GivePlace, PlaceActions } from "@/components/admin/person-places";
 import { PersonStateBadge } from "@/components/admin/person-state";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
-import { getPerson, type PersonDetail } from "@/lib/admin";
+import { getPerson, listCohorts, listCourses, type PersonDetail } from "@/lib/admin";
 import { formatDateTime, formatMoney, formatNumber } from "@/lib/format";
 
 type Params = PageProps<"/[lang]/admin/people/[id]">["params"];
@@ -40,10 +42,13 @@ function Places({
   places,
   locale,
   a,
+  action,
 }: {
   places: PersonDetail["places"];
   locale: Locale;
   a: Dictionary["adminPeople"];
+  /** What the admin can do with a place. */
+  action?: (place: PersonDetail["places"][number]) => ReactNode;
 }) {
   const ar = locale === "ar";
   const statuses: Record<string, string> = a.placeStatus;
@@ -73,6 +78,7 @@ function Places({
               .filter(Boolean)
               .join(" · ")}
           </span>
+          {action?.(p)}
         </li>
       ))}
     </ul>
@@ -84,7 +90,12 @@ async function PersonView({ params }: { params: Params }) {
   await connection();
   const { lang, id } = await params;
   if (!isLocale(lang)) notFound();
-  const [t, found] = await Promise.all([getDictionary(lang), getPerson(id)]);
+  const [t, found, cohorts, courses] = await Promise.all([
+    getDictionary(lang),
+    getPerson(id),
+    listCohorts(),
+    listCourses(),
+  ]);
   const a = t.adminPeople;
   if (!found.ok && found.reason === "missing") notFound();
   if (!found.ok) return <p className="text-ink-muted">{a.unavailable}</p>;
@@ -119,6 +130,20 @@ async function PersonView({ params }: { params: Params }) {
     [a.twoStep, p.two_step ? a.on : a.off],
     [a.google, p.google && a.on],
   ];
+  // Where they can get a place: groups with a free seat, and recorded courses on sale (#434).
+  const had = new Set(p.places.filter((x) => x.status === "active").map((x) => x.item_id));
+  const groups = (cohorts.ok ? cohorts.data : []).filter(
+    (g) =>
+      (g.status === "open" || g.status === "running") &&
+      g.seats_taken < g.seat_limit &&
+      !had.has(g.id),
+  );
+  const recorded = (courses.ok ? courses.data : []).filter(
+    (c) => c.kind === "recorded" && c.status === "published" && !had.has(c.id),
+  );
+  const canStudy = p.role !== "admin" && p.state !== "suspended";
+  const placeTexts = { adminPlaces: t.adminPlaces, errors: t.errors };
+
   const auditNames: Record<string, string> = t.adminAudit.actions;
   const orderStatus: Record<string, string> = {
     pending: t.adminOrders.statusPending,
@@ -174,9 +199,33 @@ async function PersonView({ params }: { params: Params }) {
       )}
       <Card title={a.places}>
         {p.places.length > 0 ? (
-          <Places places={p.places} locale={lang} a={a} />
+          <Places
+            places={p.places}
+            locale={lang}
+            a={a}
+            action={(place) =>
+              place.status === "active" && (
+                <PlaceActions
+                  userId={p.id}
+                  place={place}
+                  groups={canStudy ? groups.filter((g) => g.course_id === place.course_id) : []}
+                  locale={lang}
+                  t={placeTexts}
+                />
+              )
+            }
+          />
         ) : (
           <p className="text-ink-muted text-sm">{a.noPlaces}</p>
+        )}
+        {canStudy && (
+          <GivePlace
+            userId={p.id}
+            groups={groups}
+            courses={recorded}
+            locale={lang}
+            t={placeTexts}
+          />
         )}
       </Card>
       <Card title={a.orders}>
@@ -236,7 +285,11 @@ async function PersonView({ params }: { params: Params }) {
                 <span className="font-semibold">
                   {auditNames[c.action.replace(".", "_")] ?? c.action}
                 </span>
-                {typeof c.after.reason === "string" && <bdi>: {c.after.reason}</bdi>}
+                {typeof c.after.reason === "string" && (
+                  <>
+                    : <bdi>{c.after.reason}</bdi>
+                  </>
+                )}
                 <span className="text-ink-muted block">
                   <bdi dir="ltr">{c.actor_email}</bdi> · {formatDateTime(c.created_at, lang, ZONE)}
                 </span>

@@ -355,9 +355,10 @@ async def take_back(session: AsyncSession, order: Order, lines: list[Line]) -> N
     """
     # In the order every checkout locks groups (see ``_seats``).
     for item_type, item_id in sorted(lines, key=lambda line: line.item_id):
-        await end_enrollment(session, order_id=order.id, item_id=item_id)
+        closed = await end_enrollment(session, order_id=order.id, item_id=item_id)
         if item_type == "cohort":
-            await release_seat(session, item_id)
+            # The group they are in now, if an admin moved them (#434).
+            await release_seat(session, closed or item_id)
 
 
 # --- Texts -----------------------------------------------------------------------------------

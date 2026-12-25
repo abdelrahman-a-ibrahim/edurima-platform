@@ -30,6 +30,7 @@ from edurima.core.storage import create_storage
 from edurima.handlers import register_privacy_modules
 from edurima.models import import_all_models
 from edurima.modules.admin.people_router import router as people_router
+from edurima.modules.admin.places import router as places_router
 from edurima.modules.admin.router import router as admin_router
 from edurima.modules.auth.router import router as auth_router
 from edurima.modules.billing.router import router as billing_router
@@ -194,6 +195,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(community_router)
     app.include_router(admin_router)
     app.include_router(people_router)
+    app.include_router(places_router)
 
     # Tracing is enabled only when an OTLP endpoint is configured.
     configure_tracing(app, settings)
