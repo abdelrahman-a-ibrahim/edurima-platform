@@ -23,6 +23,8 @@ from edurima.modules.auth.managed import get_child
 from edurima.modules.auth.service import get_user_contact
 from edurima.modules.catalog.service import get_courses
 from edurima.modules.cohorts import alerts, live, service
+from edurima.modules.cohorts.access import ensure_access, ensure_teaches
+from edurima.modules.cohorts.files_router import SessionFileOut, files_of
 from edurima.modules.cohorts.ics import build_calendar
 from edurima.modules.family.places import student_for
 from edurima.modules.family.service import is_young
@@ -47,6 +49,8 @@ class SessionStatusOut(BaseModel):
     join_reason: str
     # A recording can be watched (#163).
     has_recording: bool
+    # Slides, code and other files of the lecture (#424).
+    files: list[SessionFileOut]
 
 
 class MyCohortOut(BaseModel):
@@ -103,37 +107,13 @@ class JoinOut(BaseModel):
     expires_at: datetime
 
 
-async def _teaches(session: ReadSession | WriteSession, user: Principal, cohort_id: UUID) -> bool:
-    """Admins teach every cohort; instructors only those they are assigned to (#255)."""
-    if user.role == "admin":
-        return True
-    return user.role == "instructor" and await service.is_cohort_instructor(
-        session, cohort_id, user.user_id
-    )
-
-
-async def _ensure_access(
-    session: ReadSession | WriteSession, user: Principal, cohort_id: UUID
-) -> None:
-    """Allow the cohort's staff and enrolled students; everyone else gets 404."""
-    if await _teaches(session, user, cohort_id):
-        return
-    if not await has_cohort_access(session, user.user_id, cohort_id):
-        raise NotFoundError("Cohort not found.")
-
-
-async def _ensure_teaches(session: WriteSession, user: Principal, cohort_id: UUID) -> None:
-    """Start/end: students get 403; instructors of other cohorts get 404 (no probing)."""
-    live.ensure_staff(user.role)
-    if not await _teaches(session, user, cohort_id):
-        raise NotFoundError("Session not found.")
-
-
 async def _sessions_out(
     session: ReadSession, settings: AppSettings, cohort_id: UUID
 ) -> list[SessionStatusOut]:
     out = []
-    for info in await service.get_schedule(session, cohort_id):
+    schedule = await service.get_schedule(session, cohort_id)
+    files = await files_of(session, [info.id for info in schedule])
+    for info in schedule:
         record = await live.get_session(session, info.id)
         window = live.join_window(record, settings)
         out.append(
@@ -148,6 +128,7 @@ async def _sessions_out(
                 join_available=window.open,
                 join_reason=window.reason,
                 has_recording=record.recording_key is not None,
+                files=files.get(info.id, []),
             )
         )
     return out
@@ -191,7 +172,7 @@ async def join_session(
 ) -> JoinOut:
     """Issue a personal, short-lived Jitsi entry ticket (call again on every reconnect)."""
     record = await live.get_session(session, session_id)
-    await _ensure_access(session, user, record.cohort_id)
+    await ensure_access(session, user, record.cohort_id)
     contact = await get_user_contact(session, user.user_id)
     if contact is None:
         raise UnauthorizedError()
@@ -231,7 +212,7 @@ async def recording_url(
     (#170) are refused here, except to admins.
     """
     record = await live.get_session(session, session_id)
-    await _ensure_access(session, user, record.cohort_id)
+    await ensure_access(session, user, record.cohort_id)
     if record.recording_key is None:
         raise NotFoundError("Recording not found.")
     if user.role != "admin":
@@ -250,7 +231,7 @@ async def cohort_calendar(
     cohort_id: UUID, user: CurrentUser, session: ReadSession, settings: AppSettings
 ) -> Response:
     """Download the cohort schedule for Google Calendar, Outlook or Apple Calendar."""
-    await _ensure_access(session, user, cohort_id)
+    await ensure_access(session, user, cohort_id)
     cohort = await service.get_cohort(session, cohort_id)
     sessions = [
         s for s in await service.get_schedule(session, cohort_id) if s.status != "cancelled"
@@ -271,7 +252,7 @@ async def cohort_calendar(
 async def start_session(session_id: UUID, user: CurrentUser, session: WriteSession) -> None:
     """Instructor marks the session live (only in a cohort they teach)."""
     record = await live.get_session(session, session_id)
-    await _ensure_teaches(session, user, record.cohort_id)
+    await ensure_teaches(session, user, record.cohort_id)
     live.start_session(record)
 
 
@@ -279,7 +260,7 @@ async def start_session(session_id: UUID, user: CurrentUser, session: WriteSessi
 async def end_session(session_id: UUID, user: CurrentUser, session: WriteSession) -> None:
     """Instructor ends the session; joining closes for everyone (cohorts they teach only)."""
     record = await live.get_session(session, session_id)
-    await _ensure_teaches(session, user, record.cohort_id)
+    await ensure_teaches(session, user, record.cohort_id)
     live.end_session(record)
 
 

@@ -11476,6 +11476,124 @@
         "title": "SeriesQuoteOut",
         "type": "object"
       },
+      "SessionFileDownloadOut": {
+        "description": "An address that works for minutes.",
+        "properties": {
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url"
+        ],
+        "title": "SessionFileDownloadOut",
+        "type": "object"
+      },
+      "SessionFileIn": {
+        "description": "A finished upload.",
+        "properties": {
+          "key": {
+            "maxLength": 300,
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 3,
+            "pattern": "^[^/\\\\\\x00-\\x1f]+$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "key"
+        ],
+        "title": "SessionFileIn",
+        "type": "object"
+      },
+      "SessionFileOut": {
+        "description": "One file; ask for its download address when it is clicked.",
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "bytes"
+        ],
+        "title": "SessionFileOut",
+        "type": "object"
+      },
+      "SessionFileUploadIn": {
+        "description": "The file someone is about to upload.",
+        "properties": {
+          "name": {
+            "maxLength": 200,
+            "minLength": 3,
+            "pattern": "^[^/\\\\\\x00-\\x1f]+$",
+            "title": "Name",
+            "type": "string"
+          },
+          "size": {
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "name",
+          "size"
+        ],
+        "title": "SessionFileUploadIn",
+        "type": "object"
+      },
+      "SessionFileUploadOut": {
+        "description": "Where to ``PUT`` the file, and with which headers.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "url",
+          "headers",
+          "expires_at"
+        ],
+        "title": "SessionFileUploadOut",
+        "type": "object"
+      },
       "SessionOut": {
         "description": "A scheduled session (times in UTC; the web app converts to local time).",
         "properties": {
@@ -11517,6 +11635,13 @@
           "duration_minutes": {
             "title": "Duration Minutes",
             "type": "integer"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/SessionFileOut"
+            },
+            "title": "Files",
+            "type": "array"
           },
           "has_recording": {
             "title": "Has Recording",
@@ -11567,7 +11692,8 @@
           "status",
           "join_available",
           "join_reason",
-          "has_recording"
+          "has_recording",
+          "files"
         ],
         "title": "SessionStatusOut",
         "type": "object"
@@ -23416,6 +23542,256 @@
         "summary": "Readyz",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/session-files/{file_id}": {
+      "delete": {
+        "description": "Remove a file from its lecture and from storage (staff of the group only); audited.",
+        "operationId": "delete_session_file_session_files__file_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionFileOut"
+                  },
+                  "title": "Response Delete Session File Session Files  File Id  Delete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Session File",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
+    "/session-files/{file_id}/download": {
+      "get": {
+        "description": "A short-lived download address, for the group's students and staff.",
+        "operationId": "download_session_file_session_files__file_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionFileDownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Session File",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/files": {
+      "get": {
+        "description": "Files of a lecture, for the group's students and staff.",
+        "operationId": "session_files_sessions__session_id__files_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionFileOut"
+                  },
+                  "title": "Response Session Files Sessions  Session Id  Files Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Session Files",
+        "tags": [
+          "live sessions"
+        ]
+      },
+      "post": {
+        "description": "Attach a finished upload (staff of the group only); audited.",
+        "operationId": "add_session_file_sessions__session_id__files_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionFileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SessionFileOut"
+                  },
+                  "title": "Response Add Session File Sessions  Session Id  Files Post",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Session File",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
+    "/sessions/{session_id}/files/upload": {
+      "post": {
+        "description": "A signed upload address for one file (staff of the group only).",
+        "operationId": "start_session_file_sessions__session_id__files_upload_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "session_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Session Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/SessionFileUploadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/SessionFileUploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Session File",
+        "tags": [
+          "live sessions"
         ]
       }
     },

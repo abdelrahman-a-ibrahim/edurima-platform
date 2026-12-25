@@ -5,7 +5,7 @@
  *   countdown and the Join button (enabled by the API when joining opens).
  * - One card per group: upcoming lectures (date, time, Join), past lectures
  *   (with a "Watch recording" link once the recording is uploaded, #163), and an
- *   "Add to calendar" (.ics) link.
+ *   "Add to calendar" (.ics) link; both with the files of the lecture (#424).
  * - One card per recorded course, with the progress and "Continue" (#15).
  * - Courses of a series sit together under its name, in order, with the
  *   progress of the whole series and the missing courses (#328).
@@ -25,6 +25,7 @@ import { ExerciseList } from "@/components/exercises/exercise-list";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { StatusBadge } from "@/components/catalog/status-badge";
 import { CourseCard } from "@/components/learning/course-progress";
+import { Downloads } from "@/components/learning/downloads";
 import { Countdown } from "@/components/learning/countdown";
 import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
 import { TrophyIcon } from "@/components/icons";
@@ -132,6 +133,11 @@ function CohortCard({
                   </div>
                 </div>
                 <JoinButton session={s} locale={locale} t={t} />
+                {s.files.length > 0 && (
+                  <div className="w-full">
+                    <Downloads compact of="lecture" files={s.files} locale={locale} t={t.learn} />
+                  </div>
+                )}
               </li>
             ))}
           </ol>
@@ -160,6 +166,11 @@ function CohortCard({
                   </ButtonLink>
                 ) : (
                   <StatusBadge status="soon" label={t.learning.recordingSoon} />
+                )}
+                {s.files.length > 0 && (
+                  <div className="w-full">
+                    <Downloads compact of="lecture" files={s.files} locale={locale} t={t.learn} />
+                  </div>
                 )}
               </li>
             ))}

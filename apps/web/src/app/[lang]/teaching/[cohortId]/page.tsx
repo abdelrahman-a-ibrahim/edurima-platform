@@ -1,13 +1,18 @@
-/** One group: its exercises and its students in numbers, for its instructor (#405). */
+/**
+ * One group, for its instructor: its lectures with their files (#424), its
+ * exercises and its students in numbers (#405).
+ */
 import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { LectureFiles } from "@/components/teaching/lecture-files";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
+import { getMyCohorts } from "@/lib/learning";
 import { requireUser } from "@/lib/session";
 import { getGroupResults } from "@/lib/teaching";
 
@@ -42,11 +47,17 @@ async function Group({ params }: Props) {
   if (!isLocale(lang)) notFound();
   const here = `/${lang}/teaching/${cohortId}`;
   await requireUser(lang, here);
-  const [t, result] = await Promise.all([getDictionary(lang), getGroupResults(cohortId)]);
+  const [t, result, mine] = await Promise.all([
+    getDictionary(lang),
+    getGroupResults(cohortId),
+    getMyCohorts(),
+  ]);
   const g = t.teaching;
   if (!result.ok && result.reason === "missing") notFound();
   if (!result.ok) return <p className="text-ink-muted">{g.unavailable}</p>;
   const group = result.data;
+  // The schedule comes with "my groups"; taught groups are among them.
+  const lectures = (mine.ok && mine.data.find((c) => c.id === cohortId)?.sessions) || [];
   const ar = lang === "ar";
   const n = (value: number) => formatNumber(value, lang);
   const of = (value: number, total: number) =>
@@ -62,6 +73,33 @@ async function Group({ params }: Props) {
         </h1>
         <p className="text-ink-muted mt-1">{ar ? group.course_title_ar : group.course_title_en}</p>
       </header>
+
+      {/* Lectures: add the slides and code students download. */}
+      <section>
+        <h2 className="font-display text-2xl font-bold">{g.lectures}</h2>
+        {!mine.ok && <p className="text-ink-muted mt-2">{g.unavailable}</p>}
+        {mine.ok && lectures.length === 0 && <p className="text-ink-muted mt-2">{g.noLectures}</p>}
+        <ol className="mt-3 flex flex-col gap-2">
+          {lectures.map((s) => (
+            <li key={s.id} className="border-stroke bg-surface rounded-2xl border-2 p-4">
+              <p className="font-semibold">
+                {n(s.position)}. {ar ? s.title_ar : s.title_en}
+              </p>
+              <p className="text-ink-muted text-sm">
+                {formatDateTime(s.starts_at, lang, group.timezone)}
+                {s.status === "cancelled" ? ` · ${t.adminCohorts.statusCancelled}` : ""}
+              </p>
+              {s.status !== "cancelled" && (
+                <LectureFiles
+                  sessionId={s.id}
+                  locale={lang}
+                  t={{ adminFiles: t.adminFiles, errors: t.errors }}
+                />
+              )}
+            </li>
+          ))}
+        </ol>
+      </section>
 
       {/* Exercises: how many of the group tried and solved each one. */}
       <section>

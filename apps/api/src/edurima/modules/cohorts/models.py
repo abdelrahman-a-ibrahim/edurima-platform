@@ -10,6 +10,7 @@ from datetime import date, datetime
 from uuid import UUID
 
 from sqlalchemy import (
+    BigInteger,
     CheckConstraint,
     Date,
     DateTime,
@@ -109,6 +110,20 @@ class CohortSession(IdMixin, TimestampMixin, TenantMixin, Base):
     announced_starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Set while the lecture has a change nobody was emailed about.
     changed_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
+class SessionFile(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A file students of the group download with a lecture (#424)."""
+
+    __tablename__ = "session_files"
+
+    session_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("cohort_sessions.id", ondelete="CASCADE"), index=True
+    )
+    # Shown to students and used as the name of the download.
+    name: Mapped[str] = mapped_column(String(200))
+    key: Mapped[str] = mapped_column(String(300))
+    bytes: Mapped[int] = mapped_column(BigInteger)
 
 
 class CourseAlert(IdMixin, TimestampMixin, TenantMixin, Base):

@@ -1,6 +1,7 @@
 "use client";
 /**
- * Files with something in the admin panel: a lesson (#15) or a project (#385).
+ * Files with something staff manage: a lesson (#15), a project (#385) or a live
+ * lecture (#424).
  *
  * The file goes straight to private storage with a signed address; the API
  * checks the type and size before signing, and the size again after.
@@ -19,7 +20,7 @@ export type StoredFile = { id: string; name: string; bytes: number };
 type Answer<T> = { data?: T; error?: unknown; response: Response };
 type Ticket = { key: string; url: string; headers: Record<string, string> };
 
-/** The calls that differ between a lesson and a project. */
+/** The calls that differ between a lesson, a project and a lecture. */
 export type FileCalls = {
   sign: (body: { name: string; size: number }) => Promise<Answer<Ticket>>;
   attach: (body: { name: string; key: string }) => Promise<Answer<StoredFile[]>>;

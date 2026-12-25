@@ -1130,6 +1130,8 @@
       "lesson_update": "Edited a lesson",
       "lesson_delete": "Deleted a lesson",
       "lesson_release": "Changed lesson release dates",
+      "session_attach": "Added a file to a lecture",
+      "session_detach": "Removed a file from a lecture",
       "lesson_attach": "Added a file to a lesson",
       "lesson_detach": "Removed a file from a lesson",
       "lesson_import": "Added a group's recordings as lessons",
@@ -1367,6 +1369,8 @@
   },
   "adminFiles": {
     "title": "Files for students",
+    "show": "Files",
+    "hide": "Hide files",
     "hint": "PDF, slides, documents, images, code or ZIP. Up to 100 MB each.",
     "add": "Add a file",
     "uploading": "Uploading… {n}%",
@@ -2516,6 +2520,8 @@
     "noStudents": "No students in this group yet.",
     "lastActivity": "Last try",
     "notYet": "Not yet",
+    "lectures": "Lectures",
+    "noLectures": "No lectures in this group yet.",
     "waiting": "Haven't tried it yet"
   },
   "adminPeople": {

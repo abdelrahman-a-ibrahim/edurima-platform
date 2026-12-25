@@ -23,6 +23,7 @@ Files and video: private uploads, short-lived signed URLs, and the pipeline that
 - `verify_recording_upload(storage, settings, *, tenant_id, session_id, key)`: raises `BadRequestError` (400) when the key belongs to another lecture or tenant, the file is missing, or it is not an MP4 within the size limit.
 - `playback_ticket(storage, settings, key) -> PlaybackTicket` (`url`, `expires_at`, `renew_after`).
 - `delete_recording(storage, key)`.
+- `create_attachment_upload`, `verify_attachment_upload` and `attachment_url`: files that come with a lesson (`lesson_prefix`, #15), a live lecture (`lecture_prefix`, #424) or a project (`project_prefix`, #385).
 
 Recordings have no router here: `cohorts` owns their endpoints and checks enrollment before it asks for a URL.
 
