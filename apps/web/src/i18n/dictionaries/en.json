@@ -176,7 +176,12 @@
     "weak_password_same_as_old": "Choose a new password: somebody else may know the old one.",
     "refund_too_high": "This is more than what is left of the payment.",
     "not_refundable": "Only a paid order can be refunded.",
-    "bad_request_refund_item": "One of these courses was already closed. Refresh the page."
+    "bad_request_refund_item": "One of these courses was already closed. Refresh the page.",
+    "admin_account": "Admin accounts can't be changed here.",
+    "conflict_not_own_account": "This account belongs to a child or a school's student, so it can't teach.",
+    "conflict_unconfirmed_account": "Confirm the email and restore the account first.",
+    "conflict_has_children": "This account answers for a child. Instructors need a separate account.",
+    "conflict_teaches_groups": "They still teach groups. Assign another instructor first."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -636,7 +641,10 @@
     "projects": "Projects",
     "projectsBody": "Follow curriculum and training work for organisations.",
     "games": "Games",
-    "gamesBody": "Programming and AI games for ages 9 to 17."
+    "gamesBody": "Programming and AI games for ages 9 to 17.",
+    "people": "People",
+    "peopleBody": "Find an account, see what it has, suspend it or make an instructor.",
+    "peopleStat": "Every account"
   },
   "adminOrders": {
     "title": "Orders",
@@ -1161,7 +1169,11 @@
       "game_create": "Added a game",
       "game_update": "Changed a game",
       "game_upload": "Uploaded a game's file",
-      "game_delete": "Deleted a game"
+      "game_delete": "Deleted a game",
+      "user_suspend": "Suspended an account",
+      "user_restore": "Restored an account",
+      "user_sign_out": "Signed an account out",
+      "user_role": "Changed a role"
     },
     "emptyValue": "(empty)"
   },
@@ -2504,5 +2516,85 @@
     "lastActivity": "Last try",
     "notYet": "Not yet",
     "waiting": "Haven't tried it yet"
+  },
+  "adminPeople": {
+    "title": "People",
+    "body": "Every account on the platform. Search by name, email or username.",
+    "search": "Name, email or username",
+    "find": "Search",
+    "allRoles": "Everyone",
+    "roles": {
+      "student": "Student",
+      "instructor": "Instructor",
+      "admin": "Admin"
+    },
+    "states": {
+      "active": "Active",
+      "suspended": "Suspended",
+      "unconfirmed": "Email not confirmed",
+      "waiting_consent": "Waiting for the guardian"
+    },
+    "unavailable": "Can't load this right now. Refresh in a moment.",
+    "empty": "Nobody matches this search.",
+    "older": "Older accounts",
+    "back": "All people",
+    "joined": "Joined",
+    "lastLogin": "Last sign-in",
+    "never": "Never",
+    "username": "Username",
+    "email": "Email",
+    "phone": "Phone",
+    "language": "Language",
+    "guardian": "Guardian",
+    "children": "Children",
+    "school": "School account",
+    "twoStep": "Two-step sign-in",
+    "google": "Google sign-in",
+    "on": "On",
+    "off": "Off",
+    "devices": "Signed-in devices",
+    "places": "Groups and courses",
+    "noPlaces": "No groups or courses.",
+    "teaches": "Teaches",
+    "orders": "Orders",
+    "noOrders": "No orders.",
+    "paidByOther": "Paid by the guardian",
+    "organisations": "Organisations",
+    "orgRoles": {
+      "manager": "Manager",
+      "teacher": "Teacher",
+      "student": "Student"
+    },
+    "placeStatus": {
+      "active": "Open",
+      "cancelled": "Cancelled",
+      "refunded": "Refunded"
+    },
+    "sources": {
+      "paid": "Paid",
+      "manual": "Added by an admin",
+      "free": "Free"
+    },
+    "gone": "No longer exists",
+    "recorded": "Recorded course",
+    "changes": "Changes made by admins",
+    "noChanges": "No changes yet.",
+    "actions": "Actions",
+    "suspend": "Suspend the account",
+    "suspendBody": "They can't sign in, and open sessions end within 15 minutes. Nothing is deleted, and you can restore the account at any time.",
+    "reason": "Reason (kept in the audit log)",
+    "suspendYes": "Suspend",
+    "restore": "Restore the account",
+    "signOut": "Sign out of all devices",
+    "signOutBody": "Open sessions end within 15 minutes. They can sign in again with their password.",
+    "signOutYes": "Sign out",
+    "makeInstructor": "Make an instructor",
+    "makeInstructorBody": "They sign in again with their password and set up two-step sign-in. After that, assign them to a group from the group's page.",
+    "makeInstructorYes": "Make an instructor",
+    "makeStudent": "Remove the instructor role",
+    "makeStudentBody": "They keep their courses and lose the teaching pages.",
+    "makeStudentYes": "Remove the role",
+    "cancel": "Cancel",
+    "adminNote": "Admin accounts can't be changed here."
   }
 }

@@ -204,6 +204,32 @@ class EnrollmentRow:
     enrolled_at: datetime
 
 
+@dataclass(frozen=True)
+class OwnedItem:
+    """One enrollment of a person, for the admin's page about them (#422)."""
+
+    item_type: str
+    item_id: UUID
+    status: str
+    source: str
+    since: datetime
+
+
+async def enrollments_of(session: AsyncSession, user_id: UUID) -> list[OwnedItem]:
+    """Every enrollment of the user in any status, newest first."""
+    rows = await session.scalars(
+        select(Enrollment)
+        .where(Enrollment.tenant_id == current_tenant(), Enrollment.user_id == user_id)
+        .order_by(Enrollment.id.desc())
+    )
+    out = []
+    for e in rows:
+        kind, item_id = ("cohort", e.cohort_id) if e.cohort_id else ("course", e.course_id)
+        assert item_id is not None  # noqa: S101 (a database constraint: exactly one is set)
+        out.append(OwnedItem(kind, item_id, e.status, e.source, e.created_at))
+    return out
+
+
 async def list_cohort_enrollments(session: AsyncSession, cohort_id: UUID) -> list[EnrollmentRow]:
     """Every enrollment of a cohort (any status), oldest first; then students of classes."""
     rows = await session.scalars(

@@ -373,6 +373,20 @@ async def get_order(session: AsyncSession, order_id: UUID, *, user_id: UUID | No
     return order
 
 
+async def orders_about(session: AsyncSession, user_id: UUID, *, limit: int) -> list[Order]:
+    """Orders the person paid or that are for them, newest first (admin page, #422)."""
+    rows = await session.scalars(
+        select(Order)
+        .where(
+            Order.tenant_id == current_tenant(),
+            or_(Order.user_id == user_id, Order.student_id == user_id),
+        )
+        .order_by(Order.id.desc())
+        .limit(limit)
+    )
+    return list(rows)
+
+
 def can_cancel(order: Order) -> bool:
     """Whether the student can cancel the order: unpaid, and no payment was started.
 

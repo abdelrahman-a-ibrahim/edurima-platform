@@ -1147,6 +1147,126 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/people": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin People
+         * @description Accounts by name, email or username, newest first.
+         */
+        get: operations["admin_people_admin_people_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/people/{user_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Person
+         * @description Everything support needs about one person, on one page.
+         */
+        get: operations["admin_person_admin_people__user_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/people/{user_id}/restore": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Restore
+         * @description Let a suspended account in again. Audited.
+         */
+        post: operations["admin_restore_admin_people__user_id__restore_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/people/{user_id}/role": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Change Role
+         * @description Make an instructor, or a student again. Audited.
+         */
+        put: operations["admin_change_role_admin_people__user_id__role_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/people/{user_id}/sign-out": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Sign Out
+         * @description End every session of the account, e.g. after a lost phone. Audited.
+         */
+        post: operations["admin_sign_out_admin_people__user_id__sign_out_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/people/{user_id}/suspend": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Suspend
+         * @description Stop an account and end its sessions. Nothing is deleted. Audited with the reason.
+         */
+        post: operations["admin_suspend_admin_people__user_id__suspend_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/points/board": {
         parameters: {
             query?: never;
@@ -4969,6 +5089,110 @@ export interface components {
             user_id: string;
         };
         /**
+         * AdminPersonDetailOut
+         * @description One person's page.
+         */
+        AdminPersonDetailOut: {
+            /** Changes */
+            changes: components["schemas"]["PersonChangeOut"][];
+            /** Children */
+            children: components["schemas"]["NamedOut"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Devices */
+            devices: number;
+            /** Email */
+            email: string | null;
+            /** Full Name */
+            full_name: string;
+            /** Google */
+            google: boolean;
+            /** Guardian Email */
+            guardian_email: string | null;
+            /** Guardian Id */
+            guardian_id: string | null;
+            /** Guardian Name */
+            guardian_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Login At */
+            last_login_at: string | null;
+            /** Locale */
+            locale: string;
+            /** Orders */
+            orders: components["schemas"]["PersonOrderOut"][];
+            /** Organisations */
+            organisations: components["schemas"]["PersonOrganisationOut"][];
+            /** Phone */
+            phone: string | null;
+            /** Places */
+            places: components["schemas"]["PlaceOut"][];
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "student" | "instructor" | "admin";
+            /** School Account */
+            school_account: boolean;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "suspended" | "unconfirmed" | "waiting_consent";
+            /** Teaches */
+            teaches: components["schemas"]["PlaceOut"][];
+            /** Two Step */
+            two_step: boolean;
+            /** Username */
+            username: string | null;
+        };
+        /**
+         * AdminPersonOut
+         * @description One account in the list.
+         */
+        AdminPersonOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Email */
+            email: string | null;
+            /** Full Name */
+            full_name: string;
+            /** Guardian Email */
+            guardian_email: string | null;
+            /** Guardian Id */
+            guardian_id: string | null;
+            /** Guardian Name */
+            guardian_name: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Last Login At */
+            last_login_at: string | null;
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "student" | "instructor" | "admin";
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "active" | "suspended" | "unconfirmed" | "waiting_consent";
+            /** Username */
+            username: string | null;
+        };
+        /**
          * AdminQuestion
          * @description A question with its answer: only admins ever receive this.
          */
@@ -7623,6 +7847,19 @@ export interface components {
             title_en: string;
         };
         /**
+         * NamedOut
+         * @description Something with a name and a page of its own.
+         */
+        NamedOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+        };
+        /**
          * NewAccountIn
          * @description A student without an email.
          */
@@ -8084,6 +8321,72 @@ export interface components {
             reference: string;
         };
         /**
+         * PersonChangeOut
+         * @description What an admin did to the account before.
+         */
+        PersonChangeOut: {
+            /** Action */
+            action: string;
+            /** Actor Email */
+            actor_email: string;
+            /** After */
+            after: {
+                [key: string]: unknown;
+            };
+            /** Before */
+            before: {
+                [key: string]: unknown;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+        };
+        /**
+         * PersonOrderOut
+         * @description An order they paid, or that is for them.
+         */
+        PersonOrderOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Currency */
+            currency: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Order Number */
+            order_number: string;
+            /** Paid By Other */
+            paid_by_other: boolean;
+            /** Refunded Minor */
+            refunded_minor: number;
+            /** Status */
+            status: string;
+        };
+        /**
+         * PersonOrganisationOut
+         * @description An organisation they belong to.
+         */
+        PersonOrganisationOut: {
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /** Role */
+            role: string;
+        };
+        /**
          * PersonOut
          * @description A member. ``email`` is empty for an account the school made.
          */
@@ -8108,6 +8411,39 @@ export interface components {
             school_account: boolean;
             /** Username */
             username: string | null;
+        };
+        /**
+         * PlaceOut
+         * @description A group or recorded course the person has, or had.
+         */
+        PlaceOut: {
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Group Ar */
+            group_ar: string;
+            /** Group En */
+            group_en: string;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "cohort" | "course";
+            /**
+             * Since
+             * Format: date-time
+             */
+            since: string;
+            /** Source */
+            source: string;
+            /** Status */
+            status: string;
         };
         /**
          * PointValues
@@ -8850,6 +9186,17 @@ export interface components {
             tries: number;
         };
         /**
+         * RoleIn
+         * @description The new role. Admins are made by an operator only.
+         */
+        RoleIn: {
+            /**
+             * Role
+             * @enum {string}
+             */
+            role: "student" | "instructor";
+        };
+        /**
          * RulesOut
          * @description What the pages need to say about ages (public).
          */
@@ -9185,6 +9532,14 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /**
+         * SuspendAccountIn
+         * @description Why the account stops; kept in the audit log.
+         */
+        SuspendAccountIn: {
+            /** Reason */
+            reason: string;
         };
         /**
          * SuspendIn
@@ -11774,6 +12129,196 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_people_admin_people_get: {
+        parameters: {
+            query?: {
+                q?: string;
+                role?: ("student" | "instructor" | "admin") | null;
+                /** @description Last id of the previous page */
+                before?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPersonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_person_admin_people__user_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminPersonDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_restore_admin_people__user_id__restore_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_change_role_admin_people__user_id__role_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RoleIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_sign_out_admin_people__user_id__sign_out_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_suspend_admin_people__user_id__suspend_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                user_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["SuspendAccountIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

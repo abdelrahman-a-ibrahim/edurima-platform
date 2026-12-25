@@ -572,7 +572,7 @@ async def start_student_session(
 
 
 # --- Device limit and account sharing (#168) ------------------------------------------
-async def _active_sessions(session: AsyncSession, user_id: UUID) -> list[UUID]:
+async def active_sessions(session: AsyncSession, user_id: UUID) -> list[UUID]:
     """The user's live sessions (one per device), least recently used first.
 
     A session is live while its current token (the one not yet replaced) is
@@ -623,7 +623,7 @@ async def _enforce_device_limit(
         )
         if family_id is not None:
             await revoke_family(session, family_id)
-    live = await _active_sessions(session, user.id)
+    live = await active_sessions(session, user.id)
     excess = len(live) - settings.max_devices + 1
     if excess <= 0:
         return

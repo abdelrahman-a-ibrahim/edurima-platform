@@ -25,6 +25,7 @@ const ICONS = {
   courses: BookIcon,
   cohorts: CalendarIcon,
   enrollments: UsersIcon,
+  people: UsersIcon,
   coupons: TicketIcon,
   leads: MailIcon,
   videos: VideoIcon,
