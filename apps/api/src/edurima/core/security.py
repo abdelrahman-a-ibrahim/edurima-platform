@@ -14,6 +14,8 @@
     referrer, a locked-down Content-Security-Policy for JSON responses, cross-
     origin isolation hints, HSTS when cookies are ``Secure`` (that is, behind
     HTTPS), and ``Cache-Control: no-store`` unless the endpoint set its own.
+    An endpoint that sends its own Content-Security-Policy (game files, #406)
+    also decides there who may frame it.
 
 Both are pure ASGI middleware (no ``BaseHTTPMiddleware``) so they add almost
 no overhead and work with streaming responses.
@@ -116,16 +118,18 @@ class SecurityHeadersMiddleware:
                 headers.extend(
                     [
                         (b"x-content-type-options", b"nosniff"),
-                        (b"x-frame-options", b"DENY"),
                         (b"referrer-policy", b"no-referrer"),
                         (b"cross-origin-opener-policy", b"same-origin"),
                         (b"cross-origin-resource-policy", b"same-site"),
                         (b"permissions-policy", b"camera=(), microphone=(), geolocation=()"),
                     ]
                 )
-                # Strict CSP for API responses (not for the docs HTML).
-                if not is_docs:
-                    headers.append((b"content-security-policy", API_CSP.encode()))
+                # Strict CSP for API responses (not for the docs HTML). A game file has
+                # its own policy, whose frame-ancestors replaces X-Frame-Options.
+                if b"content-security-policy" not in present:
+                    headers.append((b"x-frame-options", b"DENY"))
+                    if not is_docs:
+                        headers.append((b"content-security-policy", API_CSP.encode()))
                 # HSTS only when served over HTTPS (Secure cookies mean HTTPS).
                 if self.hsts:
                     headers.append((b"strict-transport-security", HSTS.encode()))

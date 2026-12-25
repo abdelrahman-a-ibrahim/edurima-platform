@@ -1597,6 +1597,122 @@
         "title": "AdminExerciseOut",
         "type": "object"
       },
+      "AdminGameOut": {
+        "description": "A game in the admin panel.",
+        "properties": {
+          "age_max": {
+            "maximum": 17.0,
+            "minimum": 9.0,
+            "title": "Age Max",
+            "type": "integer"
+          },
+          "age_min": {
+            "maximum": 17.0,
+            "minimum": 9.0,
+            "title": "Age Min",
+            "type": "integer"
+          },
+          "file_bytes": {
+            "title": "File Bytes",
+            "type": "integer"
+          },
+          "file_name": {
+            "title": "File Name",
+            "type": "string"
+          },
+          "how_ar": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "How Ar",
+            "type": "string"
+          },
+          "how_en": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "How En",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "position": {
+            "default": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Position",
+            "type": "integer"
+          },
+          "published": {
+            "default": false,
+            "title": "Published",
+            "type": "boolean"
+          },
+          "secondary": {
+            "default": false,
+            "title": "Secondary",
+            "type": "boolean"
+          },
+          "slug": {
+            "maxLength": 80,
+            "minLength": 3,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "subject": {
+            "enum": [
+              "programming",
+              "ai"
+            ],
+            "title": "Subject",
+            "type": "string"
+          },
+          "summary_ar": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Summary En",
+            "type": "string"
+          },
+          "title_ar": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Title En",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "subject",
+          "age_min",
+          "age_max",
+          "title_en",
+          "title_ar",
+          "id",
+          "file_name",
+          "file_bytes",
+          "version"
+        ],
+        "title": "AdminGameOut",
+        "type": "object"
+      },
       "AdminInstructorIn": {
         "description": "Assign an instructor by the email of their account (role must be instructor).",
         "properties": {
@@ -5555,6 +5671,244 @@
           "cohort_id"
         ],
         "title": "FromCohortIn",
+        "type": "object"
+      },
+      "GameDetailOut": {
+        "description": "The page of one game.",
+        "properties": {
+          "age_max": {
+            "title": "Age Max",
+            "type": "integer"
+          },
+          "age_min": {
+            "title": "Age Min",
+            "type": "integer"
+          },
+          "how_ar": {
+            "title": "How Ar",
+            "type": "string"
+          },
+          "how_en": {
+            "title": "How En",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "secondary": {
+            "title": "Secondary",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "subject": {
+            "enum": [
+              "programming",
+              "ai"
+            ],
+            "title": "Subject",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          },
+          "version": {
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "subject",
+          "age_min",
+          "age_max",
+          "secondary",
+          "title_en",
+          "title_ar",
+          "summary_en",
+          "summary_ar",
+          "how_en",
+          "how_ar",
+          "version"
+        ],
+        "title": "GameDetailOut",
+        "type": "object"
+      },
+      "GameIn": {
+        "description": "The whole game, as the admin's form holds it.",
+        "properties": {
+          "age_max": {
+            "maximum": 17.0,
+            "minimum": 9.0,
+            "title": "Age Max",
+            "type": "integer"
+          },
+          "age_min": {
+            "maximum": 17.0,
+            "minimum": 9.0,
+            "title": "Age Min",
+            "type": "integer"
+          },
+          "how_ar": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "How Ar",
+            "type": "string"
+          },
+          "how_en": {
+            "default": "",
+            "maxLength": 2000,
+            "title": "How En",
+            "type": "string"
+          },
+          "position": {
+            "default": 0,
+            "maximum": 1000.0,
+            "minimum": 0.0,
+            "title": "Position",
+            "type": "integer"
+          },
+          "published": {
+            "default": false,
+            "title": "Published",
+            "type": "boolean"
+          },
+          "secondary": {
+            "default": false,
+            "title": "Secondary",
+            "type": "boolean"
+          },
+          "slug": {
+            "maxLength": 80,
+            "minLength": 3,
+            "pattern": "^[a-z0-9]+(?:-[a-z0-9]+)*$",
+            "title": "Slug",
+            "type": "string"
+          },
+          "subject": {
+            "enum": [
+              "programming",
+              "ai"
+            ],
+            "title": "Subject",
+            "type": "string"
+          },
+          "summary_ar": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "default": "",
+            "maxLength": 300,
+            "title": "Summary En",
+            "type": "string"
+          },
+          "title_ar": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "maxLength": 160,
+            "minLength": 2,
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "subject",
+          "age_min",
+          "age_max",
+          "title_en",
+          "title_ar"
+        ],
+        "title": "GameIn",
+        "type": "object"
+      },
+      "GameOut": {
+        "description": "A game's card.",
+        "properties": {
+          "age_max": {
+            "title": "Age Max",
+            "type": "integer"
+          },
+          "age_min": {
+            "title": "Age Min",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "secondary": {
+            "title": "Secondary",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "subject": {
+            "enum": [
+              "programming",
+              "ai"
+            ],
+            "title": "Subject",
+            "type": "string"
+          },
+          "summary_ar": {
+            "title": "Summary Ar",
+            "type": "string"
+          },
+          "summary_en": {
+            "title": "Summary En",
+            "type": "string"
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "slug",
+          "subject",
+          "age_min",
+          "age_max",
+          "secondary",
+          "title_en",
+          "title_ar",
+          "summary_en",
+          "summary_ar"
+        ],
+        "title": "GameOut",
         "type": "object"
       },
       "GroupIn": {
@@ -11493,6 +11847,7 @@
                     "community_post",
                     "community_comment",
                     "exercise",
+                    "game",
                     "points",
                     "organisation",
                     "agreement",
@@ -13399,6 +13754,315 @@
         },
         "summary": "Admin Exercise Results",
         "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/games": {
+      "get": {
+        "description": "Every game, drafts included.",
+        "operationId": "admin_list_games_admin_games_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminGameOut"
+                  },
+                  "title": "Response Admin List Games Admin Games Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin List Games",
+        "tags": [
+          "games",
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Add a game, as a draft; its file comes next. Audited.",
+        "operationId": "admin_create_game_admin_games_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Create Game",
+        "tags": [
+          "games",
+          "admin"
+        ]
+      }
+    },
+    "/admin/games/{game_id}": {
+      "delete": {
+        "description": "Remove a game and its file. Audited.",
+        "operationId": "admin_delete_game_admin_games__game_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Delete Game",
+        "tags": [
+          "games",
+          "admin"
+        ]
+      },
+      "get": {
+        "description": "One game.",
+        "operationId": "admin_get_game_admin_games__game_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Get Game",
+        "tags": [
+          "games",
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Change, publish or hide a game. Audited.",
+        "operationId": "admin_save_game_admin_games__game_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/GameIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Save Game",
+        "tags": [
+          "games",
+          "admin"
+        ]
+      }
+    },
+    "/admin/games/{game_id}/file": {
+      "put": {
+        "description": "Upload the game's HTML file, or a newer one. Audited.",
+        "operationId": "admin_upload_game_admin_games__game_id__file_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "name",
+            "required": true,
+            "schema": {
+              "maxLength": 200,
+              "minLength": 1,
+              "title": "Name",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "text/html": {
+              "schema": {
+                "type": "string"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminGameOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Upload Game",
+        "tags": [
+          "games",
+          "admin"
+        ]
+      }
+    },
+    "/admin/games/{game_id}/play": {
+      "get": {
+        "description": "Try a game before publishing it.",
+        "operationId": "admin_play_game_admin_games__game_id__play_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "game_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Game Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {}
+            },
+            "description": "The game"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Play Game",
+        "tags": [
+          "games",
           "admin"
         ]
       }
@@ -16488,6 +17152,75 @@
         ]
       }
     },
+    "/catalog/games": {
+      "get": {
+        "description": "The published games; the pages group them by subject and age.",
+        "operationId": "list_games_catalog_games_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/GameOut"
+                  },
+                  "title": "Response List Games Catalog Games Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Games",
+        "tags": [
+          "games"
+        ]
+      }
+    },
+    "/catalog/games/{slug}": {
+      "get": {
+        "description": "One game with how to play it.",
+        "operationId": "get_game_catalog_games__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/GameDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Game",
+        "tags": [
+          "games"
+        ]
+      }
+    },
     "/catalog/recorded-courses": {
       "get": {
         "description": "Published recorded courses that have lessons, newest first.",
@@ -19110,6 +19843,45 @@
         "summary": "Choose Weekly Email",
         "tags": [
           "family"
+        ]
+      }
+    },
+    "/games/{slug}/play": {
+      "get": {
+        "description": "The game itself, for the frame on its page.",
+        "operationId": "play_game_games__slug__play_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "text/html": {}
+            },
+            "description": "The game"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Play Game",
+        "tags": [
+          "games"
         ]
       }
     },

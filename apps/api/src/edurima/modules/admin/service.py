@@ -39,6 +39,7 @@ TARGET_TYPES = (
     "community_post",
     "community_comment",
     "exercise",
+    "game",
     "points",
     "organisation",
     "agreement",

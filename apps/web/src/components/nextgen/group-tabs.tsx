@@ -1,4 +1,4 @@
-/** Switch between the age pages and the secondary school track (#371). */
+/** Switch between the age pages, the secondary school track (#371) and the games (#406). */
 import Link from "next/link";
 
 import { AGE_GROUPS, SECONDARY } from "@/config/nextgen";
@@ -15,7 +15,7 @@ export function GroupTabs({
 }: {
   active: string;
   locale: Locale;
-  t: Pick<Dictionary, "nextgen">;
+  t: Pick<Dictionary, "nextgen" | "games">;
 }) {
   const tabs = [
     ...AGE_GROUPS.map((g) => ({
@@ -23,6 +23,7 @@ export function GroupTabs({
       label: agesText(g.min, g.max, locale, t),
     })),
     { slug: SECONDARY as string, label: t.nextgen.secondaryName },
+    { slug: "games", label: t.games.title },
   ];
   return (
     <nav aria-label={t.nextgen.chooseTitle} className="flex flex-wrap gap-2">

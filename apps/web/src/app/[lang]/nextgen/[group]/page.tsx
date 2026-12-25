@@ -1,6 +1,6 @@
 /**
  * Courses of one age group, or of the secondary school track (#371): programming
- * first, then AI. The list is request-time data inside <Suspense>.
+ * first, then AI, then the games for the same ages (#406). The list is request-time data inside <Suspense>.
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,13 +9,14 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CohortListSkeleton } from "@/components/catalog/cohort-list";
+import { GameSections } from "@/components/games/game-sections";
 import { agesText } from "@/components/nextgen/ages";
 import { GroupTabs } from "@/components/nextgen/group-tabs";
 import { YoungCourseCard } from "@/components/nextgen/young-course-card";
 import { AGE_GROUPS, groupPage, listedOn, SECONDARY, SUBJECTS } from "@/config/nextgen";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
-import { listYoungCourses } from "@/lib/catalog";
+import { listGames, listYoungCourses } from "@/lib/catalog";
 
 type Slug = NonNullable<ReturnType<typeof groupPage>>;
 
@@ -48,7 +49,7 @@ export async function generateMetadata({
 async function Courses({ slug, locale, t }: { slug: Slug; locale: Locale; t: Dictionary }) {
   await connection();
   const n = t.nextgen;
-  const result = await listYoungCourses();
+  const [result, games] = await Promise.all([listYoungCourses(), listGames()]);
   if (!result.ok) {
     return (
       <div className="border-stroke rounded-3xl border-2 border-dashed p-8">
@@ -82,6 +83,14 @@ async function Courses({ slug, locale, t }: { slug: Slug; locale: Locale; t: Dic
           </section>
         );
       })}
+      {games.ok && (
+        <section aria-labelledby="games">
+          <h2 id="games" className="font-display mb-6 text-3xl font-extrabold">
+            {t.games.title}
+          </h2>
+          <GameSections games={games.data.filter((g) => listedOn(g, slug))} locale={locale} t={t} />
+        </section>
+      )}
     </div>
   );
 }

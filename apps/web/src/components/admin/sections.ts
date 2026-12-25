@@ -25,6 +25,7 @@ export type AdminSection = {
     | "community"
     | "protection"
     | "young"
+    | "games"
     | "points"
     | "organisations"
     | "projects"
@@ -88,6 +89,14 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ready: true,
     icon: "young",
     tone: "bg-teal",
+  },
+  {
+    path: "/games",
+    label: "games",
+    body: "gamesBody",
+    ready: true,
+    icon: "games",
+    tone: "bg-coral",
   },
   {
     path: "/points",

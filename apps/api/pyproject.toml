@@ -121,6 +121,7 @@ modules = [
     "edurima.modules.billing",
     "edurima.modules.exercises",
     "edurima.modules.family",
+    "edurima.modules.games",
     "edurima.modules.leads",
     "edurima.modules.learning",
     "edurima.modules.media",
@@ -262,6 +263,9 @@ ignore_imports = [
     "edurima.modules.exercises.admin_router -> edurima.modules.admin.service",
     "edurima.modules.exercises.admin_router -> edurima.modules.auth.deps",
     "edurima.modules.exercises.admin_router -> edurima.modules.auth.service",
+    # Games (#406): who is asking, and the audit log.
+    "edurima.modules.games.router -> edurima.modules.admin.service",
+    "edurima.modules.games.router -> edurima.modules.auth.deps",
     # Points of students aged 9 to 17 (#377): age, login state and the guardian's children;
     # lectures, lessons and exercises report what was finished.
     "edurima.modules.points.service -> edurima.modules.auth.managed",

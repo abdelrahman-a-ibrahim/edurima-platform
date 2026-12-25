@@ -21,7 +21,7 @@ Cross-cutting building blocks every business module uses: configuration, the dat
 | `pagination.py` | Opaque cursors and `Page` |
 | `errors.py` | `AppError` hierarchy and RFC 7807 problem+json handlers (no internals leaked) |
 | `middleware.py` | Request ID (`X-Request-ID`) and tenant binding for every request |
-| `security.py` | Origin guard (403 `origin_not_allowed` for any browser `Origin` outside `CORS_ORIGINS`) and security headers on every response: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a `default-src 'none'` CSP, COOP/CORP, HSTS when `COOKIE_SECURE`, `Cache-Control: no-store` unless an endpoint sets its own (#121) |
+| `security.py` | Origin guard (403 `origin_not_allowed` for any browser `Origin` outside `CORS_ORIGINS`) and security headers on every response: `nosniff`, `X-Frame-Options: DENY`, `Referrer-Policy: no-referrer`, a `default-src 'none'` CSP, COOP/CORP, HSTS when `COOKIE_SECURE`, `Cache-Control: no-store` unless an endpoint sets its own (#121). An endpoint with its own CSP keeps it, without `X-Frame-Options` (game files, #406) |
 | `observability.py` | Prometheus RED metrics, `/metrics` (on the internal `METRICS_PORT` listener when set, #116), optional OpenTelemetry tracing |
 | `tenants/resolver.py` | Finds the tenant from the request's host name (#37) |
 | `tenants/models.py` | `Tenant`: the academies using the platform (Edurima = tenant #1) |
