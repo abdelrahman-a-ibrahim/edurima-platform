@@ -23,9 +23,12 @@ from edurima.modules.organisations import people, seats
 from edurima.modules.organisations.agreements import get_agreement
 from edurima.modules.organisations.classes import CONSENT_VERSION
 from edurima.modules.organisations.models import (
+    Organisation,
     OrganisationInvitation,
     OrganisationMember,
 )
+from edurima.modules.organisations.permissions import Access
+from edurima.modules.organisations.schemas import InviteIn
 from tests.conftest import TEST_DATABASE_URL, requires_db
 from tests.modules.test_billing import _db, app_settings  # noqa: F401
 from tests.modules.test_family import _add, _born
@@ -134,6 +137,79 @@ def reason(response: Any, status: int = 409) -> str:
     """Why it was refused."""
     assert response.status_code == status, response.text
     return response.json()["reason"]  # type: ignore[no-any-return]
+
+
+# --- Places for staff (#413) -------------------------------------------------------------------
+def _staff_limit(school: School, places: int) -> Any:
+    """Our admin sets the places for teachers and managers."""
+    keep = ("title", "seats", "starts_on", "ends_on", "course_ids")
+    body = {**{k: school.agreement[k] for k in keep}, "staff_places": places}
+    return school.admin.put(f"/admin/agreements/{school.agreement['id']}", json=body)
+
+
+def test_teachers_and_managers_have_their_own_limit(
+    school: School,
+    make_student: Any,  # noqa: F811
+) -> None:
+    client, in_class = school.manager.client, {"class_id": school.class_id}
+    other_class = school.new_class("7B")
+    summary = school.home()["agreements"][0]
+    # The manager is the first; nobody set a number, so it is twenty.
+    assert (summary["staff_places"], summary["staff_used"]) == (20, 1)
+    assert _staff_limit(school, 3).status_code == 200
+
+    teacher = make_student()
+    assert school.invite(client, "teacher", teacher.email, **in_class).status_code == 204
+    # The same person for a second class takes no other place, waiting or joined.
+    assert school.invite(client, "teacher", teacher.email, class_id=other_class).status_code == 204
+    assert school.home()["agreements"][0]["staff_used"] == 2
+    # In one class, with the other invitation still waiting: one person all the same.
+    assert join(teacher).status_code == 204
+    assert school.home()["agreements"][0]["staff_used"] == 2
+    assert join(teacher).status_code == 204
+    assert school.home()["agreements"][0]["staff_used"] == 2
+
+    assert school.invite(client, "manager", "second@example.com").status_code == 204
+    # Full: for teachers, for managers, and for a teacher who has no class yet.
+    full = "no_staff_places"
+    assert reason(school.invite(client, "teacher", "third@example.com", **in_class)) == full
+    assert reason(school.invite(client, "manager", "third@example.com")) == full
+    spare = make_student()
+    assert school.invite(client, "teacher", spare.email).status_code == 204
+    assert join(spare).status_code == 204
+    [member] = [p for p in school.home()["staff"] if not p["class_ids"] and p["role"] == "teacher"]
+    url = f"/classes/{school.class_id}/members"
+    assert reason(client.post(url, json={"member_ids": [member["member_id"]]})) == full
+    # Students still have their seats, and a smaller number than today's is refused.
+    assert school.invite(client, "student", "kid@example.com", **in_class).status_code == 204
+    assert reason(_staff_limit(school, 2)) == full
+
+
+def test_managers_invited_at_the_same_moment_share_the_last_place(
+    school: School,
+    app_settings: Any,  # noqa: F811
+) -> None:
+    """Each request locks the agreement, though a manager belongs to no class."""
+    assert _staff_limit(school, 3).status_code == 200
+    manager_id = UUID(school.manager.client.get("/me").json()["id"])
+
+    async def invite(session: AsyncSession, email: str) -> None:
+        organisation = await session.get_one(Organisation, UUID(school.id))
+        access = Access(organisation, manager_id, manager=True, admin=False)
+        body = InviteIn.model_validate(
+            {"role": "manager", "people": [{"email": email, "full_name": "Boss"}]}
+        )
+        await people.invite(session, app_settings, access, body)
+
+    emails = [f"boss{n}@example.com" for n in range(5)]
+    results = asyncio.run(
+        _each_in_its_own_transaction([lambda s, e=e: invite(s, e) for e in emails])  # type: ignore[misc]
+    )
+    assert [r for r in results if r and not isinstance(r, ConflictError)] == []
+    assert [r.extra["reason"] for r in results if isinstance(r, ConflictError)] == [
+        "no_staff_places"
+    ] * 3
+    assert school.home()["agreements"][0]["staff_used"] == 3
 
 
 # --- The second step (#402) ----------------------------------------------------------------------

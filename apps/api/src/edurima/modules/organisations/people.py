@@ -21,8 +21,9 @@ from edurima.modules.auth import managed
 from edurima.modules.auth.service import get_user_contact
 from edurima.modules.family import places
 from edurima.modules.family.service import OLDEST, add_birth_dates, age_on, birth_dates, today
-from edurima.modules.organisations.agreements import get_agreement
+from edurima.modules.organisations.agreements import get_agreement, list_agreements
 from edurima.modules.organisations.classes import CONSENT_VERSION, check_open
+from edurima.modules.organisations.dates import state_of
 from edurima.modules.organisations.models import (
     ClassMember,
     Organisation,
@@ -188,7 +189,7 @@ async def invite(session: AsyncSession, settings: Settings, access: Access, body
     Raises:
         BadRequestError: A student without a class (``class_missing``).
         NotFoundError: The class belongs to somebody else.
-        ConflictError: ``no_seats`` or ``agreement_not_active``.
+        ConflictError: ``no_seats``, ``no_staff_places`` or ``agreement_not_active``.
     """
     organisation, tenant = access.organisation, current_tenant()
     if body.role == "student" and body.class_id is None:
@@ -233,6 +234,12 @@ async def invite(session: AsyncSession, settings: Settings, access: Access, body
     )
     if agreement is not None:
         await check_room(session, agreement)
+    elif body.role == "manager":
+        # Managers count in every agreement that is ahead or running, locked in one order.
+        for other in sorted(await list_agreements(session, {organisation.id}), key=lambda a: a.id):
+            if state_of(other) in ("upcoming", "running"):
+                await session.refresh(other, with_for_update=True)
+                await check_room(session, other)
 
     # We don't know the language of somebody new: the inviter's is the best guess.
     contact = await get_user_contact(session, access.user_id)

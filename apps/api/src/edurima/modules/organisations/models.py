@@ -13,6 +13,7 @@ from sqlalchemy import (
     String,
     Text,
     UniqueConstraint,
+    text,
 )
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
@@ -63,6 +64,7 @@ class Agreement(IdMixin, TimestampMixin, TenantMixin, Base):
     __table_args__ = (
         one_of("status", AGREEMENT_STATUSES, "status"),
         CheckConstraint("seats > 0", name="seats_positive"),
+        CheckConstraint("staff_places > 0", name="staff_places_positive"),
         CheckConstraint("ends_on >= starts_on", name="dates_in_order"),
     )
 
@@ -72,6 +74,8 @@ class Agreement(IdMixin, TimestampMixin, TenantMixin, Base):
     # E.g. "Grades 7 to 9, 2026/27".
     title: Mapped[str] = mapped_column(String(160))
     seats: Mapped[int]
+    # Teachers and managers, who open the courses without a seat (#413).
+    staff_places: Mapped[int] = mapped_column(default=20, server_default=text("20"))
     # Both days count, in Cairo.
     starts_on: Mapped[date] = mapped_column(Date)
     ends_on: Mapped[date] = mapped_column(Date)

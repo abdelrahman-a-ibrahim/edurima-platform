@@ -37,6 +37,7 @@ export function AgreementForm({
     title: agreement?.title ?? "",
     // Text while typing, so the field can be empty.
     seats: String(agreement?.seats ?? ""),
+    staff_places: String(agreement?.staff_places ?? 20),
     starts_on: agreement?.starts_on ?? "",
     ends_on: agreement?.ends_on ?? "",
     notes: agreement?.notes ?? "",
@@ -48,7 +49,7 @@ export function AgreementForm({
 
   async function save(e: React.FormEvent) {
     e.preventDefault();
-    const body = { ...v, seats: Number(v.seats) };
+    const body = { ...v, seats: Number(v.seats), staff_places: Number(v.staff_places) };
     const answer = await run(() =>
       agreement
         ? api.PUT("/admin/agreements/{agreement_id}", {
@@ -68,7 +69,7 @@ export function AgreementForm({
       onSubmit={save}
       className="border-ink bg-surface flex flex-col gap-4 rounded-2xl border-2 p-5"
     >
-      <div className="grid gap-4 sm:grid-cols-[2fr_1fr]">
+      <div className="grid gap-4 sm:grid-cols-[2fr_1fr_1fr]">
         <Field
           label={a.agreementTitle}
           hint={a.agreementTitleHint}
@@ -88,6 +89,17 @@ export function AgreementForm({
           required
           value={v.seats}
           onChange={(e) => set({ seats: e.target.value })}
+        />
+        <Field
+          label={a.staffPlaces}
+          hint={a.staffPlacesHint}
+          type="number"
+          min={1}
+          max={10000}
+          step={1}
+          required
+          value={v.staff_places}
+          onChange={(e) => set({ staff_places: e.target.value })}
         />
       </div>
       <div className="grid gap-4 sm:grid-cols-2">

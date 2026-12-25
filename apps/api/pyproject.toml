@@ -337,6 +337,7 @@ ignore_imports = [
     "edurima.modules.organisations.classes -> edurima.modules.catalog.service",
     "edurima.modules.organisations.people -> edurima.modules.auth.managed",
     "edurima.modules.organisations.people -> edurima.modules.auth.service",
+    "edurima.modules.organisations.seats -> edurima.modules.auth.service",
     "edurima.modules.organisations.people -> edurima.modules.family.places",
     "edurima.modules.organisations.people -> edurima.modules.family.service",
     "edurima.modules.organisations.privacy -> edurima.modules.auth.managed",

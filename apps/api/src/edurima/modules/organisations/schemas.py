@@ -46,6 +46,9 @@ class AgreementSummaryOut(BaseModel):
     seats: int
     # Students in its classes, and invitations that wait for an answer.
     seats_used: int
+    # Teachers and managers, counted the same way (#413).
+    staff_places: int
+    staff_used: int
     courses: list[CourseOut]
 
 

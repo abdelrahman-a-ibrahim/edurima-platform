@@ -155,7 +155,8 @@ async def save_agreement(
 
     Raises:
         ConflictError: See ``_check_courses``; also when it was ended early, or
-            when more seats are used than the new number (``no_seats``).
+            when more people are in it than the new numbers (``no_seats``,
+            ``no_staff_places``).
     """
     if agreement is None:
         agreement = Agreement(

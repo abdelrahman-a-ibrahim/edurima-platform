@@ -168,7 +168,8 @@
     "forbidden_not_school_account": "يدير هذا الشخص حسابه بنفسه.",
     "bad_request_class_missing": "اختر فصلًا أولًا.",
     "conflict_private_group": "لا يمكن بيع مجموعة خاصة ولا تغيير دورتها. والمسودة وحدها يمكن تحويلها إلى خاصة.",
-    "conflict_wrong_group": "اختر مجموعة خاصة من هذه الدورة."
+    "conflict_wrong_group": "اختر مجموعة خاصة من هذه الدورة.",
+    "conflict_no_staff_places": "لا توجد أماكن أخرى للمعلمين والمديرين في الاتفاقية. تواصل معنا لإضافة المزيد."
   },
   "products": {
     "title": "كل ما تحتاجه لتتطوّر كمهندس",
@@ -2147,7 +2148,9 @@
     "seatsCount": "المقاعد: {n}",
     "dates": "من {from} إلى {to}",
     "coursesCount": "الدورات: {n}",
-    "openClasses": "الفصول والأشخاص"
+    "openClasses": "الفصول والأشخاص",
+    "staffPlaces": "المعلمون والمديرون",
+    "staffPlacesHint": "العدد الإجمالي في وقت واحد. يفتحون الدورات من دون مقاعد."
   },
   "organisation": {
     "listTitle": "مؤسساتي",
@@ -2250,7 +2253,8 @@
     "opensOn": "تُفتح في {date}",
     "openCourse": "افتح",
     "seeLectures": "المحاضرات",
-    "ownTeacher": "مع معلّمك"
+    "ownTeacher": "مع معلّمك",
+    "staffPlaces": "المعلمون والمديرون: {used} من {all}"
   },
   "join": {
     "title": "دعواتك",
