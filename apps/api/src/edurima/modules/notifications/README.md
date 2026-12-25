@@ -21,6 +21,9 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_community_activity` (enqueued by `community`: a comment, reply or accepted answer the member has not read after five minutes, #359).
 - `notifications.send_lead_received` (event `leads.received`: a consulting or training request, sent to `TEAM_EMAIL` with the visitor's address in Reply-To, #32).
 
+### Emails that can wait (#414)
+The relay has a daily limit (Brevo's free plan: 300), and a school that invites 500 people would use it up, so nobody would get a receipt or a password link. `MAIL_WAITING_PER_DAY` limits the emails in `CAN_WAIT` (`handlers.py`): invitations and weekly reports. The rest of them go back to the queue until the next day (UTC) and go out then, the oldest first. All other emails are never held back. The number is for all tenants together, because they share the relay.
+
 ### Templates (#110)
 Every template has HTML and plain-text versions in `templates/en` and `templates/ar` and extends the shared `base.html`: an outer framed table (padding on a cell, since Outlook ignores body padding), the logo block on the left in both languages (the round mark `{asset_base}/brand/email-mark.png`, served by the web app from `WEB_BASE_URL`, beside the name and tagline as text; #222, #241), then the content and a footer. Emails go out in each student's chosen language (sign-up asks, Arabic by default), which is what email-delivery guides recommend over two languages in one message. Buttons use the `button()` macro from `templates/macros.html`: the colour sits on a table cell so Outlook desktop shows it. Dates, money and time-zone names are formatted per language in `format.py` (Arabic day and month names, Western digits). A test renders every template in both languages.
 - Templates: `verify_email`, `reset_password`, `password_changed`, `second_step_on`, `second_step_off`, `session_reminder_24h`, `session_reminder_1h`, `waitlist_offer`, `group_open`, `guardian_request`, `organisation_invitation`, `weekly_report` (more are added with their features: receipt, InstaPay pending, cohort welcome, reminders, recording available).
@@ -44,6 +47,7 @@ No tables. Job payloads are redacted by the queue after sending.
 | `SMTP_USERNAME` / `SMTP_PASSWORD` | unset | Relay credentials (sealed secret in production) |
 | `SMTP_STARTTLS` | `false` | `true` for Brevo on port 587 |
 | `MAIL_FROM` | `Edurima <no-reply@edurima.com>` | Sender |
+| `MAIL_WAITING_PER_DAY` | `0` (no limit) | Invitations and weekly reports sent in one day (#414); keep it below the relay's daily limit. `200` in production |
 | `TEAM_EMAIL` / `TEAM_LOCALE` | unset / `ar` | Our inbox for consulting requests, and the language of that email (#32) |
 | `WEB_BASE_URL` | `http://localhost:3000` | Used to build links |
 

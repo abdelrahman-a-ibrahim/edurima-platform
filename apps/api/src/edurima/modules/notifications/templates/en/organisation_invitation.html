@@ -12,5 +12,5 @@
 {% endif %}
 <p>Open the invitation with an account that uses this email: {{ email }}. If you have no account, create one with the same email, then come back to this link.</p>
 {{ button(link, "Open the invitation") }}
-<p style="font-size:13px;color:#5b6b80;">The invitation works for {{ days }} days. If you don't know {{ organisation }}, ignore this email.</p>
+<p style="font-size:13px;color:#5b6b80;">The invitation works until {{ until }}. If you don't know {{ organisation }}, ignore this email.</p>
 {% endblock %}

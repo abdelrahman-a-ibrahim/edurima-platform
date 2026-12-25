@@ -20,7 +20,7 @@ from edurima.core.queue.registry import periodic_task
 # --- Counted as things happen -----------------------------------------------------
 JOBS = Counter(
     "jobs_total",
-    "Background job attempts by outcome: done, queued (will retry) or dead",
+    "Background job attempts by outcome: done, queued (will retry), postponed or dead",
     ["kind", "result"],
 )
 JOB_DURATION = Histogram(

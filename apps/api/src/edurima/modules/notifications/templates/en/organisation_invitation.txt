@@ -14,4 +14,4 @@ Open the invitation with an account that uses this email: {{ email }}. If you ha
 
 {{ link }}
 
-The invitation works for {{ days }} days. If you don't know {{ organisation }}, ignore this email.
+The invitation works until {{ until }}. If you don't know {{ organisation }}, ignore this email.

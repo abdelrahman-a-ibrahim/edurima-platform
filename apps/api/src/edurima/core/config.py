@@ -69,6 +69,10 @@ class Settings(BaseSettings):
     # STARTTLS on submission port 587 in production; off for local Mailpit.
     smtp_starttls: bool = False
     mail_from: str = "Edurima <no-reply@edurima.com>"
+    # Emails that can wait (invitations, weekly reports) sent in one day (UTC); the
+    # rest follow on the next days, so they never use up the relay's daily limit that
+    # receipts and password links need too (#414). 0: no limit.
+    mail_waiting_per_day: int = Field(default=0, ge=0)
 
     # Our own inbox for requests from the "For teams" page (#32), and its language.
     # Unset: no email, the requests are only in the admin panel.

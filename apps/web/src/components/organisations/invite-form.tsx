@@ -17,6 +17,8 @@ import { type OrganisationText, peopleProblem } from "./types";
 type Role = "manager" | "teacher" | "student";
 /** The most people the API takes in one request. */
 const BATCH = 100;
+/** From this many on, we say that some emails arrive later. */
+const MANY = 50;
 
 export function InviteForm({
   organisationId,
@@ -96,7 +98,11 @@ export function InviteForm({
       />
       {problem && <Alert tone="error">{peopleProblem(t, problem)}</Alert>}
       {sent > 0 && (
-        <Alert tone="success">{interpolate(o.invited, { n: formatNumber(sent, locale) })}</Alert>
+        <Alert tone="success">
+          {interpolate(o.invited, { n: formatNumber(sent, locale) })}
+          {/* Emails that can wait are spread over days (#414). */}
+          {sent >= MANY && ` ${o.invitedMany}`}
+        </Alert>
       )}
       <Button
         type="submit"
