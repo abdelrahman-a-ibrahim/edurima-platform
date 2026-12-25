@@ -162,7 +162,9 @@ async def _place(
 
 
 @router.get("/{user_id}")
-async def admin_person(user_id: UUID, admin: AdminUser, session: ReadSession) -> AdminPersonDetailOut:
+async def admin_person(
+    user_id: UUID, admin: AdminUser, session: ReadSession
+) -> AdminPersonDetailOut:
     """Everything support needs about one person, on one page."""
     person = await people.get(session, user_id)
     places = [
