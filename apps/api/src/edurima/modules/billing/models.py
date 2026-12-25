@@ -19,6 +19,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
+from sqlalchemy.dialects.postgresql import ARRAY
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -31,6 +32,10 @@ PAYMENT_PROVIDERS = ("instapay", "paymob", "paddle", "manual")
 ITEM_TYPES = ("cohort", "course", "series")
 LINE_TYPES = ("cohort", "course")
 CURRENCIES = ("EGP", "USD")
+
+# Why money went back (#421): inside the policy's window, a course or lectures we
+# didn't deliver, our own choice, or something else.
+REFUND_REASONS = ("window", "not_delivered", "goodwill", "other")
 
 # What the antivirus job said about the payment screenshot (#152).
 PROOF_STATUSES = ("scanning", "clean", "infected", "invalid")
@@ -54,6 +59,8 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
             "AND amount_minor = subtotal_minor - credit_minor - discount_minor",
             name="amounts_consistent",
         ),
+        # Never give back more than was paid, whatever the code does.
+        CheckConstraint("refunded_minor BETWEEN 0 AND amount_minor", name="refunded_within_amount"),
         # A provider's payment reference maps to exactly one order (dedupes webhooks).
         Index(
             "uq_orders_provider_ref",
@@ -111,6 +118,8 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     # Seat hold expiry for pending orders (e.g. 15 minutes after checkout).
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # Money given back so far (#421): the sum of the order's ``OrderRefund`` rows.
+    refunded_minor: Mapped[int] = mapped_column(Integer, default=0, server_default="0")
 
     @property
     def learner_id(self) -> UUID:
@@ -137,6 +146,33 @@ class OrderItem(IdMixin, TimestampMixin, TenantMixin, Base):
     position: Mapped[int] = mapped_column(Integer)
     item_type: Mapped[str] = mapped_column(String(16))
     item_id: Mapped[UUID] = mapped_column(PG_UUID(as_uuid=True), index=True)
+
+
+class OrderRefund(IdMixin, TimestampMixin, TenantMixin, Base):
+    """Money given back for an order, courses closed with it, or both (#421).
+
+    Written once and never changed: together with the order it is the purchase
+    record that tax law makes us keep. Who recorded it is in the audit log.
+    """
+
+    __tablename__ = "order_refunds"
+    __table_args__ = (
+        one_of("reason", REFUND_REASONS, "reason"),
+        CheckConstraint("amount_minor >= 0", name="amount_non_negative"),
+        # A repeated click sends the same key and finds the first refund.
+        UniqueConstraint("order_id", "idempotency_key"),
+    )
+
+    order_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE")
+    )
+    amount_minor: Mapped[int] = mapped_column(Integer)
+    reason: Mapped[str] = mapped_column(String(16))
+    # The bank's or provider's reference of the transfer back, if there is one.
+    reference: Mapped[str | None] = mapped_column(String(120))
+    # The groups and recorded courses of the order that closed with this refund.
+    item_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)), default=list)
+    idempotency_key: Mapped[str] = mapped_column(String(80))
 
 
 class Coupon(IdMixin, TimestampMixin, TenantMixin, Base):

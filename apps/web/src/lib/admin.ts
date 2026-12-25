@@ -10,6 +10,8 @@ import type { Loaded } from "./catalog";
 import type { LeadStatus } from "./leads";
 
 export type AdminOrder = components["schemas"]["AdminOrderOut"];
+/** Why money went back (#421). */
+export type RefundReason = components["schemas"]["RefundIn"]["reason"];
 export const ORDER_STATUSES = ["pending", "paid", "expired", "failed", "refunded"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
 

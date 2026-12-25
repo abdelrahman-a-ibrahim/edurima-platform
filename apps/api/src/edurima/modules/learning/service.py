@@ -17,7 +17,7 @@ from dataclasses import dataclass
 from datetime import datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.tenancy import current_tenant
@@ -103,6 +103,25 @@ async def grant_course_access(
     )
     await session.flush()
     return True
+
+
+async def end_enrollment(session: AsyncSession, *, order_id: UUID, item_id: UUID) -> bool:
+    """Close a refunded group or recorded course; return False if the order gave no access.
+
+    It gives none when the student already had the course another way.
+    """
+    ended = await session.scalar(
+        update(Enrollment)
+        .where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.order_id == order_id,
+            or_(Enrollment.cohort_id == item_id, Enrollment.course_id == item_id),
+            Enrollment.status == "active",
+        )
+        .values(status="refunded")
+        .returning(Enrollment.id)
+    )
+    return ended is not None
 
 
 async def list_cohort_members(session: AsyncSession, cohort_id: UUID) -> list[UUID]:

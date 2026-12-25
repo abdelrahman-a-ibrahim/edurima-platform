@@ -173,7 +173,10 @@
     "conflict_adult_student": "This student is an adult now and decides about the account alone.",
     "conflict_has_email": "This account already has its own email.",
     "forbidden_not_adult_student": "This is for students of 18 or older who use a guardian's or school's account.",
-    "weak_password_same_as_old": "Choose a new password: somebody else may know the old one."
+    "weak_password_same_as_old": "Choose a new password: somebody else may know the old one.",
+    "refund_too_high": "This is more than what is left of the payment.",
+    "not_refundable": "Only a paid order can be refunded.",
+    "bad_request_refund_item": "One of these courses was already closed. Refresh the page."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -484,7 +487,9 @@
       "nobody": "This course is for ages 9 to 17, and there is no student of a fitting age in your account.",
       "hasCourse": "Already has this course."
     },
-    "goToFamily": "Open the Family page"
+    "goToFamily": "Open the Family page",
+    "refundedAmount": "Refunded",
+    "closedCourse": "Returned"
   },
   "instapay": {
     "stepsTitle": "Pay with InstaPay in 4 steps",
@@ -666,7 +671,28 @@
     "proofScanning": "Being scanned",
     "proofRejected": "Rejected by the scan and deleted",
     "proofView": "Open screenshot",
-    "proofFailed": "Can't open it now. Refresh the page and try again."
+    "proofFailed": "Can't open it now. Refresh the page and try again.",
+    "refund": "Record a refund",
+    "refundTitle": "Record a refund",
+    "refundBody": "First send the money back from the bank app or the payment provider's page. This form doesn't move money: it records the refund, closes the courses you choose and emails the payer.",
+    "refundAmount": "Amount sent back ({currency})",
+    "refundAmountHint": "At most {max}. Write 0 to close courses without sending money.",
+    "refundReason": "Reason",
+    "refundReasons": {
+      "window": "Within the refund policy",
+      "not_delivered": "We cancelled or didn't deliver",
+      "goodwill": "Our decision",
+      "other": "Something else"
+    },
+    "refundReference": "Transfer reference (optional)",
+    "refundClose": "Close these courses now",
+    "refundCloseHint": "Access ends at once and the seat goes to the next person. Leave empty if the student keeps the course.",
+    "refundSave": "Record the refund",
+    "refundDone": "Recorded. The payer gets an email with the details.",
+    "refundNothing": "Write an amount, choose a course to close, or both.",
+    "refundInvalid": "Write an amount between 0 and {max}.",
+    "refunded": "Refunded",
+    "refundClosed": "Closed: {courses}"
   },
   "adminCohorts": {
     "title": "Cohorts",

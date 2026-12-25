@@ -5,7 +5,7 @@
  * the student, the course, the amount, the code the student wrote in the
  * transfer note and the transfer reference they sent, so the admin can match
  * it in the bank app and confirm. Expired orders can be confirmed too (money
- * that arrived late). A screenshot opens only after its antivirus scan (#152).
+ * that arrived late). Paid orders can be refunded, in part too (#421). A screenshot opens only after its antivirus scan (#152).
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -14,6 +14,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { ConfirmPayment } from "@/components/admin/confirm-payment";
+import { RefundOrder } from "@/components/admin/refund-order";
 import { ViewProof } from "@/components/admin/view-proof";
 import { buttonClass } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -25,6 +26,7 @@ import {
   ORDER_STATUSES,
   type OrderStatus,
   orderStatus,
+  type RefundReason,
 } from "@/lib/admin";
 import { formatDateTime, formatMoney, interpolate } from "@/lib/format";
 
@@ -37,7 +39,10 @@ export async function generateMetadata({
 }
 
 /** Tab label for each status. */
-const STATUS_LABEL: Record<OrderStatus, keyof Dictionary["adminOrders"]> = {
+const STATUS_LABEL: Record<
+  OrderStatus,
+  Extract<keyof Dictionary["adminOrders"], `status${string}`>
+> = {
   pending: "statusPending",
   paid: "statusPaid",
   expired: "statusExpired",
@@ -50,6 +55,20 @@ function OrderCard({ order, locale, t }: { order: AdminOrder; locale: Locale; t:
   const ar = locale === "ar";
   const amount = formatMoney(order.amount_minor, order.currency, locale);
   const tz = "Africa/Cairo";
+  // The courses this order gave, and which of them were returned (#421).
+  const parts = order.item?.contents?.length ? order.item.contents : order.item ? [order.item] : [];
+  const courses = parts.map((x) => ({
+    id: x.item_id ?? "",
+    name: [ar ? x.course_title_ar : x.course_title_en, ar ? x.name_ar : x.name_en]
+      .filter(Boolean)
+      .join(" · "),
+  }));
+  const refunds = order.refunds ?? [];
+  const returned = new Set(refunds.flatMap((r) => r.item_ids));
+  const leftMinor = order.amount_minor - (order.refunded_minor ?? 0);
+  const open = courses.filter((c) => !returned.has(c.id));
+  const canRefund =
+    (order.status === "paid" || order.status === "refunded") && (leftMinor > 0 || open.length > 0);
   const canConfirm = order.status === "pending" || order.status === "expired";
 
   return (
@@ -160,6 +179,51 @@ function OrderCard({ order, locale, t }: { order: AdminOrder; locale: Locale; t:
               name: order.customer_name ?? order.customer_email ?? "",
               code: order.provider_ref ?? "—",
             })}
+            t={{ adminOrders: t.adminOrders, errors: t.errors }}
+          />
+        </div>
+      )}
+
+      {/* What was given back so far, oldest first (#421). */}
+      {refunds.length > 0 && (
+        <ul className="border-stroke mt-4 flex flex-col gap-2 border-t-2 pt-4 text-sm">
+          {refunds.map((r) => (
+            <li key={r.created_at}>
+              <span className="font-semibold">
+                {t.adminOrders.refunded}: {formatMoney(r.amount_minor, order.currency, locale)}
+              </span>{" "}
+              <span className="text-ink-muted">
+                · {t.adminOrders.refundReasons[r.reason as RefundReason]} ·{" "}
+                {formatDateTime(r.created_at, locale, tz)}
+                {r.reference && (
+                  <>
+                    {" "}
+                    · <bdi dir="ltr">{r.reference}</bdi>
+                  </>
+                )}
+              </span>
+              {r.item_ids.length > 0 && (
+                <span className="block">
+                  {interpolate(t.adminOrders.refundClosed, {
+                    courses: courses
+                      .filter((c) => r.item_ids.includes(c.id))
+                      .map((c) => c.name)
+                      .join(ar ? "، " : ", "),
+                  })}
+                </span>
+              )}
+            </li>
+          ))}
+        </ul>
+      )}
+      {canRefund && (
+        <div className="mt-4">
+          <RefundOrder
+            orderId={order.id}
+            leftMinor={leftMinor}
+            currency={order.currency}
+            courses={open}
+            locale={locale}
             t={{ adminOrders: t.adminOrders, errors: t.errors }}
           />
         </div>

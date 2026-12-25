@@ -104,6 +104,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "{student} is 18: the Edurima account is theirs now",
         "ar": "أتم {student} 18 عامًا: حساب إديوريما أصبح له",
     },
+    "refund": {
+        "en": "Your order {order_number} was refunded or changed",
+        "ar": "طلبك {order_number}: استرداد أو تغيير",
+    },
     "password_changed": {
         "en": "Your Edurima password was changed",
         "ar": "تم تغيير كلمة مرور حسابك على إديوريما",

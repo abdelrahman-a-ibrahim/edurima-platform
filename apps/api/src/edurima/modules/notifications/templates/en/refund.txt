@@ -1,0 +1,27 @@
+Hi {{ name }},
+
+{% if amount %}We've sent {{ amount }} back to the payment method you used. Banks can take up to 10 business days to show it.{% else %}We've updated your order.{% endif %}
+
+
+Order number: {{ order_number }}
+{% if amount %}
+Refunded: {{ amount }}
+{% endif %}
+{% if reference %}
+Transfer reference: {{ reference }}
+{% endif %}
+{% if student %}
+Student: {{ student }}
+{% endif %}
+{% if closed %}
+
+Closed with this order:
+{% for x in closed %}
+- {{ x.course_title }}{% if x.cohort_name %} (Group: {{ x.cohort_name }}){% endif %}
+
+{% endfor %}
+{% endif %}
+
+Open your order: {{ link }}
+
+Something doesn't look right? Write to us from your order's page.

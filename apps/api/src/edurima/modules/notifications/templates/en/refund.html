@@ -1,0 +1,11 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import bought, button, facts %}
+{% block headline %}{% if amount %}Your refund is on its way{% else %}Your order changed{% endif %}{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>{% if amount %}We've sent {{ amount }} back to the payment method you used. Banks can take up to 10 business days to show it.{% else %}We've updated your order.{% endif %}</p>
+{{ facts([("Order number", order_number), ("Refunded", amount), ("Transfer reference", reference), ("Student", student)]) }}
+{{ bought(closed, "Closed with this order", "Group", "Group starts") }}
+{{ button(link, "Open your order") }}
+<p style="font-size:13px;color:#5b6b80;">Something doesn't look right? Write to us from your order's page.</p>
+{% endblock %}

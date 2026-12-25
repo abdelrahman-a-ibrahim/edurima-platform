@@ -20,6 +20,7 @@ Everything about money: what something costs, holding a seat while the student p
 | Coupons (#99) | Percent or fixed, start and expiry, total uses, per-user limit, optional item restriction, case-insensitive codes; each failure has a precise `reason`. Total and per-user limits count paid orders plus unpaid orders still holding the coupon, under a row lock, so two buyers can't take its last use (#122). `used_count` goes up when paid; a late payment on a coupon used up meanwhile still enrolls and logs `coupon_over_limit_late_payment`. |
 | Payment screenshot (#152) | Optional image of the InstaPay transfer (`proofs.py`). The browser uploads it straight to private storage with a URL signed for its exact type and size; a job then checks the real file type and scans it. Only a `clean` file can be opened, by an admin, with a link that works for 5 minutes. A bad file is deleted and the student is asked for another. Deleted after 90 days, and at once when the student deletes their account. |
 | Paid → enrolled (#100) | `mark_paid` in one transaction: order paid, enrollment granted (idempotent), coupon use counted, `billing.order_paid` published. Late payments re-take a seat if one is free. |
+| Refunds (#421) | `POST /admin/orders/{id}/refund` records money an admin **already sent back** (bank app or provider dashboard) and closes the chosen courses: see below. |
 | Expiry | Periodic task (every 60 s, one worker at a time via an advisory lock) expires unpaid holds and releases their seats. A hold never outlives booking: it ends when booking closes (an hour before the first lecture), with at least 30 minutes to pay. |
 | Admin queue (#107) | `GET /admin/orders?status=pending` and `POST /admin/orders/{id}/mark-paid` (admin role). |
 
@@ -36,7 +37,7 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 
 `order_items` (#326): what a series order contains, written once at checkout. Orders of a single item have no rows.
 
-`orders` (amounts in minor units, provider reference unique per provider, idempotency key unique per user, seat-hold `expires_at`, `customer_reference`) and `coupons`. See the data-model constraints in `models.py`.
+`orders` (amounts in minor units, provider reference unique per provider, idempotency key unique per user, seat-hold `expires_at`, `customer_reference`), `order_refunds` (#421) and `coupons`. See the data-model constraints in `models.py`.
 
 ## Configuration
 | Variable | Default | Meaning |
@@ -60,6 +61,20 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 
 ## Recorded courses (#30)
 `POST /checkout` takes `cohort_id` or `course_id`, exactly one. `items.py` holds everything that differs between the two: the price, seats (recorded courses have none), enrollment, and names for pages and emails. A recorded course can be bought when it is published and has at least one lesson. Orders, coupons, InstaPay and expiry are the same for both.
+
+## Refunds (#421)
+`refunds.record_refund` writes one `order_refunds` row in the same transaction as everything that follows from it. It never moves money.
+
+- **Money:** `orders.refunded_minor` is the sum of the order's refunds. The order is locked and a database constraint keeps the sum within what was paid. `Idempotency-Key` makes a repeated click harmless.
+- **Access:** only the enrollment made by this order ends (`refunded`). The same course from another order or through a class stays open.
+- **Seats:** each returned group frees one seat, offered first to whoever is waiting.
+- **Status:** the order becomes `refunded` when every course in it was returned, whatever the amount. Until then it stays `paid`, so a series can be returned in part. The rest of the money can still be sent back after that.
+- **Money only:** no course chosen, for example for a lecture that wasn't delivered. The student keeps the course.
+- **After:** the payer gets one email (`notifications.send_refund`), and the audit log gets `order.refund`.
+- **Coupons:** a refunded order doesn't count towards the student's own limit, but `used_count` stays, so an early-bird code doesn't come back to life.
+- **Not here:** a payment that arrived twice, or for an order that expired. No order of ours holds that money, so send it back at the bank or provider only.
+
+Tests: `uv run pytest tests/modules/test_refunds.py`.
 
 ## Series (#326)
 `POST /checkout` also takes `series_id` with `cohort_ids`: the chosen group of each live course and workshop. `items.plan` turns any order into **lines** (seats and recorded courses), and every step works on the lines.

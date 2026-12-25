@@ -13,7 +13,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.privacy import personal_data_eraser, personal_data_exporter, rows_to_json
 from edurima.core.tenancy import current_tenant
-from edurima.modules.billing.models import Order, OrderItem
+from edurima.modules.billing.models import Order, OrderItem, OrderRefund
 from edurima.modules.billing.proofs import forget_proofs
 
 ORDER_FIELDS = (
@@ -31,6 +31,7 @@ ORDER_FIELDS = (
     "customer_reference",
     "created_at",
     "paid_at",
+    "refunded_minor",
 )
 
 
@@ -55,6 +56,20 @@ async def export_order_items(session: AsyncSession, user_id: UUID) -> list[dict[
         .order_by(OrderItem.id)
     )
     return rows_to_json(list(rows), ("order_id", "position", "item_type", "item_id"))
+
+
+@personal_data_exporter("order_refunds")
+async def export_order_refunds(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """Money given back for the user's orders (#421)."""
+    rows = await session.scalars(
+        select(OrderRefund)
+        .join(Order, Order.id == OrderRefund.order_id)
+        .where(OrderRefund.tenant_id == current_tenant(), Order.user_id == user_id)
+        .order_by(OrderRefund.id)
+    )
+    return rows_to_json(
+        list(rows), ("order_id", "amount_minor", "reason", "reference", "item_ids", "created_at")
+    )
 
 
 @personal_data_eraser("payment_proofs")

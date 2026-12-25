@@ -2112,6 +2112,19 @@
             ],
             "title": "Provider Ref"
           },
+          "refunded_minor": {
+            "default": 0,
+            "title": "Refunded Minor",
+            "type": "integer"
+          },
+          "refunds": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/RefundOut"
+            },
+            "title": "Refunds",
+            "type": "array"
+          },
           "status": {
             "title": "Status",
             "type": "string"
@@ -8249,6 +8262,18 @@
             "title": "Course Title En",
             "type": "string"
           },
+          "item_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Item Id"
+          },
           "name_ar": {
             "title": "Name Ar",
             "type": "string"
@@ -8383,6 +8408,20 @@
           "provider": {
             "title": "Provider",
             "type": "string"
+          },
+          "refunded_minor": {
+            "default": 0,
+            "title": "Refunded Minor",
+            "type": "integer"
+          },
+          "returned_item_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Returned Item Ids",
+            "type": "array"
           },
           "status": {
             "title": "Status",
@@ -10222,6 +10261,125 @@
           "renew_after"
         ],
         "title": "RecordingOut",
+        "type": "object"
+      },
+      "RefundIn": {
+        "description": "Money the admin already returned, and the courses to close with it (#421).",
+        "properties": {
+          "amount_minor": {
+            "maximum": 100000000.0,
+            "minimum": 0.0,
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "item_ids": {
+            "default": [],
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 50,
+            "title": "Item Ids",
+            "type": "array"
+          },
+          "reason": {
+            "enum": [
+              "window",
+              "not_delivered",
+              "goodwill",
+              "other"
+            ],
+            "title": "Reason",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "maxLength": 120,
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          }
+        },
+        "required": [
+          "amount_minor",
+          "reason"
+        ],
+        "title": "RefundIn",
+        "type": "object"
+      },
+      "RefundOut": {
+        "description": "One recorded refund.",
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "item_ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "title": "Item Ids",
+            "type": "array"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "reference": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reference"
+          }
+        },
+        "required": [
+          "amount_minor",
+          "reason",
+          "reference",
+          "item_ids",
+          "created_at"
+        ],
+        "title": "RefundOut",
+        "type": "object"
+      },
+      "RefundResultOut": {
+        "description": "The order after a refund.",
+        "properties": {
+          "changed": {
+            "title": "Changed",
+            "type": "boolean"
+          },
+          "refunded_minor": {
+            "title": "Refunded Minor",
+            "type": "integer"
+          },
+          "status": {
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "changed",
+          "status",
+          "refunded_minor"
+        ],
+        "title": "RefundResultOut",
         "type": "object"
       },
       "ReportIn": {
@@ -14967,6 +15125,71 @@
           }
         },
         "summary": "Admin Payment Proof",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/orders/{order_id}/refund": {
+      "post": {
+        "description": "Record money that was already given back, and close the courses it was for (#421).\n\nThis doesn't move money. A repeated request with the same ``Idempotency-Key``\nchanges nothing.",
+        "operationId": "admin_refund_admin_orders__order_id__refund_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "header",
+            "name": "idempotency-key",
+            "required": true,
+            "schema": {
+              "maxLength": 80,
+              "minLength": 8,
+              "title": "Idempotency-Key",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RefundIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RefundResultOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Refund",
         "tags": [
           "billing"
         ]

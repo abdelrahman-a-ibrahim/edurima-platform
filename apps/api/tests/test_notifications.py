@@ -142,6 +142,17 @@ CONTEXTS["grown_up"] = {
     "username": "omar",
     "link": "https://x/y",
 }
+CONTEXTS["refund"] = {
+    "name": "Mona",
+    "order_number": "4316162B",
+    "amount": "EGP 4,500",
+    "reference": "IPN-1",
+    "closed": [
+        {"course_title": "Kubernetes", "cohort_name": "24 January 2027 group", "cohort_starts": ""}
+    ],
+    "student": "",
+    "link": "https://x/y",
+}
 CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}
 CONTEXTS["group_open"] = CONTEXTS["recording_available"]
 CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]
@@ -244,6 +255,30 @@ async def test_payment_receipt_in_both_languages(monkeypatch: pytest.MonkeyPatch
     # Order number, amount and the localised dashboard link are in the receipt.
     assert "4316162B" in en.text and "EGP 4,500" in en.text and "/en/dashboard" in en.text
     assert "4,500 ج.م." in ar.text and "/ar/dashboard" in ar.text
+
+
+async def test_refund_email_with_and_without_money(monkeypatch: pytest.MonkeyPatch) -> None:
+    mailer = MemoryMailer()
+    monkeypatch.setattr(handlers, "get_mailer", lambda: mailer)
+    ctx = JobContext(job_id=uuid4(), tenant_id=None, attempt=1, session=None)  # type: ignore[arg-type]
+    payload = {
+        "email": "a@x.com",
+        "name": "Mona",
+        "order_id": "o1",
+        "order_number": "4316162B",
+        "amount_minor": 450000,
+        "currency": "EGP",
+        "reference": "IPN-1",
+        "closed": [{"course_title": "Kubernetes", "cohort_name": "January 2027"}],
+        "student": "",
+    }
+    await handlers.send_refund(ctx, {**payload, "locale": "en"})
+    await handlers.send_refund(ctx, {**payload, "locale": "ar", "amount_minor": 0, "closed": []})
+    en, ar = mailer.sent
+    assert "EGP 4,500" in en.text and "IPN-1" in en.text and "January 2027" in en.text
+    assert "/en/orders/o1" in en.text and "4316162B" in en.subject
+    # Courses closed without money: no word about money on its way.
+    assert "حدّثنا طلبك" in ar.text and "أيام عمل" not in ar.text
 
 
 async def test_receipt_of_a_recorded_course_has_no_group(monkeypatch: pytest.MonkeyPatch) -> None:
