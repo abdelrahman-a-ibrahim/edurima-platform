@@ -777,6 +777,98 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin List Games
+         * @description Every game, drafts included.
+         */
+        get: operations["admin_list_games_admin_games_get"];
+        put?: never;
+        /**
+         * Admin Create Game
+         * @description Add a game, as a draft; its file comes next. Audited.
+         */
+        post: operations["admin_create_game_admin_games_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/games/{game_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Get Game
+         * @description One game.
+         */
+        get: operations["admin_get_game_admin_games__game_id__get"];
+        /**
+         * Admin Save Game
+         * @description Change, publish or hide a game. Audited.
+         */
+        put: operations["admin_save_game_admin_games__game_id__put"];
+        post?: never;
+        /**
+         * Admin Delete Game
+         * @description Remove a game and its file. Audited.
+         */
+        delete: operations["admin_delete_game_admin_games__game_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/games/{game_id}/file": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Upload Game
+         * @description Upload the game's HTML file, or a newer one. Audited.
+         */
+        put: operations["admin_upload_game_admin_games__game_id__file_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/games/{game_id}/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Play Game
+         * @description Try a game before publishing it.
+         */
+        get: operations["admin_play_game_admin_games__game_id__play_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/leads": {
         parameters: {
             query?: never;
@@ -1934,6 +2026,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/games": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Games
+         * @description The published games; the pages group them by subject and age.
+         */
+        get: operations["list_games_catalog_games_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/games/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Game
+         * @description One game with how to play it.
+         */
+        get: operations["get_game_catalog_games__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalog/recorded-courses": {
         parameters: {
             query?: never;
@@ -2862,6 +2994,26 @@ export interface paths {
          * @description Switch the weekly email on or off.
          */
         put: operations["choose_weekly_email_family_weekly_email_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/games/{slug}/play": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Play Game
+         * @description The game itself, for the frame on its page.
+         */
+        get: operations["play_game_games__slug__play_get"];
+        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -4394,6 +4546,73 @@ export interface components {
             title_en: string;
             /** Tried */
             tried: number;
+        };
+        /**
+         * AdminGameOut
+         * @description A game in the admin panel.
+         */
+        AdminGameOut: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /** File Bytes */
+            file_bytes: number;
+            /** File Name */
+            file_name: string;
+            /**
+             * How Ar
+             * @default
+             */
+            how_ar: string;
+            /**
+             * How En
+             * @default
+             */
+            how_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Secondary
+             * @default false
+             */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /**
+             * Summary Ar
+             * @default
+             */
+            summary_ar: string;
+            /**
+             * Summary En
+             * @default
+             */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Version */
+            version: string;
         };
         /**
          * AdminInstructorIn
@@ -6176,6 +6395,132 @@ export interface components {
              * Format: uuid
              */
             cohort_id: string;
+        };
+        /**
+         * GameDetailOut
+         * @description The page of one game.
+         */
+        GameDetailOut: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /** How Ar */
+            how_ar: string;
+            /** How En */
+            how_en: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Secondary */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Version */
+            version: string;
+        };
+        /**
+         * GameIn
+         * @description The whole game, as the admin's form holds it.
+         */
+        GameIn: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /**
+             * How Ar
+             * @default
+             */
+            how_ar: string;
+            /**
+             * How En
+             * @default
+             */
+            how_en: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position: number;
+            /**
+             * Published
+             * @default false
+             */
+            published: boolean;
+            /**
+             * Secondary
+             * @default false
+             */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /**
+             * Summary Ar
+             * @default
+             */
+            summary_ar: string;
+            /**
+             * Summary En
+             * @default
+             */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * GameOut
+         * @description A game's card.
+         */
+        GameOut: {
+            /** Age Max */
+            age_max: number;
+            /** Age Min */
+            age_min: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Secondary */
+            secondary: boolean;
+            /** Slug */
+            slug: string;
+            /**
+             * Subject
+             * @enum {string}
+             */
+            subject: "programming" | "ai";
+            /** Summary Ar */
+            summary_ar: string;
+            /** Summary En */
+            summary_en: string;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
         };
         /**
          * GroupIn
@@ -8947,7 +9292,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "points" | "organisation" | "agreement" | "project") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "game" | "points" | "organisation" | "agreement" | "project") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -10247,6 +10592,222 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ExerciseResultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_list_games_admin_games_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGameOut"][];
+                };
+            };
+        };
+    };
+    admin_create_game_admin_games_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_get_game_admin_games__game_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_save_game_admin_games__game_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["GameIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_delete_game_admin_games__game_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_upload_game_admin_games__game_id__file_put: {
+        parameters: {
+            query: {
+                name: string;
+            };
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "text/html": string;
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminGameOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_play_game_admin_games__game_id__play_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                game_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The game */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
                 };
             };
             /** @description Validation Error */
@@ -12271,6 +12832,57 @@ export interface operations {
             };
         };
     };
+    list_games_catalog_games_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameOut"][];
+                };
+            };
+        };
+    };
+    get_game_catalog_games__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GameDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_recorded_courses_catalog_recorded_courses_get: {
         parameters: {
             query?: never;
@@ -14079,6 +14691,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WeeklyEmailChoice"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    play_game_games__slug__play_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description The game */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "text/html": unknown;
                 };
             };
             /** @description Validation Error */

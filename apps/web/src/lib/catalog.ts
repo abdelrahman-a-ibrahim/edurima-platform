@@ -124,3 +124,29 @@ export async function getYoungCourse(slug: string): Promise<Loaded<YoungCourseDe
     return { ok: false, reason: "unavailable" };
   }
 }
+
+export type Game = components["schemas"]["GameOut"];
+export type GameDetail = components["schemas"]["GameDetailOut"];
+
+/** Published games for ages 9 to 17 (#406). */
+export async function listGames(): Promise<Loaded<Game[]>> {
+  try {
+    const { data, response } = await publicApi.GET("/catalog/games");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** One of them, by slug. */
+export async function getGame(slug: string): Promise<Loaded<GameDetail>> {
+  try {
+    const { data, response } = await publicApi.GET("/catalog/games/{slug}", {
+      params: { path: { slug } },
+    });
+    if (response.status === 404) return { ok: false, reason: "missing" };
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}

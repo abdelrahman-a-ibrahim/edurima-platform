@@ -618,7 +618,9 @@
     "organisationsBody": "Schools, universities and companies, and their agreements.",
     "organisationsStat": "Agreements running now: {n}",
     "projects": "Projects",
-    "projectsBody": "Follow curriculum and training work for organisations."
+    "projectsBody": "Follow curriculum and training work for organisations.",
+    "games": "Games",
+    "gamesBody": "Programming and AI games for ages 9 to 17."
   },
   "adminOrders": {
     "title": "Orders",
@@ -1047,7 +1049,8 @@
       "points": "Points",
       "organisation": "Organisations",
       "agreement": "Agreements",
-      "project": "Projects"
+      "project": "Projects",
+      "game": "Games"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -1103,7 +1106,11 @@
       "project_create": "Added a project",
       "project_update": "Changed a project",
       "project_attach": "Added a file to a project",
-      "project_detach": "Removed a file from a project"
+      "project_detach": "Removed a file from a project",
+      "game_create": "Added a game",
+      "game_update": "Changed a game",
+      "game_upload": "Uploaded a game's file",
+      "game_delete": "Deleted a game"
     },
     "emptyValue": "(empty)"
   },
@@ -2359,5 +2366,68 @@
     "body": "The address may be wrong, or the page isn't open to your account. If you expected to see something here, check that you are logged in with the right account.",
     "home": "Go to the home page",
     "courses": "See the courses"
+  },
+  "games": {
+    "title": "Games",
+    "body": "Short games that teach one idea each. Free, in the browser, without an account.",
+    "programming": "Programming games",
+    "ai": "AI games",
+    "about": {
+      "programming": "Give orders in the right sequence, repeat them, and find the mistake: how programmers think.",
+      "ai": "Sort examples, train a small model and see where it goes wrong."
+    },
+    "soon": "The first games of this section are being prepared.",
+    "play": "Play",
+    "restart": "Start again",
+    "fullscreen": "Full screen",
+    "how": "How to play",
+    "back": "All games"
+  },
+  "adminGames": {
+    "title": "Games",
+    "body": "Games for ages 9 to 17. Each one is a single HTML file that runs isolated from our site.",
+    "new": "Add a game",
+    "edit": "Edit the game",
+    "back": "All games",
+    "empty": "No games yet. Add the first one, then upload its file.",
+    "unavailable": "We couldn't load the games. Try again in a moment.",
+    "draft": "Draft",
+    "published": "Published",
+    "noFile": "No file yet",
+    "titleEn": "Title (English)",
+    "titleAr": "Title (Arabic)",
+    "slug": "Address",
+    "slugHint": "Small English letters, numbers and dashes, for example robot-path.",
+    "subject": "Section",
+    "programming": "Programming games",
+    "ai": "AI games",
+    "ageMin": "From age",
+    "ageMax": "To age",
+    "errAges": "The first age can't be above the second.",
+    "position": "Place in the list",
+    "positionHint": "Lowest first.",
+    "summaryEn": "Summary (English)",
+    "summaryAr": "Summary (Arabic)",
+    "howEn": "How to play (English)",
+    "howAr": "How to play (Arabic)",
+    "secondary": "Show it in the secondary school track too",
+    "publish": "Published: visitors can play it",
+    "create": "Add the game",
+    "save": "Save",
+    "saved": "Saved.",
+    "errSlugTaken": "Another game already uses this address.",
+    "errMissingFile": "Upload the game's file first.",
+    "errMissingSummary": "Add a summary in both languages first.",
+    "fileTitle": "Game file",
+    "fileBody": "One HTML file, up to 10 MB, with its pictures and sounds inside. The guide and an example to start from are in docs/games.md.",
+    "upload": "Upload the file",
+    "replace": "Upload a newer file",
+    "uploading": "Uploading…",
+    "errType": "This isn't an HTML page. Upload one .html file.",
+    "errSize": "The file is larger than 10 MB.",
+    "delete": "Delete the game",
+    "deleteConfirm": "The game and its file are deleted for good.",
+    "deleteYes": "Yes, delete it",
+    "cancel": "Cancel"
   }
 }

@@ -1,0 +1,129 @@
+<!doctype html>
+<!-- Example game for Edurima NextGen: see docs/games.md. One idea: a program is orders in sequence. -->
+<html lang="ar" dir="rtl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Robot path</title>
+    <style>
+      * { box-sizing: border-box; }
+      body { margin: 0; min-height: 100vh; display: grid; place-content: center; justify-items: center; gap: 14px; padding: 14px; font: 600 17px/1.5 system-ui, sans-serif; color: #00132f; background: #f8faff; text-align: center; }
+      p { margin: 0; max-width: 34em; }
+      /* The board keeps left on the left in both languages. */
+      #board { display: grid; grid-template-columns: repeat(5, 1fr); gap: 5px; width: min(84vw, 46vh, 400px); direction: ltr; }
+      #board div { aspect-ratio: 1; display: grid; place-items: center; font-size: clamp(18px, 6vmin, 34px); border: 2px solid #d7e2ee; border-radius: 10px; background: #fff; }
+      #board .wall { background: #00132f; border-color: #00132f; }
+      #program { min-height: 2.2em; font-size: 24px; letter-spacing: 6px; direction: ltr; }
+      .row { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; direction: ltr; }
+      button { min-width: 52px; min-height: 48px; padding: 0 16px; font: inherit; border: 2px solid #00132f; border-radius: 12px; background: #fff; cursor: pointer; }
+      button.main { background: #0956ff; color: #fff; }
+      button:disabled { opacity: 0.45; cursor: default; }
+      button:focus-visible { outline: 3px solid #ffc83d; outline-offset: 2px; }
+    </style>
+  </head>
+  <body>
+    <p id="goal"></p>
+    <div id="board" role="img"></div>
+    <p id="program" aria-live="polite"></p>
+    <div class="row" id="moves"></div>
+    <div class="row" id="actions"></div>
+    <p id="message" role="status"></p>
+    <script>
+      // --- Language: the site adds ?lang=ar or ?lang=en to the address.
+      const ar = new URLSearchParams(location.search).get("lang") !== "en";
+      document.documentElement.lang = ar ? "ar" : "en";
+      document.documentElement.dir = ar ? "rtl" : "ltr";
+      const T = ar
+        ? { goal: "اكتب البرنامج أولًا، ثم شغّله ليصل الروبوت إلى النجمة.", run: "شغّل", undo: "احذف آخر أمر", win: "أحسنت! نفّذ الروبوت أوامرك بالترتيب.", hit: "اصطدم الروبوت عند الأمر رقم {n}. صحّح الأمر وجرّب مرة أخرى.", short: "توقف الروبوت قبل النجمة. ما الأمر الناقص؟", next: "المستوى التالي", again: "العب من البداية", level: "المستوى {n}", names: ["أعلى", "أسفل", "يسار", "يمين"] }
+        : { goal: "Write the program first, then run it to bring the robot to the star.", run: "Run", undo: "Delete the last order", win: "Well done! The robot followed your orders in sequence.", hit: "The robot hit something at order {n}. Fix that order and try again.", short: "The robot stopped before the star. Which order is missing?", next: "Next level", again: "Play from the start", level: "Level {n}", names: ["Up", "Down", "Left", "Right"] };
+
+      // --- Levels: R the robot, S the star, # a wall.
+      const LEVELS = [
+        [".....", ".....", "R..S.", ".....", "....."],
+        [".....", "R#...", ".#...", "..S..", "....."],
+        ["R.#..", "#..#.", "##..#", "S#...", "....."],
+      ];
+      const MOVES = { "↑": [0, -1], "↓": [0, 1], "←": [-1, 0], "→": [1, 0] };
+      const KEYS = { ArrowUp: "↑", ArrowDown: "↓", ArrowLeft: "←", ArrowRight: "→" };
+      const $ = (id) => document.getElementById(id);
+      const say = (text) => ($("message").textContent = text);
+      let level = 0, program = [], robot = null, running = false, won = false;
+
+      const find = (mark) => {
+        const y = LEVELS[level].findIndex((row) => row.includes(mark));
+        return [LEVELS[level][y].indexOf(mark), y];
+      };
+
+      // --- Drawing: everything on the screen comes from the variables above.
+      function button(text, action, { label, main, off } = {}) {
+        const b = document.createElement("button");
+        b.textContent = text;
+        if (label) b.setAttribute("aria-label", label);
+        if (main) b.className = "main";
+        b.disabled = Boolean(off);
+        b.onclick = action;
+        return b;
+      }
+      function draw() {
+        $("goal").textContent = `${T.level.replace("{n}", level + 1)}: ${T.goal}`;
+        $("board").replaceChildren(
+          ...LEVELS[level].flatMap((row, y) =>
+            [...row].map((mark, x) => {
+              const cell = document.createElement("div");
+              if (mark === "#") cell.className = "wall";
+              cell.textContent = robot[0] === x && robot[1] === y ? "🤖" : mark === "S" ? "⭐" : "";
+              return cell;
+            }),
+          ),
+        );
+        $("program").textContent = program.join("");
+        const off = running || won;
+        $("moves").replaceChildren(
+          ...Object.keys(MOVES).map((m, i) => button(m, () => add(m), { label: T.names[i], off })),
+        );
+        $("actions").replaceChildren(
+          ...(won
+            ? [button(level + 1 < LEVELS.length ? T.next : T.again, next, { main: true })]
+            : [
+                button(T.run, run, { main: true, off: off || !program.length }),
+                button(T.undo, undo, { off: off || !program.length }),
+              ]),
+        );
+      }
+
+      // --- Playing
+      function start(n) {
+        level = n; program = []; won = false; robot = find("R");
+        say(""); draw();
+      }
+      const add = (move) => { if (!running && !won && program.length < 14) { program.push(move); draw(); } };
+      const undo = () => { program.pop(); draw(); };
+      const next = () => start((level + 1) % LEVELS.length);
+
+      async function run() {
+        running = true; robot = find("R"); say(""); draw();
+        const star = find("S");
+        let problem = T.short;
+        for (const [i, move] of program.entries()) {
+          await new Promise((done) => setTimeout(done, 350));
+          const to = [robot[0] + MOVES[move][0], robot[1] + MOVES[move][1]];
+          const mark = LEVELS[level][to[1]]?.[to[0]];
+          if (!mark || mark === "#") { problem = T.hit.replace("{n}", i + 1); break; }
+          robot = to; draw();
+          if (to[0] === star[0] && to[1] === star[1]) { won = true; break; }
+        }
+        running = false;
+        say(won ? T.win : problem);
+        draw();
+      }
+
+      // --- Keyboard: arrows write, Enter runs, Backspace deletes.
+      addEventListener("keydown", (e) => {
+        if (KEYS[e.key]) { e.preventDefault(); add(KEYS[e.key]); }
+        else if (e.key === "Backspace" && !running && !won) undo();
+        else if (e.key === "Enter" && e.target.tagName !== "BUTTON" && !running) { won ? next() : program.length && run(); }
+      });
+      start(0);
+    </script>
+  </body>
+</html>

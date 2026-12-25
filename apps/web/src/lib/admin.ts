@@ -243,6 +243,7 @@ export const AUDIT_TARGETS = [
   "community_post",
   "community_comment",
   "exercise",
+  "game",
   "points",
   "organisation",
   "agreement",
@@ -403,6 +404,32 @@ export async function listProjects(organisationId?: string): Promise<Loaded<Admi
     const { data, response } = await client.GET("/admin/projects", {
       params: { query: { organisation_id: organisationId } },
     });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+type AdminGame = components["schemas"]["AdminGameOut"];
+
+/** Every game, drafts included (#406). */
+export async function listAdminGames(): Promise<Loaded<AdminGame[]>> {
+  try {
+    const { data, response } = await (await userApi()).GET("/admin/games");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** One game with its file. */
+export async function getAdminGame(id: string): Promise<Loaded<AdminGame>> {
+  try {
+    const { data, response } = await (
+      await userApi()
+    ).GET("/admin/games/{game_id}", { params: { path: { game_id: id } } });
+    // 422: the id in the address isn't one.
+    if (response.status === 404 || response.status === 422) return { ok: false, reason: "missing" };
     return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
   } catch {
     return { ok: false, reason: "unavailable" };

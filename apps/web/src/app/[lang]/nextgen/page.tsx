@@ -8,10 +8,10 @@ import type { Metadata } from "next";
 import Link from "next/link";
 import { notFound } from "next/navigation";
 
-import { ArrowForwardIcon, CheckIcon } from "@/components/icons";
+import { ArrowForwardIcon, CheckIcon, GameIcon } from "@/components/icons";
 import { agesText } from "@/components/nextgen/ages";
 import { ButtonLink } from "@/components/ui/button";
-import { AGE_GROUPS, SECONDARY } from "@/config/nextgen";
+import { AGE_GROUPS, SECONDARY, SUBJECTS } from "@/config/nextgen";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
@@ -100,6 +100,36 @@ export default async function NextGenPage({ params }: PageProps<"/[lang]/nextgen
             </span>
           </Link>
         </div>
+      </section>
+
+      {/* Games, open to everyone: the lightest way to try (#406). */}
+      <section className="mx-auto w-full max-w-6xl px-4 py-14">
+        <h2 className="font-display text-3xl font-extrabold">{t.games.title}</h2>
+        <p className="text-ink-muted mt-1 max-w-2xl">{t.games.body}</p>
+        <ul className="mt-6 grid gap-5 md:grid-cols-2">
+          {SUBJECTS.map((subject) => (
+            <li key={subject} className="flex">
+              <Link
+                href={`/${lang}/nextgen/games#games-${subject}`}
+                className="border-ink bg-surface flex flex-1 items-start gap-4 rounded-2xl border-2 p-6 shadow-[var(--shadow-chunky-sm)] transition hover:-translate-y-1 hover:shadow-[var(--shadow-chunky)]"
+              >
+                <span
+                  aria-hidden="true"
+                  className={cn(
+                    "border-ink grid size-12 shrink-0 place-items-center rounded-xl border-2 text-[#00132f]",
+                    subject === "ai" ? "bg-teal" : "bg-sun",
+                  )}
+                >
+                  <GameIcon width={26} height={26} />
+                </span>
+                <span className="flex flex-col gap-1">
+                  <span className="font-display text-xl font-bold">{t.games[subject]}</span>
+                  <span className="text-ink-muted text-sm">{t.games.about[subject]}</span>
+                </span>
+              </Link>
+            </li>
+          ))}
+        </ul>
       </section>
 
       {/* How the courses are taught. */}

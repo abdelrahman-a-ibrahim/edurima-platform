@@ -55,8 +55,9 @@ export function buildCsp({
     // Browser calls go to the API; Jitsi talks to its own host; people upload
     // recordings and images to storage; dev adds HMR sockets.
     `connect-src 'self' ${api} ${jitsi} wss://${jitsiDomain} ${storage}${isDev ? " ws: http://localhost:*" : ""}`,
-    // The live room is a Jitsi iframe; nothing else may be framed.
-    `frame-src ${jitsi}`,
+    // The live room is a Jitsi iframe, and games come from the API, which isolates
+    // them (#406); nothing else may be framed, so a game can't lead anywhere else.
+    `frame-src ${jitsi} ${api}`,
     // Recordings stream straight from private storage with signed URLs.
     `media-src 'self' blob: ${storage}`,
     "worker-src 'self' blob:",
