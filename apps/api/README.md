@@ -22,6 +22,7 @@ apps/api/
 │   ├── handlers.py       Registers every module's job handlers
 │   ├── preflight.py      Checks a deployment before launch (python -m edurima.preflight)
 │   ├── seed.py           Dev/staging seed data
+│   ├── demo.py           Small demo data, local only
 │   ├── core/             Config, database, tenancy, errors, logging, metrics, health (see core/README.md)
 │   └── modules/          One folder per business module (auth, catalog, cohorts, billing,
 │                         media, notifications, admin), each with its own README
@@ -56,6 +57,7 @@ uv run alembic upgrade head              # apply migrations to DATABASE_URL
 uv run python scripts/export_openapi.py  # refresh openapi.json after API changes
 uv run python -m edurima.seed            # dev/staging seed data (idempotent)
 uv run python -m edurima.nextgen         # first courses for ages 9 to 17, as drafts (#372); never changes existing ones
+uv run python -m edurima.demo            # small demo data for a local computer (#409); --remove takes it away
 ```
 Database tests commit rows and empty the job queue, so they never use the development database by default. Create theirs once; without it they are skipped:
 ```sh
