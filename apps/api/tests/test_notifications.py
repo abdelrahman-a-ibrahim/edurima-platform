@@ -34,6 +34,7 @@ CONTEXTS: dict[str, dict[str, object]] = {
         "grades": None,
         "message": "We need training.",
         "kind_label": "team training",
+        "question": False,
         "language": "English",
         "link": "https://x/y",
     },

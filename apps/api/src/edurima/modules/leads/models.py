@@ -1,4 +1,4 @@
-"""A request from the pages for organisations (#32, #380).
+"""A request from the pages for organisations (#32, #380), or a question from the help page (#446).
 
 Anyone can send one, logged in or not, so there is no link to a user: the
 person is known by the email they typed.
@@ -20,6 +20,8 @@ KINDS = (
     "platform_access",
     "curriculum",
     "teacher_training",
+    # From the help page (#446): anybody, about anything.
+    "question",
 )
 ORG_TYPES = ("school", "university", "company")
 # new: nobody answered yet. contacted: we replied. closed: nothing left to do.

@@ -3669,7 +3669,7 @@ export interface paths {
         put?: never;
         /**
          * Send Request
-         * @description Ask for one of the services for companies, schools and universities (public).
+         * @description Ask for one of our services for organisations, or a question from the help page (public).
          */
         post: operations["send_request_leads_post"];
         delete?: never;
@@ -7928,7 +7928,7 @@ export interface components {
         };
         /**
          * LeadIn
-         * @description The form on the pages for schools, universities and companies.
+         * @description The form on the pages for schools, universities and companies, and on the help page.
          */
         LeadIn: {
             /** Company */
@@ -7944,7 +7944,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "consultation" | "infra_review" | "team_training" | "platform_access" | "curriculum" | "teacher_training";
+            kind: "consultation" | "infra_review" | "team_training" | "platform_access" | "curriculum" | "teacher_training" | "question";
             /**
              * Locale
              * @default ar
@@ -7994,7 +7994,7 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "consultation" | "infra_review" | "team_training" | "platform_access" | "curriculum" | "teacher_training";
+            kind: "consultation" | "infra_review" | "team_training" | "platform_access" | "curriculum" | "teacher_training" | "question";
             /** Locale */
             locale: string;
             /** Message */
@@ -12672,6 +12672,7 @@ export interface operations {
         parameters: {
             query?: {
                 status?: "new" | "contacted" | "closed";
+                source?: ("organisations" | "questions") | null;
                 /** @description Last id of the previous page */
                 before?: string | null;
                 limit?: number;

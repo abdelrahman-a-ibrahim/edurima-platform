@@ -632,8 +632,8 @@
     "audit": "Audit log",
     "auditBody": "Who changed what, and when: payments, prices, cohorts and lectures.",
     "auditStat": "Every admin change, kept for good",
-    "leads": "Requests from organisations",
-    "leadsBody": "What schools, universities and companies asked for.",
+    "leads": "Requests and questions",
+    "leadsBody": "What organisations asked for, and questions from the help page.",
     "leadsStat": "New: {n}",
     "videos": "Videos",
     "videosBody": "Upload course videos and follow their processing.",
@@ -1128,7 +1128,7 @@
       "course": "Courses",
       "cohort": "Cohorts",
       "session": "Lectures",
-      "lead": "Requests from organisations",
+      "lead": "Requests and questions",
       "video": "Videos",
       "lesson": "Lessons",
       "series": "Series",
@@ -1229,7 +1229,8 @@
       "team_training": "Private team training",
       "platform_access": "Using the platform",
       "curriculum": "Curriculum development",
-      "teacher_training": "Teacher training"
+      "teacher_training": "Teacher training",
+      "question": "Question"
     },
     "formBody": "Write a few lines and we'll reply by email. How we use your data is in the",
     "kind": "What do you need?",
@@ -1258,8 +1259,8 @@
     }
   },
   "adminLeads": {
-    "title": "Requests",
-    "body": "Requests from schools, universities and companies. Answer by email, then record where each one stands.",
+    "title": "Requests and questions",
+    "body": "Requests from organisations, and questions from the help page. Answer by email, then record where each one stands.",
     "status": {
       "new": "New",
       "contacted": "Contacted",
@@ -1282,6 +1283,12 @@
       "school": "School",
       "university": "University",
       "company": "Company"
+    },
+    "from": "Who wrote",
+    "sources": {
+      "all": "All",
+      "organisations": "Organisations",
+      "questions": "Questions"
     }
   },
   "adminProtection": {
@@ -2824,5 +2831,19 @@
     "refundedOn": "Refunded on {date}",
     "kept": "Paid after refunds",
     "note": "This is a payment receipt, not a tax invoice."
+  },
+  "help": {
+    "title": "Help",
+    "body": "Answers to common questions.",
+    "jump": "Didn't find yours? Ask us.",
+    "askTitle": "Ask us",
+    "askBody": "We answer by email. How we use your data is in the",
+    "name": "Your name",
+    "email": "Your email",
+    "message": "Your question",
+    "messageHint": "About a payment or a refund? Add your order number. Don't send passwords or card numbers.",
+    "send": "Send",
+    "sentTitle": "We got your question",
+    "sentBody": "We'll answer by email."
   }
 }

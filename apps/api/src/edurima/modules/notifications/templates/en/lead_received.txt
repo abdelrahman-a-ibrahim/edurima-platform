@@ -1,4 +1,4 @@
-Someone filled in the form for organisations. Reply to this email to answer them.
+{% if question %}Someone asked a question on the help page.{% else %}Someone filled in the form for organisations.{% endif %} Reply to this email to answer them.
 
 Request: {{ kind_label }}
 Name: {{ name }}

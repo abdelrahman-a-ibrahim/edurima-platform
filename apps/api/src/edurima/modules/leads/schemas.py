@@ -13,9 +13,12 @@ LeadKind = Literal[
     "platform_access",
     "curriculum",
     "teacher_training",
+    "question",
 ]
 OrgType = Literal["school", "university", "company"]
 LeadStatus = Literal["new", "contacted", "closed"]
+# Who wrote: an organisation about our services, or anybody from the help page.
+LeadSource = Literal["organisations", "questions"]
 
 
 def _one_line(value: object) -> object:
@@ -36,7 +39,7 @@ PHONE = r"^\+?[0-9 ()\-]{6,31}$"
 
 
 class LeadIn(BaseModel):
-    """The form on the pages for schools, universities and companies."""
+    """The form on the pages for schools, universities and companies, and on the help page."""
 
     kind: LeadKind
     name: Annotated[str, BeforeValidator(_one_line), Field(min_length=1, max_length=120)]

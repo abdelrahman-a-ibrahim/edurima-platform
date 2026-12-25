@@ -537,6 +537,7 @@ LEAD_KINDS = {
     "platform_access": {"en": "platform access", "ar": "استخدام المنصة"},
     "curriculum": {"en": "curriculum development", "ar": "تطوير منهج"},
     "teacher_training": {"en": "teacher training", "ar": "تدريب معلّمين"},
+    "question": {"en": "question", "ar": "سؤال"},
 }
 ORG_TYPES = {
     "school": {"en": "school", "ar": "مدرسة"},
@@ -547,7 +548,7 @@ ORG_TYPES = {
 
 @job_handler("notifications.send_lead_received")
 async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
-    """Tell the team about a request from an organisation (#32, #380).
+    """Tell the team about a request from an organisation (#32, #380) or a question (#446).
 
     Goes to ``TEAM_EMAIL``; "Reply" answers the person who asked. Without an
     address the request is still in the admin panel.
@@ -567,6 +568,8 @@ async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
             "org_type": ORG_TYPES[payload["org_type"]][locale] if payload.get("org_type") else "",
             "from_email": payload["email"],
             "kind_label": LEAD_KINDS[payload["kind"]][locale],
+            # From the help page (#446), not from an organisation.
+            "question": payload["kind"] == "question",
             "language": {"ar": "العربية", "en": "English"}[payload["lead_locale"]],
             "link": f"{settings.web_base_url}/{locale}/admin/requests",
         },

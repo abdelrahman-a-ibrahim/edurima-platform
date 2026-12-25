@@ -148,7 +148,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
               "Account data: your name, email address and a secure hash of your password (we never store the password itself). If you sign in with Google, Google gives us your name, your email address and an account number, and nothing else from your Google account.",
               "Purchase data: what you bought, the amount, the payment method and the transfer reference you give us. Card details are handled by the payment provider and never reach us.",
               "Learning data: your enrollments, which sessions you joined and when, and your progress.",
-              "Team requests: if you ask for a consultation, a review or training, the name, email, company, phone and message you send. We delete them after one year.",
+              "Requests and questions: if you ask for a consultation, a review or training, or write to us from the help page, the name, email, company, phone and message you send. We delete them after one year.",
               "Technical data: IP address, approximate country, browser and device type, and security logs (for example sign-ins).",
               "Content-protection data: an invisible identifier linked to your account is added to the videos you watch, so a leaked copy can be traced.",
             ],

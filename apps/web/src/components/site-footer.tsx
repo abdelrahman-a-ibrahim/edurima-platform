@@ -91,6 +91,7 @@ export function SiteFooter({ locale, t }: { locale: Locale; t: Dictionary }) {
             { href: at("/signup"), label: t.nav.signup },
             { href: at("/login"), label: t.nav.login },
             { href: at("/dashboard"), label: t.nav.dashboard },
+            { href: at("/help"), label: t.help.title },
           ]}
         />
         <LinkColumn
