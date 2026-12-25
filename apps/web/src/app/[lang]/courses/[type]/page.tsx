@@ -4,6 +4,7 @@
  * launched workshops list their open cohorts like the live-courses tab, and
  * launched recorded courses list the courses on sale (#30).
  */
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Suspense } from "react";
 
@@ -14,12 +15,21 @@ import { UnderConstruction } from "@/components/catalog/under-construction";
 import { isAvailable } from "@/config/features";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { pageMetadata } from "@/lib/page-info";
 
 // URL segment -> feature key.
 const TYPES: Record<string, Exclude<CourseTab, "liveCourses">> = {
   recorded: "recordedCourses",
   workshops: "workshops",
 };
+
+export async function generateMetadata({
+  params,
+}: PageProps<"/[lang]/courses/[type]">): Promise<Metadata> {
+  const { lang, type } = await params;
+  if (!isLocale(lang)) return {};
+  return pageMetadata(`/courses/${type}`, lang);
+}
 
 export default async function CourseTypePage({ params }: PageProps<"/[lang]/courses/[type]">) {
   const { lang, type } = await params;

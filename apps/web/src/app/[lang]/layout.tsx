@@ -19,7 +19,8 @@ import { SiteFooter } from "@/components/site-footer";
 import { SiteHeader } from "@/components/site-header";
 import { dir, isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { publicApiUrl } from "@/lib/runtime-config";
+import { pictureUrl } from "@/lib/page-info";
+import { publicApiUrl, siteUrl } from "@/lib/runtime-config";
 import { themeBootScript } from "@/lib/theme";
 
 // Fonts are self-hosted by Next at build time (no runtime requests to Google).
@@ -38,7 +39,7 @@ const arabic = localFont({
   display: "swap",
 });
 
-// Localised default title and description (pages override them).
+// General title, description and picture. Public pages have their own (lib/page-info.ts).
 export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
@@ -46,7 +47,14 @@ export async function generateMetadata({ params }: LayoutProps<"/[lang]">): Prom
   return {
     title: { default: t.meta.title, template: `%s · ${t.brand.name}` },
     description: t.meta.description,
-    alternates: { languages: { ar: "/ar", en: "/en" } },
+    // Addresses in <head> must be complete, with this environment's own host.
+    metadataBase: new URL(siteUrl()),
+    openGraph: {
+      type: "website",
+      siteName: t.brand.name,
+      images: [{ url: pictureUrl("", lang), width: 1200, height: 630, alt: t.brand.name }],
+    },
+    twitter: { card: "summary_large_image" },
   };
 }
 

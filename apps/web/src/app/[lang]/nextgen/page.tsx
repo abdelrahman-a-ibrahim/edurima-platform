@@ -16,19 +16,14 @@ import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
 import { formatNumber } from "@/lib/format";
+import { pageMetadata } from "@/lib/page-info";
 
 export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/nextgen">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const n = (await getDictionary(lang)).nextgen;
-  return {
-    title: n.name,
-    description: n.body,
-    alternates: { languages: { ar: "/ar/nextgen", en: "/en/nextgen" } },
-    openGraph: { title: n.name, description: n.body, type: "website" },
-  };
+  return pageMetadata("/nextgen", lang);
 }
 
 export default async function NextGenPage({ params }: PageProps<"/[lang]/nextgen">) {

@@ -16,16 +16,12 @@ import { getHelp, type HelpItem } from "@/content/help";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { getCurrentUser } from "@/lib/session";
+import { pageMetadata } from "@/lib/page-info";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/help">): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const { help } = await getDictionary(lang);
-  return {
-    title: help.title,
-    description: help.body,
-    alternates: { languages: { ar: "/ar/help", en: "/en/help" } },
-  };
+  return pageMetadata("/help", lang);
 }
 
 /** One question; a link to its anchor opens it (<OpenLinked>). */

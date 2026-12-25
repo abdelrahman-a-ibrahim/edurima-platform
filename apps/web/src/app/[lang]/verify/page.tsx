@@ -5,14 +5,14 @@ import { notFound } from "next/navigation";
 import { CheckForm } from "@/components/certificates/check-form";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { pageMetadata } from "@/lib/page-info";
 
 type Props = PageProps<"/[lang]/verify">;
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const { lang } = await params;
   if (!isLocale(lang)) return {};
-  const t = (await getDictionary(lang)).certificate;
-  return { title: t.checkTitle, description: t.checkBody };
+  return pageMetadata("/verify", lang);
 }
 
 export default async function VerifyPage({ params }: Props) {

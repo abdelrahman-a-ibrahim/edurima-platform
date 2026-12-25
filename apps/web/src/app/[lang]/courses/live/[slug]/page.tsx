@@ -34,6 +34,10 @@ import {
   formatTime,
   interpolate,
 } from "@/lib/format";
+import { pageMetadata } from "@/lib/page-info";
+import { JsonLd } from "@/components/json-ld";
+import { siteUrl } from "@/lib/runtime-config";
+import { breadcrumbs, liveCourse } from "@/lib/structured-data";
 
 type Params = PageProps<"/[lang]/courses/live/[slug]">["params"];
 
@@ -41,17 +45,7 @@ type Params = PageProps<"/[lang]/courses/live/[slug]">["params"];
 export async function generateMetadata({ params }: { params: Params }): Promise<Metadata> {
   const { lang, slug } = await params;
   if (!isLocale(lang)) return {};
-  const result = await getCohort(slug);
-  if (!result.ok) return {};
-  const c = result.data;
-  const title = lang === "ar" ? c.course_title_ar : c.course_title_en;
-  const description = lang === "ar" ? c.summary_ar : c.summary_en;
-  return {
-    title,
-    description,
-    alternates: { languages: { ar: `/ar/courses/live/${slug}`, en: `/en/courses/live/${slug}` } },
-    openGraph: { title, description, type: "website", locale: lang === "ar" ? "ar_EG" : "en_US" },
-  };
+  return pageMetadata(`/courses/live/${slug}`, lang);
 }
 
 /** Name of a language a course is taught in. */
@@ -92,8 +86,22 @@ async function CohortView({ params }: { params: Params }) {
       : { href: `/${locale}/courses`, label: t.cohort.backToCourses };
   const bookingOpen = isAvailable("booking") && state === "open";
 
+  const place = { site: siteUrl(), path: `/courses/live/${c.slug}`, locale };
+  const young = c.audience === "young";
+
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
+      {/* For search engines: the course with this group, and where the page sits. */}
+      <JsonLd data={liveCourse(place, c)} />
+      <JsonLd
+        data={breadcrumbs(place, [
+          { name: t.brand.name, path: "" },
+          young
+            ? { name: t.nextgen.name, path: "/nextgen" }
+            : { name: t.courses.title, path: "/courses" },
+          { name: ar ? c.course_title_ar : c.course_title_en, path: place.path },
+        ])}
+      />
       {/* Main column: title, about, schedule. */}
       <div className="flex flex-col gap-10">
         <header className="flex flex-col gap-3">

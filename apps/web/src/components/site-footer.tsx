@@ -12,25 +12,14 @@ import { FacebookIcon, LinkedInIcon, YouTubeIcon } from "@/components/icons";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { interpolate } from "@/lib/format";
+import { SOCIALS } from "@/config/socials";
 
-// Edurima's official channels (same links as edurima.com).
-const SOCIALS: { name: string; href: string; icon: ReactNode }[] = [
-  {
-    name: "YouTube",
-    href: "https://www.youtube.com/channel/UCI-slprv1DopbKpB7j9IPAQ",
-    icon: <YouTubeIcon width={22} height={22} />,
-  },
-  {
-    name: "LinkedIn",
-    href: "https://www.linkedin.com/company/edurima/",
-    icon: <LinkedInIcon width={22} height={22} />,
-  },
-  {
-    name: "Facebook",
-    href: "https://www.facebook.com/edurimaofficial",
-    icon: <FacebookIcon width={22} height={22} />,
-  },
-];
+// The icon of each channel.
+const ICONS: Record<(typeof SOCIALS)[number]["name"], ReactNode> = {
+  YouTube: <YouTubeIcon width={22} height={22} />,
+  LinkedIn: <LinkedInIcon width={22} height={22} />,
+  Facebook: <FacebookIcon width={22} height={22} />,
+};
 
 /** One titled column of footer links. */
 function LinkColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
@@ -68,7 +57,7 @@ export function SiteFooter({ locale, t }: { locale: Locale; t: Dictionary }) {
                 title={s.name}
                 className="border-stroke bg-page hover:border-ink grid size-10 place-items-center rounded-xl border transition hover:-translate-y-0.5"
               >
-                {s.icon}
+                {ICONS[s.name]}
               </a>
             ))}
           </div>

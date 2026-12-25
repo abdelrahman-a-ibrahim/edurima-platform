@@ -14,23 +14,16 @@ import { type Audience, audienceOf } from "@/config/institutions";
 import { isLocale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
+import { pageMetadata } from "@/lib/page-info";
 
 type Props = PageProps<"/[lang]/institutions/[audience]">;
 type Solution = { title: string; body: string; points: string[] };
 type Question = { q: string; a: string; link?: boolean };
 
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
-  const { lang, audience: slug } = await params;
-  const audience = audienceOf(slug);
-  if (!isLocale(lang) || !audience) return {};
-  const a = (await getDictionary(lang)).institutions.audiences[audience.slug];
-  const path = `institutions/${audience.slug}`;
-  return {
-    title: a.title,
-    description: a.body,
-    alternates: { languages: { ar: `/ar/${path}`, en: `/en/${path}` } },
-    openGraph: { title: a.title, description: a.body, type: "website" },
-  };
+  const { lang, audience } = await params;
+  if (!isLocale(lang)) return {};
+  return pageMetadata(`/institutions/${audience}`, lang);
 }
 
 /** The solutions in the order of the form's list. */

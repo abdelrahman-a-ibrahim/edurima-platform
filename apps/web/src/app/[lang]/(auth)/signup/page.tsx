@@ -3,6 +3,7 @@
  * Offers Google sign-in when it is configured (#82).
  * The page shell is static; the form is a client component.
  */
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { AgeNote } from "@/components/auth/age-note";
@@ -12,6 +13,13 @@ import { SignupForm } from "@/components/auth/signup-form";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getFamilyRules } from "@/lib/family-server";
+import { pageMetadata } from "@/lib/page-info";
+
+export async function generateMetadata({ params }: PageProps<"/[lang]/signup">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) return {};
+  return pageMetadata("/signup", lang);
+}
 
 export default async function Page({ params, searchParams }: PageProps<"/[lang]/signup">) {
   const { lang } = await params;

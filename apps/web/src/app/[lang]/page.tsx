@@ -9,6 +9,7 @@
  * 4. Instructor: why this academy is credible.
  * 5. Call to action band.
  */
+import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
 import { ProductsGrid } from "@/components/catalog/products-grid";
@@ -17,6 +18,16 @@ import { BuildCluster } from "@/components/illustrations/build-cluster";
 import { ButtonLink } from "@/components/ui/button";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
+import { pageMetadata } from "@/lib/page-info";
+import { JsonLd } from "@/components/json-ld";
+import { siteUrl } from "@/lib/runtime-config";
+import { organization } from "@/lib/structured-data";
+
+export async function generateMetadata({ params }: PageProps<"/[lang]">): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) return {};
+  return pageMetadata("", lang);
+}
 
 export default async function HomePage({ params }: PageProps<"/[lang]">) {
   const { lang } = await params;
@@ -33,6 +44,8 @@ export default async function HomePage({ params }: PageProps<"/[lang]">) {
 
   return (
     <>
+      {/* For search engines: who Edurima is. */}
+      <JsonLd data={organization(siteUrl(), t.meta.description)} />
       {/* 1. Hero ------------------------------------------------------------ */}
       <section className="relative overflow-hidden">
         <div className="bg-blueprint pointer-events-none absolute inset-0" aria-hidden="true" />

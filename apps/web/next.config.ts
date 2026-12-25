@@ -11,6 +11,10 @@ import { staticSecurityHeaders } from "./src/lib/csp";
  */
 const nextConfig: NextConfig = {
   output: "standalone",
+  // Files the share pictures read at run time (#443): font, logo and drawing.
+  outputFileTracingIncludes: {
+    "/**/share/**": ["./src/share-picture/**/*", "./public/brand/email-blocks.png"],
+  },
   // No Cache Components / partial prerendering: a strict nonce-based CSP needs
   // every page rendered per request, and prerendered shells can't carry a
   // nonce (#120). API data was never cached by Next anyway.

@@ -17,6 +17,7 @@ import { AGE_GROUPS, groupPage, listedOn, SECONDARY, SUBJECTS } from "@/config/n
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { listGames, listYoungCourses } from "@/lib/catalog";
+import { pageMetadata } from "@/lib/page-info";
 
 type Slug = NonNullable<ReturnType<typeof groupPage>>;
 
@@ -32,17 +33,8 @@ export async function generateMetadata({
   params,
 }: PageProps<"/[lang]/nextgen/[group]">): Promise<Metadata> {
   const { lang, group } = await params;
-  const slug = groupPage(group);
-  if (!isLocale(lang) || !slug) return {};
-  const t = await getDictionary(lang);
-  const { title, intro } = texts(slug, lang, t);
-  const path = `/nextgen/${slug}`;
-  return {
-    title: `${title} · ${t.nextgen.subjectsShort}`,
-    description: intro,
-    alternates: { languages: { ar: `/ar${path}`, en: `/en${path}` } },
-    openGraph: { title, description: intro, type: "website" },
-  };
+  if (!isLocale(lang)) return {};
+  return pageMetadata(`/nextgen/${group}`, lang);
 }
 
 /** Programming and AI courses of the page (request-time data). */
