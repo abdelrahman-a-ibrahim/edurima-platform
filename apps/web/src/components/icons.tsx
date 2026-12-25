@@ -182,6 +182,12 @@ export const ShieldIcon = (p: IconProps) => (
   </svg>
 );
 
+export const TeachIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M3 4h18M5 4v11h14V4M12 15v5M8 20h8M9 11l2-2 2 1 2-3" />
+  </svg>
+);
+
 export const LogoutIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M15 4h3a2 2 0 0 1 2 2v12a2 2 0 0 1-2 2h-3M10 16l-4-4 4-4M6 12h10" />

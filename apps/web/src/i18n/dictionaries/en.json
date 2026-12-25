@@ -2429,5 +2429,24 @@
     "deleteConfirm": "The game and its file are deleted for good.",
     "deleteYes": "Yes, delete it",
     "cancel": "Cancel"
+  },
+  "teaching": {
+    "title": "My groups",
+    "none": "You aren't assigned to a group yet.",
+    "unavailable": "Your groups couldn't load. Try again in a moment.",
+    "startsOn": "Starts on {date}",
+    "counts": "Students: {students}, exercises: {exercises}",
+    "exercises": "Exercises",
+    "noExercises": "This course has no exercises yet.",
+    "exercise": "Exercise",
+    "opens": "Opens with",
+    "fromStart": "The first day",
+    "tried": "Tried",
+    "solved": "Solved",
+    "students": "Students",
+    "noStudents": "No students in this group yet.",
+    "lastActivity": "Last try",
+    "notYet": "Not yet",
+    "waiting": "Haven't tried it yet"
   }
 }

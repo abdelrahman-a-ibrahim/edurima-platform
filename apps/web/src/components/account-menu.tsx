@@ -2,7 +2,7 @@
 /**
  * Logged-in account area of the header (#219), the way large learning sites
  * do it: "My learning" as a plain link (highlighted on its pages) and a round
- * initial that opens a small menu with My learning, Community, Admin (admins only) and
+ * initial that opens a small menu with My learning, Community, My groups (instructors), Admin (admins only) and
  * Log out. The current page is highlighted in the menu too.
  *
  * Built on <details> (works before JavaScript loads); a click on any link or
@@ -19,6 +19,7 @@ import {
   LogoutIcon,
   SettingsIcon,
   ShieldIcon,
+  TeachIcon,
 } from "@/components/icons";
 import { LogoutButton } from "@/components/logout-button";
 import { activeHref } from "@/components/nav-links";
@@ -34,6 +35,8 @@ type Props = {
     dashboard: string;
     /** Null while the community is switched off. */
     community: string | null;
+    /** Null for people who don't teach (#405). */
+    teaching: string | null;
     admin: string;
     settings: string;
     logout: string;
@@ -51,6 +54,9 @@ export function AccountMenu({ name, login, isAdmin, locale, labels }: Props) {
     { href: dashboard, label: labels.dashboard, icon: <BookIcon /> },
     ...(labels.community
       ? [{ href: `/${locale}/community`, label: labels.community, icon: <ChatIcon /> }]
+      : []),
+    ...(labels.teaching
+      ? [{ href: `/${locale}/teaching`, label: labels.teaching, icon: <TeachIcon /> }]
       : []),
     ...(isAdmin ? [{ href: admin, label: labels.admin, icon: <ShieldIcon /> }] : []),
     { href: `/${locale}/settings`, label: labels.settings, icon: <SettingsIcon /> },

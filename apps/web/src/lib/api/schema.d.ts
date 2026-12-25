@@ -3041,6 +3041,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/instructor/groups": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Groups
+         * @description The groups the caller is assigned to, the newest first. Empty for a student.
+         */
+        get: operations["my_groups_instructor_groups_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instructor/groups/{cohort_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Results
+         * @description Each student and each exercise of the group, in numbers.
+         */
+        get: operations["group_results_instructor_groups__cohort_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instructor/groups/{cohort_id}/exercises/{exercise_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Exercise Results
+         * @description One exercise in this group: best tries, who hasn't tried, and the hard questions.
+         */
+        get: operations["group_exercise_results_instructor_groups__cohort_id__exercises__exercise_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/instructor/sessions/{session_id}/end": {
         parameters: {
             query?: never;
@@ -6523,6 +6583,47 @@ export interface components {
             title_en: string;
         };
         /**
+         * GroupExerciseOut
+         * @description One published exercise of the group's course.
+         */
+        GroupExerciseOut: {
+            /** After Lecture */
+            after_lecture: number | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Solved */
+            solved: number;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Tried */
+            tried: number;
+        };
+        /**
+         * GroupExerciseResultsOut
+         * @description One exercise in one group.
+         */
+        GroupExerciseResultsOut: {
+            /** Group Name Ar */
+            group_name_ar: string;
+            /** Group Name En */
+            group_name_en: string;
+            /** Questions */
+            questions: components["schemas"]["QuestionResultOut"][];
+            /** Students */
+            students: components["schemas"]["StudentResultOut"][];
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+            /** Waiting */
+            waiting: string[];
+        };
+        /**
          * GroupIn
          * @description The group for a live course of a class, or none.
          */
@@ -6556,6 +6657,61 @@ export interface components {
             name_en: string;
             /** Timezone */
             timezone: string;
+        };
+        /**
+         * GroupResultsOut
+         * @description The page of one group.
+         */
+        GroupResultsOut: {
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Exercise Rows */
+            exercise_rows: components["schemas"]["GroupExerciseOut"][];
+            /** Exercises */
+            exercises: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Status */
+            status: string;
+            /** Student Rows */
+            student_rows: components["schemas"]["GroupStudentOut"][];
+            /** Students */
+            students: number;
+            /** Timezone */
+            timezone: string;
+        };
+        /**
+         * GroupStudentOut
+         * @description One student of the group over all its exercises.
+         */
+        GroupStudentOut: {
+            /** Last At */
+            last_at: string | null;
+            /** Name */
+            name: string;
+            /** Solved */
+            solved: number;
+            /** Tried */
+            tried: number;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /**
          * GuardianChoiceIn
@@ -8829,6 +8985,38 @@ export interface components {
              * Format: uuid
              */
             user_id: string;
+        };
+        /**
+         * TaughtGroupOut
+         * @description One group the instructor teaches.
+         */
+        TaughtGroupOut: {
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Exercises */
+            exercises: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+            /** Status */
+            status: string;
+            /** Students */
+            students: number;
+            /** Timezone */
+            timezone: string;
         };
         /**
          * TokenIn
@@ -14753,6 +14941,89 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    my_groups_instructor_groups_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TaughtGroupOut"][];
+                };
+            };
+        };
+    };
+    group_results_instructor_groups__cohort_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupResultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    group_exercise_results_instructor_groups__cohort_id__exercises__exercise_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+                exercise_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["GroupExerciseResultsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };

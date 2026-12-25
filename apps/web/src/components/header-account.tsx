@@ -49,6 +49,7 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
         dashboard: t.nav.dashboard,
         // The community is for adults (#375).
         community: isAvailable("community") && !user.managed ? t.nav.community : null,
+        teaching: user.role === "instructor" ? t.teaching.title : null,
         admin: t.nav.admin,
         settings: t.nav.settings,
         logout: t.nav.logout,
@@ -81,6 +82,9 @@ export async function MobileAccount({ locale, t }: { locale: Locale; t: Dictiona
           { href: `/${locale}/dashboard`, label: t.nav.dashboard },
           ...(isAvailable("community") && !user.managed
             ? [{ href: `/${locale}/community`, label: t.nav.community }]
+            : []),
+          ...(user.role === "instructor"
+            ? [{ href: `/${locale}/teaching`, label: t.teaching.title }]
             : []),
           ...(user.role === "admin" ? [{ href: `/${locale}/admin`, label: t.nav.admin }] : []),
           { href: `/${locale}/settings`, label: t.nav.settings },

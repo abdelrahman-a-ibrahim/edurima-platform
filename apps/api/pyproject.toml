@@ -262,7 +262,12 @@ ignore_imports = [
     "edurima.modules.exercises.admin -> edurima.modules.learning.lessons",
     "edurima.modules.exercises.admin_router -> edurima.modules.admin.service",
     "edurima.modules.exercises.admin_router -> edurima.modules.auth.deps",
-    "edurima.modules.exercises.admin_router -> edurima.modules.auth.service",
+    "edurima.modules.exercises.results -> edurima.modules.auth.service",
+    # An instructor's own groups and the students in them (#405).
+    "edurima.modules.exercises.instructor_router -> edurima.modules.auth.deps",
+    "edurima.modules.exercises.instructor_router -> edurima.modules.catalog.service",
+    "edurima.modules.exercises.instructor_router -> edurima.modules.cohorts.service",
+    "edurima.modules.exercises.instructor_router -> edurima.modules.learning.service",
     # Games (#406): who is asking, and the audit log.
     "edurima.modules.games.router -> edurima.modules.admin.service",
     "edurima.modules.games.router -> edurima.modules.auth.deps",

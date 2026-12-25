@@ -1,0 +1,135 @@
+/** One group: its exercises and its students in numbers, for its instructor (#405). */
+import type { Metadata } from "next";
+import Link from "next/link";
+import { notFound } from "next/navigation";
+import { connection } from "next/server";
+import { Suspense } from "react";
+
+import { isLocale } from "@/i18n/config";
+import { getDictionary } from "@/i18n/get-dictionary";
+import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
+import { requireUser } from "@/lib/session";
+import { getGroupResults } from "@/lib/teaching";
+
+type Props = PageProps<"/[lang]/teaching/[cohortId]">;
+
+/** Private page: titled, never indexed. */
+export async function generateMetadata({ params }: Props): Promise<Metadata> {
+  const { lang } = await params;
+  if (!isLocale(lang)) return {};
+  return { title: (await getDictionary(lang)).teaching.title, robots: { index: false } };
+}
+
+/** Heads of a table; the cells follow in the same order. */
+function Heads({ labels }: { labels: string[] }) {
+  return (
+    <thead>
+      <tr className="border-stroke border-b-2">
+        {labels.map((label) => (
+          <th key={label} scope="col" className="px-3 py-2 text-start font-semibold">
+            {label}
+          </th>
+        ))}
+      </tr>
+    </thead>
+  );
+}
+
+/** Both tables (request-time data). */
+async function Group({ params }: Props) {
+  await connection();
+  const { lang, cohortId } = await params;
+  if (!isLocale(lang)) notFound();
+  const here = `/${lang}/teaching/${cohortId}`;
+  await requireUser(lang, here);
+  const [t, result] = await Promise.all([getDictionary(lang), getGroupResults(cohortId)]);
+  const g = t.teaching;
+  if (!result.ok && result.reason === "missing") notFound();
+  if (!result.ok) return <p className="text-ink-muted">{g.unavailable}</p>;
+  const group = result.data;
+  const ar = lang === "ar";
+  const n = (value: number) => formatNumber(value, lang);
+  const of = (value: number, total: number) =>
+    interpolate(t.adminExercises.outOf, { n: n(value), total: n(total) });
+  return (
+    <div className="flex flex-col gap-10">
+      <header>
+        <Link href={`/${lang}/teaching`} className="text-accent text-sm font-semibold">
+          {g.title}
+        </Link>
+        <h1 className="font-display mt-2 text-4xl font-extrabold">
+          {ar ? group.name_ar : group.name_en}
+        </h1>
+        <p className="text-ink-muted mt-1">{ar ? group.course_title_ar : group.course_title_en}</p>
+      </header>
+
+      {/* Exercises: how many of the group tried and solved each one. */}
+      <section>
+        <h2 className="font-display text-2xl font-bold">{g.exercises}</h2>
+        {group.exercise_rows.length === 0 && <p className="text-ink-muted mt-2">{g.noExercises}</p>}
+        {group.exercise_rows.length > 0 && (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <Heads labels={[g.exercise, g.opens, g.tried, g.solved]} />
+              <tbody>
+                {group.exercise_rows.map((e) => (
+                  <tr key={e.id} className="border-stroke border-b">
+                    <td className="px-3 py-2">
+                      <Link href={`${here}/${e.id}`} className="text-accent font-semibold">
+                        {ar ? e.title_ar : e.title_en}
+                      </Link>
+                    </td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {e.after_lecture === null
+                        ? g.fromStart
+                        : interpolate(t.adminExercises.lectureShort, { n: n(e.after_lecture) })}
+                    </td>
+                    <td className="px-3 py-2">{of(e.tried, group.students)}</td>
+                    <td className="px-3 py-2">{of(e.solved, group.students)}</td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+
+      {/* Students: how far each one is over all the exercises. */}
+      <section>
+        <h2 className="font-display text-2xl font-bold">{g.students}</h2>
+        {group.student_rows.length === 0 && <p className="text-ink-muted mt-2">{g.noStudents}</p>}
+        {group.student_rows.length > 0 && (
+          <div className="mt-3 overflow-x-auto">
+            <table className="w-full text-sm">
+              <Heads labels={[t.adminExercises.student, g.tried, g.solved, g.lastActivity]} />
+              <tbody>
+                {group.student_rows.map((s) => (
+                  <tr key={s.user_id} className="border-stroke border-b">
+                    <td className="px-3 py-2">
+                      <bdi>{s.name}</bdi>
+                    </td>
+                    <td className="px-3 py-2">{of(s.tried, group.exercises)}</td>
+                    <td className="px-3 py-2">{of(s.solved, group.exercises)}</td>
+                    <td className="px-3 py-2 whitespace-nowrap">
+                      {s.last_at ? formatDateTime(s.last_at, lang, group.timezone) : g.notYet}
+                    </td>
+                  </tr>
+                ))}
+              </tbody>
+            </table>
+          </div>
+        )}
+      </section>
+    </div>
+  );
+}
+
+export default function GroupPage(props: Props) {
+  return (
+    <section className="mx-auto w-full max-w-5xl px-4 py-12">
+      <Suspense fallback={<div className="bg-surface-2 h-96 animate-pulse rounded-3xl" />}>
+        <Group {...props} />
+      </Suspense>
+    </section>
+  );
+}

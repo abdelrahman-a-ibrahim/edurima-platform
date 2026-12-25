@@ -13,6 +13,7 @@ Right answers never reach the browser before the last try. `GET /exercises/{id}`
 
 ## Endpoints
 - Student: `GET /me/exercises`, `GET /exercises/{id}`, `POST /exercises/{id}/attempts`. Another course's exercise answers 404; one that isn't open yet 409 `exercise_closed`; no tries left 409 `no_tries_left`.
+- Instructor (#405, `instructor_router.py`): `GET /instructor/groups`, `/instructor/groups/{id}` and `/instructor/groups/{id}/exercises/{exercise_id}`. Only groups the instructor is assigned to, and only the students in them now; anything else is a 404. Names of students aged 9 to 17 are short, as in the live room. The numbers come from `results.py`, shared with the admin's page.
 - Admin: `GET/POST /admin/courses/{id}/exercises`, `PUT/DELETE /admin/exercises/{id}`, `GET /admin/exercises/{id}/results`. Changes are in the audit log.
 
 ## Data
