@@ -7,7 +7,9 @@ any machine.
 
 import asyncio
 import os
+import time
 from collections.abc import AsyncIterator, Iterator
+from types import SimpleNamespace
 from typing import Any
 from uuid import UUID
 
@@ -120,6 +122,18 @@ TEST_DATABASE_URL = _ordinary_role(_ADMIN_URL) if DB_AVAILABLE else _ADMIN_URL
 
 # Mark for tests that need a real database.
 requires_db = pytest.mark.skipif(not DB_AVAILABLE, reason="no PostgreSQL at DATABASE_URL")
+
+
+@pytest.fixture(autouse=True)
+def _one_rate_limit_window(monkeypatch: pytest.MonkeyPatch) -> None:
+    """Keep each test inside one rate limit window.
+
+    Limits count per minute of the clock. A test that sent its requests around a
+    full minute started again from zero, and never reached the limit.
+    """
+    start = time.time()
+    clock = SimpleNamespace(time=lambda: start, monotonic=time.monotonic)
+    monkeypatch.setattr("edurima.core.cache.port.time", clock)
 
 
 @pytest.fixture(autouse=True)
