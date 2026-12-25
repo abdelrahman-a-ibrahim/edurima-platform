@@ -5353,6 +5353,11 @@ export interface components {
             /** Seats */
             seats: number;
             /**
+             * Staff Places
+             * @default 20
+             */
+            staff_places: number;
+            /**
              * Starts On
              * Format: date
              */
@@ -5393,6 +5398,11 @@ export interface components {
             /** Seats */
             seats: number;
             /**
+             * Staff Places
+             * @default 20
+             */
+            staff_places: number;
+            /**
              * Starts On
              * Format: date
              */
@@ -5426,6 +5436,10 @@ export interface components {
             seats: number;
             /** Seats Used */
             seats_used: number;
+            /** Staff Places */
+            staff_places: number;
+            /** Staff Used */
+            staff_used: number;
             /**
              * Starts On
              * Format: date

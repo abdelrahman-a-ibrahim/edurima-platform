@@ -168,7 +168,8 @@
     "forbidden_not_school_account": "This person manages their own account.",
     "bad_request_class_missing": "Choose a class first.",
     "conflict_private_group": "A private group can't go on sale or change its course. Only a draft can become private.",
-    "conflict_wrong_group": "Choose a private group of this course."
+    "conflict_wrong_group": "Choose a private group of this course.",
+    "conflict_no_staff_places": "The agreement has no more places for teachers and managers. Contact us to add some."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -2153,7 +2154,9 @@
     "seatsCount": "Seats: {n}",
     "dates": "{from} to {to}",
     "coursesCount": "Courses: {n}",
-    "openClasses": "Classes and people"
+    "openClasses": "Classes and people",
+    "staffPlaces": "Teachers and managers",
+    "staffPlacesHint": "Together, at one time. They open the courses without a seat."
   },
   "organisation": {
     "listTitle": "My organisations",
@@ -2256,7 +2259,8 @@
     "opensOn": "Opens on {date}",
     "openCourse": "Open",
     "seeLectures": "Lectures",
-    "ownTeacher": "With your teacher"
+    "ownTeacher": "With your teacher",
+    "staffPlaces": "Teachers and managers: {used} of {all}"
   },
   "join": {
     "title": "Your invitations",

@@ -77,13 +77,15 @@ The state is never stored. `dates.py` works it out: `state_of()` in Python, and 
 - An organisation with a running or upcoming agreement can't be archived (`agreement_running`).
 - A change of an agreement locks its row, so two admins can't overwrite each other halfway.
 
-## Seats
+## Seats and places for staff
 A student of an agreement takes one seat, however many classes they are in. An invitation of a student that waits for an answer holds one too, so accepting never fails for lack of room. Whatever adds a student locks the agreement's row first and counts after (`seats.py`): two requests at the same moment take turns.
+
+Teachers and managers open the courses without a seat, so `agreements.staff_places` limits them (#413; 20 unless an admin changes it). It counts the managers of the organisation, the teachers of the agreement's classes and the invitations of both that wait, each person once. The answer is `409 no_staff_places`.
 
 ## Access (#383)
 `access.py` answers one question: what do running agreements open to this person today? Nothing is copied into enrollments, so access closes by itself after the last day. It closes at once when we end the agreement, when the class or the agreement loses the course, or when the person leaves the class.
 
-- **Who:** students and teachers of the class, and the managers of the organisation. Only students are counted in seats, attendance and reminders. The number of teachers isn't limited, so look at the staff list if a school has suspiciously many.
+- **Who:** students and teachers of the class, and the managers of the organisation. Only students are counted in seats, attendance and reminders. Teachers and managers take a place of their own, see above.
 - **How:** `learning.service` adds these answers to the student's own enrollments. Every course, lesson, file, exercise, lecture and recording asks there, on every request.
 - **Not owned:** selling and series count only what the student has themselves (`owns_*`, `list_own_*`). They can buy a course their school lends them, and then it stays.
 - **Live courses:** without a group the organisation's own teacher gives the lessons, and all exercises of the course are open. When we teach, an admin makes a group *private* and links it to the class; the students get its lectures, recordings, reminders and calendar.
@@ -117,7 +119,7 @@ The sample curriculum that schools see is content of the web app: `apps/web/src/
 | Table | Holds |
 | --- | --- |
 | `organisations` | Name, type, contact person, notes |
-| `agreements` | Title, seats, dates, status, notes (price and payments are written there: we invoice outside the platform) |
+| `agreements` | Title, seats, places for staff, dates, status, notes (price and payments are written there: we invoice outside the platform) |
 | `agreement_courses` | The courses of an agreement |
 | `organisation_classes`, `organisation_class_courses` | Classes, their part of the agreed courses, and the private group of a live one |
 | `organisation_members`, `organisation_class_members` | People with their role, and their classes |

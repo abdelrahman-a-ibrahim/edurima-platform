@@ -46,6 +46,8 @@ class AgreementIn(BaseModel):
 
     title: Name
     seats: int = Field(ge=1, le=100_000)
+    # Teachers and managers together (#413).
+    staff_places: int = Field(default=20, ge=1, le=10_000)
     starts_on: date
     ends_on: date
     notes: str = Field(default="", max_length=4000)
@@ -91,6 +93,7 @@ async def _agreements_out(session: AsyncSession, agreements: list[Agreement]) ->
             organisation_id=a.organisation_id,
             title=a.title,
             seats=a.seats,
+            staff_places=a.staff_places,
             starts_on=a.starts_on,
             ends_on=a.ends_on,
             notes=a.notes,

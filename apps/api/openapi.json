@@ -3158,6 +3158,13 @@
             "title": "Seats",
             "type": "integer"
           },
+          "staff_places": {
+            "default": 20,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Staff Places",
+            "type": "integer"
+          },
           "starts_on": {
             "format": "date",
             "title": "Starts On",
@@ -3218,6 +3225,13 @@
             "maximum": 100000.0,
             "minimum": 1.0,
             "title": "Seats",
+            "type": "integer"
+          },
+          "staff_places": {
+            "default": 20,
+            "maximum": 10000.0,
+            "minimum": 1.0,
+            "title": "Staff Places",
             "type": "integer"
           },
           "starts_on": {
@@ -3284,6 +3298,14 @@
             "title": "Seats Used",
             "type": "integer"
           },
+          "staff_places": {
+            "title": "Staff Places",
+            "type": "integer"
+          },
+          "staff_used": {
+            "title": "Staff Used",
+            "type": "integer"
+          },
           "starts_on": {
             "format": "date",
             "title": "Starts On",
@@ -3313,6 +3335,8 @@
           "ends_on",
           "seats",
           "seats_used",
+          "staff_places",
+          "staff_used",
           "courses"
         ],
         "title": "AgreementSummaryOut",

@@ -92,6 +92,10 @@ async function Home({ params }: { params: Params }) {
                     style={{ width: `${Math.min(100, (a.seats_used / a.seats) * 100)}%` }}
                   />
                 </div>
+                {/* Teachers and managers have places of their own (#413). */}
+                <p className="text-ink-muted mt-2 text-sm">
+                  {interpolate(o.staffPlaces, { used: n(a.staff_used), all: n(a.staff_places) })}
+                </p>
               </li>
             ))}
           </ul>

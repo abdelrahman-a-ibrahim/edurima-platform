@@ -370,6 +370,7 @@ async def home(session: AsyncSession, access: Access) -> OrganisationHomeOut:
     # A draft is still between the two of us, not for everybody who manages the school.
     shown = [a for a in agreements if access.admin or states[a.id] != "draft"]
     taken = await seats.used(session, {a.id for a in shown})
+    staff = await seats.staff_used(session, shown)
     agreed = await course_ids_of(session, {a.id for a in shown})
     courses = await _courses(session, {c for ids in agreed.values() for c in ids})
     result.agreements = [
@@ -381,6 +382,8 @@ async def home(session: AsyncSession, access: Access) -> OrganisationHomeOut:
             ends_on=a.ends_on,
             seats=a.seats,
             seats_used=taken[a.id],
+            staff_places=a.staff_places,
+            staff_used=staff[a.id],
             courses=[courses[c] for c in agreed[a.id]],
         )
         for a in shown
