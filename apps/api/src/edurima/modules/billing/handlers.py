@@ -1,5 +1,6 @@
 """Billing background work: unpaid seat holds, payment proofs and order counts."""
 
+from datetime import timedelta
 from typing import Any
 from uuid import UUID
 
@@ -10,7 +11,7 @@ from edurima.core.antivirus import create_scanner
 from edurima.core.config import get_settings
 from edurima.core.queue.registry import JobContext, job_handler, periodic_task
 from edurima.core.storage import create_storage
-from edurima.modules.billing import proofs, reconciliation, settlement
+from edurima.modules.billing import proofs, reconciliation, reminders, settlement
 from edurima.modules.billing.ports import PaymentResult
 from edurima.modules.billing.service import count_orders, expire_stale_orders
 
@@ -27,6 +28,13 @@ AWAITING_REVIEW = Gauge(
 async def expire_orders(session: AsyncSession) -> int:
     """Expire pending orders past their hold and release their seats."""
     return await expire_stale_orders(session)
+
+
+@periodic_task("billing.remind_unpaid_orders", every_seconds=300)
+async def remind_unpaid_orders(session: AsyncSession) -> int:
+    """Tell people whose unpaid order is about to expire, once (#445)."""
+    hours = get_settings().order_reminder_hours
+    return await reminders.remind_unpaid(session, timedelta(hours=hours)) if hours else 0
 
 
 @periodic_task("billing.sample_order_metrics", every_seconds=60, per_tenant=False)

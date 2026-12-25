@@ -31,7 +31,7 @@ HTTP: `POST /checkout`, `GET /orders/{id}`, `POST /orders/{id}/pay`, `POST /orde
 ## Connections
 - **Calls:** `admin.service` (audit log of payment confirmations and coupon changes, #153), `cohorts.service` (get cohort, reserve and release seats), `catalog.service` (course prices), `learning.service` (enrollment checks and grants), `auth.service` (buyer contact), `auth.deps` (login, roles).
 - **Publishes:** `billing.order_paid` (see the [events catalogue](../../../../../../docs/architecture/events.md)).
-- **Runs in the worker:** `billing.expire_stale_orders`, `billing.queue_payment_checks`, `billing.settle_payment`, `billing.check_payment` and `billing.sample_order_metrics` (periodic; the second sets `billing_orders` and `billing_orders_awaiting_review` for the dashboards, #118).
+- **Runs in the worker:** `billing.expire_stale_orders`, `billing.remind_unpaid_orders` (one email before an unpaid order expires; none when the payer sent a transfer reference or a screenshot, #445), `billing.queue_payment_checks`, `billing.settle_payment`, `billing.check_payment` and `billing.sample_order_metrics` (periodic; the last sets `billing_orders` and `billing_orders_awaiting_review` for the dashboards, #118).
 
 ## Data
 Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export`. Orders and payments are kept after account deletion for tax law; the user row they point to is anonymised.
@@ -45,6 +45,7 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 | --- | --- | --- |
 | `INSTAPAY_HANDLE` | `edurima@instapay` | Where students transfer money. The default is an example: production refuses InstaPay orders until it is set |
 | `INSTAPAY_HOLD_HOURS` | `48` | Seat hold for InstaPay orders |
+| `ORDER_REMINDER_HOURS` | `12` | Hours before the end of a hold when its payer gets one reminder. Holds shorter than twice this get none; `0` turns it off (#445) |
 | `PAYMENT_PROOF_MAX_BYTES` | `8388608` | Largest screenshot accepted (8 MB) |
 | `PAYMENT_PROOF_RETENTION_DAYS` | `90` | Screenshots are deleted after this many days |
 | `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_HMAC_SECRET`, `PAYMOB_API_KEY`, `PAYMOB_INTEGRATION_IDS` | empty | The Paymob account; Paymob is off while any is missing. Ids are JSON: `[123,456]`. Production refuses test keys |

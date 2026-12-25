@@ -67,6 +67,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "One step left: pay with InstaPay to confirm your series",
         "ar": "باقي خطوة واحدة: ادفع عبر إنستاباي لتأكيد السلسلة",
     },
+    "payment_reminder": {
+        "en": "Your order expires soon: {course_title}",
+        "ar": "طلبك ينتهي قريبًا: {course_title}",
+    },
     "waitlist_offer": {
         "en": "A seat opened up for you in {course_title}",
         "ar": "أصبح لك مكان في {course_title}",

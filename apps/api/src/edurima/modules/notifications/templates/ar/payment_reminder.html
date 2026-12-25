@@ -1,0 +1,12 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import bought, button, facts %}
+{% block headline %}{% if recorded or contents %}طلبك ينتهي قريبًا{% else %}ما زال مكانك محجوزًا{% endif %}{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>لم يصلنا دفع لهذا الطلب حتى الآن. {% if recorded or contents %}يبقى الطلب مفتوحًا حتى{% else %}نحجز لك المكان حتى{% endif %} <strong>{{ hold_until }}</strong>.</p>
+{{ facts([("السلسلة" if contents else "الدورة", course_title), ("الطالب", student), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts), ("المبلغ", amount), ("رقم الطلب", order_number)]) }}
+{{ bought(contents, "محتوى السلسلة", "المجموعة", "بداية المجموعة") }}
+{{ button(link, "ادفع الآن") }}
+<p>هل أرسلت التحويل؟ افتح طلبك وأرسل لنا الرقم المرجعي لنؤكّده.</p>
+<p style="font-size:13px;color:#5b6b80;">غيّرت رأيك؟ لا يلزمك فعل شيء، سيُغلق الطلب تلقائيًا.</p>
+{% endblock %}

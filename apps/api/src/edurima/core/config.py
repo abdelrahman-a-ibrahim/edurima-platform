@@ -137,6 +137,9 @@ class Settings(BaseSettings):
     # How long a pending order holds a seat. InstaPay needs time for a manual check.
     instapay_hold_hours: int = 48
     card_hold_minutes: int = 15
+    # Hours before an unpaid order expires when its payer gets one reminder (#445).
+    # Holds shorter than twice this get none. 0 turns reminders off.
+    order_reminder_hours: int = Field(default=12, ge=0)
     # Paymob, cards and wallets (#101): on when the keys and at least one
     # integration id are set. The test or live mode follows the keys.
     paymob_secret_key: SecretStr | None = None

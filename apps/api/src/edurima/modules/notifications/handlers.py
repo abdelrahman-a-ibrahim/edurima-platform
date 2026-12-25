@@ -356,6 +356,26 @@ async def send_instapay_instructions(ctx: JobContext, payload: dict[str, Any]) -
     )
 
 
+@job_handler("notifications.send_payment_reminder")
+async def send_payment_reminder(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email that an unpaid order is about to expire (enqueued by billing, #445)."""
+    locale = payload.get("locale", "ar")
+    await _send(
+        "payment_reminder",
+        payload,
+        {
+            "name": payload["name"],
+            **_group(payload, locale),
+            "amount": format_money(payload["amount_minor"], payload["currency"], locale),
+            "order_number": payload["order_number"],
+            "hold_until": format_when(
+                payload["expires_at"], payload.get("timezone", "Africa/Cairo"), locale
+            ),
+            "link": f"{get_settings().web_base_url}/{locale}/orders/{payload['order_id']}",
+        },
+    )
+
+
 @job_handler("notifications.send_recording_available")
 async def send_recording_available(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email that a lecture's recording is ready (wired up with recordings, #30)."""

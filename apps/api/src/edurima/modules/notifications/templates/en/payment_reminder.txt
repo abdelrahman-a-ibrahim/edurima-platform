@@ -1,0 +1,27 @@
+Hi {{ name }},
+
+We haven't received a payment for this order yet. {% if recorded or contents %}It stays open until {{ hold_until }}.{% else %}We hold the seat until {{ hold_until }}.{% endif %}
+
+
+{% if contents %}Series{% else %}Course{% endif %}: {{ course_title }}
+{% for x in contents %}
+- {{ x.course_title }}{% if x.cohort_name %} (Group: {{ x.cohort_name }}){% endif %}
+
+{% endfor %}
+{% if student %}
+Student: {{ student }}
+{% endif %}
+{% if cohort_name %}
+Group: {{ cohort_name }}
+{% endif %}
+{% if cohort_starts %}
+Group starts: {{ cohort_starts }}
+{% endif %}
+Amount: {{ amount }}
+Order number: {{ order_number }}
+
+Pay for your order: {{ link }}
+
+Already sent the transfer? Open your order and send us its reference, so we can confirm it.
+
+Changed your mind? You don't need to do anything. The order closes by itself.

@@ -1,0 +1,27 @@
+أهلًا {{ name }}،
+
+لم يصلنا دفع لهذا الطلب حتى الآن. {% if recorded or contents %}يبقى الطلب مفتوحًا حتى {{ hold_until }}.{% else %}نحجز لك المكان حتى {{ hold_until }}.{% endif %}
+
+
+{% if contents %}السلسلة{% else %}الدورة{% endif %}: {{ course_title }}
+{% for x in contents %}
+- {{ x.course_title }}{% if x.cohort_name %} (المجموعة: {{ x.cohort_name }}){% endif %}
+
+{% endfor %}
+{% if student %}
+الطالب: {{ student }}
+{% endif %}
+{% if cohort_name %}
+المجموعة: {{ cohort_name }}
+{% endif %}
+{% if cohort_starts %}
+بداية المجموعة: {{ cohort_starts }}
+{% endif %}
+المبلغ: {{ amount }}
+رقم الطلب: {{ order_number }}
+
+ادفع الآن: {{ link }}
+
+هل أرسلت التحويل؟ افتح طلبك وأرسل لنا الرقم المرجعي لنؤكّده.
+
+غيّرت رأيك؟ لا يلزمك فعل شيء، سيُغلق الطلب تلقائيًا.
