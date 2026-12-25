@@ -96,9 +96,11 @@ async def _apply(session: AsyncSession, settings: Settings, child: managed.Accou
     student = await _student(session, child.id)
     last = (await _last_consents(session, {child.id})).get(child.id)
     given = last is not None and last.action == "given"
+    age = age_on(student.birth_date, today())
     # From the consent age on, only an explicit "no" stops the account.
-    young = age_on(student.birth_date, today()) < settings.guardian_consent_age
-    waiting = not given if young else last is not None and not given
+    waiting = not given if age < settings.guardian_consent_age else last is not None and not given
+    # From 18 the guardian's answer doesn't count any more (#412).
+    waiting = waiting and age <= OLDEST
     await managed.set_awaiting_consent(session, child, waiting)
 
 
@@ -123,6 +125,21 @@ def _check_version(consent: ConsentIn) -> None:
         raise ConflictError("The consent text changed.", reason="consent_text_changed")
 
 
+async def _young_child(
+    session: AsyncSession, guardian_id: UUID, child_id: UUID, *, lock: bool = True
+) -> managed.Account:
+    """One of the guardian's children, while the guardian still decides about them.
+
+    Raises:
+        NotFoundError: Unknown, or somebody else's child.
+        ConflictError: The student is 18 and decides alone (``adult_student``, #412).
+    """
+    child = await managed.get_child(session, guardian_id, child_id, lock=lock)
+    if not await is_young(session, child.id):
+        raise ConflictError("The student is an adult now.", reason="adult_student")
+    return child
+
+
 # --- The guardian -----------------------------------------------------------------------
 async def _out(session: AsyncSession, children: list[managed.Account]) -> list[ChildOut]:
     """Children as their guardian sees them."""
@@ -140,6 +157,7 @@ async def _out(session: AsyncSession, children: list[managed.Account]) -> list[C
                 username=child.username or "",
                 birth_date=births[child.id],
                 age=age_on(births[child.id], day),
+                adult=age_on(births[child.id], day) > OLDEST,
                 active=child.is_active and not child.awaiting_consent,
                 consent_at=last.created_at if last and last.action == "given" else None,
             )
@@ -199,7 +217,7 @@ async def change_child(
     birth_date: date | None,
 ) -> ChildOut:
     """Correct the name or the birth date; a younger age may need consent again."""
-    child = await managed.get_child(session, guardian_id, child_id)
+    child = await _young_child(session, guardian_id, child_id)
     if full_name is not None:
         child.full_name = full_name
     if birth_date is not None:
@@ -213,7 +231,11 @@ async def change_child(
 async def set_child_password(
     session: AsyncSession, settings: Settings, guardian_id: UUID, child_id: UUID, password: str
 ) -> None:
-    """Give the child a new password; they are signed out everywhere."""
+    """Give the child a new password; they are signed out everywhere.
+
+    Allowed after 18 too, until the student takes the account over: otherwise a
+    forgotten password would lock them out for good.
+    """
     child = await managed.get_child(session, guardian_id, child_id)
     await managed.set_password(session, settings, child, password)
 
@@ -222,7 +244,7 @@ async def give_consent(
     session: AsyncSession, settings: Settings, asker: Asker, child_id: UUID, consent: ConsentIn
 ) -> ChildOut:
     """Record that the guardian agrees; the child can log in."""
-    child = await managed.get_child(session, asker.guardian_id, child_id)
+    child = await _young_child(session, asker.guardian_id, child_id)
     _check_version(consent)
     await _record(session, asker, child.id, "given", consent.version, consent.locale)
     await _apply(session, settings, child)
@@ -233,7 +255,7 @@ async def withdraw_consent(
     session: AsyncSession, settings: Settings, asker: Asker, child_id: UUID
 ) -> ChildOut:
     """Record that the guardian takes it back; the child is signed out at once."""
-    child = await managed.get_child(session, asker.guardian_id, child_id)
+    child = await _young_child(session, asker.guardian_id, child_id)
     last = (await _last_consents(session, {child.id})).get(child.id)
     locale = last.locale if last else child.locale
     await _record(session, asker, child.id, "withdrawn", CONSENT_VERSION, locale)
@@ -252,7 +274,7 @@ async def delete_child(
     guardian = await managed.check_guardian(session, guardian_id)
     if not managed.password_matches(guardian, password):
         raise WrongPasswordError()
-    await managed.erase_child(session, await managed.get_child(session, guardian_id, child_id))
+    await managed.erase_child(session, await _young_child(session, guardian_id, child_id))
 
 
 async def export_child(
@@ -260,7 +282,7 @@ async def export_child(
 ) -> dict[str, object]:
     """Everything we hold about the child."""
     return await managed.export_child(
-        session, await managed.get_child(session, guardian_id, child_id, lock=False)
+        session, await _young_child(session, guardian_id, child_id, lock=False)
     )
 
 

@@ -113,6 +113,25 @@ async def send_password_reset_email(ctx: JobContext, payload: dict[str, Any]) ->
     )
 
 
+@job_handler("notifications.send_own_email")
+async def send_own_email(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email the link that gives an account to its grown-up student (#412)."""
+    locale = payload.get("locale", "ar")
+    link = f"{get_settings().web_base_url}/{locale}/own-account?token={payload['token']}"
+    await _send(
+        "own_email",
+        payload,
+        {"name": payload["name"], "link": link, "expires_hours": payload["expires_hours"]},
+    )
+
+
+@job_handler("notifications.send_grown_up")
+async def send_grown_up(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell a guardian that their child is 18 now (enqueued by family, #412)."""
+    keys = ("name", "student", "username", "link")
+    await _send("grown_up", payload, {k: payload[k] for k in keys})
+
+
 @job_handler("notifications.send_password_changed_email")
 async def send_password_changed_email(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Tell the owner their password changed, with a way out if it wasn't them (#251)."""
@@ -402,6 +421,7 @@ async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
 # Event subscriptions: which events trigger which emails.
 subscribe("auth.verification_requested", "notifications.send_verification_email")
 subscribe("auth.password_reset_requested", "notifications.send_password_reset_email")
+subscribe("auth.own_email_requested", "notifications.send_own_email")
 subscribe("auth.password_changed", "notifications.send_password_changed_email")
 subscribe("auth.second_step_changed", "notifications.send_second_step_email")
 subscribe("leads.received", "notifications.send_lead_received")

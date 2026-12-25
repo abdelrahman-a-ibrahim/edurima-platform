@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { OwnAccount } from "@/components/settings/own-account";
 import { PasswordForm } from "@/components/settings/password-form";
 import { PrivacySection } from "@/components/settings/privacy-section";
 import { SecondStepOff } from "@/components/settings/second-step-off";
@@ -15,6 +16,7 @@ import { SettingsForm } from "@/components/settings/settings-form";
 import { ButtonLink } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
+import { canOwnAccount } from "@/lib/family-server";
 import { requireUser } from "@/lib/session";
 
 /** Private page: titled, never indexed. */
@@ -86,8 +88,19 @@ function SecondStepCard({
 async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/settings`);
+  // Only an account of a guardian or a school can be taken over (#412).
+  const canOwn = user.managed && (await canOwnAccount());
   return (
     <div className="flex flex-col gap-8">
+      {canOwn && (
+        <OwnAccount
+          t={{
+            settings: t.settings,
+            errors: t.errors,
+            auth: { show: t.auth.show, hide: t.auth.hide },
+          }}
+        />
+      )}
       <SettingsForm user={user} t={{ settings: t.settings, errors: t.errors }} />
       {user.has_password ? (
         <PasswordForm t={{ settings: t.settings, errors: t.errors, auth: t.auth }} />

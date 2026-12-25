@@ -64,7 +64,16 @@ The API enforces them; `service.is_young` answers "do we know this student is un
 | Only a name, a date of birth and a username are stored; extra fields are refused or ignored | `schemas.py` |
 | The guardian exports and erases the data | `privacy.py` |
 
-The rules guardians read, with the AI policy for each age, are the web page `/legal/young`. A guardian's account for a student who turns 18 is not handed over automatically yet.
+The rules guardians read, with the AI policy for each age, are the web page `/legal/young`.
+
+## At 18 (#412)
+`handover.py`. From the birthday (Cairo) the student decides about the account:
+
+- The guardian's requests to change, stop, download or delete it answer 409 `adult_student`, and a consent they took back no longer stops the login. They can still set a new password, so a forgotten one doesn't lock the student out.
+- `family.handle_birthdays` (hourly) handles each student once (`young_students.grown_up_at`): it opens a stopped account and queues `notifications.send_grown_up` to the guardian. A school's account has no guardian, so its student only sees the note in "My learning" and in Settings.
+- `POST /me/handover` (email and today's password) sends a link to the student's own address, valid for 48 hours. The answer is the same when the address has an account, and then nothing is sent. `POST /auth/own-email/confirm` finishes it with a new password, because the guardian or school may know the old one: the account gets the email, has no guardian or school, and every session ends. Courses, results and points stay, because the account is the same.
+
+Until the student does this, the account still goes when the guardian deletes theirs or the school removes the student: no account may be left without somebody we can write to.
 
 ## Configuration
 | Variable | Default | Meaning |

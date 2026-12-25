@@ -61,6 +61,8 @@ confirmed by the lawyer; until then nothing purges orders.
 - A guardian reads a child's attendance, lessons, exercise results and points on
   `/family/[childId]` (#378); a weekly email repeats the numbers and can be switched off.
 - A guardian downloads a child's file from the Family page (`GET /family/children/{id}/export`).
+- From 18 the student decides alone (#412): the guardian can't read the file, change, stop or delete the
+  account any more, and the student can add an own email, which removes the guardian or school from it.
 - Login required; 5 exports an hour per user; `Cache-Control: no-store`.
 
 ## Deletion (right of erasure)

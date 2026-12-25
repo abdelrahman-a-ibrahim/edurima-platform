@@ -108,7 +108,10 @@ export function ChildCard({
     withdraw: true,
     delete: password !== "",
   };
-  const tasks: Task[] = ["edit", "password", child.active ? "withdraw" : "consent", "delete"];
+  // From 18 the student decides; a new password still helps when they forget theirs (#412).
+  const tasks: Task[] = child.adult
+    ? ["password"]
+    : ["edit", "password", child.active ? "withdraw" : "consent", "delete"];
 
   return (
     <li className="border-stroke bg-surface flex flex-col gap-4 rounded-3xl border-2 p-6">
@@ -136,13 +139,15 @@ export function ChildCard({
         </span>
       </div>
       <p className="text-ink-muted text-sm">
-        {child.consent_at
-          ? interpolate(f.agreedOn, {
-              date: formatDateTime(child.consent_at, locale, "Africa/Cairo"),
-            })
-          : child.active
-            ? f.noConsentNeeded
-            : f.waiting}
+        {child.adult
+          ? f.adult
+          : child.consent_at
+            ? interpolate(f.agreedOn, {
+                date: formatDateTime(child.consent_at, locale, "Africa/Cairo"),
+              })
+            : child.active
+              ? f.noConsentNeeded
+              : f.waiting}
       </p>
 
       {summary}
@@ -160,9 +165,11 @@ export function ChildCard({
             {f.tasks[item]}
           </button>
         ))}
-        <button type="button" onClick={download} disabled={busy} className={buttonClass("pill")}>
-          {f.download}
-        </button>
+        {!child.adult && (
+          <button type="button" onClick={download} disabled={busy} className={buttonClass("pill")}>
+            {f.download}
+          </button>
+        )}
       </div>
 
       {task && (

@@ -185,6 +185,13 @@ async def set_awaiting_consent(session: AsyncSession, child: User, waiting: bool
     await session.flush()
 
 
+async def request_own_email(
+    session: AsyncSession, user_id: UUID, *, email: str, password: str
+) -> None:
+    """Start giving the account to its student (see ``service.request_own_email``)."""
+    await service.request_own_email(session, user_id=user_id, email=email, password=password)
+
+
 async def erase_child(session: AsyncSession, child: User) -> None:
     """Erase a child's data and account."""
     await service.erase_account(session, child)

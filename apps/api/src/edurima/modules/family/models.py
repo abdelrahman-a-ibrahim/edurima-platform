@@ -1,9 +1,9 @@
 """Young students, and the record of what their guardians agreed to (#373)."""
 
-from datetime import date
+from datetime import date, datetime
 from uuid import UUID
 
-from sqlalchemy import Date, ForeignKey, Index, String
+from sqlalchemy import Date, DateTime, ForeignKey, Index, String
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -14,7 +14,7 @@ ACTIONS = ("given", "withdrawn")
 
 
 class YoungStudent(IdMixin, TimestampMixin, TenantMixin, Base):
-    """A student's birth date. Adults have no row here: we don't ask them."""
+    """A student's birth date. We ask only students of the section; the row stays at 18."""
 
     __tablename__ = "young_students"
 
@@ -22,6 +22,8 @@ class YoungStudent(IdMixin, TimestampMixin, TenantMixin, Base):
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), unique=True
     )
     birth_date: Mapped[date] = mapped_column(Date)
+    # When the 18th birthday was handled (#412): the guardian got their email once.
+    grown_up_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class ConsentRecord(IdMixin, TimestampMixin, TenantMixin, Base):

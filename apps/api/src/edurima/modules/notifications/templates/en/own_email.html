@@ -1,0 +1,9 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}Your account, in your name{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>You asked to use this address for your Edurima account. Open the link and choose a new password: from then on you log in with your email, and your guardian or school can't change the account any more. Your courses, results and points stay.</p>
+{{ button(link, "Make the account mine") }}
+<p>The link works for {{ expires_hours }} hours. If you didn't ask for this, ignore this email: nothing changes.</p>
+{% endblock %}

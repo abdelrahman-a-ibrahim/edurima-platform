@@ -46,3 +46,12 @@ export async function getWeeklyEmail(): Promise<boolean | null> {
     return null;
   }
 }
+
+/** Whether the visitor is 18 and can make a guardian's or school's account their own (#412). */
+export async function canOwnAccount(): Promise<boolean> {
+  try {
+    return (await (await userApi()).GET("/me/handover")).data?.available ?? false;
+  } catch {
+    return false;
+  }
+}

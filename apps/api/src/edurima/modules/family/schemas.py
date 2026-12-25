@@ -4,7 +4,7 @@ from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints
+from pydantic import BaseModel, EmailStr, Field, StringConstraints
 
 from edurima.modules.auth.schemas import PASSWORD_MAX_LENGTH, USERNAME, PasswordField
 
@@ -77,10 +77,25 @@ class ChildOut(BaseModel):
     username: str
     birth_date: date
     age: int
+    # From 18 the student decides: the guardian can only set a new password (#412).
+    adult: bool
     # False means the child can't log in until the guardian agrees.
     active: bool
     # The guardian's agreement in force, if any.
     consent_at: datetime | None
+
+
+class HandoverOut(BaseModel):
+    """Whether the caller can make the account their own (#412)."""
+
+    available: bool
+
+
+class HandoverIn(BaseModel):
+    """The address the student wants for the account, with today's password."""
+
+    email: EmailStr
+    password: str = Field(min_length=1, max_length=PASSWORD_MAX_LENGTH)
 
 
 class AdminYoungStudentOut(BaseModel):
