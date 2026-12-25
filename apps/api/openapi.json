@@ -22679,7 +22679,7 @@
     },
     "/me/certificates/{certificate_id}": {
       "get": {
-        "description": "One certificate to print: the owner's, or any for an admin.",
+        "description": "One certificate to print: the owner's, their child's, or any for an admin.",
         "operationId": "my_certificate_me_certificates__certificate_id__get",
         "parameters": [
           {

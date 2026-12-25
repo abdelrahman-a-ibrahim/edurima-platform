@@ -1,0 +1,10 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}{% if student %}الشهادة جاهزة{% else %}شهادتك جاهزة{% endif %}{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>{% if student %}نهنئ {{ student }} بإتمام الدورة! شهادة الإتمام جاهزة.{% else %}نهنئك بإتمام الدورة! شهادة الإتمام جاهزة.{% endif %}</p>
+{{ facts([("الدورة", course_title), ("الطالب", student)]) }}
+{{ button(link, "افتح الشهادة") }}
+<p style="font-size:13px;color:#5b6b80;">يمكنك طباعتها أو حفظها بصيغة PDF. وعليها رمز يستطيع أي شخص التحقق منه على موقعنا.</p>
+{% endblock %}

@@ -4,19 +4,21 @@ There is no automatic rule: the admin sees what each student did and decides.
 """
 
 from dataclasses import dataclass
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
 from sqlalchemy import select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from edurima.core.config import Settings
+from edurima.core.config import Settings, get_settings
 from edurima.core.errors import BadRequestError, NotFoundError
 from edurima.core.ids import new_id
 from edurima.core.names import short_name
+from edurima.core.queue.jobs import drop_queued, enqueue_job
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.managed import get_accounts
+from edurima.modules.auth.service import get_user_contacts
 from edurima.modules.catalog.service import CourseInfo, get_courses
 from edurima.modules.certificates.codes import clean, new_code
 from edurima.modules.certificates.models import Certificate
@@ -27,6 +29,10 @@ from edurima.modules.family.service import OLDEST, ages_of
 from edurima.modules.learning.lessons import lesson_counts
 from edurima.modules.learning.progress import completed_by
 from edurima.modules.learning.service import list_cohort_enrollments, list_course_members
+
+EMAIL = "notifications.send_certificate"
+# The admin can withdraw a mistake before anybody reads about it.
+EMAIL_AFTER = timedelta(minutes=5)
 
 
 @dataclass(frozen=True)
@@ -179,7 +185,42 @@ async def issue(session: AsyncSession, item: Item, user_ids: set[UUID]) -> list[
         )
         if row is not None:
             made.append(row)
+    await _email(session, made)
     return made
+
+
+async def _email(session: AsyncSession, rows: list[Certificate]) -> None:
+    """Tell the students, or the guardian of a child, in a few minutes (#432)."""
+    contacts = await get_user_contacts(session, {row.user_id for row in rows})
+    guardians = await get_user_contacts(
+        session, {c.guardian_id for c in contacts.values() if c.guardian_id}
+    )
+    for row in rows:
+        student = contacts[row.user_id]
+        # The reader of the email: a child's messages go to the guardian.
+        reader = guardians.get(student.guardian_id, student) if student.guardian_id else student
+        # An account made by a school has no address.
+        if not reader.email:
+            continue
+        arabic = reader.locale == "ar"
+        await enqueue_job(
+            session,
+            EMAIL,
+            {
+                "certificate_id": str(row.id),
+                # Erasing the student finds this email too.
+                "user_id": str(row.user_id),
+                "email": reader.email,
+                "name": reader.full_name,
+                "locale": reader.locale,
+                "student": row.student_name if reader is not student else "",
+                "course_title": row.course_title_ar if arabic else row.course_title_en,
+                "link": f"{get_settings().web_base_url}/{reader.locale}/certificates/{row.id}",
+            },
+            tenant_id=current_tenant(),
+            run_at=row.issued_at + EMAIL_AFTER,
+            dedupe_key=f"certificate:{row.id}",
+        )
 
 
 async def withdraw(session: AsyncSession, certificate_id: UUID) -> tuple[Certificate, bool]:
@@ -194,6 +235,8 @@ async def withdraw(session: AsyncSession, certificate_id: UUID) -> tuple[Certifi
     if row.withdrawn_at is not None:
         return row, False
     row.withdrawn_at = datetime.now(UTC)
+    # An email that didn't go out yet would lead to a page that is gone.
+    await drop_queued(session, EMAIL, {"certificate_id": str(row.id)})
     await session.flush()
     return row, True
 
@@ -215,7 +258,10 @@ async def list_mine(session: AsyncSession, user_id: UUID) -> list[Certificate]:
 async def get_to_print(
     session: AsyncSession, certificate_id: UUID, *, user_id: UUID, role: str
 ) -> Certificate:
-    """A valid certificate with its full name, for its owner and for admins; others get 404."""
+    """A valid certificate with its full name; 404 for strangers.
+
+    For its owner, the guardian of a child's account, and admins.
+    """
     row = await session.scalar(
         select(Certificate).where(
             Certificate.tenant_id == current_tenant(),
@@ -223,8 +269,12 @@ async def get_to_print(
             Certificate.withdrawn_at.is_(None),
         )
     )
-    if row is None or (row.user_id != user_id and role != "admin"):
+    if row is None:
         raise NotFoundError("Certificate not found.")
+    if row.user_id != user_id and role != "admin":
+        owner = (await get_accounts(session, {row.user_id})).get(row.user_id)
+        if owner is None or owner.guardian_id != user_id:
+            raise NotFoundError("Certificate not found.")
     return row
 
 
