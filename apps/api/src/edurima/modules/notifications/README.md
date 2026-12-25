@@ -19,6 +19,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_certificate` (enqueued by `certificates` five minutes after a certificate is issued, #432): a link to the page to print. For a child's account it goes to the guardian and names the child.
 - `notifications.send_payment_receipt` (enqueued by `billing` when a payment is confirmed; one per order, #114). It doubles as the cohort welcome: it lists the lecture schedule in the cohort's time zone (#110).
 - `notifications.send_instapay_instructions` (enqueued by `billing` at checkout for InstaPay orders: address, exact amount, reference code, hold deadline, link to the order page; one per order, #110).
+- `notifications.send_payment_reminder` (enqueued by `billing` some hours before an unpaid order expires; one per order, #445).
 - `notifications.send_recording_available` (template and handler ready; triggered when recordings ship, #30).
 - `notifications.send_group_open` (enqueued by `cohorts` when a course has a group open for booking, for people who asked, #371).
 - `notifications.send_organisation_invitation` (enqueued by `organisations`, #382). A payload without an address is dropped: accounts made by a school have none.

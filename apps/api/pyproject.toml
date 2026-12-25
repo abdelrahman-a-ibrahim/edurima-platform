@@ -151,6 +151,8 @@ ignore_imports = [
     "edurima.modules.billing.items -> edurima.modules.learning.lessons",
     "edurima.modules.billing.items -> edurima.modules.learning.service",
     "edurima.modules.billing.service -> edurima.modules.auth.service",
+    # Whom to remind about an unpaid order (#445).
+    "edurima.modules.billing.reminders -> edurima.modules.auth.service",
     "edurima.modules.billing.router -> edurima.modules.auth.service",
     "edurima.modules.billing.refunds -> edurima.modules.auth.service",
     # Paymob's webhook reads the settings through auth's dependency (#102).

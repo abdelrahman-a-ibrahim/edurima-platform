@@ -124,6 +124,8 @@ class Order(IdMixin, TimestampMixin, TenantMixin, Base):
     provider_checked_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Seat hold expiry for pending orders (e.g. 15 minutes after checkout).
     expires_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    # When the payer was told that the hold is about to end (#445).
+    reminded_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     paid_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Money given back so far (#421): the sum of the order's ``OrderRefund`` rows.
     refunded_minor: Mapped[int] = mapped_column(Integer, default=0, server_default="0")

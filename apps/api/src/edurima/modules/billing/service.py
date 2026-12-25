@@ -531,7 +531,7 @@ async def student_name(session: AsyncSession, order: Order) -> str | None:
     return contact.full_name if contact else None
 
 
-def _item_payload(order: Order, item: items.ItemInfo | None, locale: str) -> dict[str, Any]:
+def item_payload(order: Order, item: items.ItemInfo | None, locale: str) -> dict[str, Any]:
     """What was bought, for the emails; group details stay empty for a recorded course."""
     ar = locale == "ar"
     return {
@@ -572,7 +572,7 @@ async def _enqueue_receipt(session: AsyncSession, order: Order) -> None:
             "name": contact.full_name,
             "locale": contact.locale,
             "order_number": order_number(order.id),
-            **_item_payload(order, item, contact.locale),
+            **item_payload(order, item, contact.locale),
             "amount_minor": order.amount_minor,
             # Paid before for courses of the series (#327): its own line in the receipt.
             "credit_minor": order.credit_minor,
@@ -609,7 +609,7 @@ async def _enqueue_instapay_email(
             "locale": contact.locale,
             "order_id": str(order.id),
             "order_number": order_number(order.id),
-            **_item_payload(order, item, contact.locale),
+            **item_payload(order, item, contact.locale),
             "pay_to": instructions.get("pay_to", ""),
             "amount_minor": order.amount_minor,
             "currency": order.currency,

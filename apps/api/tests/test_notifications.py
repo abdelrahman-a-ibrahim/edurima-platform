@@ -154,6 +154,11 @@ CONTEXTS["grown_up"] = {
     "username": "omar",
     "link": "https://x/y",
 }
+CONTEXTS["payment_reminder"] = {
+    k: v
+    for k, v in CONTEXTS["instapay_instructions"].items()
+    if k not in ("pay_to", "reference_code")
+}
 CONTEXTS["refund"] = {
     "name": "Mona",
     "order_number": "4316162B",
