@@ -285,6 +285,7 @@ export const AUDIT_TARGETS = [
   "organisation",
   "agreement",
   "project",
+  "sales",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 
@@ -307,6 +308,21 @@ export async function listAuditLog(query: {
       params: {
         query: { before: query.before, target_type: query.target, limit: query.limit ?? 50 },
       },
+    });
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
+export type Sales = components["schemas"]["SalesOut"];
+
+/** Paid, refunded and net between two Cairo days, both included (#436). */
+export async function getSales(from: string, to: string): Promise<Loaded<Sales>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/sales", {
+      params: { query: { from, to } },
     });
     return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
   } catch {

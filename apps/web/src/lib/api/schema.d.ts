@@ -1535,6 +1535,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/sales": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Sales
+         * @description Paid, refunded and net in a range of at most a year.
+         */
+        get: operations["admin_sales_admin_sales_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/sales.csv": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Export Sales
+         * @description Every payment and refund in the range, for Excel. The download is audited.
+         */
+        get: operations["admin_export_sales_admin_sales_csv_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/series": {
         parameters: {
             query?: never;
@@ -8022,6 +8062,22 @@ export interface components {
             usd_minor: number;
         };
         /**
+         * MoneyOut
+         * @description Sums in one currency. ``net_minor`` can be below zero.
+         */
+        MoneyOut: {
+            /** Currency */
+            currency: string;
+            /** Net Minor */
+            net_minor: number;
+            /** Orders */
+            orders: number;
+            /** Paid Minor */
+            paid_minor: number;
+            /** Refunded Minor */
+            refunded_minor: number;
+        };
+        /**
          * MyChoiceIn
          * @description Join or leave the board, or ask for another nickname.
          */
@@ -9727,6 +9783,64 @@ export interface components {
             youngest: number;
         };
         /**
+         * SalesCourseOut
+         * @description One course, all groups together, or one series. No title: it was deleted.
+         */
+        SalesCourseOut: {
+            /** Currency */
+            currency: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "course" | "series";
+            /** Net Minor */
+            net_minor: number;
+            /** Orders */
+            orders: number;
+            /** Paid Minor */
+            paid_minor: number;
+            /** Refunded Minor */
+            refunded_minor: number;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
+        };
+        /**
+         * SalesMonthOut
+         * @description One month: its first day.
+         */
+        SalesMonthOut: {
+            /** Currency */
+            currency: string;
+            /**
+             * Month
+             * Format: date
+             */
+            month: string;
+            /** Net Minor */
+            net_minor: number;
+            /** Orders */
+            orders: number;
+            /** Paid Minor */
+            paid_minor: number;
+            /** Refunded Minor */
+            refunded_minor: number;
+        };
+        /**
+         * SalesOut
+         * @description The report; every list has one line per currency.
+         */
+        SalesOut: {
+            /** Courses */
+            courses: components["schemas"]["SalesCourseOut"][];
+            /** Months */
+            months: components["schemas"]["SalesMonthOut"][];
+            /** Totals */
+            totals: components["schemas"]["MoneyOut"][];
+        };
+        /**
          * SchoolConsentIn
          * @description The school confirms the text shown on the page: the guardians agreed.
          */
@@ -10652,7 +10766,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "game" | "points" | "organisation" | "agreement" | "project") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "game" | "points" | "organisation" | "agreement" | "project" | "sales") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -13376,6 +13490,73 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["ProjectUploadOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_sales_admin_sales_get: {
+        parameters: {
+            query: {
+                /** @description First day, in Cairo */
+                from: string;
+                /** @description Last day, included */
+                to: string;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SalesOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_export_sales_admin_sales_csv_get: {
+        parameters: {
+            query: {
+                /** @description First day, in Cairo */
+                from: string;
+                /** @description Last day, included */
+                to: string;
+                locale?: "en" | "ar";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

@@ -155,6 +155,13 @@ export const UsersIcon = (p: IconProps) => (
   </svg>
 );
 
+export const ChartIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="M4 4v16h16" />
+    <path d="M8 16v-4M12 16V8M16 16v-6" />
+  </svg>
+);
+
 export const TicketIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M3 8a2 2 0 0 0 0 4v0a2 2 0 0 0 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 1 0-4V6H3Z" />

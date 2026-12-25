@@ -15,6 +15,7 @@ export type AdminSection = {
   /** Icon (see components/admin/section-icon.tsx) and its tile colour (#219). */
   icon:
     | "orders"
+    | "sales"
     | "courses"
     | "cohorts"
     | "enrollments"
@@ -42,6 +43,14 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ready: true,
     icon: "orders",
     tone: "bg-accent",
+  },
+  {
+    path: "/sales",
+    label: "sales",
+    body: "salesBody",
+    ready: true,
+    icon: "sales",
+    tone: "bg-coral",
   },
   {
     path: "/courses",

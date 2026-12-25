@@ -44,6 +44,7 @@ TARGET_TYPES = (
     "organisation",
     "agreement",
     "project",
+    "sales",
 )
 
 # Long texts (course descriptions) are cut to this many characters in the log:

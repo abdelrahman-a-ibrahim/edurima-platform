@@ -3,6 +3,7 @@ import {
   BookIcon,
   BuildingIcon,
   CalendarIcon,
+  ChartIcon,
   ChatIcon,
   ClipboardIcon,
   GameIcon,
@@ -22,6 +23,7 @@ import type { AdminSection } from "./sections";
 
 const ICONS = {
   orders: ReceiptIcon,
+  sales: ChartIcon,
   courses: BookIcon,
   cohorts: CalendarIcon,
   enrollments: UsersIcon,

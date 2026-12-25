@@ -54,6 +54,15 @@ export function formatDate(value: string, locale: string, timeZone: string): str
   }).format(new Date(value));
 }
 
+/** The month of a "YYYY-MM-DD" day: "January 2027" (sales, #436). */
+export function formatMonth(day: string, locale: string): string {
+  return new Intl.DateTimeFormat(intlLocale(locale), {
+    month: "long",
+    year: "numeric",
+    timeZone: "UTC",
+  }).format(new Date(`${day}T00:00:00Z`));
+}
+
 /** A calendar day without the weekday, in Cairo: "24 January 2027" (certificates, #425). */
 export function formatDay(value: string, locale: string): string {
   return new Intl.DateTimeFormat(intlLocale(locale), {
