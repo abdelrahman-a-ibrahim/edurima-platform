@@ -32,7 +32,7 @@ from edurima.modules.media.videos import delete_files_later
 ADMIN_STATUSES = ("draft", "open", "running", "private", "completed", "cancelled")
 
 
-def _new_room_name() -> str:
+def new_room_name() -> str:
     """Unguessable Jitsi room name (entry still needs a personal JWT).
 
     Lower case only: XMPP lower-cases room names, so two names must never
@@ -257,7 +257,7 @@ async def add_session(
         starts_at=starts_at,
         duration_minutes=duration_minutes,
         status="scheduled",
-        room_name=_new_room_name(),
+        room_name=new_room_name(),
         # Students hear about it once the schedule settles (#423).
         changed_at=datetime.now(UTC),
     )

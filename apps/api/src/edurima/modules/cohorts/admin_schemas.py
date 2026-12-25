@@ -107,6 +107,15 @@ class AdminCohortIn(BaseModel):
     price_usd_minor: Money | None = None
 
 
+class AdminCohortCopyIn(BaseModel):
+    """What differs in a copy of a group; the rest comes from the original (#447)."""
+
+    slug: Slug
+    name_en: Name
+    name_ar: Name
+    starts_on: date
+
+
 class AdminCohortPatch(BaseModel):
     """Changes to a cohort; omitted fields stay as they are."""
 
