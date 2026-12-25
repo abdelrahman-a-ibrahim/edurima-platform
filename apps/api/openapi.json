@@ -3239,17 +3239,33 @@
         "type": "object"
       },
       "AskGuardianIn": {
-        "description": "The group the student would like to join.",
+        "description": "What the student would like: a place in a group, or a recorded course (#403).",
         "properties": {
           "cohort_id": {
-            "format": "uuid",
-            "title": "Cohort Id",
-            "type": "string"
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Cohort Id"
+          },
+          "course_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Course Id"
           }
         },
-        "required": [
-          "cohort_id"
-        ],
         "title": "AskGuardianIn",
         "type": "object"
       },
@@ -3764,7 +3780,7 @@
         "type": "object"
       },
       "CheckoutStudentsOut": {
-        "description": "Who a place in this group can be for (#374), so the page can ask.",
+        "description": "Who this group or recorded course can be for (#374), so the page can ask.",
         "properties": {
           "children": {
             "items": {
@@ -7566,6 +7582,11 @@
           "slug": {
             "title": "Slug",
             "type": "string"
+          },
+          "young": {
+            "default": false,
+            "title": "Young",
+            "type": "boolean"
           }
         },
         "required": [
@@ -10942,6 +10963,14 @@
             "title": "Kind",
             "type": "string"
           },
+          "lessons": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/OutlineLessonOut"
+            },
+            "title": "Lessons",
+            "type": "array"
+          },
           "needs_ar": {
             "title": "Needs Ar",
             "type": "string"
@@ -13007,6 +13036,50 @@
           }
         },
         "summary": "Admin Release Lessons",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/courses/{course_id}/recorded-copy": {
+      "post": {
+        "description": "Start the recorded version of a live course, as a draft (#403). Audited.",
+        "operationId": "admin_make_recorded_admin_courses__course_id__recorded_copy_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCourseDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Make Recorded",
         "tags": [
           "admin"
         ]
@@ -16581,7 +16654,7 @@
     },
     "/catalog/young-courses/{slug}": {
       "get": {
-        "description": "One course with its curriculum and groups.",
+        "description": "One course with its curriculum, and its groups or recorded lessons.",
         "operationId": "get_young_course_catalog_young_courses__slug__get",
         "parameters": [
           {
@@ -16679,7 +16752,7 @@
     },
     "/checkout/ask-guardian": {
       "post": {
-        "description": "A child asks their guardian, by email, to buy a place (#374).",
+        "description": "A child asks their guardian, by email, to buy a place or a recorded course (#374).",
         "operationId": "ask_guardian_checkout_ask_guardian_post",
         "requestBody": {
           "content": {
@@ -16719,17 +16792,41 @@
     },
     "/checkout/students": {
       "get": {
-        "description": "Who the caller could take a place in this group for, and why not (#374).\n\nFor display: checkout checks again.",
+        "description": "Who the caller could buy this group or recorded course for, and why not (#374, #403).\n\nTakes exactly one of the two ids. For display: checkout checks again.",
         "operationId": "checkout_students_checkout_students_get",
         "parameters": [
           {
             "in": "query",
             "name": "cohort_id",
-            "required": true,
+            "required": false,
             "schema": {
-              "format": "uuid",
-              "title": "Cohort Id",
-              "type": "string"
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Cohort Id"
+            }
+          },
+          {
+            "in": "query",
+            "name": "course_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Course Id"
             }
           }
         ],

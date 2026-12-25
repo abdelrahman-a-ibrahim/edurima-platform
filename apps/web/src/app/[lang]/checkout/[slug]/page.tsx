@@ -72,7 +72,7 @@ async function CheckoutView({ params, searchParams }: Pick<Props, "params" | "se
 
   // A full group can still be booked by the student whose waitlist seat is held.
   const state = bookingState(c);
-  const options = await getCheckoutStudents(c.id);
+  const options = await getCheckoutStudents({ cohort_id: c.id });
   const chosen = options?.young ? chosenStudent(options, wanted) : null;
   const place = state === "full" ? await getWaitlistPlace(c.id, chosen?.id) : null;
   const heldUntil = place?.status === "offered" ? place.offer_expires_at : null;
@@ -110,8 +110,8 @@ async function CheckoutView({ params, searchParams }: Pick<Props, "params" | "se
           {options?.young && (
             <StudentStep
               locale={locale}
-              slug={slug}
-              cohortId={c.id}
+              path={back}
+              item={{ cohort_id: c.id }}
               options={options}
               chosen={chosen}
               today={cairoToday()}

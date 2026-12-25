@@ -122,6 +122,8 @@ class OrderItemOut(BaseModel):
     # Title of the course, or of the series.
     course_title_en: str
     course_title_ar: str
+    # For ages 9 to 17: a recorded one has its page in Edurima NextGen (#403).
+    young: bool = False
     # A series: the courses in this order, each with its group. Empty otherwise.
     contents: list["OrderItemOut"] = []
 
@@ -164,7 +166,7 @@ class CheckoutStudentOut(BaseModel):
 
 
 class CheckoutStudentsOut(BaseModel):
-    """Who a place in this group can be for (#374), so the page can ask."""
+    """Who this group or recorded course can be for (#374), so the page can ask."""
 
     # For ages 9 to 17: the page asks who the student is.
     young: bool
@@ -176,9 +178,17 @@ class CheckoutStudentsOut(BaseModel):
 
 
 class AskGuardianIn(BaseModel):
-    """The group the student would like to join."""
+    """What the student would like: a place in a group, or a recorded course (#403)."""
 
-    cohort_id: UUID
+    cohort_id: UUID | None = None
+    course_id: UUID | None = None
+
+    @model_validator(mode="after")
+    def _one_item(self) -> "AskGuardianIn":
+        """Exactly one of the two."""
+        if (self.cohort_id is None) == (self.course_id is None):
+            raise ValueError("send cohort_id or course_id, not both")
+        return self
 
 
 class AdminOrderOut(BaseModel):

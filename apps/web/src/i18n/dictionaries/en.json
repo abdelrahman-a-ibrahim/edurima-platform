@@ -417,7 +417,8 @@
       "paidTitle": "Your course is ready!",
       "paidBody": "Payment confirmed. Watch it whenever you like.",
       "expiredTitle": "This order ended",
-      "expiredBody": "We didn't receive the payment in time. Already paid? Write to us with your order number and we'll sort it out. Otherwise, order again."
+      "expiredBody": "We didn't receive the payment in time. Already paid? Write to us with your order number and we'll sort it out. Otherwise, order again.",
+      "paidForChild": "Payment confirmed. The course is open now in {name}'s account."
     },
     "openOrder": "Open that order",
     "cancel": "Cancel this order",
@@ -471,8 +472,10 @@
       "askBody": "We'll email your parent or guardian this course with a link to book it for you.",
       "askOptional": "You can pay yourself, or we can email this course to your parent or guardian to book it for you.",
       "asked": "We emailed your parent or guardian. You'll see the course in My learning once they book it.",
-      "nobody": "This course is for ages 9 to 17, and there is no student of a fitting age in your account."
-    }
+      "nobody": "This course is for ages 9 to 17, and there is no student of a fitting age in your account.",
+      "hasCourse": "Already has this course."
+    },
+    "goToFamily": "Open the Family page"
   },
   "instapay": {
     "stepsTitle": "Pay with InstaPay in 4 steps",
@@ -877,7 +880,11 @@
     "newCourseLink": "New course",
     "titleArHint": "Leave empty to use the English title. Technical titles stay in English.",
     "errMissingUnits": "Add the curriculum below before publishing.",
-    "young": "NextGen"
+    "young": "NextGen",
+    "recordedCopyTitle": "Recorded version",
+    "recordedCopyBody": "Makes a new draft course with the same texts, prices, ages and curriculum. Then add its lessons and publish it. This live course doesn't change.",
+    "recordedCopyMake": "Make a recorded version",
+    "errCopyExists": "This course has a recorded version already. You'll find it in the list of courses."
   },
   "adminYoung": {
     "title": "Edurima NextGen (ages 9 to 17)",
@@ -1527,7 +1534,7 @@
     "titleBefore": "Write real programs,",
     "titleHighlight": "understand",
     "titleAfter": "how AI works.",
-    "body": "Live programming and AI courses for ages 9 to 17. Each course is written for one age group and ends with a project the student built.",
+    "body": "Live and recorded courses in programming and AI for ages 9 to 17. Each course is written for one age group and ends with a project the student built.",
     "chooseTitle": "Choose an age",
     "ages": "Ages {min} to {max}",
     "oneAge": "Age {min}",
@@ -1565,12 +1572,12 @@
     "howTitle": "How the courses are taught",
     "how": [
       {
-        "title": "Live, in small groups",
-        "body": "A teacher explains, answers and looks at every student's work. It isn't a video to watch alone."
+        "title": "Live or recorded",
+        "body": "Join a small live group with a teacher who answers and looks at every student's work, or watch recorded lessons at any time."
       },
       {
-        "title": "Practice in every lecture",
-        "body": "Students write and run code during the lecture, then finish an exercise before the next one."
+        "title": "Practice at every step",
+        "body": "Students write and run code as they learn, and solve exercises after the lectures and lessons."
       },
       {
         "title": "A project at the end",
@@ -1582,7 +1589,7 @@
       "The full curriculum, unit by unit",
       "What the student will build",
       "What is needed before starting",
-      "Lecture dates, times and seats left",
+      "Lecture times and seats left, or the list of recorded lessons",
       "The final price, with nothing added later",
       "Our refund policy"
     ],
@@ -1602,7 +1609,15 @@
     "familyTitle": "For parents and guardians",
     "familyBody": "Create your child's account from yours. You choose the username and password, our emails come to you, and you can stop or delete the account at any time.",
     "familyOpen": "Create an account for my child",
-    "safetyLink": "Safety, privacy and AI rules for each age"
+    "safetyLink": "Safety, privacy and AI rules for each age",
+    "live": "Live",
+    "recorded": "Recorded",
+    "recordedOpen": "Start any time",
+    "recordedSoon": "Being recorded",
+    "priceSoon": "Price announced soon",
+    "lessonsTitle": "Recorded lessons",
+    "recordedSoonTitle": "This course is being recorded",
+    "recordedSoonBody": "You can buy it here as soon as its lessons are ready."
   },
   "family": {
     "title": "Family",

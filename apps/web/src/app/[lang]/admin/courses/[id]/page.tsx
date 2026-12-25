@@ -8,6 +8,7 @@ import { Suspense } from "react";
 import { CourseForm } from "@/components/admin/course-form";
 import { Exercises } from "@/components/admin/exercises";
 import { Lessons } from "@/components/admin/lessons";
+import { RecordedCopy } from "@/components/admin/recorded-copy";
 import { YoungCourse } from "@/components/admin/young-course";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
@@ -113,6 +114,13 @@ async function EditCourse({ params }: { params: Params }) {
         />
       ) : (
         <p className="text-ink-muted mt-10">{c.unavailable}</p>
+      )}
+      {course.kind !== "recorded" && (
+        <RecordedCopy
+          courseId={course.id}
+          locale={locale}
+          t={{ adminCourses: c, errors: t.errors }}
+        />
       )}
     </div>
   );

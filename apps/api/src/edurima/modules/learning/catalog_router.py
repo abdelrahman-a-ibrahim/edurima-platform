@@ -1,10 +1,8 @@
 """Recorded courses in the public catalog (#30): no login needed.
 
-Lesson titles, lengths and opening dates are public, so people see what they
-buy. Videos, files and their ids are not here.
+What the outline shows and hides is in ``outline.py``.
 """
 
-from datetime import datetime
 from uuid import UUID
 
 from fastapi import APIRouter
@@ -16,7 +14,7 @@ from edurima.modules.catalog.schemas import SeriesBadgeOut
 from edurima.modules.catalog.series import badges
 from edurima.modules.catalog.service import CourseInfo, list_published
 from edurima.modules.learning import lessons
-from edurima.modules.media.streams import get_summaries
+from edurima.modules.learning.outline import OutlineLessonOut, list_outline
 
 router = APIRouter(prefix="/catalog", tags=["catalog"])
 
@@ -36,20 +34,6 @@ class RecordedCourseOut(BaseModel):
     lesson_count: int
     # Null when the course is in no series on sale (#325).
     series: SeriesBadgeOut | None
-
-
-class OutlineLessonOut(BaseModel):
-    """One line of the course outline."""
-
-    position: int
-    title_en: str
-    title_ar: str
-    # Null until the video is ready.
-    duration_seconds: float | None
-    # Null when it is open from the start.
-    release_at: datetime | None
-    # Plays only in our apps, so people know before they buy (#170).
-    app_only: bool
 
 
 class RecordedCourseDetailOut(RecordedCourseOut):
@@ -90,27 +74,13 @@ async def list_recorded_courses(session: ReadSession) -> list[RecordedCourseOut]
 async def get_recorded_course(slug: str, session: ReadSession) -> RecordedCourseDetailOut:
     """One course with its outline."""
     course = next((c for c in await list_published(session, "recorded") if c.slug == slug), None)
-    outline = await lessons.list_lessons(session, course.id) if course else []
+    outline = await list_outline(session, course) if course else []
     if course is None or not outline:
         raise NotFoundError("Course not found.")
-    videos = await get_summaries(session, {x.video_id for x in outline if x.video_id})
     in_series = await badges(session, {course.id})
-    rows = []
-    for lesson in outline:
-        video = videos.get(lesson.video_id) if lesson.video_id else None
-        rows.append(
-            OutlineLessonOut(
-                position=lesson.position,
-                title_en=lesson.title_en,
-                title_ar=lesson.title_ar,
-                duration_seconds=video.duration_seconds if video else None,
-                release_at=lesson.release_at,
-                app_only=lessons.is_app_only(lesson, course),
-            )
-        )
     return RecordedCourseDetailOut(
         **_summary(course, len(outline), in_series.get(course.id)).model_dump(),
         description_en=course.description_en,
         description_ar=course.description_ar,
-        lessons=rows,
+        lessons=outline,
     )

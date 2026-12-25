@@ -1,5 +1,5 @@
 "use client";
-/** A child asks their guardian, by email, to buy the place (#374). */
+/** A child asks their guardian, by email, to buy the place or the recorded course (#374). */
 import { useState } from "react";
 
 import { Alert } from "@/components/forms/alert";
@@ -8,13 +8,14 @@ import { Button } from "@/components/ui/button";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { api } from "@/lib/api/client";
 import { errorMessage } from "@/lib/api/errors";
+import type { PlaceItem } from "@/lib/checkout-students";
 
 export function AskGuardian({
-  cohortId,
+  item,
   optional,
   t,
 }: {
-  cohortId: string;
+  item: PlaceItem;
   /** The student may also pay alone (from the consent age on). */
   optional: boolean;
   t: Pick<Dictionary, "checkout" | "errors">;
@@ -24,7 +25,7 @@ export function AskGuardian({
   const s = t.checkout.student;
 
   async function ask() {
-    if (await run(() => api.POST("/checkout/ask-guardian", { body: { cohort_id: cohortId } }))) {
+    if (await run(() => api.POST("/checkout/ask-guardian", { body: item }))) {
       setSent(true);
     }
   }

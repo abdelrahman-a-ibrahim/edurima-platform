@@ -36,7 +36,7 @@ Someone who is not enrolled gets `404`, like an unknown lesson. An enrolled stud
 ## Selling recorded courses (#30)
 | Endpoint | Who | What |
 | --- | --- | --- |
-| `GET /catalog/recorded-courses`, `GET /catalog/recorded-courses/{slug}` | Everyone | Courses on sale; one course with its outline (titles, lengths, opening dates, no ids) |
+| `GET /catalog/recorded-courses`, `GET /catalog/recorded-courses/{slug}` | Everyone | Courses on sale; one course with its outline (titles, lengths, opening dates, no ids; `outline.py`, also used by the NextGen course page, #403) |
 | `POST /admin/courses/{id}/lessons/from-cohort` | Admin | Turn a live group's recordings into lessons, in lecture order |
 
 Adding a group's recordings can be repeated: lectures that are already in the course are skipped. The files are not copied. The transcoder reads the lecture's own file, so keep the recording until its video is ready.

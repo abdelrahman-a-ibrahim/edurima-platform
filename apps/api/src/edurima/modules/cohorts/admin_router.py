@@ -27,6 +27,7 @@ from edurima.modules.admin.service import snapshot
 from edurima.modules.auth.deps import AppSettings, Principal, require_role
 from edurima.modules.auth.service import find_user_by_email, get_user_contacts
 from edurima.modules.catalog import admin as course_admin
+from edurima.modules.catalog import copies
 from edurima.modules.catalog.models import Course
 from edurima.modules.catalog.service import CourseInfo, get_courses
 from edurima.modules.cohorts import admin, attendance
@@ -186,6 +187,26 @@ async def admin_create_course(
         target_type="course",
         target_id=course.id,
         after=snapshot(course, fields),
+    )
+    return _course_detail(course, 0)
+
+
+@router.post("/courses/{course_id}/recorded-copy", status_code=201)
+async def admin_make_recorded(
+    course_id: UUID, request: Request, admin_user: AdminUser, session: WriteSession
+) -> AdminCourseDetailOut:
+    """Start the recorded version of a live course, as a draft (#403). Audited."""
+    course = await copies.make_recorded(session, course_id)
+    log.info("admin_course_created", admin_id=str(admin_user.user_id), course_id=str(course.id))
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="course.create",
+        target_type="course",
+        target_id=course.id,
+        # Texts are the other course's, so the log only says which one.
+        after={"slug": course.slug, "kind": course.kind, "copied_from": str(course_id)},
     )
     return _course_detail(course, 0)
 

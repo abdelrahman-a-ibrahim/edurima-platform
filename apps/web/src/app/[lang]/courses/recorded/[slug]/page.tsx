@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { LessonOutline, totalSeconds } from "@/components/catalog/lesson-outline";
 import { SeriesBadge } from "@/components/catalog/series-badge";
 import { ArrowForwardIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
@@ -15,13 +16,7 @@ import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getRecordedCourse } from "@/lib/catalog";
-import {
-  formatDateTime,
-  formatDuration,
-  formatMoney,
-  formatNumber,
-  interpolate,
-} from "@/lib/format";
+import { formatDuration, formatMoney, formatNumber, interpolate } from "@/lib/format";
 
 type Params = PageProps<"/[lang]/courses/recorded/[slug]">["params"];
 
@@ -63,10 +58,7 @@ async function CourseView({ params }: { params: Params }) {
   const r = t.recordedCourse;
   const ar = locale === "ar";
   const paragraphs = (ar ? c.description_ar : c.description_en).split(/\n\s*\n/).filter(Boolean);
-  const total = c.lessons.reduce((sum, l) => sum + (l.duration_seconds ?? 0), 0);
-  // The total is honest only when every video is ready.
-  const complete = c.lessons.every((l) => l.duration_seconds);
-  const now = new Date().toISOString();
+  const total = totalSeconds(c.lessons);
   const language =
     c.teaching_language === "ar"
       ? t.cohort.langAr
@@ -109,31 +101,7 @@ async function CourseView({ params }: { params: Params }) {
 
         <section>
           <h2 className="font-display text-2xl font-bold">{r.outline}</h2>
-          <ol className="mt-5 flex flex-col gap-3">
-            {c.lessons.map((l) => (
-              <li
-                key={l.position}
-                className="border-stroke bg-surface flex items-center gap-4 rounded-2xl border-2 p-4"
-              >
-                <span className="border-ink bg-accent font-display grid size-10 shrink-0 place-items-center rounded-lg border-2 font-bold text-white">
-                  {formatNumber(l.position, locale)}
-                </span>
-                <div className="flex flex-col">
-                  <span className="font-semibold">{ar ? l.title_ar : l.title_en}</span>
-                  <span className="text-ink-muted text-sm">
-                    {l.release_at && l.release_at > now
-                      ? interpolate(r.opensAt, {
-                          time: formatDateTime(l.release_at, locale, "Africa/Cairo"),
-                        })
-                      : l.duration_seconds
-                        ? formatDuration(l.duration_seconds)
-                        : r.preparing}
-                    {l.app_only && ` · ${r.inApp}`}
-                  </span>
-                </div>
-              </li>
-            ))}
-          </ol>
+          <LessonOutline lessons={c.lessons} now={new Date().toISOString()} locale={locale} t={t} />
         </section>
       </div>
 
@@ -143,7 +111,7 @@ async function CourseView({ params }: { params: Params }) {
           <p className="text-sm font-semibold">
             {interpolate(r.lessons, { n: formatNumber(c.lesson_count, locale) })}
           </p>
-          {complete && (
+          {total !== null && (
             <p className="text-sm">{interpolate(r.total, { time: formatDuration(total) })}</p>
           )}
           <p className="text-ink-muted text-sm">{r.anytime}</p>

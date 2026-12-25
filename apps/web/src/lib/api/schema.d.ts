@@ -665,6 +665,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/courses/{course_id}/recorded-copy": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Make Recorded
+         * @description Start the recorded version of a live course, as a draft (#403). Audited.
+         */
+        post: operations["admin_make_recorded_admin_courses__course_id__recorded_copy_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/courses/{course_id}/units": {
         parameters: {
             query?: never;
@@ -2023,7 +2043,7 @@ export interface paths {
         };
         /**
          * Get Young Course
-         * @description One course with its curriculum and groups.
+         * @description One course with its curriculum, and its groups or recorded lessons.
          */
         get: operations["get_young_course_catalog_young_courses__slug__get"];
         put?: never;
@@ -2068,7 +2088,7 @@ export interface paths {
         put?: never;
         /**
          * Ask Guardian
-         * @description A child asks their guardian, by email, to buy a place (#374).
+         * @description A child asks their guardian, by email, to buy a place or a recorded course (#374).
          */
         post: operations["ask_guardian_checkout_ask_guardian_post"];
         delete?: never;
@@ -2086,9 +2106,9 @@ export interface paths {
         };
         /**
          * Checkout Students
-         * @description Who the caller could take a place in this group for, and why not (#374).
+         * @description Who the caller could buy this group or recorded course for, and why not (#374, #403).
          *
-         *     For display: checkout checks again.
+         *     Takes exactly one of the two ids. For display: checkout checks again.
          */
         get: operations["checkout_students_checkout_students_get"];
         put?: never;
@@ -5116,14 +5136,13 @@ export interface components {
         };
         /**
          * AskGuardianIn
-         * @description The group the student would like to join.
+         * @description What the student would like: a place in a group, or a recorded course (#403).
          */
         AskGuardianIn: {
-            /**
-             * Cohort Id
-             * Format: uuid
-             */
-            cohort_id: string;
+            /** Cohort Id */
+            cohort_id?: string | null;
+            /** Course Id */
+            course_id?: string | null;
         };
         /**
          * AttachmentIn
@@ -5382,7 +5401,7 @@ export interface components {
         };
         /**
          * CheckoutStudentsOut
-         * @description Who a place in this group can be for (#374), so the page can ask.
+         * @description Who this group or recorded course can be for (#374), so the page can ask.
          */
         CheckoutStudentsOut: {
             /** Children */
@@ -7091,6 +7110,11 @@ export interface components {
             name_en: string;
             /** Slug */
             slug: string;
+            /**
+             * Young
+             * @default false
+             */
+            young: boolean;
         };
         /**
          * OrderOut
@@ -8635,6 +8659,11 @@ export interface components {
             id: string;
             /** Kind */
             kind: string;
+            /**
+             * Lessons
+             * @default []
+             */
+            lessons: components["schemas"]["OutlineLessonOut"][];
             /** Needs Ar */
             needs_ar: string;
             /** Needs En */
@@ -9962,6 +9991,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminLessonOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_make_recorded_admin_courses__course_id__recorded_copy_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCourseDetailOut"];
                 };
             };
             /** @description Validation Error */
@@ -12434,8 +12494,9 @@ export interface operations {
     };
     checkout_students_checkout_students_get: {
         parameters: {
-            query: {
-                cohort_id: string;
+            query?: {
+                cohort_id?: string | null;
+                course_id?: string | null;
             };
             header?: never;
             path?: never;

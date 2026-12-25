@@ -70,7 +70,10 @@ function statusView(order: Order, locale: Locale, t: Dictionary) {
     },
     paid: {
       title: own.paidTitle,
-      body: own.paidBody,
+      body:
+        order.item_type === "course" && order.student_name
+          ? interpolate(t.checkout.recorded.paidForChild, { name: order.student_name })
+          : own.paidBody,
       tone: "bg-success text-white",
       icon: <CheckIcon />,
     },
@@ -135,8 +138,13 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
       : statusView(order, locale, t);
   const recorded = order.item_type === "course";
   const series = order.item_type === "series";
+  // A guardian's order: the course is in the child's account, not in this one (#403).
+  const forChild = recorded && Boolean(order.student_name);
+  const youngPage = recorded && order.item?.young;
   const coursePath = order.item
-    ? `/${locale}/courses/${series ? "series" : recorded ? "recorded" : "live"}/${order.item.slug}`
+    ? youngPage
+      ? `/${locale}/nextgen/courses/${order.item.slug}`
+      : `/${locale}/courses/${series ? "series" : recorded ? "recorded" : "live"}/${order.item.slug}`
     : `/${locale}/courses`;
   const instructions = order.payment?.instructions as InstapayInstructions | undefined;
 
@@ -268,9 +276,19 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
       <div className="flex flex-wrap gap-3">
         {order.status === "paid" && (
           <ButtonLink
-            href={recorded ? `/${locale}/learn/${order.item_id}` : `/${locale}/dashboard`}
+            href={
+              forChild
+                ? `/${locale}/family`
+                : recorded
+                  ? `/${locale}/learn/${order.item_id}`
+                  : `/${locale}/dashboard`
+            }
           >
-            {recorded ? t.checkout.goToCourse : t.checkout.goToLearning}
+            {forChild
+              ? t.checkout.goToFamily
+              : recorded
+                ? t.checkout.goToCourse
+                : t.checkout.goToLearning}
           </ButtonLink>
         )}
         {(order.status === "failed" || (order.status === "expired" && !late)) && (

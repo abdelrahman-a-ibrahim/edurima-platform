@@ -6,6 +6,7 @@ from uuid import UUID
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
 from edurima.modules.cohorts.schemas import CohortSummaryOut, Money
+from edurima.modules.learning.outline import OutlineLessonOut
 
 Subject = Literal["programming", "ai"]
 Age = Annotated[int, Field(ge=9, le=17)]
@@ -94,5 +95,7 @@ class YoungCourseDetailOut(YoungCourseOut):
     project_en: str
     project_ar: str
     units: list[UnitBody]
-    # Open, full and running groups, first to start first.
+    # Open, full and running groups, first to start first. Empty for a recorded course.
     groups: list[CohortSummaryOut]
+    # A recorded course's lessons, in order; it is on sale once it has one (#403).
+    lessons: list[OutlineLessonOut] = []

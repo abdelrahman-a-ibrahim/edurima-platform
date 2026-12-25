@@ -28,7 +28,8 @@ from edurima.modules.cohorts.young_schemas import (
     YoungCourseOut,
     YoungProfileBody,
 )
-from edurima.modules.learning.lessons import lesson_counts
+from edurima.modules.learning.lessons import has_prices, lesson_counts
+from edurima.modules.learning.outline import list_outline
 
 router = APIRouter(prefix="/catalog/young-courses", tags=["catalog"])
 admin_router = APIRouter(prefix="/admin/courses", tags=["admin"])
@@ -67,7 +68,7 @@ def _page(
             egp_minor=min((p.egp_minor for p in prices), default=course.price_egp_minor),
             usd_minor=min((p.usd_minor for p in prices), default=course.price_usd_minor),
         ),
-        available=has_lessons if recorded else bool(open_ids),
+        available=has_lessons and has_prices(course) if recorded else bool(open_ids),
         description_en=course.description_en,
         description_ar=course.description_ar,
         needs_en=item.needs_en,
@@ -79,9 +80,12 @@ def _page(
     )
 
 
-async def _pages(session: AsyncSession) -> list[YoungCourseDetailOut]:
-    """Every published course with its groups; the section has a few dozen at most."""
-    items = await young.list_young(session)
+async def _pages(
+    session: AsyncSession, items: list[YoungCourse] | None = None
+) -> list[YoungCourseDetailOut]:
+    """``items`` (or every published course) with their groups; a few dozen at most."""
+    if items is None:
+        items = await young.list_young(session)
     ids = {item.course.id for item in items}
     if not ids:
         return []
@@ -105,10 +109,13 @@ async def list_young_courses(session: ReadSession) -> list[YoungCourseOut]:
 
 @router.get("/{slug}")
 async def get_young_course(slug: str, session: ReadSession) -> YoungCourseDetailOut:
-    """One course with its curriculum and groups."""
-    page = next((p for p in await _pages(session) if p.slug == slug), None)
-    if page is None:
+    """One course with its curriculum, and its groups or recorded lessons."""
+    item = next((i for i in await young.list_young(session) if i.course.slug == slug), None)
+    if item is None:
         raise NotFoundError("Course not found.")
+    [page] = await _pages(session, [item])
+    if item.course.kind == "recorded":
+        page.lessons = await list_outline(session, item.course)
     return page
 
 
