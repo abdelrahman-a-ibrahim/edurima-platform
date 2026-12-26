@@ -68,6 +68,7 @@ from edurima.modules.learning.catalog_router import router as recorded_catalog_r
 from edurima.modules.learning.lessons_router import router as lessons_router
 from edurima.modules.learning.router import router as my_courses_router
 from edurima.modules.media.router import router as videos_router
+from edurima.modules.notifications.admin_router import router as team_inbox_router
 from edurima.modules.organisations.admin_router import router as organisations_admin_router
 from edurima.modules.organisations.projects_router import router as organisations_projects_router
 from edurima.modules.organisations.router import router as organisations_router
@@ -201,6 +202,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(lessons_router)
     app.include_router(my_courses_router)
     app.include_router(attachments_router)
+    app.include_router(team_inbox_router)
     app.include_router(organisations_admin_router)
     app.include_router(organisations_projects_router)
     app.include_router(organisations_router)

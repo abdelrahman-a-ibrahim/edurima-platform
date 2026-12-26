@@ -251,6 +251,18 @@ export async function listLeads(query: {
   }
 }
 
+export type TeamInbox = components["schemas"]["TeamInboxOut"];
+
+/** Where the team's emails go (#474); a null email: not set yet. */
+export async function getTeamInbox(): Promise<Loaded<TeamInbox>> {
+  try {
+    const { data, response } = await (await userApi()).GET("/admin/team-inbox");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type LaunchCount = components["schemas"]["LaunchCountOut"];
 
 /** How many people wait for each product to open (#454). */
@@ -331,6 +343,7 @@ export const AUDIT_TARGETS = [
   "agreement",
   "project",
   "sales",
+  "team_inbox",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 

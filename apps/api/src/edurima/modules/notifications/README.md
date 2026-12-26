@@ -30,8 +30,8 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_waitlist_offer` (enqueued by `cohorts` when a freed seat is held for the next student on a waitlist: course, group, hold deadline in the cohort's time zone, link to book; one per offer, #127).
 - `notifications.send_community_activity` (enqueued by `community`: a comment, reply or accepted answer the member has not read after five minutes, #359).
 - `notifications.send_group_cancelled` (enqueued by `billing` when an admin cancels a group, one per person, #465). `part` says what the reader had with it: `paid`, `free`, `unpaid`, `waitlist` or `instructor`. The admin's reason is plain text and is escaped. Replies go to support.
-- `notifications.send_payment_waiting` (enqueued by `billing` when a student sent a transfer reference or a clean screenshot, once per order) and `notifications.send_team_digest` (enqueued by `reports` each morning), both to `TEAM_EMAIL` (#464). Neither names a student.
-- `notifications.send_lead_received` (event `leads.received`: a consulting or training request, sent to `TEAM_EMAIL` with the visitor's address in Reply-To, #32).
+- `notifications.send_payment_waiting` (enqueued by `billing` when a student sent a transfer reference or a clean screenshot, once per order) and `notifications.send_team_digest` (enqueued by `reports` each morning), both to the team's inbox (#464). Neither names a student.
+- `notifications.send_lead_received` (event `leads.received`: a consulting or training request, sent to the team's inbox with the visitor's address in Reply-To, #32).
 
 ### Emails that can wait (#414)
 The relay has a daily limit (Brevo's free plan: 300), and a school that invites 500 people would use it up, so nobody would get a receipt or a password link. `MAIL_WAITING_PER_DAY` limits the emails in `CAN_WAIT` (`handlers.py`): invitations, weekly reports, certificates and "now open" emails. The rest of them go back to the queue until the next day (UTC) and go out then, the oldest first. All other emails are never held back. The number is for all tenants together, because they share the relay.
@@ -60,7 +60,6 @@ No tables. Job payloads are redacted by the queue after sending.
 | `SMTP_STARTTLS` | `false` | `true` for Brevo on port 587 |
 | `MAIL_FROM` | `Edurima <no-reply@edurima.com>` | Sender |
 | `MAIL_WAITING_PER_DAY` | `0` (no limit) | Invitations, weekly reports, certificates and "now open" emails sent in one day (#414); keep it below the relay's daily limit. `200` in production |
-| `TEAM_EMAIL` / `TEAM_LOCALE` | unset / `ar` | Our inbox for payments to confirm, the morning email (#464) and requests (#32), and the language of these emails |
 | `WEB_BASE_URL` | `http://localhost:3000` | Used to build links |
 
 ## How to test
@@ -70,3 +69,16 @@ No tables. Job payloads are redacted by the queue after sending.
 `base.html` is a 960px card outlined by one thin line (`#cfd8e6`), with the footer links inside it. The card is the whole email: nothing is painted behind it, so the mail app's own background shows. Gmail on Android darkens the card in dark mode, so the logo block is the mark on a white circle (the same as the social profile pictures) with the name and tagline as text, which Gmail recolours. Gmail also inverts some small images: without margins the mark turned black up to 64px wide, so `/brand/email-mark.png` is 90x88 with transparent margins around the 56px circle (68x66 and 42px on phones). Keep those margins if the image is redrawn. Text uses each device's system font, with semi-bold (medium on phones) for highlighted words. The card has a light brand-blue hero (`#dbe7ff`) over a white body, like the website. The hero has the logo block on the left, a `headline` block each template fills, and the cubes image (`/brand/email-blocks.png`). A small `<style>` only tunes phones (600px and below): the card uses the full width of the screen, the logo block is smaller, the cubes are hidden so the headline gets the full width, and `facts()` labels sit above their values. The layout works without it. Course and lecture titles stay in English in both languages. Reminders take `starts_at` (UTC ISO) and write the date in the student's language. Every time shows its GMT offset ("8:00 م بتوقيت القاهرة (GMT+2)"), because students live in several countries. Emails name the course, the group and the group's start date with the `facts()` macro. The 1-hour reminder states the real time left when a student is enrolled late.
 
 Review every email locally: `SMTP_HOST=localhost SMTP_PORT=1025 uv run python scripts/preview_emails.py`, then open Mailpit. It runs the real handlers and refuses non-local SMTP.
+
+## The team's inbox (#474)
+An admin sets the address and the language of the team's own emails in the admin panel, under Settings. No server setting is involved.
+
+| Endpoint | What |
+| --- | --- |
+| `GET /admin/team-inbox` | What is set; `email` is null while nothing is |
+| `PUT /admin/team-inbox` | Set or change it (10 an hour per admin). The address gets a first email at once, so a typing mistake shows |
+| `DELETE /admin/team-inbox` | Stop the emails; everything still shows in the admin panel |
+
+- `team.py` holds the rules and `team_inboxes` one row per tenant. Changes are in the audit log.
+- The jobs read it for every email, so a change counts from the next one on, without a restart.
+- Without an inbox the jobs send nothing and don't fail. The admin overview and `edurima.preflight` say that it is missing.

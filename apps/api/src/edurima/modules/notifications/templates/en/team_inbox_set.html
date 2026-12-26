@@ -1,0 +1,13 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}It works{% endblock %}
+{% block content %}
+<p>An admin set this address for the emails of Edurima's team. From now on it gets:</p>
+<ul>
+  <li>Payments that wait for confirmation</li>
+  <li>Requests for training, and questions from the help page</li>
+  <li>A morning summary of everything that waits</li>
+</ul>
+<p>To use another address, change it in the admin panel.</p>
+{{ button(link, "Open the settings") }}
+{% endblock %}

@@ -1974,6 +1974,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/team-inbox": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Team Inbox
+         * @description Where the team's emails go now.
+         */
+        get: operations["read_team_inbox_admin_team_inbox_get"];
+        /**
+         * Set Team Inbox
+         * @description Set or change it; the new address gets an email at once. A change is audited.
+         */
+        put: operations["set_team_inbox_admin_team_inbox_put"];
+        post?: never;
+        /**
+         * Remove Team Inbox
+         * @description Stop the team's emails; everything still shows in the admin panel. Audited.
+         */
+        delete: operations["remove_team_inbox_admin_team_inbox_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/videos": {
         parameters: {
             query?: never;
@@ -11925,6 +11953,32 @@ export interface components {
             starts_on: string;
         };
         /**
+         * TeamInboxIn
+         * @description The address and the language of the emails.
+         */
+        TeamInboxIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+        };
+        /**
+         * TeamInboxOut
+         * @description What is set; ``email`` is null while nobody set it.
+         */
+        TeamInboxOut: {
+            /** Email */
+            email: string | null;
+            /** Locale */
+            locale: string;
+        };
+        /**
          * ToReturnOut
          * @description A paid place: refund it, or move the student to another group.
          */
@@ -12599,7 +12653,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "instructor_profile" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "instructor_profile" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch" | "team_inbox") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -16108,6 +16162,77 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    read_team_inbox_admin_team_inbox_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamInboxOut"];
+                };
+            };
+        };
+    };
+    set_team_inbox_admin_team_inbox_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeamInboxIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeamInboxOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_team_inbox_admin_team_inbox_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

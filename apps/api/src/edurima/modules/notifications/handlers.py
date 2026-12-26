@@ -24,6 +24,7 @@ from edurima.modules.notifications.format import (
 )
 from edurima.modules.notifications.mailer import Message, get_mailer
 from edurima.modules.notifications.render import render
+from edurima.modules.notifications.team import get_inbox
 
 log = get_logger(__name__)
 
@@ -637,17 +638,17 @@ ORG_TYPES = {
 async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Tell the team about a request from an organisation (#32, #380) or a question (#446).
 
-    Goes to ``TEAM_EMAIL``; "Reply" answers the person who asked. Without an
+    Goes to the team's inbox; "Reply" answers the person who asked. Without an
     address the request is still in the admin panel.
     """
-    settings = get_settings()
-    if not settings.team_email:
-        log.warning("lead_email_skipped", reason="TEAM_EMAIL is not set")
+    inbox = await get_inbox(ctx.session)
+    if inbox is None:
+        log.warning("lead_email_skipped", reason="no team inbox")
         return
-    locale = settings.team_locale
+    locale, base = inbox.locale, get_settings().web_base_url
     await _send(
         "lead_received",
-        {"email": settings.team_email, "locale": locale},
+        {"email": inbox.email, "locale": locale},
         {
             **{k: payload[k] for k in ("name", "company", "phone", "team_size", "message")},
             # Missing in requests queued before #380.
@@ -658,10 +659,17 @@ async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
             # From the help page (#446), not from an organisation.
             "question": payload["kind"] == "question",
             "language": {"ar": "العربية", "en": "English"}[payload["lead_locale"]],
-            "link": f"{settings.web_base_url}/{locale}/admin/requests",
+            "link": f"{base}/{locale}/admin/requests",
         },
         reply_to=payload["email"],
     )
+
+
+@job_handler("notifications.send_team_inbox_set")
+async def send_team_inbox_set(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """First email to the address an admin typed: it works, and what will come (#474)."""
+    link = f"{get_settings().web_base_url}/{payload['locale']}/admin/settings"
+    await _send("team_inbox_set", payload, {"link": link})
 
 
 @job_handler("notifications.send_group_cancelled")
@@ -693,21 +701,21 @@ async def send_group_cancelled(ctx: JobContext, payload: dict[str, Any]) -> None
 async def send_payment_waiting(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Tell the team that a payment waits for confirmation (enqueued by billing, #464).
 
-    Without ``TEAM_EMAIL`` the order is still in the admin panel.
+    Without an inbox the order is still in the admin panel.
     """
-    settings = get_settings()
-    if not settings.team_email:
-        log.warning("payment_waiting_email_skipped", reason="TEAM_EMAIL is not set")
+    inbox = await get_inbox(ctx.session)
+    if inbox is None:
+        log.warning("payment_waiting_email_skipped", reason="no team inbox")
         return
-    locale = settings.team_locale
+    locale, base = inbox.locale, get_settings().web_base_url
     await _send(
         "payment_waiting",
-        {"email": settings.team_email, "locale": locale},
+        {"email": inbox.email, "locale": locale},
         {
             **_group(payload, locale),
             "amount": format_money(payload["amount_minor"], payload["currency"], locale),
             "order_number": payload["order_number"],
-            "link": f"{settings.web_base_url}/{locale}/admin/orders",
+            "link": f"{base}/{locale}/admin/orders",
         },
     )
 
@@ -745,20 +753,20 @@ WAITING = {
 @job_handler("notifications.send_team_digest")
 async def send_team_digest(ctx: JobContext, payload: dict[str, Any]) -> None:
     """The team's morning email with everything that waits (enqueued by reports, #464)."""
-    settings = get_settings()
-    if not settings.team_email:
-        log.warning("team_digest_skipped", reason="TEAM_EMAIL is not set")
+    inbox = await get_inbox(ctx.session)
+    if inbox is None:
+        log.warning("team_digest_skipped", reason="no team inbox")
         return
-    locale = settings.team_locale
+    locale, base = inbox.locale, get_settings().web_base_url
     counts = payload["counts"]
     await _send(
         "team_digest",
-        {"email": settings.team_email, "locale": locale},
+        {"email": inbox.email, "locale": locale},
         {
             "total": sum(counts.values()),
-            "link": f"{settings.web_base_url}/{locale}/admin",
+            "link": f"{base}/{locale}/admin",
             "rows": [
-                (label[locale], counts[kind], f"{settings.web_base_url}/{locale}/{path}")
+                (label[locale], counts[kind], f"{base}/{locale}/{path}")
                 for kind, (path, label) in WAITING.items()
                 if counts.get(kind)
             ],

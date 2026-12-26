@@ -9,7 +9,7 @@ import pytest
 from fastapi.testclient import TestClient
 from sqlalchemy import func, select, update
 
-from edurima.core.config import Settings, get_settings
+from edurima.core.config import Settings
 from edurima.core.queue.models import OutboxEvent
 from edurima.core.queue.registry import JobContext
 from edurima.main import create_app
@@ -17,6 +17,7 @@ from edurima.modules.leads import service
 from edurima.modules.leads.models import Lead
 from edurima.modules.notifications import handlers
 from edurima.modules.notifications.mailer import MemoryMailer
+from edurima.modules.notifications.models import TeamInbox
 from tests.conftest import requires_db
 from tests.modules.test_auth import _ensure_default_tenant
 from tests.modules.test_billing import _admin_headers, _db, app_settings, student  # noqa: F401
@@ -194,11 +195,13 @@ def test_the_team_can_reply_to_the_person(monkeypatch: pytest.MonkeyPatch) -> No
     mailer = MemoryMailer()
     monkeypatch.setattr(handlers, "get_mailer", lambda: mailer)
     payload = {**_form(name="<b>Mona</b>", phone=None), "lead_locale": "en"}
-    ctx: JobContext = None  # type: ignore[assignment]
+    ctx = JobContext(job_id=uuid4(), tenant_id=None, attempt=1, session=None)  # type: ignore[arg-type]
 
     def send(team_email: str | None) -> None:
-        settings = get_settings().model_copy(update={"team_email": team_email, "team_locale": "en"})
-        monkeypatch.setattr(handlers, "get_settings", lambda: settings)
+        async def inbox(_: Any) -> TeamInbox | None:
+            return TeamInbox(email=team_email, locale="en") if team_email else None
+
+        monkeypatch.setattr(handlers, "get_inbox", inbox)
         asyncio.run(handlers.send_lead_received(ctx, payload))
 
     # No inbox configured: nothing is sent, and the job does not fail.

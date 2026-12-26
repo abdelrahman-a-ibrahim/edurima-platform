@@ -38,7 +38,7 @@ Other students, their number, the questions and answers of an exercise, and link
 A child with no news and no planned lecture is left out. Without any child to report, no email is sent. Children whose account is stopped are not reported.
 
 ## The team's morning email
-`team.py` (#464). Between 9:00 and 12:00 in Cairo, `reports.queue_team_digest` queues one email to `TEAM_EMAIL` with the number of payments to confirm, orders that expired after a transfer was sent (last 7 days), paid places in cancelled groups (#465), new requests and questions, reviews to read and reported community content. Nothing waits: no email.
+`team.py` (#464). Between 9:00 and 12:00 in Cairo, `reports.queue_team_digest` queues one email to the team's inbox with the number of payments to confirm, orders that expired after a transfer was sent (last 7 days), paid places in cancelled groups (#465), new requests and questions, reviews to read and reported community content. Nothing waits: no email.
 
 ## Connections
 - Depends on: `auth`, `billing`, `catalog`, `cohorts`, `community`, `exercises`, `leads`, `learning`, `points`, `reviews`.
