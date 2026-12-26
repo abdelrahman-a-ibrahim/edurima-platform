@@ -15,6 +15,13 @@ class Money(BaseModel):
     usd_minor: int
 
 
+class EarlyPriceOut(BaseModel):
+    """A lower price that counts now (#485): until when, and the price after it."""
+
+    until: datetime
+    regular: Money
+
+
 class CohortSummaryOut(BaseModel):
     """One cohort card in the catalog."""
 
@@ -40,7 +47,9 @@ class CohortSummaryOut(BaseModel):
     seats_left: int
     # Booking closes an hour before the first lecture; None = no lectures yet.
     booking_closes_at: datetime | None
+    # What a place costs now; ``early`` says that this is an early price.
     price: Money
+    early: EarlyPriceOut | None
     # Null when the course is in no series on sale (#325).
     series: SeriesBadgeOut | None
 

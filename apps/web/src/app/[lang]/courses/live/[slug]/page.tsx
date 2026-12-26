@@ -14,6 +14,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CohortStatus } from "@/components/catalog/cohort-status";
+import { GroupPrice } from "@/components/catalog/group-price";
 import { SeriesBadge } from "@/components/catalog/series-badge";
 import { SeatsMeter } from "@/components/catalog/seats-meter";
 import { WaitlistPanel } from "@/components/catalog/waitlist-panel";
@@ -28,14 +29,7 @@ import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { bookingState } from "@/lib/booking";
 import { getCohort } from "@/lib/catalog";
 import { cn } from "@/lib/cn";
-import {
-  formatDate,
-  formatDateTime,
-  formatMoney,
-  formatNumber,
-  formatTime,
-  interpolate,
-} from "@/lib/format";
+import { formatDate, formatDateTime, formatNumber, formatTime, interpolate } from "@/lib/format";
 import { getGroupInstructors } from "@/lib/instructors";
 import { pageMetadata } from "@/lib/page-info";
 import { JsonLd } from "@/components/json-ld";
@@ -221,12 +215,14 @@ async function CohortView({ params }: { params: Params }) {
           />
           <div>
             <p className="text-ink-muted text-sm">{t.cohort.price}</p>
-            <p className="font-display text-3xl font-extrabold">
-              {formatMoney(c.price.egp_minor, "EGP", locale)}
-            </p>
-            <p className="text-ink-muted text-sm">
-              {formatMoney(c.price.usd_minor, "USD", locale)}
-            </p>
+            <GroupPrice
+              of={c}
+              timeZone={tz}
+              locale={locale}
+              dollars
+              className="text-3xl"
+              t={t.cohort}
+            />
           </div>
           {bookingOpen ? (
             <ButtonLink href={`/${locale}/checkout/${c.slug}`}>

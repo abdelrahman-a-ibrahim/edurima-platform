@@ -15,6 +15,7 @@ import { CopyCohort } from "@/components/admin/copy-cohort";
 import { Instructors } from "@/components/admin/instructors";
 import { Lectures } from "@/components/admin/lectures";
 import { MoneyToReturn } from "@/components/admin/money-to-return";
+import { EarlyPrice } from "@/components/admin/early-price";
 import { GiveHomework } from "@/components/homework/give-homework";
 import { WriteToGroup } from "@/components/teaching/write-to-group";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -171,6 +172,20 @@ async function EditCohort({ params }: { params: Params }) {
         <h2 className="font-display mb-4 text-xl font-bold">{a.instructors}</h2>
         <Instructors cohortId={c.id} instructors={c.instructors} t={text} />
       </section>
+
+      {/* A lower price until a moment (#485), while the group is or will be on sale. */}
+      {["draft", "open", "full"].includes(c.status) && (
+        <section className="max-w-3xl">
+          <h2 className="font-display mb-4 text-xl font-bold">{a.earlyTitle}</h2>
+          <EarlyPrice
+            cohortId={c.id}
+            timeZone={c.timezone}
+            early={c.early}
+            locale={locale}
+            t={{ adminCohorts: a, errors: t.errors }}
+          />
+        </section>
+      )}
 
       {/* The same course again, on other days. */}
       <section className="max-w-3xl">

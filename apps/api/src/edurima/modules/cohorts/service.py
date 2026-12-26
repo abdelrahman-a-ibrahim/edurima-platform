@@ -94,6 +94,10 @@ class CohortInfo:
     booking_closes_at: datetime | None
     # What the students of a cancelled group were told (#465).
     cancel_reason: str | None = None
+    # A lower price until a moment (#485); ask ``pricing.price_now`` what counts.
+    early_price_egp_minor: int | None = None
+    early_price_usd_minor: int | None = None
+    early_until: datetime | None = None
 
     @property
     def seats_left(self) -> int:
@@ -142,6 +146,9 @@ def _info(c: Cohort, first_lecture_at: datetime | None) -> CohortInfo:
         price_usd_minor=c.price_usd_minor,
         booking_closes_at=first_lecture_at - BOOKING_CLOSES_BEFORE if first_lecture_at else None,
         cancel_reason=c.cancel_reason,
+        early_price_egp_minor=c.early_price_egp_minor,
+        early_price_usd_minor=c.early_price_usd_minor,
+        early_until=c.early_until,
     )
 
 

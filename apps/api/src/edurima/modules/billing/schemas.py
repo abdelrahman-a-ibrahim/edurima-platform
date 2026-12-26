@@ -24,6 +24,9 @@ class CheckoutIn(BaseModel):
     coupon_code: str | None = Field(default=None, max_length=40)
     # The caller's child who gets the course (#374); empty: the caller does.
     student_id: UUID | None = None
+    # The price the page showed, before any coupon. Never used as the price: another
+    # one now refuses the order, so nobody pays an amount they didn't see (#485).
+    seen_minor: Annotated[int, Field(ge=0)] | None = None
 
     @model_validator(mode="after")
     def _one_item(self) -> Self:

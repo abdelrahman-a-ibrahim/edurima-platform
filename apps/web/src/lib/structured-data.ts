@@ -82,7 +82,13 @@ function availability(group: Parameters<typeof bookingState>[0]): string {
 }
 
 /** Both prices of the page, as two offers. */
-function offers(price: Money, url: string, available?: string): Schema[] {
+function offers(
+  price: Money,
+  url: string,
+  available?: string,
+  /** End of an early price (#485), so nobody finds the old one afterwards. */
+  early?: { until: string } | null,
+): Schema[] {
   return (
     [
       ["EGP", price.egp_minor],
@@ -94,6 +100,7 @@ function offers(price: Money, url: string, available?: string): Schema[] {
     price: plainAmount(minor),
     priceCurrency: currency,
     availability: available,
+    priceValidUntil: early?.until,
     url,
   }));
 }
@@ -119,7 +126,7 @@ function groupInstance(place: Place, g: CohortSummary, price: Money | null): Sch
     courseMode: "Online",
     startDate: g.starts_on,
     inLanguage: language(g.teaching_language),
-    offers: price ? offers(price, url, availability(g)) : undefined,
+    offers: price ? offers(price, url, availability(g), g.early) : undefined,
   };
 }
 
@@ -183,7 +190,7 @@ export function liveCourse(
   return {
     ...course(place, { ...c, title_ar: c.course_title_ar, title_en: c.course_title_en }),
     inLanguage: language(c.teaching_language),
-    offers: offers(c.price, url, availability(c)),
+    offers: offers(c.price, url, availability(c), c.early),
     hasCourseInstance: [
       {
         ...groupInstance(place, c, c.price),
@@ -265,7 +272,7 @@ export function youngCourse(
     ...course(place, c),
     inLanguage: language(c.teaching_language),
     typicalAgeRange: `${c.age_min}-${c.age_max}`,
-    offers: price ? offers(price, address(place, place.path)) : undefined,
+    offers: price ? offers(price, address(place, place.path), undefined, c.early) : undefined,
     hasCourseInstance: instances.length > 0 ? instances : undefined,
   };
 }

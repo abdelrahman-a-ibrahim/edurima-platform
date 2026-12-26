@@ -107,6 +107,24 @@ class AdminCohortIn(BaseModel):
     price_usd_minor: Money | None = None
 
 
+class AdminEarlyPriceIn(BaseModel):
+    """A lower price for a group until a moment (#485)."""
+
+    price_egp_minor: Annotated[int, Field(gt=0, le=100_000_000)]
+    # Empty: the price in dollars stays the normal one.
+    price_usd_minor: Annotated[int, Field(gt=0, le=100_000_000)] | None = None
+    until: AwareDatetime
+
+
+class AdminEarlyPriceOut(BaseModel):
+    """The early price that is set; ``active``: it counts now."""
+
+    price_egp_minor: int
+    price_usd_minor: int | None
+    until: datetime
+    active: bool
+
+
 class AdminCohortCopyIn(BaseModel):
     """What differs in a copy of a group; the rest comes from the original (#447)."""
 
@@ -243,3 +261,5 @@ class AdminCohortDetailOut(AdminCohortOut):
 
     sessions: list[AdminSessionOut]
     instructors: list[AdminInstructorOut]
+    # Null while no early price is set (#485).
+    early: AdminEarlyPriceOut | None

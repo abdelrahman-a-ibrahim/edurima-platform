@@ -60,6 +60,13 @@ class UnpaidOrderError(ConflictError):
     title = "You have an unpaid order for this course"
 
 
+class PriceChangedError(ConflictError):
+    """The price is no longer the one the student saw (#485)."""
+
+    code = "price_changed"
+    title = "The price has changed"
+
+
 class PaymentStartedError(ConflictError):
     """The student may have paid already, so the order can't be cancelled by them."""
 
@@ -168,16 +175,18 @@ async def checkout(
     currency: str,
     provider_name: str,
     coupon_code: str | None,
+    seen_minor: int | None = None,
     idempotency_key: str,
 ) -> CheckoutOutcome:
     """Start buying a seat in a cohort, a recorded course or a full series.
 
     ``cohort_ids`` are the groups chosen for the live courses of a series.
     ``student_id`` is the buyer's child who gets the course (#374).
+    ``seen_minor`` is the price their page showed; it is only compared (#485).
 
     Raises:
         AlreadyEnrolledError, UnpaidOrderError, SoldOutError, BookingClosedError, CouponError,
-        NotEligibleError, BadRequestError, NotFoundError.
+        NotEligibleError, PriceChangedError, BadRequestError, NotFoundError.
     """
     # 1. Same request retried (network glitch, double click): return the same order.
     existing = await session.scalar(
@@ -225,6 +234,9 @@ async def checkout(
     # 3. Price from the database, never from the request.
     item = await items.load(session, item_type, item_id, lines)
     base = item.price_egp_minor if currency == "EGP" else item.price_usd_minor
+    # The page was open while an early price ended, or an admin changed the price.
+    if seen_minor is not None and seen_minor != base:
+        raise PriceChangedError()
     q = await quote(
         session,
         base_price_minor=base,

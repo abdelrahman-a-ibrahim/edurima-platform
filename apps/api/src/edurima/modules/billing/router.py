@@ -161,6 +161,7 @@ async def checkout(
         currency=body.currency,
         provider_name=body.provider,
         coupon_code=body.coupon_code,
+        seen_minor=body.seen_minor,
         idempotency_key=idempotency_key,
     )
     return await _order_out(session, outcome.order, settings)
