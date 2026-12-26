@@ -48,7 +48,7 @@ class CleanImage:
     height: int
 
 
-def clean_image(data: bytes) -> CleanImage:
+def clean_image(data: bytes, *, max_side: int = MAX_SIDE) -> CleanImage:
     """Decode, shrink and encode again as WebP. Slow: call it in a thread.
 
     Raises:
@@ -65,7 +65,7 @@ def clean_image(data: bytes) -> CleanImage:
         # Never enlarges. It also turns sideways photos (phones store a note to
         # turn them, and the note goes) and converts other colour spaces to sRGB.
         image = source.thumbnail_image(
-            MAX_SIDE, height=MAX_SIDE, size="down", output_profile="srgb"
+            max_side, height=max_side, size="down", output_profile="srgb"
         )
         # See-through areas become white, readable on light and dark pages.
         if image.hasalpha():

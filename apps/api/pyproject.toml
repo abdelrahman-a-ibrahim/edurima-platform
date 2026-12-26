@@ -125,6 +125,7 @@ modules = [
     "edurima.modules.family",
     "edurima.modules.games",
     "edurima.modules.homework",
+    "edurima.modules.instructors",
     "edurima.modules.leads",
     "edurima.modules.learning",
     "edurima.modules.media",
@@ -349,6 +350,16 @@ ignore_imports = [
     # Certificates (#425) show the admin what each student did, from the modules
     # that own the numbers; the names come from the account.
     # Reviews of a course (#458): who finished it, and who writes for whom.
+    # Profiles of instructors (#466): the account, the groups they teach, the photo.
+    "edurima.modules.instructors.router -> edurima.modules.admin.service",
+    "edurima.modules.instructors.router -> edurima.modules.auth.deps",
+    "edurima.modules.instructors.photos -> edurima.modules.media.service",
+    "edurima.modules.instructors.photos -> edurima.modules.media.images",
+    "edurima.modules.instructors.service -> edurima.modules.auth.managed",
+    "edurima.modules.instructors.service -> edurima.modules.catalog.service",
+    "edurima.modules.instructors.service -> edurima.modules.cohorts.service",
+    "edurima.modules.instructors.service -> edurima.modules.media.service",
+    "edurima.modules.reports.team -> edurima.modules.instructors.service",
     "edurima.modules.reviews.router -> edurima.modules.admin.service",
     "edurima.modules.reviews.router -> edurima.modules.auth.deps",
     "edurima.modules.reviews.service -> edurima.modules.auth.managed",

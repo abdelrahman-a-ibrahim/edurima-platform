@@ -60,6 +60,7 @@ from edurima.modules.family.router import router as family_router
 from edurima.modules.games.router import router as games_router
 from edurima.modules.homework.router import router as homework_router
 from edurima.modules.homework.staff_router import router as homework_staff_router
+from edurima.modules.instructors.router import router as instructors_router
 from edurima.modules.leads.router import router as leads_router
 from edurima.modules.learning.admin_router import router as enrollments_admin_router
 from edurima.modules.learning.attachments_router import router as attachments_router
@@ -194,6 +195,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(homework_staff_router)
     app.include_router(games_router)
     app.include_router(family_router)
+    app.include_router(instructors_router)
     app.include_router(leads_router)
     app.include_router(videos_router)
     app.include_router(lessons_router)

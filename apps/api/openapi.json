@@ -2563,6 +2563,85 @@
         "title": "AdminPersonOut",
         "type": "object"
       },
+      "AdminProfileOut": {
+        "description": "An admin's view, with whose it is.",
+        "properties": {
+          "account_name": {
+            "title": "Account Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "photo_status": {
+            "enum": [
+              "none",
+              "uploading",
+              "processing",
+              "ready",
+              "rejected"
+            ],
+            "title": "Photo Status",
+            "type": "string"
+          },
+          "photo_url": {
+            "title": "Photo Url",
+            "type": "string"
+          },
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "shown": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ProfileText"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "text": {
+            "$ref": "#/components/schemas/ProfileText"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          },
+          "version": {
+            "format": "date-time",
+            "title": "Version",
+            "type": "string"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "slug",
+          "waiting",
+          "published",
+          "photo_status",
+          "photo_url",
+          "id",
+          "user_id",
+          "account_name",
+          "version",
+          "shown"
+        ],
+        "title": "AdminProfileOut",
+        "type": "object"
+      },
       "AdminQuestion": {
         "description": "A question with its answer: only admins ever receive this.",
         "properties": {
@@ -7495,6 +7574,110 @@
         "title": "ImageUploadOut",
         "type": "object"
       },
+      "InstructorCardOut": {
+        "description": "An instructor on a group's page. Public.",
+        "properties": {
+          "headline_ar": {
+            "title": "Headline Ar",
+            "type": "string"
+          },
+          "headline_en": {
+            "title": "Headline En",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "photo_url": {
+            "title": "Photo Url",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name_en",
+          "name_ar",
+          "headline_en",
+          "headline_ar",
+          "photo_url"
+        ],
+        "title": "InstructorCardOut",
+        "type": "object"
+      },
+      "InstructorOut": {
+        "description": "An instructor's page. Public.",
+        "properties": {
+          "bio_ar": {
+            "title": "Bio Ar",
+            "type": "string"
+          },
+          "bio_en": {
+            "title": "Bio En",
+            "type": "string"
+          },
+          "groups": {
+            "items": {
+              "$ref": "#/components/schemas/TaughtOut"
+            },
+            "title": "Groups",
+            "type": "array"
+          },
+          "headline_ar": {
+            "title": "Headline Ar",
+            "type": "string"
+          },
+          "headline_en": {
+            "title": "Headline En",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "photo_url": {
+            "title": "Photo Url",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "name_en",
+          "name_ar",
+          "headline_en",
+          "headline_ar",
+          "photo_url",
+          "bio_en",
+          "bio_ar",
+          "links",
+          "groups"
+        ],
+        "title": "InstructorOut",
+        "type": "object"
+      },
       "InvitationOut": {
         "description": "An invitation that waits for an answer.",
         "properties": {
@@ -8145,6 +8328,33 @@
           "like_count"
         ],
         "title": "LikesOut",
+        "type": "object"
+      },
+      "Link": {
+        "description": "One link of the profile.",
+        "properties": {
+          "kind": {
+            "enum": [
+              "linkedin",
+              "github",
+              "youtube",
+              "website"
+            ],
+            "title": "Kind",
+            "type": "string"
+          },
+          "url": {
+            "maxLength": 300,
+            "pattern": "^https://[^\\s\\x00-\\x1f\\\\@]+$",
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "kind",
+          "url"
+        ],
+        "title": "Link",
         "type": "object"
       },
       "LoginIn": {
@@ -9307,6 +9517,51 @@
           "values"
         ],
         "title": "MyPointsOut",
+        "type": "object"
+      },
+      "MyProfileOut": {
+        "description": "The instructor's own view.",
+        "properties": {
+          "photo_status": {
+            "enum": [
+              "none",
+              "uploading",
+              "processing",
+              "ready",
+              "rejected"
+            ],
+            "title": "Photo Status",
+            "type": "string"
+          },
+          "photo_url": {
+            "title": "Photo Url",
+            "type": "string"
+          },
+          "published": {
+            "title": "Published",
+            "type": "boolean"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "text": {
+            "$ref": "#/components/schemas/ProfileText"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "boolean"
+          }
+        },
+        "required": [
+          "text",
+          "slug",
+          "waiting",
+          "published",
+          "photo_status",
+          "photo_url"
+        ],
+        "title": "MyProfileOut",
         "type": "object"
       },
       "MyRefundOut": {
@@ -10746,6 +11001,55 @@
         "title": "PersonOut",
         "type": "object"
       },
+      "PhotoIn": {
+        "description": "The file the browser is about to send.",
+        "properties": {
+          "content_type": {
+            "maxLength": 100,
+            "title": "Content Type",
+            "type": "string"
+          },
+          "size": {
+            "minimum": 1.0,
+            "title": "Size",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "content_type",
+          "size"
+        ],
+        "title": "PhotoIn",
+        "type": "object"
+      },
+      "PhotoUploadOut": {
+        "description": "Where to ``PUT`` the file.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "url",
+          "headers",
+          "expires_at"
+        ],
+        "title": "PhotoUploadOut",
+        "type": "object"
+      },
       "PlaceIn": {
         "description": "A group or a recorded course (exactly one), and why; the reason is audited.",
         "properties": {
@@ -11302,6 +11606,72 @@
         "title": "ProfilePatch",
         "type": "object"
       },
+      "ProfileText": {
+        "description": "What the instructor writes, in both languages. Plain text.",
+        "properties": {
+          "bio_ar": {
+            "maxLength": 3000,
+            "minLength": 20,
+            "pattern": "^[^\\x00]+$",
+            "title": "Bio Ar",
+            "type": "string"
+          },
+          "bio_en": {
+            "maxLength": 3000,
+            "minLength": 20,
+            "pattern": "^[^\\x00]+$",
+            "title": "Bio En",
+            "type": "string"
+          },
+          "headline_ar": {
+            "maxLength": 140,
+            "minLength": 5,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "title": "Headline Ar",
+            "type": "string"
+          },
+          "headline_en": {
+            "maxLength": 140,
+            "minLength": 5,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "title": "Headline En",
+            "type": "string"
+          },
+          "links": {
+            "default": [],
+            "items": {
+              "$ref": "#/components/schemas/Link"
+            },
+            "maxItems": 4,
+            "title": "Links",
+            "type": "array"
+          },
+          "name_ar": {
+            "maxLength": 80,
+            "minLength": 2,
+            "pattern": "^[^\\x00-\\x1f<>]+$",
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "maxLength": 80,
+            "minLength": 2,
+            "pattern": "^[^\\x00-\\x1f<>]+$",
+            "title": "Name En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name_en",
+          "name_ar",
+          "headline_en",
+          "headline_ar",
+          "bio_en",
+          "bio_ar"
+        ],
+        "title": "ProfileText",
+        "type": "object"
+      },
       "ProgressCourseOut": {
         "description": "A course of a class and how much there is to do in it.",
         "properties": {
@@ -11804,6 +12174,21 @@
           "month"
         ],
         "title": "PublicReviewOut",
+        "type": "object"
+      },
+      "PublishIn": {
+        "description": "Publish exactly the version that was read.",
+        "properties": {
+          "seen": {
+            "format": "date-time",
+            "title": "Seen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "seen"
+        ],
+        "title": "PublishIn",
         "type": "object"
       },
       "QuestionOut": {
@@ -13798,6 +14183,46 @@
         "title": "TaughtGroupOut",
         "type": "object"
       },
+      "TaughtOut": {
+        "description": "A group they teach that is on sale or running. Public.",
+        "properties": {
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "name_ar": {
+            "title": "Name Ar",
+            "type": "string"
+          },
+          "name_en": {
+            "title": "Name En",
+            "type": "string"
+          },
+          "slug": {
+            "title": "Slug",
+            "type": "string"
+          },
+          "starts_on": {
+            "format": "date",
+            "title": "Starts On",
+            "type": "string"
+          }
+        },
+        "required": [
+          "slug",
+          "course_title_en",
+          "course_title_ar",
+          "name_en",
+          "name_ar",
+          "starts_on"
+        ],
+        "title": "TaughtOut",
+        "type": "object"
+      },
       "ToReturnOut": {
         "description": "A paid place: refund it, or move the student to another group.",
         "properties": {
@@ -15159,6 +15584,7 @@
                     "exercise",
                     "homework",
                     "review",
+                    "instructor_profile",
                     "game",
                     "points",
                     "organisation",
@@ -17677,6 +18103,119 @@
         "summary": "Admin Play Game",
         "tags": [
           "games",
+          "admin"
+        ]
+      }
+    },
+    "/admin/instructor-profiles": {
+      "get": {
+        "description": "Every profile, those that wait first. Admin only.",
+        "operationId": "admin_profiles_admin_instructor_profiles_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminProfileOut"
+                  },
+                  "title": "Response Admin Profiles Admin Instructor Profiles Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Profiles",
+        "tags": [
+          "instructors",
+          "admin"
+        ]
+      }
+    },
+    "/admin/instructor-profiles/{profile_id}/publish": {
+      "post": {
+        "description": "Show the version the admin read; audited.",
+        "operationId": "publish_profile_admin_instructor_profiles__profile_id__publish_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PublishIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Publish Profile",
+        "tags": [
+          "instructors",
+          "admin"
+        ]
+      }
+    },
+    "/admin/instructor-profiles/{profile_id}/take-down": {
+      "post": {
+        "description": "Hide a profile from visitors at once, or refuse one that waits; audited.",
+        "operationId": "take_profile_down_admin_instructor_profiles__profile_id__take_down_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "profile_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Profile Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take Profile Down",
+        "tags": [
+          "instructors",
           "admin"
         ]
       }
@@ -21887,6 +22426,53 @@
         ]
       }
     },
+    "/catalog/cohorts/{slug}/instructors": {
+      "get": {
+        "description": "Who teaches this group, as far as their profile is published. Public.",
+        "operationId": "group_instructors_catalog_cohorts__slug__instructors_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InstructorCardOut"
+                  },
+                  "title": "Response Group Instructors Catalog Cohorts  Slug  Instructors Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Group Instructors",
+        "tags": [
+          "instructors"
+        ]
+      }
+    },
     "/catalog/courses/{slug}/reviews": {
       "get": {
         "description": "Published reviews of a course and how many are not shown. Public.",
@@ -21996,6 +22582,75 @@
         "summary": "Get Game",
         "tags": [
           "games"
+        ]
+      }
+    },
+    "/catalog/instructors": {
+      "get": {
+        "description": "Everybody with a published profile. Public.",
+        "operationId": "list_instructors_catalog_instructors_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/InstructorCardOut"
+                  },
+                  "title": "Response List Instructors Catalog Instructors Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "List Instructors",
+        "tags": [
+          "instructors"
+        ]
+      }
+    },
+    "/catalog/instructors/{slug}": {
+      "get": {
+        "description": "One instructor and the groups they teach now. Public.",
+        "operationId": "get_instructor_catalog_instructors__slug__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/InstructorOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Get Instructor",
+        "tags": [
+          "instructors"
         ]
       }
     },
@@ -25676,6 +26331,174 @@
         "summary": "Group Exercise Results",
         "tags": [
           "exercises"
+        ]
+      }
+    },
+    "/instructor/profile": {
+      "get": {
+        "description": "Your own profile; 404 until you write one.",
+        "operationId": "my_profile_instructor_profile_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Profile",
+        "tags": [
+          "instructors"
+        ]
+      },
+      "put": {
+        "description": "Write your profile; it shows once an admin has published it.",
+        "operationId": "write_profile_instructor_profile_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ProfileText"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Profile",
+        "tags": [
+          "instructors"
+        ]
+      }
+    },
+    "/instructor/profile/photo": {
+      "delete": {
+        "description": "Take the photo out of what you wrote; visitors see it until the next publication.",
+        "operationId": "remove_photo_instructor_profile_photo_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Remove Photo",
+        "tags": [
+          "instructors"
+        ]
+      },
+      "post": {
+        "description": "Ask where to upload a new photo.",
+        "operationId": "start_photo_instructor_profile_photo_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PhotoIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PhotoUploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Photo",
+        "tags": [
+          "instructors"
+        ]
+      }
+    },
+    "/instructor/profile/photo/uploaded": {
+      "post": {
+        "description": "The file has arrived: check it.",
+        "operationId": "photo_uploaded_instructor_profile_photo_uploaded_post",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Photo Uploaded",
+        "tags": [
+          "instructors"
+        ]
+      }
+    },
+    "/instructor/profile/published": {
+      "delete": {
+        "description": "Hide your profile from visitors at once. What you wrote stays.",
+        "operationId": "hide_my_profile_instructor_profile_published_delete",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyProfileOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Hide My Profile",
+        "tags": [
+          "instructors"
         ]
       }
     },

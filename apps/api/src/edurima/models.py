@@ -21,6 +21,7 @@ def import_all_models() -> None:
     import edurima.modules.family.models
     import edurima.modules.games.models
     import edurima.modules.homework.models
+    import edurima.modules.instructors.models
     import edurima.modules.leads.models
     import edurima.modules.learning.models
     import edurima.modules.media.models
