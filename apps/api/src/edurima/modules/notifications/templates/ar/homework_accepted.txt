@@ -1,0 +1,15 @@
+أهلًا {{ name }}،
+
+قبِل المدرّب {% if student %}واجب {{ student }}{% else %}واجبك{% endif %} {{ title }}. أحسنت!
+{% if lines %}
+كتب المدرّب:
+
+{% for line in lines %}
+{{ line }}
+{% endfor %}
+{% endif %}
+
+الدورة: {{ course_title }}
+المجموعة: {{ cohort_name }}
+
+{% if student %}افتح صفحة الأسرة{% else %}افتح الواجب{% endif %}: {{ link }}

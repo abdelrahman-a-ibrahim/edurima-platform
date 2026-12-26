@@ -17,6 +17,7 @@ const PRIVATE = new Set([
   "community",
   "dashboard",
   "exercises",
+  "homework",
   "family",
   "join",
   "learn",

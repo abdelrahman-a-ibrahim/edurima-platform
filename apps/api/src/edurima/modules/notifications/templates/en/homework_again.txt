@@ -1,0 +1,15 @@
+Hi {{ name }},
+
+The instructor read {% if student %}{{ student }}'s homework{% else %}your homework{% endif %} {{ title }} and asks for another try. {% if student %}It can be handed in again from the student's account.{% else %}Change it and hand it in again, whatever the last day was.{% endif %}
+{% if lines %}
+The instructor wrote:
+
+{% for line in lines %}
+{{ line }}
+{% endfor %}
+{% endif %}
+
+Course: {{ course_title }}
+Group: {{ cohort_name }}
+
+{% if student %}Open the family page{% else %}Open the homework{% endif %}: {{ link }}

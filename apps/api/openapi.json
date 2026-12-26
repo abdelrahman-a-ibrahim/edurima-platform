@@ -3769,28 +3769,6 @@
         "title": "AlertOut",
         "type": "object"
       },
-      "AnswerIn": {
-        "description": "The accepted comment; null takes the answer back.",
-        "properties": {
-          "comment_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Comment Id"
-          }
-        },
-        "required": [
-          "comment_id"
-        ],
-        "title": "AnswerIn",
-        "type": "object"
-      },
       "AskGuardianIn": {
         "description": "What the student would like: a place in a group, or a recorded course (#403).",
         "properties": {
@@ -6350,6 +6328,64 @@
         "title": "FeedbackIn",
         "type": "object"
       },
+      "FileIn": {
+        "description": "A finished upload.",
+        "properties": {
+          "key": {
+            "maxLength": 300,
+            "title": "Key",
+            "type": "string"
+          },
+          "name": {
+            "maxLength": 200,
+            "minLength": 3,
+            "pattern": "^[^/\\\\\\x00-\\x1f]+$",
+            "title": "Name",
+            "type": "string"
+          }
+        },
+        "required": [
+          "name",
+          "key"
+        ],
+        "title": "FileIn",
+        "type": "object"
+      },
+      "FileOut": {
+        "description": "A file of the work; ask for its download address when it is clicked.",
+        "properties": {
+          "bytes": {
+            "title": "Bytes",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "scanning",
+              "clean",
+              "refused"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "bytes",
+          "status"
+        ],
+        "title": "FileOut",
+        "type": "object"
+      },
       "FlaggedAccountOut": {
         "description": "An account that awaits a review.",
         "properties": {
@@ -7043,6 +7079,88 @@
           "available"
         ],
         "title": "HandoverOut",
+        "type": "object"
+      },
+      "HomeworkIn": {
+        "description": "A homework to give, or its new text and last day.",
+        "properties": {
+          "body": {
+            "maxLength": 5000,
+            "minLength": 1,
+            "pattern": "^[^\\x00]*$",
+            "title": "Body",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "title": {
+            "maxLength": 120,
+            "minLength": 3,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "title",
+          "body",
+          "last_day"
+        ],
+        "title": "HomeworkIn",
+        "type": "object"
+      },
+      "HomeworkOut": {
+        "description": "One homework of a group, for its staff, with how far the group is.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "handed_in": {
+            "title": "Handed In",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "last_day",
+          "open",
+          "students",
+          "handed_in",
+          "waiting"
+        ],
+        "title": "HomeworkOut",
         "type": "object"
       },
       "ImageIn": {
@@ -8495,6 +8613,158 @@
           "comment"
         ],
         "title": "MyFeedbackOut",
+        "type": "object"
+      },
+      "MyHomeworkDetailOut": {
+        "description": "One homework with the student's own work.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "cohort_id": {
+            "format": "uuid",
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "cohort_name_ar": {
+            "title": "Cohort Name Ar",
+            "type": "string"
+          },
+          "cohort_name_en": {
+            "title": "Cohort Name En",
+            "type": "string"
+          },
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileOut"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "handed_in_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Handed In At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "status": {
+            "enum": [
+              "todo",
+              "missed",
+              "handed_in",
+              "accepted",
+              "again"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "cohort_id",
+          "title",
+          "last_day",
+          "status",
+          "comment",
+          "cohort_name_en",
+          "cohort_name_ar",
+          "body",
+          "open",
+          "text",
+          "links",
+          "files",
+          "handed_in_at"
+        ],
+        "title": "MyHomeworkDetailOut",
+        "type": "object"
+      },
+      "MyHomeworkOut": {
+        "description": "One line in the student's (or guardian's) list.",
+        "properties": {
+          "cohort_id": {
+            "format": "uuid",
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "todo",
+              "missed",
+              "handed_in",
+              "accepted",
+              "again"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "cohort_id",
+          "title",
+          "last_day",
+          "status",
+          "comment"
+        ],
+        "title": "MyHomeworkOut",
         "type": "object"
       },
       "MyInvitationOut": {
@@ -13162,27 +13432,27 @@
         "title": "UnitsIn",
         "type": "object"
       },
-      "UploadOut": {
-        "description": "How to cut the file: every part has ``part_bytes``, except the last.",
+      "UploadIn": {
+        "description": "The file someone is about to upload.",
         "properties": {
-          "part_bytes": {
-            "title": "Part Bytes",
-            "type": "integer"
+          "name": {
+            "maxLength": 200,
+            "minLength": 3,
+            "pattern": "^[^/\\\\\\x00-\\x1f]+$",
+            "title": "Name",
+            "type": "string"
           },
-          "part_count": {
-            "title": "Part Count",
+          "size": {
+            "minimum": 1.0,
+            "title": "Size",
             "type": "integer"
-          },
-          "video": {
-            "$ref": "#/components/schemas/VideoOut"
           }
         },
         "required": [
-          "video",
-          "part_bytes",
-          "part_count"
+          "name",
+          "size"
         ],
-        "title": "UploadOut",
+        "title": "UploadIn",
         "type": "object"
       },
       "UserOut": {
@@ -13448,6 +13718,194 @@
           "wanted"
         ],
         "title": "WeeklyEmailChoice",
+        "type": "object"
+      },
+      "WorkIn": {
+        "description": "What the student hands in, next to the files they added.",
+        "properties": {
+          "links": {
+            "default": [],
+            "items": {
+              "maxLength": 500,
+              "pattern": "^https?://[^\\s\\x00-\\x1f]+$",
+              "type": "string"
+            },
+            "maxItems": 5,
+            "title": "Links",
+            "type": "array"
+          },
+          "text": {
+            "default": "",
+            "maxLength": 5000,
+            "pattern": "^[^\\x00]*$",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "title": "WorkIn",
+        "type": "object"
+      },
+      "WorkOut": {
+        "description": "What one student handed in, for the group's staff.",
+        "properties": {
+          "answered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          },
+          "comment": {
+            "title": "Comment",
+            "type": "string"
+          },
+          "files": {
+            "items": {
+              "$ref": "#/components/schemas/FileOut"
+            },
+            "title": "Files",
+            "type": "array"
+          },
+          "handed_in_at": {
+            "format": "date-time",
+            "title": "Handed In At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "links": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Links",
+            "type": "array"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "handed_in",
+              "accepted",
+              "again"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "name",
+          "text",
+          "links",
+          "files",
+          "status",
+          "handed_in_at",
+          "comment",
+          "answered_at"
+        ],
+        "title": "WorkOut",
+        "type": "object"
+      },
+      "WorksOut": {
+        "description": "One homework with everything handed in, what waits first.",
+        "properties": {
+          "body": {
+            "title": "Body",
+            "type": "string"
+          },
+          "cohort_id": {
+            "format": "uuid",
+            "title": "Cohort Id",
+            "type": "string"
+          },
+          "cohort_name_ar": {
+            "title": "Cohort Name Ar",
+            "type": "string"
+          },
+          "cohort_name_en": {
+            "title": "Cohort Name En",
+            "type": "string"
+          },
+          "handed_in": {
+            "title": "Handed In",
+            "type": "integer"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_day": {
+            "format": "date",
+            "title": "Last Day",
+            "type": "string"
+          },
+          "missing": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Missing",
+            "type": "array"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "timezone": {
+            "title": "Timezone",
+            "type": "string"
+          },
+          "title": {
+            "title": "Title",
+            "type": "string"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          },
+          "works": {
+            "items": {
+              "$ref": "#/components/schemas/WorkOut"
+            },
+            "title": "Works",
+            "type": "array"
+          }
+        },
+        "required": [
+          "id",
+          "title",
+          "body",
+          "last_day",
+          "open",
+          "students",
+          "handed_in",
+          "waiting",
+          "cohort_id",
+          "cohort_name_en",
+          "cohort_name_ar",
+          "timezone",
+          "works",
+          "missing"
+        ],
+        "title": "WorksOut",
         "type": "object"
       },
       "YoungCourseDetailOut": {
@@ -13747,6 +14205,115 @@
         ],
         "title": "YoungProfileBody",
         "type": "object"
+      },
+      "edurima__modules__community__schemas__AnswerIn": {
+        "description": "The accepted comment; null takes the answer back.",
+        "properties": {
+          "comment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment Id"
+          }
+        },
+        "required": [
+          "comment_id"
+        ],
+        "title": "AnswerIn",
+        "type": "object"
+      },
+      "edurima__modules__homework__schemas__AnswerIn": {
+        "description": "The instructor's answer.",
+        "properties": {
+          "comment": {
+            "default": "",
+            "maxLength": 5000,
+            "pattern": "^[^\\x00]*$",
+            "title": "Comment",
+            "type": "string"
+          },
+          "result": {
+            "enum": [
+              "accepted",
+              "again"
+            ],
+            "title": "Result",
+            "type": "string"
+          },
+          "seen": {
+            "format": "date-time",
+            "title": "Seen",
+            "type": "string"
+          }
+        },
+        "required": [
+          "result",
+          "seen"
+        ],
+        "title": "AnswerIn",
+        "type": "object"
+      },
+      "edurima__modules__homework__schemas__UploadOut": {
+        "description": "Where to ``PUT`` the file, and with which headers.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "headers": {
+            "additionalProperties": {
+              "type": "string"
+            },
+            "title": "Headers",
+            "type": "object"
+          },
+          "key": {
+            "title": "Key",
+            "type": "string"
+          },
+          "url": {
+            "title": "Url",
+            "type": "string"
+          }
+        },
+        "required": [
+          "key",
+          "url",
+          "headers",
+          "expires_at"
+        ],
+        "title": "UploadOut",
+        "type": "object"
+      },
+      "edurima__modules__media__router__UploadOut": {
+        "description": "How to cut the file: every part has ``part_bytes``, except the last.",
+        "properties": {
+          "part_bytes": {
+            "title": "Part Bytes",
+            "type": "integer"
+          },
+          "part_count": {
+            "title": "Part Count",
+            "type": "integer"
+          },
+          "video": {
+            "$ref": "#/components/schemas/VideoOut"
+          }
+        },
+        "required": [
+          "video",
+          "part_bytes",
+          "part_count"
+        ],
+        "title": "UploadOut",
+        "type": "object"
       }
     }
   },
@@ -14019,6 +14586,7 @@
                     "community_post",
                     "community_comment",
                     "exercise",
+                    "homework",
                     "game",
                     "points",
                     "organisation",
@@ -19142,7 +19710,7 @@
             "content": {
               "application/json": {
                 "schema": {
-                  "$ref": "#/components/schemas/UploadOut"
+                  "$ref": "#/components/schemas/edurima__modules__media__router__UploadOut"
                 }
               }
             },
@@ -21411,6 +21979,122 @@
         ]
       }
     },
+    "/cohorts/{cohort_id}/homework": {
+      "get": {
+        "description": "The group's homework with how many handed in.",
+        "operationId": "group_homework_cohorts__cohort_id__homework_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HomeworkOut"
+                  },
+                  "title": "Response Group Homework Cohorts  Cohort Id  Homework Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Group Homework",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
+    "/cohorts/{cohort_id}/homework/{homework_id}": {
+      "put": {
+        "description": "Give homework and email the students, or change it (no email); audited.\n\nThe browser chooses the id, so a second click gives nothing twice.",
+        "operationId": "save_homework_cohorts__cohort_id__homework__homework_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "path",
+            "name": "homework_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Homework Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/HomeworkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HomeworkOut"
+                  },
+                  "title": "Response Save Homework Cohorts  Cohort Id  Homework  Homework Id  Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Homework",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
     "/cohorts/{cohort_id}/messages": {
       "get": {
         "description": "The group's messages, newest first, for its students and staff.",
@@ -22379,7 +23063,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/AnswerIn"
+                "$ref": "#/components/schemas/edurima__modules__community__schemas__AnswerIn"
               }
             }
           },
@@ -23189,6 +23873,54 @@
         ]
       }
     },
+    "/family/children/{child_id}/homework": {
+      "get": {
+        "description": "The same list of the caller's own child.",
+        "operationId": "child_homework_family_children__child_id__homework_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "child_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Child Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyHomeworkOut"
+                  },
+                  "title": "Response Child Homework Family Children  Child Id  Homework Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Child Homework",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
     "/family/children/{child_id}/password": {
       "put": {
         "description": "Give the child a new password (for a forgotten one).",
@@ -23522,6 +24254,444 @@
         "summary": "Healthz",
         "tags": [
           "health"
+        ]
+      }
+    },
+    "/homework-files/{file_id}": {
+      "delete": {
+        "description": "Take one of the caller's own files off.",
+        "operationId": "remove_homework_file_homework_files__file_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyHomeworkDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Remove Homework File",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
+    "/homework-files/{file_id}/download": {
+      "get": {
+        "description": "A short-lived download address, for the file's student and the group's staff.",
+        "operationId": "download_homework_file_homework_files__file_id__download_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "file_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "File Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/DownloadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Download Homework File",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
+    "/homework-works/{work_id}/answer": {
+      "put": {
+        "description": "Accept one student's work or ask for another try, and email the student; audited.",
+        "operationId": "answer_work_homework_works__work_id__answer_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "work_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Work Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/edurima__modules__homework__schemas__AnswerIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Answer Work",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
+    "/homework/{homework_id}": {
+      "delete": {
+        "description": "Take back homework nobody worked on yet; audited.",
+        "operationId": "delete_homework_homework__homework_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "homework_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Homework Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/HomeworkOut"
+                  },
+                  "title": "Response Delete Homework Homework  Homework Id  Delete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Delete Homework",
+        "tags": [
+          "homework"
+        ]
+      },
+      "get": {
+        "description": "One homework with the caller's own work.",
+        "operationId": "open_homework_homework__homework_id__get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "homework_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Homework Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyHomeworkDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Open Homework",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
+    "/homework/{homework_id}/files": {
+      "post": {
+        "description": "Attach a finished upload; it can be opened after the virus scan.",
+        "operationId": "add_homework_file_homework__homework_id__files_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "homework_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Homework Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/FileIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyHomeworkDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Add Homework File",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
+    "/homework/{homework_id}/files/upload": {
+      "post": {
+        "description": "A signed upload address for one file.",
+        "operationId": "start_homework_file_homework__homework_id__files_upload_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "homework_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Homework Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/UploadIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/edurima__modules__homework__schemas__UploadOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Start Homework File",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
+    "/homework/{homework_id}/work": {
+      "put": {
+        "description": "Hand in, or replace what was handed in and not answered yet.",
+        "operationId": "hand_in_homework__homework_id__work_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "homework_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Homework Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/WorkIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/MyHomeworkDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Hand In",
+        "tags": [
+          "homework"
+        ]
+      }
+    },
+    "/homework/{homework_id}/works": {
+      "get": {
+        "description": "Everything handed in for one homework, and who is missing.",
+        "operationId": "homework_works_homework__homework_id__works_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "homework_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Homework Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/WorksOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Homework Works",
+        "tags": [
+          "homework"
         ]
       }
     },
@@ -24515,6 +25685,32 @@
         "summary": "Request Handover",
         "tags": [
           "family"
+        ]
+      }
+    },
+    "/me/homework": {
+      "get": {
+        "description": "Homework of the caller's groups, the nearest last day first.",
+        "operationId": "my_homework_me_homework_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/MyHomeworkOut"
+                  },
+                  "title": "Response My Homework Me Homework Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Homework",
+        "tags": [
+          "homework"
         ]
       }
     },

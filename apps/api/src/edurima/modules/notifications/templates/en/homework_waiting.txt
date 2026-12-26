@@ -1,0 +1,11 @@
+Hi {{ name }},
+
+Students handed in homework and wait for your answer:
+
+{% for group, count in rows %}
+{{ group }}: {{ count }}
+{% endfor %}
+
+Open my groups: {{ link }}
+
+You get this email once a day while work is waiting.

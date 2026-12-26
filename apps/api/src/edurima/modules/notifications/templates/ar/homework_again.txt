@@ -1,0 +1,15 @@
+أهلًا {{ name }}،
+
+قرأ المدرّب {% if student %}واجب {{ student }}{% else %}واجبك{% endif %} {{ title }} ويطلب محاولة أخرى. {% if student %}يمكن تسليمه مرة أخرى من حساب الطالب.{% else %}عدّله ثم سلّمه مرة أخرى، حتى بعد آخر يوم.{% endif %}
+{% if lines %}
+كتب المدرّب:
+
+{% for line in lines %}
+{{ line }}
+{% endfor %}
+{% endif %}
+
+الدورة: {{ course_title }}
+المجموعة: {{ cohort_name }}
+
+{% if student %}افتح صفحة الأسرة{% else %}افتح الواجب{% endif %}: {{ link }}

@@ -1,6 +1,6 @@
 /**
  * One child's progress, for their guardian (#378): the next lecture, attendance
- * of every lecture, recorded courses, exercises and points. Somebody else's
+ * of every lecture, homework (#456), recorded courses, exercises and points. Somebody else's
  * child is a 404: the API decides.
  */
 import type { Metadata } from "next";
@@ -10,6 +10,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { NextLecture } from "@/components/family/next-lecture";
+import { HomeworkList } from "@/components/homework/homework-list";
 import { CourseProgress } from "@/components/learning/course-progress";
 import { ButtonLink } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -17,6 +18,7 @@ import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
 import { attendanceOf, type StudentReport } from "@/lib/family";
 import { getChildProgress } from "@/lib/family-server";
+import { getChildHomework } from "@/lib/homework";
 import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 
@@ -97,7 +99,11 @@ async function Report({ locale, params }: { locale: Locale; params: Props["param
   await connection();
   const { childId } = await params;
   await requireUser(locale, `/${locale}/family/${childId}`);
-  const [t, result] = await Promise.all([getDictionary(locale), getChildProgress(childId)]);
+  const [t, result, homework] = await Promise.all([
+    getDictionary(locale),
+    getChildProgress(childId),
+    getChildHomework(childId),
+  ]);
   const p = t.progress;
   if (!result.ok) {
     if (result.reason === "missing") notFound();
@@ -164,6 +170,13 @@ async function Report({ locale, params }: { locale: Locale; params: Props["param
               <GroupCard key={group.id} group={group} locale={locale} t={t} />
             ))}
           </div>
+        </section>
+      )}
+
+      {homework.length > 0 && (
+        <section>
+          <h2 className={h2}>{t.homework.title}</h2>
+          <HomeworkList homework={homework} linked={false} locale={locale} t={t.homework} />
         </section>
       )}
 

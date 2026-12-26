@@ -1,0 +1,9 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}واجب جديد{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>{% if student %}لدى {{ student }} واجب جديد{% else %}لديك واجب جديد{% endif %}: <strong>{{ title }}</strong>. {% if student %}يُسلَّم الواجب من حساب الطالب نفسه، من صفحة «تعلّمي».{% else %}يمكنك تسليم نص أو روابط أو ملفات حتى نهاية آخر يوم.{% endif %}</p>
+{{ facts([("الدورة", course_title), ("المجموعة", cohort_name), ("آخر يوم", last_day)]) }}
+{% if student %}{{ button(link, "افتح صفحة الأسرة") }}{% else %}{{ button(link, "افتح الواجب") }}{% endif %}
+{% endblock %}

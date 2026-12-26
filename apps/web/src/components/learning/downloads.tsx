@@ -1,6 +1,6 @@
 "use client";
 /**
- * Files of a lesson (#15) or of a live lecture (#424). A download address works for minutes, so it is
+ * Files of a lesson (#15), of a live lecture (#424) or of homework (#456). A download address works for minutes, so it is
  * asked for at the click, not when the page loads.
  */
 import { useState } from "react";
@@ -13,6 +13,16 @@ import type { components } from "@/lib/api/schema";
 import { cn } from "@/lib/cn";
 import { formatBytes, interpolate } from "@/lib/format";
 
+/** Ask for the address of one file. */
+function address(of: "lesson" | "lecture" | "homework", id: string) {
+  const file = { params: { path: { file_id: id } } };
+  if (of === "lecture") return api.GET("/session-files/{file_id}/download", file);
+  if (of === "homework") return api.GET("/homework-files/{file_id}/download", file);
+  return api.GET("/attachments/{attachment_id}/download", {
+    params: { path: { attachment_id: id } },
+  });
+}
+
 export function Downloads({
   files,
   of,
@@ -21,7 +31,7 @@ export function Downloads({
   t,
 }: {
   files: components["schemas"]["AttachmentOut"][];
-  of: "lesson" | "lecture";
+  of: "lesson" | "lecture" | "homework";
   /** Without the heading, inside a list of lectures. */
   compact?: boolean;
   locale: Locale;
@@ -32,13 +42,7 @@ export function Downloads({
   async function download(id: string) {
     setFailed(false);
     try {
-      const { data } = await withRefresh(() =>
-        of === "lesson"
-          ? api.GET("/attachments/{attachment_id}/download", {
-              params: { path: { attachment_id: id } },
-            })
-          : api.GET("/session-files/{file_id}/download", { params: { path: { file_id: id } } }),
-      );
+      const { data } = await withRefresh(() => address(of, id));
       // Storage answers with "attachment", so the page stays where it is.
       if (data) window.location.assign(data.url);
       else setFailed(true);

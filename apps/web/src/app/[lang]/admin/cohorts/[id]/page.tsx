@@ -14,11 +14,13 @@ import { CohortStatusBadge } from "@/components/admin/cohort-status-badge";
 import { CopyCohort } from "@/components/admin/copy-cohort";
 import { Instructors } from "@/components/admin/instructors";
 import { Lectures } from "@/components/admin/lectures";
+import { GiveHomework } from "@/components/homework/give-homework";
 import { WriteToGroup } from "@/components/teaching/write-to-group";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { getCohort, listCourses } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
+import { getGroupHomework } from "@/lib/homework";
 import { getGroupMessages } from "@/lib/teaching";
 
 type Params = PageProps<"/[lang]/admin/cohorts/[id]">["params"];
@@ -35,11 +37,12 @@ async function EditCohort({ params }: { params: Params }) {
   const { lang, id } = await params;
   if (!isLocale(lang)) notFound();
   const locale: Locale = lang;
-  const [t, result, courses, messages] = await Promise.all([
+  const [t, result, courses, messages, homework] = await Promise.all([
     getDictionary(locale),
     getCohort(id),
     listCourses(),
     getGroupMessages(id),
+    getGroupHomework(id),
   ]);
   const a = t.adminCohorts;
   if (!result.ok && result.reason === "missing") notFound();
@@ -116,6 +119,23 @@ async function EditCohort({ params }: { params: Params }) {
             />
           ) : (
             <p className="text-ink-muted">{t.groupMessages.unavailable}</p>
+          )}
+        </section>
+      )}
+
+      {/* Homework of the group (#456). */}
+      {c.status !== "draft" && c.status !== "cancelled" && (
+        <section className="max-w-3xl">
+          <h2 className="font-display mb-4 text-xl font-bold">{t.homework.give}</h2>
+          {homework ? (
+            <GiveHomework
+              cohortId={c.id}
+              initial={homework}
+              locale={locale}
+              t={{ homework: t.homework, errors: t.errors }}
+            />
+          ) : (
+            <p className="text-ink-muted">{t.homework.unavailable}</p>
           )}
         </section>
       )}

@@ -1,7 +1,7 @@
 "use client";
 /**
  * Files with something staff manage: a lesson (#15), a project (#385) or a live
- * lecture (#424).
+ * lecture (#424). Students use it for the files of their homework (#456).
  *
  * The file goes straight to private storage with a signed address; the API
  * checks the type and size before signing, and the size again after.
@@ -34,6 +34,7 @@ export function FileList({
   files,
   onChange,
   calls,
+  note,
   locale,
   t,
 }: {
@@ -41,6 +42,8 @@ export function FileList({
   files: StoredFile[];
   onChange: (files: StoredFile[]) => void;
   calls: FileCalls;
+  /** A word next to a file, for example that it is still being checked. */
+  note?: (file: StoredFile) => string | null;
   locale: Locale;
   t: Pick<Dictionary, "adminFiles" | "errors">;
 }) {
@@ -110,7 +113,9 @@ export function FileList({
               ) : (
                 <bdi>{f.name}</bdi>
               )}{" "}
-              <span className="text-ink-muted">{formatBytes(f.bytes, locale)}</span>
+              <span className="text-ink-muted">
+                {[formatBytes(f.bytes, locale), note?.(f)].filter(Boolean).join(" · ")}
+              </span>
             </span>
             {removing === f.id ? (
               <span className="flex items-center gap-2">

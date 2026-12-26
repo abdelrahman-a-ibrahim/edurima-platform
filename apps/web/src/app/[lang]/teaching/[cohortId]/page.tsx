@@ -1,7 +1,7 @@
 /**
  * One group, for its instructor: its lectures with their files (#424) and what
  * the students said about them (#437),
- * messages to its students (#433), its exercises and its students in numbers (#405).
+ * messages to its students (#433), its homework (#456), its exercises and its students in numbers (#405).
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,12 +9,14 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { GiveHomework } from "@/components/homework/give-homework";
 import { LectureFeedback } from "@/components/teaching/lecture-feedback";
 import { LectureFiles } from "@/components/teaching/lecture-files";
 import { WriteToGroup } from "@/components/teaching/write-to-group";
 import { isLocale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
 import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
+import { getGroupHomework } from "@/lib/homework";
 import { getMyCohorts } from "@/lib/learning";
 import { requireUser } from "@/lib/session";
 import { getGroupFeedback, getGroupResults } from "@/lib/teaching";
@@ -50,11 +52,12 @@ async function Group({ params }: Props) {
   if (!isLocale(lang)) notFound();
   const here = `/${lang}/teaching/${cohortId}`;
   await requireUser(lang, here);
-  const [t, result, mine, feedback] = await Promise.all([
+  const [t, result, mine, feedback, homework] = await Promise.all([
     getDictionary(lang),
     getGroupResults(cohortId),
     getMyCohorts(),
     getGroupFeedback(cohortId),
+    getGroupHomework(cohortId),
   ]);
   const g = t.teaching;
   if (!result.ok && result.reason === "missing") notFound();
@@ -123,6 +126,21 @@ async function Group({ params }: Props) {
           />
         </section>
       )}
+
+      {/* Homework: give it, and read what came in (#456). */}
+      <section id="homework" className="scroll-mt-24">
+        <h2 className="font-display mb-3 text-2xl font-bold">{t.homework.give}</h2>
+        {homework ? (
+          <GiveHomework
+            cohortId={cohortId}
+            initial={homework}
+            locale={lang}
+            t={{ homework: t.homework, errors: t.errors }}
+          />
+        ) : (
+          <p className="text-ink-muted">{t.homework.unavailable}</p>
+        )}
+      </section>
 
       {/* Exercises: how many of the group tried and solved each one. */}
       <section>
