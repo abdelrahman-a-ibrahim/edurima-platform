@@ -69,9 +69,19 @@ describe("staticSecurityHeaders", () => {
     );
   });
 
-  it("delegates camera and microphone only to the Jitsi room", () => {
-    const policy = permissionsPolicy("meet.edurima.com");
-    expect(policy).toContain('camera=(self "https://meet.edurima.com")');
-    expect(policy).toContain("geolocation=()");
+  it("gives camera and microphone to the lecture and the device check only", () => {
+    const jitsi = '"https://meet.edurima.com"';
+    const live = permissionsPolicy("meet.edurima.com", "live");
+    expect(live).toContain(`camera=(self ${jitsi})`);
+    expect(live).toContain(`display-capture=(self ${jitsi})`);
+    const check = permissionsPolicy("meet.edurima.com", "device-check");
+    expect(check).toContain("camera=(self), microphone=(self), display-capture=()");
+    for (const section of ["", "dashboard", "courses", "community"]) {
+      const other = permissionsPolicy("meet.edurima.com", section);
+      expect(other).toContain("camera=(), microphone=(), display-capture=()");
+      // Videos and games still open in full screen.
+      expect(other).toContain("fullscreen=(self");
+      expect(other).toContain("geolocation=()");
+    }
   });
 });

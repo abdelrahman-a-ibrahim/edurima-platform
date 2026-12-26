@@ -3147,5 +3147,53 @@
     "publish": "Publish this version",
     "refuse": "Don't publish",
     "takeDown": "Take off the site"
+  },
+  "deviceCheck": {
+    "title": "Check your devices",
+    "link": "Try your sound, microphone and camera",
+    "body": "Do this once before your first lecture, on the device and the network you will use then.",
+    "private": "Nothing is recorded or sent. Your voice and picture stay in this browser.",
+    "yes": "Yes",
+    "no": "No",
+    "stop": "Stop",
+    "asking": "Waiting for your permission…",
+    "sound": "Sound",
+    "soundBody": "Plays two short notes: first left, then right.",
+    "soundPlay": "Play the sound",
+    "soundAsk": "Did you hear it?",
+    "soundYes": "Your sound works.",
+    "soundNo": "Turn the volume up, check that headphones are connected, and choose the right speaker in the sound settings of your device. Then play it again.",
+    "mic": "Microphone",
+    "micBody": "Speak normally and watch the bar move.",
+    "micStart": "Try the microphone",
+    "micChoose": "Microphone to use",
+    "micSpeak": "It is on. Say something.",
+    "micHeard": "Your microphone works.",
+    "micSilent": "It is on, but we hear nothing. Check the mute button on your headset, choose another microphone, or turn its volume up in your device's settings.",
+    "camera": "Camera",
+    "cameraBody": "Only you see the picture. You can keep your camera off in every lecture.",
+    "cameraStart": "Try the camera",
+    "cameraChoose": "Camera to use",
+    "cameraPreview": "Your camera's picture",
+    "cameraWorks": "Your camera works.",
+    "connection": "Connection",
+    "connectionBody": "Asks the lecture server for an answer a few times.",
+    "connectionStart": "Check the connection",
+    "connectionBusy": "Checking…",
+    "connectionResults": {
+      "good": "The lecture server answers quickly ({ms} ms). Some company networks still block sound and picture; if that happens in the lecture, switch to another network.",
+      "slow": "The lecture server answers slowly ({ms} ms). Move closer to your router, stop downloads, or try another network.",
+      "blocked": "The lecture server answers, but this network blocks the lasting connection a lecture needs. Switch off your VPN, or use another network such as your phone's.",
+      "unreachable": "We can't reach the lecture server. Switch off your VPN or ad blocker, or try another network. If it stays like this, write to us."
+    },
+    "problems": {
+      "denied": "Your browser refused. Choose the small icon next to the address, allow it for this site, and try again.",
+      "missing": "No device found. Connect one and try again.",
+      "busy": "Another program is using it. Close other meeting programs and try again.",
+      "unsupported": "This browser can't do this. Open the page in Chrome, Edge, Firefox or Safari, not inside another app.",
+      "other": "It didn't start. Reload the page and try again, or restart your device."
+    },
+    "still": "Something still doesn't work?",
+    "ask": "Write to us"
   }
 }

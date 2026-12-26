@@ -8,8 +8,9 @@
  *    real HTTP redirect (lib/session-gate.ts says why).
  * 3. Content-Security-Policy (#120): a fresh nonce per request. Next.js reads
  *    it from the request's CSP header and stamps it on its own scripts.
- * 4. Permissions-Policy (#58): names this environment's Jitsi host, so it is
- *    set here at runtime rather than baked into next.config at build time.
+ * 4. Permissions-Policy (#58, #467): camera and microphone for the lecture and the
+ *    device check only. It names this environment's Jitsi host, so it is set here
+ *    at runtime rather than baked into next.config at build time.
  */
 import { type NextRequest, NextResponse } from "next/server";
 
@@ -22,13 +23,12 @@ import { jitsiDomain, publicApiUrl, storageOrigin } from "./lib/runtime-config";
 const API_ORIGIN = publicApiUrl();
 const JITSI_DOMAIN = jitsiDomain();
 const STORAGE_ORIGIN = storageOrigin();
-const PERMISSIONS_POLICY = permissionsPolicy(JITSI_DOMAIN);
 const IS_DEV = process.env.NODE_ENV === "development";
 
 export function proxy(request: NextRequest) {
   const { pathname } = request.nextUrl;
   // Not localised yet: redirect to /ar/... or /en/... (the target gets its CSP).
-  const first = pathname.split("/")[1] ?? "";
+  const [, first = "", section = ""] = pathname.split("/");
   if (!isLocale(first)) {
     // Choose the locale: saved preference, then browser languages.
     const saved = request.cookies.get(LOCALE_COOKIE)?.value;
@@ -60,8 +60,8 @@ export function proxy(request: NextRequest) {
   requestHeaders.set("Content-Security-Policy", csp);
   const response = NextResponse.next({ request: { headers: requestHeaders } });
   response.headers.set("Content-Security-Policy", csp);
-  // Camera and microphone only for the Jitsi room of this environment.
-  response.headers.set("Permissions-Policy", PERMISSIONS_POLICY);
+  // Camera and microphone only for the lecture and the device check.
+  response.headers.set("Permissions-Policy", permissionsPolicy(JITSI_DOMAIN, section));
   return response;
 }
 

@@ -6,5 +6,6 @@
 <p>محاضرتك المباشرة <strong>{{ session_title }}</strong> {{ day }}.</p>
 {{ facts([("الموعد", starts_local), ("الدورة", course_title), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts)]) }}
 {{ button(link, "افتح «تعلّمي»") }}
+<p>أول محاضرة لك؟ <a href="{{ check_link }}" style="color:#0956ff;">جرّب الصوت والميكروفون والكاميرا</a>.</p>
 <p style="font-size:13px;color:#5b6b80;">يظهر زر الانضمام قبل البداية بـ 15 دقيقة.</p>
 {% endblock %}

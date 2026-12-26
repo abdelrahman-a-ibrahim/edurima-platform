@@ -60,6 +60,15 @@ export const helpEn: HelpTopic[] = [
         link: { href: "/dashboard", label: "My learning" },
       },
       {
+        id: "microphone-camera",
+        question: "Will my microphone and camera work?",
+        answer: [
+          "Try them before the lecture, on the device and the network you will use. The page plays a sound, shows whether we hear you, shows your camera and checks the way to the lecture server. Nothing is recorded or sent.",
+          "Nobody hears or sees you? Look for the small camera or lock next to the address in your browser and allow both. Close other programs that use them. If the lecture page doesn't open on a company network, try your phone's connection.",
+        ],
+        link: { href: "/device-check", label: "Check my devices", fullLoad: true },
+      },
+      {
         id: "recordings",
         question: "I missed a lecture. Can I watch it later?",
         answer: [

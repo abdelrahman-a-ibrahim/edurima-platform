@@ -11,7 +11,12 @@ export type HelpItem = {
   /** Paragraphs. */
   answer: string[];
   /** A page of this site, without the language. */
-  link?: { href: string; label: string };
+  link?: {
+    href: string;
+    label: string;
+    /** Load the page in full: the browser allows the camera per loaded page (#467). */
+    fullLoad?: boolean;
+  };
 };
 
 export type HelpTopic = { id: string; title: string; items: HelpItem[] };

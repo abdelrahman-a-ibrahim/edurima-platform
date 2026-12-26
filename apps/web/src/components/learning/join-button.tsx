@@ -3,7 +3,7 @@
  * (`join_available`, opens shortly before the start and stays open until the
  * instructor ends the lecture); otherwise a disabled pill says why.
  */
-import { ButtonLink, buttonClass } from "@/components/ui/button";
+import { buttonClass } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import type { MySession } from "@/lib/learning";
@@ -21,14 +21,14 @@ export function JoinButton({
 }) {
   if (session.join_available) {
     return (
+      // A plain link: only a full page load allows the camera there (lib/csp.ts).
       // The big version sits on the blue "next lecture" card, so it is white.
-      <ButtonLink
+      <a
         href={`/${locale}/live/${session.id}`}
-        variant={big ? "secondary" : "primary"}
-        className={big ? "px-8 py-3 text-lg" : ""}
+        className={buttonClass(big ? "secondary" : "primary", big ? "px-8 py-3 text-lg" : "")}
       >
         {t.learning.join}
-      </ButtonLink>
+      </a>
     );
   }
   const reason =
