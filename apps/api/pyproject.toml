@@ -405,6 +405,11 @@ ignore_imports = [
     # lectures, lessons and exercises report what was finished.
     "edurima.modules.points.service -> edurima.modules.auth.managed",
     "edurima.modules.points.service -> edurima.modules.family.service",
+    # The team's inbox is set in the admin panel (#474).
+    "edurima.modules.notifications.admin_router -> edurima.modules.admin.service",
+    "edurima.modules.notifications.admin_router -> edurima.modules.auth.deps",
+    "edurima.modules.billing.service -> edurima.modules.notifications.team",
+    "edurima.modules.reports.team -> edurima.modules.notifications.team",
     "edurima.modules.points.router -> edurima.modules.admin.service",
     "edurima.modules.points.router -> edurima.modules.auth.deps",
     "edurima.modules.points.router -> edurima.modules.auth.managed",

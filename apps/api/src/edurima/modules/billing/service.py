@@ -23,7 +23,7 @@ from uuid import UUID
 from sqlalchemy import ColumnElement, and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from edurima.core.config import Settings, get_settings
+from edurima.core.config import Settings
 from edurima.core.errors import AppError, BadRequestError, ConflictError, NotFoundError
 from edurima.core.logging import get_logger
 from edurima.core.queue.jobs import enqueue_job
@@ -38,6 +38,7 @@ from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.providers.registry import get_provider
 from edurima.modules.billing.state import check_transition
 from edurima.modules.family.places import student_for
+from edurima.modules.notifications.team import get_locale
 
 log = get_logger(__name__)
 
@@ -460,7 +461,7 @@ async def tell_team(session: AsyncSession, order: Order) -> None:
     Once per order: a new reference or a second screenshot is the same payment.
     The email names no student and no reference; those stay behind the admin login.
     """
-    locale = get_settings().team_locale
+    locale = await get_locale(session)
     item = (await items.describe_orders(session, [order])).get(order.id)
     await enqueue_job(
         session,

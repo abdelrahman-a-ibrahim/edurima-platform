@@ -17,6 +17,7 @@ import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import {
+  getTeamInbox,
   listCaptureReviews,
   listCohorts,
   listCommunityReports,
@@ -164,7 +165,23 @@ function Cards({
 
 /** Cards with their numbers (request-time data). */
 async function LiveCards({ locale, t }: { locale: Locale; t: Dictionary }) {
-  return <Cards locale={locale} t={t} numbers={await stats(locale, t)} />;
+  const [numbers, inbox] = await Promise.all([stats(locale, t), getTeamInbox()]);
+  const missing = inbox.ok && !inbox.data.email;
+  const settings = inbox.ok ? (missing ? t.admin.settingsUnset : t.admin.settingsSet) : null;
+  return (
+    <>
+      {/* Payments wait unnoticed while the team has no address (#474). */}
+      {missing && (
+        <p className="border-sun bg-surface mt-6 rounded-2xl border-2 p-4 text-sm">
+          {t.admin.inboxMissing}{" "}
+          <Link href={`/${locale}/admin/settings`} className="text-accent font-semibold underline">
+            {t.admin.inboxMissingLink}
+          </Link>
+        </p>
+      )}
+      <Cards locale={locale} t={t} numbers={{ ...numbers, settings }} />
+    </>
+  );
 }
 
 export default async function AdminHome({ params }: PageProps<"/[lang]/admin">) {

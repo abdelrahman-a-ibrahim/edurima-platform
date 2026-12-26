@@ -1,0 +1,8 @@
+An admin set this address for the emails of Edurima's team. From now on it gets:
+
+- Payments that wait for confirmation
+- Requests for training, and questions from the help page
+- A morning summary of everything that waits
+
+To use another address, change it in the admin panel:
+{{ link }}

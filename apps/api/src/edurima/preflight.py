@@ -41,6 +41,7 @@ from edurima.core.storage import create_storage
 from edurima.core.tenancy import reset_current_tenant, set_current_tenant
 from edurima.modules.auth.models import User
 from edurima.modules.cohorts.models import Cohort
+from edurima.modules.notifications.models import TeamInbox
 
 # "fail" stops the launch; "warn" is a choice somebody should have made on purpose.
 Status = Literal["ok", "warn", "fail"]
@@ -112,12 +113,6 @@ def check_settings(settings: Settings) -> list[Finding]:
             "Google sign-in is off",
             otherwise="warn",
         ),
-        expect(
-            bool(settings.team_email),
-            "payments to confirm and requests go to our inbox",
-            "TEAM_EMAIL is not set: nobody hears about payments to confirm or requests",
-            otherwise="warn",
-        ),
     ]
 
 
@@ -184,10 +179,17 @@ async def check_people_and_courses(sessions: Sessions) -> list[Finding]:
             )
             or 0
         )
+        inbox = await session.scalar(select(TeamInbox.id).limit(1))
     return [
         expect(bool(admins), f"{len(admins)} admin(s)", "no active admin account"),
         expect(all(admins), "every admin has two-step login", "an admin has no two-step login"),
         expect(on_sale > 0, f"{on_sale} group(s) on sale", "no coming group is open for booking"),
+        expect(
+            inbox is not None,
+            "the team has an inbox",
+            "no team email in the admin settings: nobody hears about payments or requests",
+            otherwise="warn",
+        ),
     ]
 
 

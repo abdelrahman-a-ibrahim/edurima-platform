@@ -188,6 +188,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Your order {order_number} was refunded or changed",
         "ar": "طلبك {order_number}: استرداد أو تغيير",
     },
+    "team_inbox_set": {
+        "en": "This address now gets Edurima's team emails",
+        "ar": "هذا العنوان يستقبل الآن رسائل فريق إديوريما",
+    },
     "password_changed": {
         "en": "Your Edurima password was changed",
         "ar": "تم تغيير كلمة مرور حسابك على إديوريما",

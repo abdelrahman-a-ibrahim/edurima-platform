@@ -36,8 +36,6 @@ The API accepts any kind from any organisation; the page decides what it offers.
 ## Configuration
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `TEAM_EMAIL` | unset | Inbox that receives new requests (read by the worker). Unset: no email, requests are only in the admin panel |
-| `TEAM_LOCALE` | `ar` | Language of that email |
 | `RETENTION_LEADS_DAYS` | `365` | Days to keep requests |
 
 ## How to test

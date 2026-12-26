@@ -14291,6 +14291,57 @@
         "title": "TaughtOut",
         "type": "object"
       },
+      "TeamInboxIn": {
+        "description": "The address and the language of the emails.",
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Locale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "locale"
+        ],
+        "title": "TeamInboxIn",
+        "type": "object"
+      },
+      "TeamInboxOut": {
+        "description": "What is set; ``email`` is null while nobody set it.",
+        "properties": {
+          "email": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Email"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "locale"
+        ],
+        "title": "TeamInboxOut",
+        "type": "object"
+      },
       "ToReturnOut": {
         "description": "A paid place: refund it, or move the student to another group.",
         "properties": {
@@ -15659,7 +15710,8 @@
                     "agreement",
                     "project",
                     "sales",
-                    "launch"
+                    "launch",
+                    "team_inbox"
                   ],
                   "type": "string"
                 },
@@ -21005,6 +21057,81 @@
           }
         },
         "summary": "Admin Start Recording Upload",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/team-inbox": {
+      "delete": {
+        "description": "Stop the team's emails; everything still shows in the admin panel. Audited.",
+        "operationId": "remove_team_inbox_admin_team_inbox_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Remove Team Inbox",
+        "tags": [
+          "admin"
+        ]
+      },
+      "get": {
+        "description": "Where the team's emails go now.",
+        "operationId": "read_team_inbox_admin_team_inbox_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Team Inbox",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Set or change it; the new address gets an email at once. A change is audited.",
+        "operationId": "set_team_inbox_admin_team_inbox_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeamInboxIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeamInboxOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Set Team Inbox",
         "tags": [
           "admin"
         ]

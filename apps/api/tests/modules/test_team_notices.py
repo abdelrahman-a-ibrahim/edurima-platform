@@ -4,18 +4,19 @@ import asyncio
 from collections.abc import Iterator
 from datetime import UTC, datetime, timedelta
 from typing import Any
-from uuid import UUID
+from uuid import UUID, uuid4
 
 import pytest
 from sqlalchemy import delete, select, update
 
-from edurima.core.config import Settings, get_settings
+from edurima.core.config import Settings
 from edurima.core.queue.models import Job
 from edurima.core.queue.registry import JobContext
 from edurima.modules.billing.models import Order
 from edurima.modules.billing.service import order_number
 from edurima.modules.notifications import handlers
 from edurima.modules.notifications.mailer import MemoryMailer
+from edurima.modules.notifications.models import TeamInbox
 from edurima.modules.reports import team
 from tests.conftest import requires_db
 from tests.modules.test_billing import _db, app_settings  # noqa: F401
@@ -51,16 +52,22 @@ def _refer(shop: Shop, reference: str = REFERENCE) -> None:
     assert r.status_code == 200, r.text
 
 
+def _use(monkeypatch: pytest.MonkeyPatch, inbox: TeamInbox | None) -> None:
+    """Pretend an admin set this inbox: the real row belongs to every test file at once."""
+
+    async def get_inbox(_: Any) -> TeamInbox | None:
+        return inbox
+
+    monkeypatch.setattr(handlers, "get_inbox", get_inbox)
+    monkeypatch.setattr(team, "get_inbox", get_inbox)
+
+
 @pytest.fixture
 def inbox(monkeypatch: pytest.MonkeyPatch) -> MemoryMailer:
     """The team's inbox; the emails are in English."""
     mailer = MemoryMailer()
     monkeypatch.setattr(handlers, "get_mailer", lambda: mailer)
-    settings = get_settings().model_copy(
-        update={"team_email": "team@edurima.example", "team_locale": "en"}
-    )
-    monkeypatch.setattr(handlers, "get_settings", lambda: settings)
-    monkeypatch.setattr(team, "get_settings", lambda: settings)
+    _use(monkeypatch, TeamInbox(email="team@edurima.example", locale="en"))
     return mailer
 
 
@@ -72,7 +79,7 @@ def test_one_email_per_order_without_the_student(shop: Shop, inbox: MemoryMailer
     shop.scan(shop.upload())
     [mail] = _queued(shop.order_id)
 
-    ctx: JobContext = None  # type: ignore[assignment]
+    ctx = JobContext(job_id=uuid4(), tenant_id=None, attempt=1, session=None)  # type: ignore[arg-type]
     asyncio.run(handlers.send_payment_waiting(ctx, mail))
     [message] = inbox.sent
     assert message.to == "team@edurima.example"
@@ -131,7 +138,7 @@ def test_the_morning_email(shop: Shop, inbox: MemoryMailer) -> None:
     [payload] = digests()
     assert payload["counts"]["payments"] >= 1
 
-    ctx: JobContext = None  # type: ignore[assignment]
+    ctx = JobContext(job_id=uuid4(), tenant_id=None, attempt=1, session=None)  # type: ignore[arg-type]
     asyncio.run(handlers.send_team_digest(ctx, {"counts": {"payments": 2, "reviews": 1}}))
     [message] = inbox.sent
     assert message.subject == "Waiting for you today: 3"
@@ -149,11 +156,9 @@ def test_silence(monkeypatch: pytest.MonkeyPatch, inbox: MemoryMailer) -> None:
     monkeypatch.setattr(team, "waiting", nothing)
     assert _db(lambda s: team.queue_digest(s, morning)) == 0
     # No inbox: nothing is queued or sent, and nothing fails.
-    settings = get_settings().model_copy(update={"team_email": None})
-    monkeypatch.setattr(team, "get_settings", lambda: settings)
-    monkeypatch.setattr(handlers, "get_settings", lambda: settings)
+    _use(monkeypatch, None)
     assert _db(lambda s: team.queue_digest(s, morning)) == 0
-    ctx: JobContext = None  # type: ignore[assignment]
+    ctx = JobContext(job_id=uuid4(), tenant_id=None, attempt=1, session=None)  # type: ignore[arg-type]
     asyncio.run(handlers.send_payment_waiting(ctx, {}))
     asyncio.run(handlers.send_team_digest(ctx, {}))
     assert inbox.sent == []

@@ -18,7 +18,7 @@ These wait for other companies, so they come first. Nothing here can be hurried 
 ## 2. Production settings (by 10 January)
 - [ ] `INSTAPAY_HANDLE` in `infra/k8s/values/prod/api.yaml` is **our** address. Without it production refuses InstaPay orders. Send a small amount to it from another phone and see it arrive
 - [ ] `STORAGE_ORIGIN` in `infra/k8s/values/prod/web.yaml` is the bucket's address. Without it browsers refuse to play recordings
-- [ ] `TEAM_EMAIL` is set: without it nobody hears about payments to confirm, requests or questions
+- [ ] The team's email is set in the admin panel, under Settings, and its test email arrived: without it nobody hears about payments to confirm, requests or questions
 - [ ] The Secret `edurima-api` is sealed for `prod` with new values, none copied from staging ([sealed-secrets](../../infra/k8s/platform/sealed-secrets/README.md))
 - [ ] The backup of the sealed-secrets keys is in the password manager
 

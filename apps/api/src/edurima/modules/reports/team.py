@@ -5,7 +5,6 @@ from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from edurima.core.config import get_settings
 from edurima.core.queue.jobs import enqueue_job
 from edurima.core.tenancy import current_tenant
 from edurima.modules.billing import cancellations
@@ -13,6 +12,7 @@ from edurima.modules.billing import service as billing
 from edurima.modules.community import moderation
 from edurima.modules.instructors import service as instructors
 from edurima.modules.leads import service as leads
+from edurima.modules.notifications.team import get_inbox
 from edurima.modules.reviews import service as reviews
 
 EMAIL_JOB = "notifications.send_team_digest"
@@ -42,7 +42,7 @@ async def waiting(session: AsyncSession) -> dict[str, int]:
 async def queue_digest(session: AsyncSession, now: datetime | None = None) -> int:
     """Queue the email once in the morning; returns 1 when there is something to say."""
     now = (now or datetime.now(ZONE)).astimezone(ZONE)
-    if not get_settings().team_email or not FROM_HOUR <= now.hour < TO_HOUR:
+    if not FROM_HOUR <= now.hour < TO_HOUR or await get_inbox(session) is None:
         return 0
     counts = await waiting(session)
     if not counts:

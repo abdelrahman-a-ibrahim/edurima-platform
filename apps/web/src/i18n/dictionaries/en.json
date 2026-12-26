@@ -656,6 +656,12 @@
     "cohortsStat": "Open for booking: {n}",
     "couponsStat": "Active: {n}",
     "enrollmentsStat": "Lists and CSV per group",
+    "settings": "Settings",
+    "settingsBody": "The address that gets the team's emails, and their language.",
+    "settingsSet": "Team email is set",
+    "settingsUnset": "Team email is missing",
+    "inboxMissing": "No email address is set for the team, so nobody hears about payments and requests by email.",
+    "inboxMissingLink": "Set it now",
     "audit": "Audit log",
     "auditBody": "Who changed what, and when: payments, prices, cohorts and lectures.",
     "auditStat": "Every admin change, kept for good",
@@ -1139,6 +1145,31 @@
     "emailSubmit": "Send me the link",
     "emailSent": "If {email} has no Edurima account yet, a link is on its way. It works for 48 hours. We also told your address of today."
   },
+  "adminSettings": {
+    "title": "Settings",
+    "body": "What you can change by yourself, without a developer. It counts at once.",
+    "unavailable": "The settings couldn't load. Reload the page.",
+    "teamTitle": "The team's email",
+    "teamBody": "The platform writes to this address when something needs you:",
+    "teamGets": [
+      "A payment waits for confirmation",
+      "A request for training, or a question from the help page",
+      "Every morning: a summary of everything that waits"
+    ],
+    "none": "No address is set, so nobody gets these emails. Everything still shows in the admin panel.",
+    "email": "Email address",
+    "emailHint": "When you save, we send an email there. If it doesn't arrive, check the address and the spam folder.",
+    "emailWrong": "This doesn't look like an email address that works. Check it.",
+    "language": "Language of the emails",
+    "languages": { "ar": "العربية", "en": "English" },
+    "save": "Save and send a test email",
+    "saved": "Saved. We sent an email to {email}.",
+    "remove": "Stop these emails",
+    "removeConfirm": "Nobody will get these emails until you set an address again.",
+    "removeYes": "Yes, stop them",
+    "removed": "Stopped. No address is set now.",
+    "cancel": "Cancel"
+  },
   "adminAudit": {
     "title": "Audit log",
     "body": "Every change made from the admin panel, newest first. Entries can't be edited or deleted.",
@@ -1176,7 +1207,8 @@
       "launch": "Launches",
       "homework": "Homework",
       "review": "Reviews",
-      "instructor_profile": "Instructor profile"
+      "instructor_profile": "Instructor profile",
+      "team_inbox": "Settings"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -1261,6 +1293,8 @@
       "review_publish": "Published a review",
       "review_hide": "Hid a review",
       "cohort_cancel": "Cancelled a group",
+      "team_inbox_set": "Set the team's email address",
+      "team_inbox_remove": "Removed the team's email address",
       "instructor_profile_publish": "Published an instructor's profile",
       "instructor_profile_take_down": "Took down an instructor's profile"
     },
