@@ -14,11 +14,12 @@ import { CohortStatusBadge } from "@/components/admin/cohort-status-badge";
 import { CopyCohort } from "@/components/admin/copy-cohort";
 import { Instructors } from "@/components/admin/instructors";
 import { Lectures } from "@/components/admin/lectures";
+import { MoneyToReturn } from "@/components/admin/money-to-return";
 import { GiveHomework } from "@/components/homework/give-homework";
 import { WriteToGroup } from "@/components/teaching/write-to-group";
 import { isLocale, type Locale } from "@/i18n/config";
 import { getDictionary } from "@/i18n/get-dictionary";
-import { getCohort, listCourses } from "@/lib/admin";
+import { getCancellation, getCohort, listCourses } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
 import { getGroupHomework } from "@/lib/homework";
 import { getGroupMessages } from "@/lib/teaching";
@@ -48,8 +49,15 @@ async function EditCohort({ params }: { params: Params }) {
   if (!result.ok && result.reason === "missing") notFound();
   if (!result.ok || !courses.ok) return <p className="text-ink-muted">{a.unavailable}</p>;
   const c = result.data;
-  const text = { adminCohorts: a, adminFiles: t.adminFiles, errors: t.errors };
+  const text = {
+    adminCohorts: a,
+    adminFiles: t.adminFiles,
+    cancelGroup: t.cancelGroup,
+    errors: t.errors,
+  };
   const closed = c.status === "completed" || c.status === "cancelled";
+
+  const cancellation = c.status === "cancelled" ? await getCancellation(id) : null;
 
   return (
     <div className="flex flex-col gap-10">
@@ -68,17 +76,22 @@ async function EditCohort({ params }: { params: Params }) {
               taken: formatNumber(c.seats_taken, locale),
               limit: formatNumber(c.seat_limit, locale),
             })}
-            {" · "}
-            <Link
-              href={`/${locale}/courses/live/${c.slug}`}
-              target="_blank"
-              className="text-accent font-semibold"
-            >
-              {a.viewPage}
-            </Link>
+            {/* A cancelled group left the catalog. */}
+            {c.status !== "cancelled" && (
+              <>
+                {" · "}
+                <Link
+                  href={`/${locale}/courses/live/${c.slug}`}
+                  target="_blank"
+                  className="text-accent font-semibold"
+                >
+                  {a.viewPage}
+                </Link>
+              </>
+            )}
           </p>
         )}
-        <CohortStatusActions cohortId={c.id} status={c.status} t={text} />
+        <CohortStatusActions cohortId={c.id} status={c.status} locale={locale} t={text} />
         {/* Who completed the course (#425); a draft has no students. */}
         {c.status !== "draft" && (
           <Link
@@ -89,6 +102,19 @@ async function EditCohort({ params }: { params: Params }) {
           </Link>
         )}
       </header>
+
+      {/* A cancelled group: what is left to do for its students (#465). */}
+      {c.status === "cancelled" &&
+        (cancellation ? (
+          <MoneyToReturn
+            cancellation={cancellation}
+            groupName={locale === "ar" ? c.name_ar : c.name_en}
+            locale={locale}
+            t={{ adminOrders: t.adminOrders, cancelGroup: t.cancelGroup, errors: t.errors }}
+          />
+        ) : (
+          <p className="text-ink-muted">{t.cancelGroup.unavailable}</p>
+        ))}
 
       {/* Lectures first: they're what changes most. */}
       <section>

@@ -476,6 +476,11 @@ async def tell_team(session: AsyncSession, order: Order) -> None:
     )
 
 
+def transfer_sent() -> ColumnElement[bool]:
+    """Orders whose student sent a transfer reference or a screenshot."""
+    return or_(Order.customer_reference.is_not(None), Order.proof_status == "clean")
+
+
 async def count_waiting(session: AsyncSession, *, late_days: int) -> tuple[int, int]:
     """Payments the team has to check in this tenant (#464).
 
@@ -488,7 +493,7 @@ async def count_waiting(session: AsyncSession, *, late_days: int) -> tuple[int, 
         select(Order.status, func.count())
         .where(
             Order.tenant_id == current_tenant(),
-            or_(Order.customer_reference.is_not(None), Order.proof_status == "clean"),
+            transfer_sent(),
             or_(
                 Order.status == "pending",
                 and_(

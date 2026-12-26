@@ -73,6 +73,9 @@ class Cohort(IdMixin, TimestampMixin, TenantMixin, Base):
     # Optional price overrides; None means "use the course price".
     price_egp_minor: Mapped[int | None] = mapped_column(Integer)
     price_usd_minor: Mapped[int | None] = mapped_column(Integer)
+    # When the group was called off, and what its students were told (#465).
+    cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+    cancel_reason: Mapped[str | None] = mapped_column(Text)
 
 
 class CohortSession(IdMixin, TimestampMixin, TenantMixin, Base):

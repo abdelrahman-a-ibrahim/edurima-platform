@@ -209,7 +209,10 @@
     "forbidden_review_guardian": "Only an adult can write a review. For a child, the guardian does.",
     "forbidden_review_adult": "This student is 18 now and writes their own reviews.",
     "forbidden_review_unfinished": "You can write a review once the course is finished.",
-    "conflict_review_changed": "The student changed this review just now. Read it again, then decide."
+    "conflict_review_changed": "The student changed this review just now. Read it again, then decide.",
+    "conflict_group_cancelled": "This group was cancelled. That can't be changed; make a copy of it instead.",
+    "conflict_group_over": "This group is completed, so it can't be cancelled.",
+    "conflict_lecture_live": "A lecture is running now. End it first."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -795,8 +798,6 @@
     "toDraft": "Back to draft",
     "markRunning": "Mark as running",
     "markCompleted": "Mark as completed",
-    "cancelCohort": "Cancel cohort",
-    "cancelCohortConfirm": "Cancel this cohort? It disappears from the catalog. Refund booked students separately.",
     "yes": "Yes",
     "no": "No",
     "viewPage": "View public page",
@@ -1253,7 +1254,8 @@
       "homework_delete": "Deleted homework",
       "homework_answer": "Answered homework",
       "review_publish": "Published a review",
-      "review_hide": "Hid a review"
+      "review_hide": "Hid a review",
+      "cohort_cancel": "Cancelled a group"
     },
     "emptyValue": "(empty)"
   },
@@ -3054,5 +3056,31 @@
     "why": "Why?",
     "whyHint": "The student sees this reason, and it stays in the audit log.",
     "choose": "Choose a reason"
+  },
+  "cancelGroup": {
+    "open": "Cancel the group",
+    "title": "Cancel this group?",
+    "body": "This can't be undone. The lectures to come are cancelled, nobody can book any more, unpaid orders end, and everybody below gets one email with your reason. No money moves by itself: the paid places are listed here afterwards, to refund or to move to another group.",
+    "students": "Students in the group: {n}",
+    "toReturn": "Of these, paid places to refund or move: {n}",
+    "unpaid": "Unpaid orders that end: {n}",
+    "waiting": "People on the waitlist: {n}",
+    "reason": "The reason",
+    "reasonHint": "Everybody reads exactly this. Write it for the students, in a language they all read.",
+    "reasonShort": "Write at least a full sentence.",
+    "confirm": "Cancel and tell everybody",
+    "keep": "Keep the group",
+    "returnTitle": "After the cancellation",
+    "told": "What everybody was told",
+    "returnNone": "All paid places are refunded or moved. Nothing is left to do.",
+    "returnBody": "Each of these students paid and still waits. Send the money back and record it here, or move them to another group. Lines disappear when they are done.",
+    "payer": "paid by {name}",
+    "series": "This order is a series: return only the part for this group.",
+    "move": "Move to another group",
+    "sentTitle": "Transfers nobody confirmed",
+    "sentBody": "These orders ended, but the student said the money was sent. Look for it in the bank app and return what arrived.",
+    "unavailable": "The list of paid places can't be loaded now. Refresh the page.",
+    "mineTitle": "This group was cancelled",
+    "mineBody": "If you paid for it, you get your money back for what was not delivered, or you can move to another group. We wrote to you by email; reply to that email with any question."
   }
 }

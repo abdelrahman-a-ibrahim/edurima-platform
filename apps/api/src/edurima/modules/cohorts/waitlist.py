@@ -119,6 +119,33 @@ async def remove(session: AsyncSession, cohort_id: UUID, user_id: UUID) -> bool:
     return held_seat
 
 
+async def list_active(session: AsyncSession, cohort_id: UUID) -> list[UUID]:
+    """Everybody who waits for a seat in the group or was offered one."""
+    rows = await session.scalars(
+        select(WaitlistEntry.user_id).where(
+            WaitlistEntry.tenant_id == current_tenant(),
+            WaitlistEntry.cohort_id == cohort_id,
+            WaitlistEntry.status.in_(ACTIVE_WAITLIST_STATUSES),
+        )
+    )
+    return list(rows)
+
+
+async def close(session: AsyncSession, cohort_id: UUID) -> list[UUID]:
+    """End the waitlist of a cancelled group (#465); return who was on it."""
+    people = await list_active(session, cohort_id)
+    await session.execute(
+        update(WaitlistEntry)
+        .where(
+            WaitlistEntry.tenant_id == current_tenant(),
+            WaitlistEntry.cohort_id == cohort_id,
+            WaitlistEntry.status.in_(ACTIVE_WAITLIST_STATUSES),
+        )
+        .values(status="left")
+    )
+    return people
+
+
 async def drop_waiting(session: AsyncSession, cohort_id: UUID, user_id: UUID) -> None:
     """Remove a still-waiting entry once the student got a seat another way."""
     await session.execute(

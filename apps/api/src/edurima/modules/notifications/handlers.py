@@ -645,6 +645,31 @@ async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
     )
 
 
+@job_handler("notifications.send_group_cancelled")
+async def send_group_cancelled(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email that a group was called off (enqueued by billing, #465).
+
+    ``part`` is what the reader had to do with it: a "paid" or "free" place, an
+    "unpaid" order, a place in the "waitlist", or they are its "instructor".
+    """
+    locale = payload.get("locale", "ar")
+    page = {"instructor": "teaching", "paid": "dashboard", "free": "dashboard"}
+    # A guardian reads about their child on the family page.
+    path = "family" if payload["student"] else page.get(payload["part"], "courses")
+    await _send(
+        "group_cancelled",
+        payload,
+        {
+            **{k: payload[k] for k in ("name", "part", "order_number")},
+            **_group(payload, locale),
+            # Kept apart line by line, so the admin's paragraphs survive in HTML.
+            "lines": payload["reason"].splitlines(),
+            "link": f"{get_settings().web_base_url}/{locale}/{path}",
+        },
+        reply_to=SUPPORT_EMAIL,
+    )
+
+
 @job_handler("notifications.send_payment_waiting")
 async def send_payment_waiting(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Tell the team that a payment waits for confirmation (enqueued by billing, #464).
@@ -676,6 +701,13 @@ WAITING = {
         {
             "en": "Expired orders with a transfer sent (last 7 days)",
             "ar": "طلبات انتهت مهلتها بعد إرسال التحويل (آخر 7 أيام)",
+        },
+    ),
+    "refunds": (
+        "admin/cohorts",
+        {
+            "en": "Paid places in cancelled groups, to refund or move",
+            "ar": "أماكن مدفوعة في مجموعات أُلغيت، للاسترداد أو النقل",
         },
     ),
     "requests": ("admin/requests", {"en": "Requests and questions", "ar": "طلبات وأسئلة"}),

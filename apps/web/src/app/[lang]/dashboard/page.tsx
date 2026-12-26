@@ -131,6 +131,19 @@ function CohortCard({
         </div>
       </header>
 
+      {/* Called off (#465): why, and what happens with the money. */}
+      {cohort.status === "cancelled" && (
+        <div className="border-danger bg-danger/5 mt-5 flex flex-col gap-2 rounded-2xl border-2 p-4">
+          <p className="font-semibold">{t.cancelGroup.mineTitle}</p>
+          {cohort.cancel_reason && (
+            <p dir="auto" className="whitespace-pre-line">
+              {cohort.cancel_reason}
+            </p>
+          )}
+          <p className="text-sm">{t.cancelGroup.mineBody}</p>
+        </div>
+      )}
+
       <GroupMessages messages={cohort.messages} locale={locale} timeZone={tz} t={t.groupMessages} />
 
       {/* Homework with where the student stands (#456). */}

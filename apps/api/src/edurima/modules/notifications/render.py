@@ -164,6 +164,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Homework waiting for your answer: {total}",
         "ar": "واجبات في انتظار ردّك: {total}",
     },
+    "group_cancelled": {
+        "en": "Group cancelled: {course_title}",
+        "ar": "أُلغيت المجموعة: {course_title}",
+    },
     "payment_waiting": {
         "en": "Payment to confirm: {amount}, order {order_number}",
         "ar": "دفع ينتظر التأكيد: {amount}، طلب {order_number}",

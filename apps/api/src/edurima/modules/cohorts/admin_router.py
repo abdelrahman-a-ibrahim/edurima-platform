@@ -117,7 +117,7 @@ async def _detail(session: AsyncSession, cohort: Cohort) -> AdminCohortDetailOut
     )
 
 
-async def _forget_cached(request: Request, *slugs: str) -> None:
+async def forget_cached(request: Request, *slugs: str) -> None:
     """Drop cached catalog responses that show these cohorts (and the first list page)."""
     store = request.app.state.store
     tenant = current_tenant()
@@ -246,7 +246,7 @@ async def admin_update_course(
         before=before,
         after=snapshot(course, changes),
     )
-    await _forget_cached(request, *await admin.cohort_slugs_of_course(session, course_id))
+    await forget_cached(request, *await admin.cohort_slugs_of_course(session, course_id))
     log.info(
         "admin_course_updated",
         admin_id=str(admin_user.user_id),
@@ -355,7 +355,7 @@ async def admin_update_cohort(
         before=audit_before,
         after=snapshot(cohort, changes),
     )
-    await _forget_cached(request, old_slug, cohort.slug)
+    await forget_cached(request, old_slug, cohort.slug)
     log.info(
         "admin_cohort_updated",
         admin_id=str(admin_user.user_id),
@@ -387,7 +387,7 @@ async def admin_add_session(
         after={"cohort_id": str(cohort_id), **snapshot(lecture, fields)},
     )
     cohort = await admin.get_cohort_row(session, cohort_id)
-    await _forget_cached(request, cohort.slug)
+    await forget_cached(request, cohort.slug)
     return await _detail(session, cohort)
 
 
@@ -414,7 +414,7 @@ async def admin_update_session(
         after=snapshot(lecture, changes),
     )
     cohort = await admin.get_cohort_row(session, lecture.cohort_id)
-    await _forget_cached(request, cohort.slug)
+    await forget_cached(request, cohort.slug)
     return await _detail(session, cohort)
 
 
@@ -447,7 +447,7 @@ async def admin_delete_session(
         before={"cohort_id": str(lecture_cohort), **removed},
     )
     cohort = await admin.get_cohort_row(session, lecture_cohort)
-    await _forget_cached(request, cohort.slug)
+    await forget_cached(request, cohort.slug)
     return await _detail(session, cohort)
 
 

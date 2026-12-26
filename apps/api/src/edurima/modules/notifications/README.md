@@ -29,6 +29,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_weekly_report` (enqueued by `reports`: a guardian's summary of their children's last week, on Saturday, #378).
 - `notifications.send_waitlist_offer` (enqueued by `cohorts` when a freed seat is held for the next student on a waitlist: course, group, hold deadline in the cohort's time zone, link to book; one per offer, #127).
 - `notifications.send_community_activity` (enqueued by `community`: a comment, reply or accepted answer the member has not read after five minutes, #359).
+- `notifications.send_group_cancelled` (enqueued by `billing` when an admin cancels a group, one per person, #465). `part` says what the reader had with it: `paid`, `free`, `unpaid`, `waitlist` or `instructor`. The admin's reason is plain text and is escaped. Replies go to support.
 - `notifications.send_payment_waiting` (enqueued by `billing` when a student sent a transfer reference or a clean screenshot, once per order) and `notifications.send_team_digest` (enqueued by `reports` each morning), both to `TEAM_EMAIL` (#464). Neither names a student.
 - `notifications.send_lead_received` (event `leads.received`: a consulting or training request, sent to `TEAM_EMAIL` with the visitor's address in Reply-To, #32).
 

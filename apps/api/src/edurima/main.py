@@ -33,6 +33,7 @@ from edurima.modules.admin.people_router import router as people_router
 from edurima.modules.admin.places import router as places_router
 from edurima.modules.admin.router import router as admin_router
 from edurima.modules.auth.router import router as auth_router
+from edurima.modules.billing.cancel_router import router as cancel_router
 from edurima.modules.billing.router import router as billing_router
 from edurima.modules.billing.sales_router import router as sales_router
 from edurima.modules.billing.webhook_router import router as payment_webhooks_router
@@ -208,6 +209,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(community_router)
     app.include_router(admin_router)
     app.include_router(people_router)
+    app.include_router(cancel_router)
     app.include_router(sales_router)
     app.include_router(places_router)
 
