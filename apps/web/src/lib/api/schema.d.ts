@@ -2106,6 +2106,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/transfer-settings": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Read Transfer Settings
+         * @description How students pay by InstaPay now.
+         */
+        get: operations["read_transfer_settings_admin_transfer_settings_get"];
+        /**
+         * Save Transfer Settings
+         * @description Set or change it. Audited; every admin gets an email about another address or name.
+         */
+        put: operations["save_transfer_settings_admin_transfer_settings_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/videos": {
         parameters: {
             query?: never;
@@ -12347,6 +12371,36 @@ export interface components {
             token: string;
         };
         /**
+         * TransferSettingsIn
+         * @description The address, the name behind it, and the times.
+         */
+        TransferSettingsIn: {
+            /** Address */
+            address: string;
+            /** Hold Hours */
+            hold_hours: number;
+            /** Holder */
+            holder: string;
+            /** Reminder Hours */
+            reminder_hours: number;
+        };
+        /**
+         * TransferSettingsOut
+         * @description What counts now; ``address`` is null while nobody set it.
+         */
+        TransferSettingsOut: {
+            /** Address */
+            address: string | null;
+            /** Hold Hours */
+            hold_hours: number;
+            /** Holder */
+            holder: string | null;
+            /** Open */
+            open: boolean;
+            /** Reminder Hours */
+            reminder_hours: number;
+        };
+        /**
          * UnitBody
          * @description One unit of the curriculum.
          */
@@ -12980,7 +13034,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "instructor_profile" | "instructor_application" | "instructor_invitation" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch" | "team_inbox") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "instructor_profile" | "instructor_application" | "instructor_invitation" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch" | "team_inbox" | "transfer_settings") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -16724,6 +16778,59 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+        };
+    };
+    read_transfer_settings_admin_transfer_settings_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSettingsOut"];
+                };
+            };
+        };
+    };
+    save_transfer_settings_admin_transfer_settings_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TransferSettingsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TransferSettingsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
             };
         };
     };

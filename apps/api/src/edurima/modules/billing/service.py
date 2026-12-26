@@ -216,7 +216,7 @@ async def checkout(
         return CheckoutOutcome(pending, None)
     await _refuse_overlap(session, learner, item_type, lines)
 
-    provider = get_provider(provider_name, settings)
+    provider = await get_provider(session, provider_name, settings)
     if currency not in provider.currencies:
         raise BadRequestError(
             "This payment method doesn't support that currency.", reason="unsupported_currency"
@@ -310,7 +310,7 @@ async def start_payment(
         raise ConflictError("This order is no longer waiting for payment.", reason=order.status)
     if order.checkout_url is not None:
         return order.checkout_url
-    provider = get_provider(order.provider, settings)
+    provider = await get_provider(session, order.provider, settings)
     if not provider.hosted:
         raise BadRequestError("This order isn't paid online.", reason="not_hosted")
 
@@ -677,7 +677,8 @@ async def _enqueue_instapay_email(
             "order_id": str(order.id),
             "order_number": order_number(order.id),
             **item_payload(order, item, contact.locale),
-            "pay_to": instructions.get("pay_to", ""),
+            "pay_to": instructions.get("pay_to") or "",
+            "holder": instructions.get("holder") or "",
             "amount_minor": order.amount_minor,
             "currency": order.currency,
             "reference_code": order.provider_ref or "",

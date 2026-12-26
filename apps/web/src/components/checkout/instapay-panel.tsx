@@ -16,6 +16,8 @@ import { ReferenceForm } from "./reference-form";
 /** The instructions object the API returns for InstaPay orders. */
 export type InstapayInstructions = {
   pay_to: string;
+  /** The name the bank app shows for that address, once an admin set it (#484). */
+  holder?: string | null;
   amount_minor: number;
   currency: string;
   reference_code: string;
@@ -65,6 +67,12 @@ export function InstapayPanel({
       extra: (
         <>
           {copyRow(t.checkout.instapayTo, instructions.pay_to, instructions.pay_to)}
+          {instructions.holder && (
+            <p className="text-ink-muted mt-2 text-sm">
+              {t.instapay.holder}{" "}
+              <bdi className="text-ink font-semibold">{instructions.holder}</bdi>
+            </p>
+          )}
           {copyRow(
             t.checkout.instapayAmount,
             formatMoney(instructions.amount_minor, instructions.currency, locale),

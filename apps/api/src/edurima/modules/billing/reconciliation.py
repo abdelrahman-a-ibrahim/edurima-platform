@@ -85,7 +85,7 @@ async def check_payment(
     Raises:
         PaymentProviderError: The provider can't be asked right now (the job is retried).
     """
-    provider = get_provider(provider_name, settings)
+    provider = await get_provider(session, provider_name, settings)
     result = await provider.find_payment(provider_ref)
     # Nobody tried to pay, or the bank has not answered yet.
     if result is None:

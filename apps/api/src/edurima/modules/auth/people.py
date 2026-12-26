@@ -96,6 +96,26 @@ def _person(user: User, guardian: User | None) -> Person:
     )
 
 
+@dataclass(frozen=True)
+class AdminContact:
+    """An admin who gets the emails about changes that matter to all of them."""
+
+    user_id: UUID
+    email: str
+    full_name: str
+    locale: str
+
+
+async def admin_contacts(session: AsyncSession) -> list[AdminContact]:
+    """Every open admin account of this academy (#484)."""
+    rows = await session.scalars(
+        select(User).where(
+            User.tenant_id == current_tenant(), User.role == "admin", User.is_active.is_(True)
+        )
+    )
+    return [AdminContact(u.id, u.email, u.full_name, u.locale) for u in rows if u.email]
+
+
 async def search(
     session: AsyncSession,
     *,

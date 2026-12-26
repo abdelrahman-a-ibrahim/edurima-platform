@@ -574,7 +574,8 @@
     "proofRejected": "We couldn't accept that file. Please send a normal screenshot.",
     "proofBadType": "Choose a JPEG, PNG or WebP image.",
     "proofTooBig": "That image is over 8 MB. Choose a smaller one.",
-    "proofFailed": "The upload didn't finish. Check your connection and try again."
+    "proofFailed": "The upload didn't finish. Check your connection and try again.",
+    "holder": "Your bank app shows this name:"
   },
   "learning": {
     "title": "My learning",
@@ -664,9 +665,9 @@
     "couponsStat": "Active: {n}",
     "enrollmentsStat": "Lists and CSV per group",
     "settings": "Settings",
-    "settingsBody": "The address that gets the team's emails, and their language.",
-    "settingsSet": "Team email is set",
-    "settingsUnset": "Team email is missing",
+    "settingsBody": "Where students send transfers, and the address that gets the team's emails.",
+    "settingsSet": "Everything is set",
+    "settingsUnset": "Something is missing",
     "inboxMissing": "No email address is set for the team, so nobody hears about payments and requests by email.",
     "inboxMissingLink": "Set it now",
     "audit": "Audit log",
@@ -708,7 +709,8 @@
     "reviewsBody": "Publish what students say about a course, or hide what breaks the rules.",
     "reviewsStat": "To read: {n}",
     "instructors": "Instructors",
-    "instructorsBody": "Read applications, invite people to teach, and publish their profiles."
+    "instructorsBody": "Read applications, invite people to teach, and publish their profiles.",
+    "transfersMissing": "Set your InstaPay address: students can't pay by InstaPay on the live site without it."
   },
   "adminOrders": {
     "title": "Orders",
@@ -1180,6 +1182,25 @@
     "removed": "Stopped. No address is set now.",
     "cancel": "Cancel"
   },
+  "adminTransfers": {
+    "title": "InstaPay transfers",
+    "body": "Students see this on their order's page and in the email about paying. A change counts at once, also for orders that wait to be paid now.",
+    "none": "No address is set, so students can't pay by InstaPay.",
+    "noneExample": "No address is set. On this computer an example stands in for it; on the live site students can't pay by InstaPay until you set yours.",
+    "address": "InstaPay address",
+    "addressHint": "Check it letter by letter: the students' money goes here. Then send a small amount to it from another phone.",
+    "addressShape": "An address like name@instapay",
+    "holder": "Account name",
+    "holderHint": "The name a bank app shows for this address. Students compare it before they send.",
+    "hold": "Hours a place is held",
+    "holdHint": "From 2 to 168. For new orders. Booking may close sooner.",
+    "reminder": "Hours before the end for the reminder",
+    "reminderHint": "One email to whoever hasn't paid. 0: no reminder.",
+    "reminderEarly": "At most half of the hours a place is held.",
+    "refused": "Something isn't right. Check the address and the hours.",
+    "save": "Save",
+    "saved": "Saved. Students now pay to {address}. We emailed every admin if the address or the name changed."
+  },
   "adminAudit": {
     "title": "Audit log",
     "body": "Every change made from the admin panel, newest first. Entries can't be edited or deleted.",
@@ -1220,7 +1241,8 @@
       "instructor_profile": "Instructor profile",
       "team_inbox": "Settings",
       "instructor_application": "Application to teach",
-      "instructor_invitation": "Invitation to teach"
+      "instructor_invitation": "Invitation to teach",
+      "transfer_settings": "Settings"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -1312,7 +1334,8 @@
       "instructor_application_approve": "Approved an application to teach",
       "instructor_application_reject": "Rejected an application to teach",
       "instructor_invitation_send": "Sent an invitation to teach",
-      "instructor_invitation_cancel": "Took back an invitation to teach"
+      "instructor_invitation_cancel": "Took back an invitation to teach",
+      "transfer_settings_set": "Changed the InstaPay settings"
     },
     "emptyValue": "(empty)"
   },

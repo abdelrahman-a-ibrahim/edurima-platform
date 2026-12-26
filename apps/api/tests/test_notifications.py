@@ -21,6 +21,14 @@ CONTEXTS: dict[str, dict[str, object]] = {
     "verify_email": {"name": "Ahmed", "link": "https://x/y", "expires_hours": 48},
     "reset_password": {"name": "Ahmed", "link": "https://x/y", "expires_minutes": 30},
     "team_inbox_set": {"link": "https://x/y"},
+    "transfer_address_changed": {
+        "name": "Ahmed",
+        "changed_by": "Mona",
+        "old_address": "",
+        "address": "academy@instapay",
+        "holder": "Edurima",
+        "link": "https://x/y",
+    },
     "password_changed": {"name": "Ahmed", "link": "https://x/y"},
     "new_browser": {
         "name": "Ahmed",
@@ -77,6 +85,7 @@ CONTEXTS: dict[str, dict[str, object]] = {
         "cohort_name": "24 January 2027 group",
         "cohort_starts": "Sun 24 Jan 2027",
         "pay_to": "edurima@instapay",
+        "holder": "Edurima",
         "amount": "EGP 4,500",
         "reference_code": "EDU-7K3M9Q",
         "order_number": "4316162B",

@@ -9,7 +9,7 @@ Everything about money: what something costs, holding a seat while the student p
 | Feature | How it works |
 | --- | --- |
 | Provider port (#96) | `ports.PaymentProvider`: `create_checkout` returns a redirect URL or instructions plus a provider reference. Adapters live in `providers/`, selected by `providers/registry.py`. |
-| InstaPay (#105) | Zero fees. Instructions show the InstaPay address, the exact amount and a unique code like `EDU-7K3M9Q`; the student submits their transfer reference; an admin confirms. Holds the seat 48 h. |
+| InstaPay (#105) | Zero fees. Instructions show the InstaPay address, the exact amount and a unique code like `EDU-7K3M9Q`; the student submits their transfer reference; an admin confirms. Holds the seat for the hours an admin set (48 by default). |
 | Paymob (#101) | Cards, Meeza and wallets on Paymob's own page (`adapters/paymob.py`). Off until its keys are set. Checkout only holds the seat (15 min); `POST /orders/{id}/pay` then creates the payment and returns the page, so a slow gateway never keeps seats locked. The page is saved in `orders.checkout_url`: asking again returns the same one. If Paymob is down the order stays and the student can retry (`payment_unavailable`). |
 | Paymob webhook (#102) | `POST /webhooks/paymob` checks the HMAC-SHA512 signature (401 and an alert when wrong), queues the result and answers at once. `settlement.settle` applies it in the worker. The same payment twice enrolls once (job dedupe key, order lock, `provider_payment_id`). Orders are found by Paymob's order id only: our own id in the callback is **not signed**. The amount must be exactly the order's. Money that can't be matched or delivered raises `PaymentNeedsAttention`; nobody is refunded automatically. |
 | Lost webhooks (#103) | Every 5 minutes, unpaid Paymob orders older than 15 minutes are asked about at Paymob, one job each (`reconciliation.py`), and the answer is applied like a webhook. Every 10 minutes for the first 2 hours, then every 2 hours, for 2 days. A paid order whose webhook was lost is settled within 30 minutes. If Paymob can't be asked, the job is retried and then raises `JobsGivenUp`. |
@@ -45,15 +45,27 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 ## Configuration
 | Variable | Default | Meaning |
 | --- | --- | --- |
-| `INSTAPAY_HANDLE` | `edurima@instapay` | Where students transfer money. The default is an example: production refuses InstaPay orders until it is set |
-| `INSTAPAY_HOLD_HOURS` | `48` | Seat hold for InstaPay orders |
-| `ORDER_REMINDER_HOURS` | `12` | Hours before the end of a hold when its payer gets one reminder. Holds shorter than twice this get none; `0` turns it off (#445) |
 | `PAYMENT_PROOF_MAX_BYTES` | `8388608` | Largest screenshot accepted (8 MB) |
 | `PAYMENT_PROOF_RETENTION_DAYS` | `90` | Screenshots are deleted after this many days |
 | `PAYMOB_SECRET_KEY`, `PAYMOB_PUBLIC_KEY`, `PAYMOB_HMAC_SECRET`, `PAYMOB_API_KEY`, `PAYMOB_INTEGRATION_IDS` | empty | The Paymob account; Paymob is off while any is missing. Ids are JSON: `[123,456]`. Production refuses test keys |
 | `PAYMOB_NOTIFICATION_URL` | local address | Our webhook, called by Paymob after a payment (#102) |
 | `PAYMOB_API_URL`, `PAYMOB_CHECKOUT_URL` | Egypt | Paymob's addresses, the same for test and live |
 | `CARD_HOLD_MINUTES` | `15` | Seat hold for card payments (Paymob) |
+
+InstaPay has no server settings: see the next section.
+
+## InstaPay settings (#484)
+An admin sets them under Settings (`GET/PUT /admin/transfer-settings`, `transfers.py`), and they count at once.
+
+| Setting | Until it is set | Meaning |
+| --- | --- | --- |
+| Address, account name | none | Where students send the money, and the name their bank app shows. Production refuses InstaPay orders without an address; elsewhere an example stands in |
+| Hours a place is held | 48 (2 to 168) | Counts for new orders |
+| Hours before the end for the reminder | 12 | One email to whoever hasn't paid (#445); `0`: none. At most half of the hold, or it would follow the first email at once |
+
+- An order page always shows the address that counts **now**. The email about paying keeps the one it was sent with, so keep an old address open for as long as a place is held.
+- Another address or name is emailed to **every** admin and is in the audit log: whoever takes over one admin account could otherwise collect the students' money unnoticed.
+- `transfer_settings` holds one row per tenant.
 
 ## How to test
 `uv run pytest tests/modules/test_billing.py`: server-side pricing, idempotent retries, coupons, admin confirmation (once), sold-out holds, expiry and late payment, coupon limits with unpaid holds and late payments, booking closing time, privacy of orders, free orders, and periodic tasks running on one worker at a time.

@@ -251,6 +251,18 @@ export async function listLeads(query: {
   }
 }
 
+export type TransferSettings = components["schemas"]["TransferSettingsOut"];
+
+/** How students pay by InstaPay (#484); a null address: nobody set one yet. */
+export async function getTransferSettings(): Promise<Loaded<TransferSettings>> {
+  try {
+    const { data, response } = await (await userApi()).GET("/admin/transfer-settings");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type TeamInbox = components["schemas"]["TeamInboxOut"];
 
 /** Where the team's emails go (#474); a null email: not set yet. */

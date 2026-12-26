@@ -168,6 +168,11 @@ ignore_imports = [
     "edurima.modules.billing.service -> edurima.modules.auth.service",
     # Whom to remind about an unpaid order (#445).
     "edurima.modules.billing.reminders -> edurima.modules.auth.service",
+    # A changed InstaPay address is emailed to every admin, and audited (#484).
+    "edurima.modules.billing.transfers -> edurima.modules.auth.people",
+    "edurima.modules.billing.transfers_router -> edurima.modules.admin.service",
+    "edurima.modules.billing.transfers_router -> edurima.modules.auth.deps",
+    "edurima.modules.billing.transfers_router -> edurima.modules.auth.service",
     "edurima.modules.billing.router -> edurima.modules.auth.service",
     "edurima.modules.billing.refunds -> edurima.modules.auth.service",
     # Paymob's webhook reads the settings through auth's dependency (#102).

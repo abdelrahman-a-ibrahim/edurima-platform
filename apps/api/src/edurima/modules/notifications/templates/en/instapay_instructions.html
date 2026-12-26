@@ -11,6 +11,7 @@
   <tr><td style="padding:16px 20px;">
     <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">1. Send to</p>
     <p style="margin:0 0 14px;font-size:18px;font-weight:700;" dir="ltr">{{ pay_to }}</p>
+    {% if holder %}<p style="margin:-10px 0 14px;font-size:13px;">Your bank app shows this name: <strong>{{ holder }}</strong></p>{% endif %}
     <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">2. The exact amount</p>
     <p style="margin:0 0 14px;font-size:18px;font-weight:700;">{{ amount }}</p>
     <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">3. Write this code in the transfer note, so we know the transfer is yours</p>
