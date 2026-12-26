@@ -208,6 +208,9 @@ ignore_imports = [
     # "Tell me when a group opens" (#371): who to email, and about which course.
     "edurima.modules.cohorts.alerts -> edurima.modules.auth.service",
     "edurima.modules.cohorts.launches -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.recordings -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.recordings -> edurima.modules.catalog.service",
+    "edurima.modules.cohorts.recordings -> edurima.modules.learning.service",
     "edurima.modules.cohorts.launches -> edurima.modules.catalog.service",
     "edurima.modules.cohorts.launches -> edurima.modules.family.service",
     "edurima.modules.cohorts.launches_router -> edurima.modules.auth.deps",

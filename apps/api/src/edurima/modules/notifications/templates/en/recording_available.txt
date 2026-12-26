@@ -1,6 +1,6 @@
 Hi {{ name }},
 
-The recording of "{{ session_title }}" is ready. Watch it as often as you like.
+The recording of "{{ session_title }}" is ready. {% if student %}{{ student }} can watch it in My learning, as often as they like.{% else %}Watch it as often as you like.{% endif %}
 
 Course: {{ course_title }}
 Group: {{ cohort_name }}
@@ -8,4 +8,4 @@ Group: {{ cohort_name }}
 Group starts: {{ cohort_starts }}
 {% endif %}
 
-Watch the recording: {{ link }}
+{% if student %}Open the family page{% else %}Watch the recording{% endif %}: {{ link }}

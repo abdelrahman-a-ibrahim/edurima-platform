@@ -1,9 +1,9 @@
 {% extends "en/base.html" %}
 {% from "macros.html" import button, facts %}
-{% block headline %}Your recording is ready{% endblock %}
+{% block headline %}The recording is ready{% endblock %}
 {% block content %}
 <p>Hi {{ name }},</p>
-<p>The recording of <strong>{{ session_title }}</strong> is ready. Watch it as often as you like.</p>
+<p>The recording of <strong>{{ session_title }}</strong> is ready. {% if student %}{{ student }} can watch it in My learning, as often as they like.{% else %}Watch it as often as you like.{% endif %}</p>
 {{ facts([("Course", course_title), ("Group", cohort_name), ("Group starts", cohort_starts)]) }}
-{{ button(link, "Watch the recording") }}
+{% if student %}{{ button(link, "Open the family page") }}{% else %}{{ button(link, "Watch the recording") }}{% endif %}
 {% endblock %}

@@ -1,9 +1,9 @@
 {% extends "ar/base.html" %}
 {% from "macros.html" import button, facts %}
-{% block headline %}تسجيل محاضرتك جاهز{% endblock %}
+{% block headline %}تسجيل المحاضرة جاهز{% endblock %}
 {% block content %}
 <p>أهلًا {{ name }}،</p>
-<p>تسجيل محاضرة <strong>{{ session_title }}</strong> جاهز، ويمكنك مشاهدته في أي وقت.</p>
+<p>تسجيل محاضرة <strong>{{ session_title }}</strong> جاهز. {% if student %}يستطيع {{ student }} مشاهدته من صفحة «تعلّمي» في أي وقت.{% else %}يمكنك مشاهدته في أي وقت.{% endif %}</p>
 {{ facts([("الدورة", course_title), ("المجموعة", cohort_name), ("بداية المجموعة", cohort_starts)]) }}
-{{ button(link, "شاهد التسجيل") }}
+{% if student %}{{ button(link, "افتح صفحة الأسرة") }}{% else %}{{ button(link, "شاهد التسجيل") }}{% endif %}
 {% endblock %}

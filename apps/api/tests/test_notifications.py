@@ -75,6 +75,7 @@ CONTEXTS: dict[str, dict[str, object]] = {
     },
     "recording_available": {
         "name": "Ahmed",
+        "student": "",
         "session_title": "Pods",
         "course_title": "Kubernetes",
         "cohort_name": "24 January 2027 group",

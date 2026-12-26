@@ -8,7 +8,7 @@ change at once (other catalog pages refresh within ``CACHE_TTL_SECONDS``).
 
 import csv
 import io
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Annotated
 from uuid import UUID
 from zoneinfo import ZoneInfo
@@ -490,6 +490,9 @@ async def admin_attach_recording(
         storage, settings, tenant_id=current_tenant(), session_id=lecture.id, key=body.key
     )
     old_key, lecture.recording_key = lecture.recording_key, body.key
+    # Students hear about the first recording, not about a better copy of it (#455).
+    if old_key is None:
+        lecture.recording_news_at = datetime.now(UTC)
     await audit(
         session,
         request,
@@ -520,6 +523,7 @@ async def admin_remove_recording(
     if lecture.recording_key:
         await media.delete_recording(storage, lecture.recording_key)
         lecture.recording_key = None
+        lecture.recording_news_at = None
         await audit(
             session,
             request,

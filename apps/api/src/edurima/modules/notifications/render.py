@@ -96,8 +96,8 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "ar": "متاح الآن على إديوريما: {product}",
     },
     "recording_available": {
-        "en": "Your lecture recording is ready",
-        "ar": "تسجيل محاضرتك جاهز",
+        "en": "Recording ready: {session_title}",
+        "ar": "تسجيل المحاضرة جاهز: {session_title}",
     },
     "reset_password": {
         "en": "Reset your Edurima password",
