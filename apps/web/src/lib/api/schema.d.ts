@@ -336,6 +336,30 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/cohorts/{cohort_id}/early-price": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Admin Set Early Price
+         * @description Sell places in the group for less until a moment. Replaces an earlier one.
+         */
+        put: operations["admin_set_early_price_admin_cohorts__cohort_id__early_price_put"];
+        post?: never;
+        /**
+         * Admin End Early Price
+         * @description Back to the normal price now. Repeating it changes nothing.
+         */
+        delete: operations["admin_end_early_price_admin_cohorts__cohort_id__early_price_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/cohorts/{cohort_id}/enrollments": {
         parameters: {
             query?: never;
@@ -5862,6 +5886,7 @@ export interface components {
             course_title_ar: string;
             /** Course Title En */
             course_title_en: string;
+            early: components["schemas"]["AdminEarlyPriceOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -6273,6 +6298,38 @@ export interface components {
             title_ar?: string | null;
             /** Title En */
             title_en?: string | null;
+        };
+        /**
+         * AdminEarlyPriceIn
+         * @description A lower price for a group until a moment (#485).
+         */
+        AdminEarlyPriceIn: {
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor?: number | null;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
+        };
+        /**
+         * AdminEarlyPriceOut
+         * @description The early price that is set; ``active``: it counts now.
+         */
+        AdminEarlyPriceOut: {
+            /** Active */
+            active: boolean;
+            /** Price Egp Minor */
+            price_egp_minor: number;
+            /** Price Usd Minor */
+            price_usd_minor: number | null;
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
         };
         /**
          * AdminEnrollmentOut
@@ -7815,6 +7872,8 @@ export interface components {
              * @enum {string}
              */
             provider: "instapay" | "paymob";
+            /** Seen Minor */
+            seen_minor?: number | null;
             /** Series Id */
             series_id?: string | null;
             /** Student Id */
@@ -8118,6 +8177,7 @@ export interface components {
             description_ar: string;
             /** Description En */
             description_en: string;
+            early: components["schemas"]["EarlyPriceOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -8212,6 +8272,7 @@ export interface components {
             course_title_ar: string;
             /** Course Title En */
             course_title_en: string;
+            early: components["schemas"]["EarlyPriceOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -8426,6 +8487,18 @@ export interface components {
             every_days: number;
             /** Starts At */
             starts_at: string | null;
+        };
+        /**
+         * EarlyPriceOut
+         * @description A lower price that counts now (#485): until when, and the price after it.
+         */
+        EarlyPriceOut: {
+            regular: components["schemas"]["Money"];
+            /**
+             * Until
+             * Format: date-time
+             */
+            until: string;
         };
         /**
          * EmailChangeIn
@@ -12648,6 +12721,7 @@ export interface components {
             description_ar: string;
             /** Description En */
             description_en: string;
+            early: components["schemas"]["EarlyPriceOut"] | null;
             /** Groups */
             groups: components["schemas"]["CohortSummaryOut"][];
             /**
@@ -12706,6 +12780,7 @@ export interface components {
             age_min: number;
             /** Available */
             available: boolean;
+            early: components["schemas"]["EarlyPriceOut"] | null;
             /**
              * Id
              * Format: uuid
@@ -13443,6 +13518,72 @@ export interface operations {
         responses: {
             /** @description Successful Response */
             201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_set_early_price_admin_cohorts__cohort_id__early_price_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AdminEarlyPriceIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_end_early_price_admin_cohorts__cohort_id__early_price_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
                 headers: {
                     [name: string]: unknown;
                 };

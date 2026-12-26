@@ -48,7 +48,9 @@ def _page(
     groups = [cohort_summary(c, course, None) for c in sorted(cohorts, key=lambda c: c.starts_on)]
     # A group can have its own price, so show the cheapest one that is open.
     open_ids = {c.id for c in cohorts if c.bookable}
-    prices = [g.price for g in groups if g.id in open_ids]
+    cheapest = min(
+        (g for g in groups if g.id in open_ids), key=lambda g: g.price.egp_minor, default=None
+    )
     recorded = course.kind == "recorded"
     return YoungCourseDetailOut(
         id=course.id,
@@ -64,10 +66,10 @@ def _page(
         summary_ar=course.summary_ar,
         teaching_language=course.teaching_language,
         unit_count=len(item.units),
-        price=Money(
-            egp_minor=min((p.egp_minor for p in prices), default=course.price_egp_minor),
-            usd_minor=min((p.usd_minor for p in prices), default=course.price_usd_minor),
-        ),
+        price=cheapest.price
+        if cheapest
+        else Money(egp_minor=course.price_egp_minor, usd_minor=course.price_usd_minor),
+        early=cheapest.early if cheapest else None,
         available=has_lessons and has_prices(course) if recorded else bool(open_ids),
         description_en=course.description_en,
         description_ar=course.description_ar,

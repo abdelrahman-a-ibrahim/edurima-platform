@@ -11,6 +11,7 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { CohortStatus } from "@/components/catalog/cohort-status";
+import { GroupPrice } from "@/components/catalog/group-price";
 import { LessonOutline, totalSeconds } from "@/components/catalog/lesson-outline";
 import { ArrowForwardIcon } from "@/components/icons";
 import { CourseReviews } from "@/components/reviews/course-reviews";
@@ -23,7 +24,7 @@ import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { bookingState } from "@/lib/booking";
 import { getYoungCourse, type YoungCourseDetail } from "@/lib/catalog";
-import { formatDate, formatDuration, formatMoney, formatNumber, interpolate } from "@/lib/format";
+import { formatDate, formatDuration, formatNumber, interpolate } from "@/lib/format";
 import { pageMetadata } from "@/lib/page-info";
 import { JsonLd } from "@/components/json-ld";
 import { getCourseReviews } from "@/lib/reviews";
@@ -219,14 +220,14 @@ async function CourseView({ params }: { params: Params }) {
             <p className="text-ink-muted text-sm">{t.cohort.price}</p>
             {/* Shown before the price is set: say so instead of "EGP 0". */}
             {c.price.egp_minor > 0 ? (
-              <>
-                <p className="font-display text-3xl font-extrabold">
-                  {formatMoney(c.price.egp_minor, "EGP", locale)}
-                </p>
-                <p className="text-ink-muted text-sm">
-                  {formatMoney(c.price.usd_minor, "USD", locale)}
-                </p>
-              </>
+              <GroupPrice
+                of={c}
+                timeZone="Africa/Cairo"
+                locale={locale}
+                dollars
+                className="text-3xl"
+                t={t.cohort}
+              />
             ) : (
               <p className="font-semibold">{recorded ? n.priceSoon : n.priceLater}</p>
             )}

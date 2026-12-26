@@ -55,6 +55,17 @@ class Cohort(IdMixin, TimestampMixin, TenantMixin, Base):
             "(price_usd_minor IS NULL OR price_usd_minor >= 0)",
             name="price_non_negative",
         ),
+        # An early price always has an end, and dollars never come alone.
+        CheckConstraint(
+            "(early_until IS NULL) = (early_price_egp_minor IS NULL) AND "
+            "(early_price_usd_minor IS NULL OR early_until IS NOT NULL)",
+            name="early_price_complete",
+        ),
+        CheckConstraint(
+            "(early_price_egp_minor IS NULL OR early_price_egp_minor > 0) AND "
+            "(early_price_usd_minor IS NULL OR early_price_usd_minor > 0)",
+            name="early_price_positive",
+        ),
     )
 
     course_id: Mapped[UUID] = mapped_column(
@@ -73,6 +84,10 @@ class Cohort(IdMixin, TimestampMixin, TenantMixin, Base):
     # Optional price overrides; None means "use the course price".
     price_egp_minor: Mapped[int | None] = mapped_column(Integer)
     price_usd_minor: Mapped[int | None] = mapped_column(Integer)
+    # A lower price until a moment (#485); all empty: none. See ``pricing.price_now``.
+    early_price_egp_minor: Mapped[int | None] = mapped_column(Integer)
+    early_price_usd_minor: Mapped[int | None] = mapped_column(Integer)
+    early_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # When the group was called off, and what its students were told (#465).
     cancelled_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     cancel_reason: Mapped[str | None] = mapped_column(Text)

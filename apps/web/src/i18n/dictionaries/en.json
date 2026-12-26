@@ -217,7 +217,8 @@
     "conflict_photo_checking": "The photo is still being checked. Try again in a moment.",
     "conflict_application_decided": "This application was already decided. Refresh the page.",
     "conflict_already_staff": "This account is an instructor or admin already.",
-    "not_instructor": "This isn't an instructor's account. Choose “Student” to log in with it."
+    "not_instructor": "This isn't an instructor's account. Choose “Student” to log in with it.",
+    "price_changed": "The price changed while this page was open. Check the new price, then book again."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -393,7 +394,9 @@
     "kindWorkshop": "Live workshop",
     "closed": "Booking closed",
     "closesNote": "Booking closes one hour before the first lecture: {time}.",
-    "closedNote": "Booking is closed: it ends one hour before the first lecture."
+    "closedNote": "Booking is closed: it ends one hour before the first lecture.",
+    "normalPrice": "Normal price:",
+    "earlyUntil": "Early price until {when}"
   },
   "waitlist": {
     "title": "This group is full",
@@ -862,7 +865,22 @@
     "copyBody": "Makes a draft with the same lectures, seats, prices and instructors on new days. Students, recordings, files and messages are not copied.",
     "copyFirst": "First lecture: {when}",
     "copyOtherDay": "This date is another day of the week than the first group's start, so every lecture moves to another day too.",
-    "errPastDate": "Choose a start date that isn't in the past."
+    "errPastDate": "Choose a start date that isn't in the past.",
+    "earlyTitle": "Early price",
+    "earlyBody": "Sell places for less until a date. The course page shows both prices and the date, and the normal price comes back by itself. An order made in time keeps its price until it expires. A coupon takes its discount off the early price.",
+    "earlyActive": "{price} until {when}. It counts now.",
+    "earlyOver": "{price} until {when}. It doesn't count now: the date is over, or the normal price is not higher.",
+    "earlyEgp": "Early price (EGP)",
+    "earlyUsd": "Early price (USD)",
+    "earlyUsdHint": "Leave it empty to keep the normal price in dollars.",
+    "earlyDate": "Last day",
+    "earlyTime": "Until (time)",
+    "earlyZone": "Time in {tz}.",
+    "earlySave": "Save the early price",
+    "earlyEnd": "End it now",
+    "earlyRemove": "Remove it",
+    "errEarlyNotLower": "The early price must be lower than the normal price.",
+    "errNotForSale": "This group is not on sale."
   },
   "adminEnrollments": {
     "title": "Enrollments",
@@ -1335,7 +1353,8 @@
       "instructor_application_reject": "Rejected an application to teach",
       "instructor_invitation_send": "Sent an invitation to teach",
       "instructor_invitation_cancel": "Took back an invitation to teach",
-      "transfer_settings_set": "Changed the InstaPay settings"
+      "transfer_settings_set": "Changed the InstaPay settings",
+      "cohort_early_price": "Changed the early price of a cohort"
     },
     "emptyValue": "(empty)"
   },

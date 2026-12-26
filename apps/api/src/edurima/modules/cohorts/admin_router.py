@@ -9,7 +9,7 @@ change at once (other catalog pages refresh within ``CACHE_TTL_SECONDS``).
 import csv
 import io
 from datetime import UTC, datetime
-from typing import Annotated
+from typing import Annotated, Any
 from uuid import UUID
 from zoneinfo import ZoneInfo
 
@@ -43,6 +43,8 @@ from edurima.modules.cohorts.admin_schemas import (
     AdminCourseIn,
     AdminCourseOut,
     AdminCoursePatch,
+    AdminEarlyPriceIn,
+    AdminEarlyPriceOut,
     AdminInstructorIn,
     AdminInstructorOut,
     AdminRecordingIn,
@@ -52,6 +54,7 @@ from edurima.modules.cohorts.admin_schemas import (
     AdminSessionPatch,
 )
 from edurima.modules.cohorts.models import Cohort, CohortSession
+from edurima.modules.cohorts.pricing import price_now
 from edurima.modules.media import service as media
 
 router = APIRouter(prefix="/admin", tags=["admin"])
@@ -105,6 +108,18 @@ async def _instructors(session: AsyncSession, cohort_id: UUID) -> list[AdminInst
     ]
 
 
+def _early_out(c: Cohort, course: CourseInfo | None) -> AdminEarlyPriceOut | None:
+    """The early price that is set, also when it is over (#485)."""
+    if c.early_until is None or c.early_price_egp_minor is None:
+        return None
+    return AdminEarlyPriceOut(
+        price_egp_minor=c.early_price_egp_minor,
+        price_usd_minor=c.early_price_usd_minor,
+        until=c.early_until,
+        active=course is not None and price_now(c, course).early_until is not None,
+    )
+
+
 async def _detail(session: AsyncSession, cohort: Cohort) -> AdminCohortDetailOut:
     """A cohort with its course titles, lectures and instructors."""
     course = (await get_courses(session, {cohort.course_id})).get(cohort.course_id)
@@ -114,6 +129,7 @@ async def _detail(session: AsyncSession, cohort: Cohort) -> AdminCohortDetailOut
         **row.model_dump(),
         sessions=[_session_out(s) for s in lectures],
         instructors=await _instructors(session, cohort.id),
+        early=_early_out(cohort, course),
     )
 
 
@@ -362,6 +378,61 @@ async def admin_update_cohort(
         cohort_id=str(cohort_id),
         fields=sorted(changes),
     )
+    return await _detail(session, cohort)
+
+
+# ------------------------------------------------------------------ Early price (#485)
+EARLY = ("early_price_egp_minor", "early_price_usd_minor", "early_until")
+
+
+async def _audit_early(
+    session: AsyncSession,
+    request: Request,
+    admin_user: Principal,
+    cohort: Cohort,
+    before: dict[str, Any],
+) -> None:
+    """Write the change down, and show it on the public pages at once."""
+    await audit(
+        session,
+        request,
+        admin_user,
+        action="cohort.early_price",
+        target_type="cohort",
+        target_id=cohort.id,
+        before=before,
+        after=snapshot(cohort, EARLY),
+    )
+    await forget_cached(request, cohort.slug)
+
+
+@router.put("/cohorts/{cohort_id}/early-price")
+async def admin_set_early_price(
+    cohort_id: UUID,
+    body: AdminEarlyPriceIn,
+    request: Request,
+    admin_user: AdminUser,
+    session: WriteSession,
+) -> AdminCohortDetailOut:
+    """Sell places in the group for less until a moment. Replaces an earlier one."""
+    cohort = await admin.get_cohort_row(session, cohort_id)
+    before = snapshot(cohort, EARLY)
+    course = await _course(session, cohort.course_id)
+    await admin.set_early_price(session, cohort, **body.model_dump(), course=course)
+    await _audit_early(session, request, admin_user, cohort, before)
+    return await _detail(session, cohort)
+
+
+@router.delete("/cohorts/{cohort_id}/early-price")
+async def admin_end_early_price(
+    cohort_id: UUID, request: Request, admin_user: AdminUser, session: WriteSession
+) -> AdminCohortDetailOut:
+    """Back to the normal price now. Repeating it changes nothing."""
+    cohort = await admin.get_cohort_row(session, cohort_id)
+    if cohort.early_until is not None:
+        before = snapshot(cohort, EARLY)
+        await admin.end_early_price(session, cohort)
+        await _audit_early(session, request, admin_user, cohort, before)
     return await _detail(session, cohort)
 
 

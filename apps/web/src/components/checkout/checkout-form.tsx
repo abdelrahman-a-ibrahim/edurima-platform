@@ -28,10 +28,10 @@ type Method = "instapay" | "paymob";
 
 type Props = {
   locale: Locale;
-  /** A seat in a group (for the visitor's child, #374), a recorded course (#30), or a series with the chosen groups (#326). */
+  /** A seat in a group (for the visitor's child, #374), a recorded course (#30), or a series with the chosen groups (#326). `seen_minor`: the price on this page. */
   item:
-    | { cohort_id: string; student_id?: string }
-    | { course_id: string }
+    | { cohort_id: string; student_id?: string; seen_minor: number }
+    | { course_id: string; student_id?: string; seen_minor: number }
     | { series_id: string; cohort_ids: string[] };
   /** Why the form can't be sent yet (e.g. a group is not chosen); shown by the button. */
   blocked?: string;

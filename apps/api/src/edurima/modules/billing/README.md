@@ -87,6 +87,9 @@ An admin sets them under Settings (`GET/PUT /admin/transfer-settings`, `transfer
 - **What isn't a sale:** free places, unpaid orders, and refunds of 0 (a course that closed without money going back).
 - **The file** has one row per payment and per refund, with the refund in its own column and no email addresses. Cells that start like a formula are neutralised (`core/spreadsheet.py`). Every download is in the audit log (`sales.export`).
 
+## A price that changes while the page is open (#485)
+`POST /checkout` takes `seen_minor`: the price the page showed, before any coupon. It is **never** used as the price. When it differs from the price now (an early price ended, an admin changed it), nothing is held and the answer is `price_changed`; the page then shows the new price. An order keeps the price it was made with until it expires, and a coupon takes its discount off the early price.
+
 ## Cancelling a group (#465)
 
 `cancellations.py` and `cancel_router.py`, admins only, audited as `cohort.cancel`. One transaction:

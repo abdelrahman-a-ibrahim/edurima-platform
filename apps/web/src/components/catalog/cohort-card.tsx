@@ -6,6 +6,7 @@
 import Link from "next/link";
 
 import { CohortStatus } from "@/components/catalog/cohort-status";
+import { GroupPrice } from "@/components/catalog/group-price";
 import { SeriesBadge } from "@/components/catalog/series-badge";
 import { SeatsMeter } from "@/components/catalog/seats-meter";
 import { ArrowForwardIcon } from "@/components/icons";
@@ -13,7 +14,7 @@ import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { bookingState } from "@/lib/booking";
 import type { CohortSummary } from "@/lib/catalog";
-import { formatDate, formatMoney, formatNumber, interpolate } from "@/lib/format";
+import { formatDate, formatNumber, interpolate } from "@/lib/format";
 
 export function CohortCard({
   cohort,
@@ -67,11 +68,9 @@ export function CohortCard({
           left={cohort.seats_left}
           label={interpolate(t.cohort.seatsLeft, { n: formatNumber(cohort.seats_left, locale) })}
         />
-        <div className="mt-1 flex items-center justify-between">
-          <span className="font-display text-2xl font-extrabold">
-            {formatMoney(cohort.price.egp_minor, "EGP", locale)}
-          </span>
-          <span className="text-accent inline-flex items-center gap-1 text-sm font-semibold">
+        <div className="mt-1 flex items-center justify-between gap-3">
+          <GroupPrice of={cohort} timeZone={cohort.timezone} locale={locale} t={t.cohort} />
+          <span className="text-accent inline-flex shrink-0 items-center gap-1 text-sm font-semibold">
             {t.cohort.viewDetails}
             <ArrowForwardIcon />
           </span>

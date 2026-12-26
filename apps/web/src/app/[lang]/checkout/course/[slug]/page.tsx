@@ -105,7 +105,11 @@ async function CheckoutView({ params, searchParams }: Pick<Props, "params" | "se
               // Another student is another order: start the form again.
               key={chosen?.id}
               locale={locale}
-              item={{ course_id: c.id, ...(chosen && { student_id: chosen.id }) }}
+              item={{
+                course_id: c.id,
+                seen_minor: c.price_egp_minor,
+                ...(chosen && { student_id: chosen.id }),
+              }}
               paymobAvailable={isAvailable("paymob")}
               t={{ checkout: t.checkout, errors: t.errors }}
             />

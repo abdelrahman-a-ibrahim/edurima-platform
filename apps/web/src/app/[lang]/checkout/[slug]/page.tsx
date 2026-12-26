@@ -13,6 +13,7 @@ import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { GroupPrice } from "@/components/catalog/group-price";
 import { CheckoutForm } from "@/components/checkout/checkout-form";
 import { StudentStep } from "@/components/checkout/student-step";
 import { Alert } from "@/components/forms/alert";
@@ -25,7 +26,7 @@ import { getCohort } from "@/lib/catalog";
 import { chosenStudent } from "@/lib/checkout-students";
 import { getCheckoutStudents } from "@/lib/checkout-students-server";
 import { cairoToday } from "@/lib/family";
-import { formatDate, formatDateTime, formatMoney, formatNumber, interpolate } from "@/lib/format";
+import { formatDate, formatDateTime, formatNumber, interpolate } from "@/lib/format";
 import { requireUser } from "@/lib/session";
 import { getWaitlistPlace } from "@/lib/waitlist";
 
@@ -126,7 +127,11 @@ async function CheckoutView({ params, searchParams }: Pick<Props, "params" | "se
               // Another student is another order: start the form again.
               key={chosen?.id}
               locale={locale}
-              item={{ cohort_id: c.id, ...(chosen && { student_id: chosen.id }) }}
+              item={{
+                cohort_id: c.id,
+                seen_minor: c.price.egp_minor,
+                ...(chosen && { student_id: chosen.id }),
+              }}
               paymobAvailable={isAvailable("paymob")}
               t={{ checkout: t.checkout, errors: t.errors }}
             />
@@ -156,11 +161,9 @@ async function CheckoutView({ params, searchParams }: Pick<Props, "params" | "se
               <dd className="font-semibold">{formatNumber(c.sessions.length, locale)}</dd>
             </div>
           </dl>
-          <div className="border-stroke mt-5 flex items-baseline justify-between border-t-2 border-dashed pt-4">
+          <div className="border-stroke mt-5 flex items-baseline justify-between gap-3 border-t-2 border-dashed pt-4">
             <span className="font-semibold">{t.checkout.total}</span>
-            <span className="font-display text-2xl font-extrabold">
-              {formatMoney(c.price.egp_minor, "EGP", locale)}
-            </span>
+            <GroupPrice of={c} timeZone={c.timezone} locale={locale} t={t.cohort} />
           </div>
           <p className="text-ink-muted mt-2 text-xs">{t.checkout.currencyNote}</p>
         </div>

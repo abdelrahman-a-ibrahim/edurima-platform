@@ -22,6 +22,7 @@ from edurima.core.tenancy import current_tenant
 from edurima.modules.billing.models import Order, OrderItem
 from edurima.modules.catalog import series
 from edurima.modules.catalog.service import get_courses
+from edurima.modules.cohorts.pricing import price_now
 from edurima.modules.cohorts.service import (
     courses_of,
     get_cohort,
@@ -230,14 +231,14 @@ async def load(session: AsyncSession, item_type: str, item_id: UUID, lines: list
             info.price_usd_minor,
             min((c for c in closing if c is not None), default=None),
         )
-    # The group's own price wins over the course price.
     cohort = await get_cohort(session, item_id)
     course = (await get_courses(session, {cohort.course_id}))[cohort.course_id]
-    egp, usd = cohort.price_egp_minor, cohort.price_usd_minor
+    # The price at this moment: an early price counts until its end (#485).
+    price = price_now(cohort, course)
     return Item(
         f"{course.title_en}: {cohort.name_en}",
-        course.price_egp_minor if egp is None else egp,
-        course.price_usd_minor if usd is None else usd,
+        price.egp_minor,
+        price.usd_minor,
         cohort.booking_closes_at,
     )
 

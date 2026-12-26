@@ -4,12 +4,13 @@
  */
 import Link from "next/link";
 
+import { GroupPrice } from "@/components/catalog/group-price";
 import { ArrowForwardIcon, BookIcon } from "@/components/icons";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import type { YoungCourse } from "@/lib/catalog";
 import { cn } from "@/lib/cn";
-import { formatMoney, formatNumber, interpolate } from "@/lib/format";
+import { formatNumber, interpolate } from "@/lib/format";
 
 import { agesText } from "./ages";
 
@@ -20,7 +21,7 @@ export function YoungCourseCard({
 }: {
   course: YoungCourse;
   locale: Locale;
-  t: Pick<Dictionary, "nextgen">;
+  t: Pick<Dictionary, "nextgen" | "cohort">;
 }) {
   const ar = locale === "ar";
   const n = t.nextgen;
@@ -68,9 +69,8 @@ export function YoungCourseCard({
       <div className="flex items-center justify-between gap-3 p-6">
         {/* A course can be shown before its price is set; its groups can't open until then. */}
         {c.price.egp_minor > 0 ? (
-          <span className="font-display text-2xl font-extrabold">
-            {formatMoney(c.price.egp_minor, "EGP", locale)}
-          </span>
+          // The section is for Egypt's school years: Cairo's time.
+          <GroupPrice of={c} timeZone="Africa/Cairo" locale={locale} t={t.cohort} />
         ) : (
           <span className="text-ink-muted text-sm">{recorded ? n.priceSoon : n.priceLater}</span>
         )}

@@ -13,7 +13,7 @@ These wait for other companies, so they come first. Nothing here can be hurried 
 - [ ] Private storage bucket exists (R2), without public access
 - [ ] Paymob is approved and tested ([paymob.md](paymob.md)), **or** the decision is written here to open with InstaPay only
 - [ ] A lawyer has read the terms, the refund rules and the privacy page
-- [ ] The first group has its final price, dates, seats and early-bird coupon in the admin panel (#26)
+- [ ] The first group has its final price, dates, seats and early price with its last day in the admin panel (#26)
 
 ## 2. Production settings (by 10 January)
 - [ ] The InstaPay address and the account name are set in the admin panel, under Settings, and the address is **ours**. Without it production refuses InstaPay orders. Send a small amount to it from another phone and see it arrive

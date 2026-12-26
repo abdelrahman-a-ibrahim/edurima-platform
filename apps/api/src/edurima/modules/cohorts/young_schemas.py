@@ -5,7 +5,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, Field, StringConstraints, model_validator
 
-from edurima.modules.cohorts.schemas import CohortSummaryOut, Money
+from edurima.modules.cohorts.schemas import CohortSummaryOut, EarlyPriceOut, Money
 from edurima.modules.learning.outline import OutlineLessonOut
 
 Subject = Literal["programming", "ai"]
@@ -81,6 +81,8 @@ class YoungCourseOut(BaseModel):
     unit_count: int
     # The cheapest open group's price, or the course's own.
     price: Money
+    # Set while that price is an early one (#485).
+    early: EarlyPriceOut | None
     # A place can be bought right now.
     available: bool
 

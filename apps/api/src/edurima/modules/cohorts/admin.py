@@ -23,9 +23,10 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
-from edurima.modules.catalog.service import get_courses
+from edurima.modules.catalog.service import CourseInfo, get_courses
 from edurima.modules.cohorts import service
 from edurima.modules.cohorts.models import Cohort, CohortInstructor, CohortSession
+from edurima.modules.cohorts.pricing import price_now
 from edurima.modules.media.service import lecture_prefix
 from edurima.modules.media.videos import delete_files_later
 
@@ -168,6 +169,43 @@ async def update_cohort(
         cohort.status = "full" if cohort.seats_taken >= cohort.seat_limit else "open"
     await session.flush()
     return cohort
+
+
+async def set_early_price(
+    session: AsyncSession,
+    cohort: Cohort,
+    *,
+    price_egp_minor: int,
+    price_usd_minor: int | None,
+    until: datetime,
+    course: CourseInfo,
+) -> None:
+    """Sell places for less until ``until`` (#485). Replaces an earlier one.
+
+    Raises:
+        ConflictError: The group is not on sale and never will be (``not_for_sale``).
+        BadRequestError: The moment is over (``past_date``), or the price is not
+            lower than the normal one (``early_not_lower``).
+    """
+    if cohort.status not in ("draft", "open", "full"):
+        raise ConflictError("This group is not on sale.", reason="not_for_sale")
+    if until <= datetime.now(UTC):
+        raise BadRequestError("This moment is over.", reason="past_date")
+    normal = price_now(cohort, course)
+    if price_egp_minor >= normal.regular_egp_minor or (
+        price_usd_minor is not None and price_usd_minor >= normal.regular_usd_minor
+    ):
+        raise BadRequestError("The early price must be lower.", reason="early_not_lower")
+    cohort.early_price_egp_minor = price_egp_minor
+    cohort.early_price_usd_minor = price_usd_minor
+    cohort.early_until = until
+    await session.flush()
+
+
+async def end_early_price(session: AsyncSession, cohort: Cohort) -> None:
+    """Back to the normal price now. Orders that were made keep their price."""
+    cohort.early_price_egp_minor = cohort.early_price_usd_minor = cohort.early_until = None
+    await session.flush()
 
 
 async def _apply_status(

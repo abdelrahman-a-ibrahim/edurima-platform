@@ -7,6 +7,8 @@ reserves seats atomically in the database.
 """
 
 import json
+from collections.abc import Sequence
+from datetime import UTC, datetime
 from typing import Any, Literal
 
 from fastapi import APIRouter, Query, Request
@@ -19,10 +21,12 @@ from edurima.modules.catalog.schemas import SeriesBadgeOut
 from edurima.modules.catalog.series import badges
 from edurima.modules.catalog.service import CourseInfo, get_courses, published_course_ids
 from edurima.modules.cohorts import service
+from edurima.modules.cohorts.pricing import price_now
 from edurima.modules.cohorts.schemas import (
     CohortDetailOut,
     CohortPageOut,
     CohortSummaryOut,
+    EarlyPriceOut,
     Money,
     SessionOut,
 )
@@ -35,7 +39,8 @@ CACHE_TTL_SECONDS = 30
 def cohort_summary(
     cohort: service.CohortInfo, course: CourseInfo, series: SeriesBadgeOut | None
 ) -> CohortSummaryOut:
-    """Combine cohort and course data; cohort price overrides win."""
+    """Combine cohort and course data; the price is the one checkout asks for now."""
+    price = price_now(cohort, course)
     return CohortSummaryOut(
         id=cohort.id,
         slug=cohort.slug,
@@ -55,14 +60,13 @@ def cohort_summary(
         seat_limit=cohort.seat_limit,
         seats_left=cohort.seats_left,
         booking_closes_at=cohort.booking_closes_at,
-        price=Money(
-            egp_minor=cohort.price_egp_minor
-            if cohort.price_egp_minor is not None
-            else course.price_egp_minor,
-            usd_minor=cohort.price_usd_minor
-            if cohort.price_usd_minor is not None
-            else course.price_usd_minor,
-        ),
+        price=Money(egp_minor=price.egp_minor, usd_minor=price.usd_minor),
+        early=EarlyPriceOut(
+            until=price.early_until,
+            regular=Money(egp_minor=price.regular_egp_minor, usd_minor=price.regular_usd_minor),
+        )
+        if price.early_until
+        else None,
         series=series,
     )
 
@@ -73,10 +77,21 @@ async def _cached(request: Request, key: str) -> Any | None:
     return json.loads(raw) if raw else None
 
 
-async def _cache(request: Request, key: str, value: Any) -> None:
-    """Cache a JSON-serialisable value for this tenant."""
+async def _cache(
+    request: Request, key: str, value: Any, cohorts: Sequence[CohortSummaryOut]
+) -> None:
+    """Cache a JSON-serialisable value for this tenant.
+
+    Never past the end of an early price on it: checkout already asks for the
+    normal one then (#485).
+    """
+    now = datetime.now(UTC)
+    left = [int((c.early.until - now).total_seconds()) for c in cohorts if c.early]
+    ttl = min([CACHE_TTL_SECONDS, *left])
+    if ttl < 1:
+        return
     await request.app.state.store.set(
-        f"cache:{current_tenant()}:{key}", json.dumps(value, default=str), CACHE_TTL_SECONDS
+        f"cache:{current_tenant()}:{key}", json.dumps(value, default=str), ttl
     )
 
 
@@ -119,7 +134,7 @@ async def list_cohorts(
     result = CohortPageOut(
         items=items, next_cursor=encode_cursor(page[-1].id) if has_more and page else None
     )
-    await _cache(request, key, result.model_dump(mode="json"))
+    await _cache(request, key, result.model_dump(mode="json"), items)
     return result
 
 
@@ -153,5 +168,5 @@ async def get_cohort(slug: str, request: Request, session: ReadSession) -> Cohor
             if s.status != "cancelled"
         ],
     )
-    await _cache(request, key, result.model_dump(mode="json"))
+    await _cache(request, key, result.model_dump(mode="json"), [result])
     return result

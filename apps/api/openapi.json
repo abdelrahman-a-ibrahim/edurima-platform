@@ -349,6 +349,16 @@
             "title": "Course Title En",
             "type": "string"
           },
+          "early": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminEarlyPriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -445,7 +455,8 @@
           "price_usd_minor",
           "session_count",
           "sessions",
-          "instructors"
+          "instructors",
+          "early"
         ],
         "title": "AdminCohortDetailOut",
         "type": "object"
@@ -1544,6 +1555,78 @@
           }
         },
         "title": "AdminCoursePatch",
+        "type": "object"
+      },
+      "AdminEarlyPriceIn": {
+        "description": "A lower price for a group until a moment (#485).",
+        "properties": {
+          "price_egp_minor": {
+            "exclusiveMinimum": 0.0,
+            "maximum": 100000000.0,
+            "title": "Price Egp Minor",
+            "type": "integer"
+          },
+          "price_usd_minor": {
+            "anyOf": [
+              {
+                "exclusiveMinimum": 0.0,
+                "maximum": 100000000.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd Minor"
+          },
+          "until": {
+            "format": "date-time",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "price_egp_minor",
+          "until"
+        ],
+        "title": "AdminEarlyPriceIn",
+        "type": "object"
+      },
+      "AdminEarlyPriceOut": {
+        "description": "The early price that is set; ``active``: it counts now.",
+        "properties": {
+          "active": {
+            "title": "Active",
+            "type": "boolean"
+          },
+          "price_egp_minor": {
+            "title": "Price Egp Minor",
+            "type": "integer"
+          },
+          "price_usd_minor": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Price Usd Minor"
+          },
+          "until": {
+            "format": "date-time",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "price_egp_minor",
+          "price_usd_minor",
+          "until",
+          "active"
+        ],
+        "title": "AdminEarlyPriceOut",
         "type": "object"
       },
       "AdminEnrollmentOut": {
@@ -4934,6 +5017,18 @@
             "title": "Provider",
             "type": "string"
           },
+          "seen_minor": {
+            "anyOf": [
+              {
+                "minimum": 0.0,
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Seen Minor"
+          },
           "series_id": {
             "anyOf": [
               {
@@ -5609,6 +5704,16 @@
             "title": "Description En",
             "type": "string"
           },
+          "early": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarlyPriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -5704,6 +5809,7 @@
           "seats_left",
           "booking_closes_at",
           "price",
+          "early",
           "series",
           "description_en",
           "description_ar",
@@ -5833,6 +5939,16 @@
             "title": "Course Title En",
             "type": "string"
           },
+          "early": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarlyPriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -5921,6 +6037,7 @@
           "seats_left",
           "booking_closes_at",
           "price",
+          "early",
           "series"
         ],
         "title": "CohortSummaryOut",
@@ -6311,6 +6428,25 @@
           "starts_at"
         ],
         "title": "DripIn",
+        "type": "object"
+      },
+      "EarlyPriceOut": {
+        "description": "A lower price that counts now (#485): until when, and the price after it.",
+        "properties": {
+          "regular": {
+            "$ref": "#/components/schemas/Money"
+          },
+          "until": {
+            "format": "date-time",
+            "title": "Until",
+            "type": "string"
+          }
+        },
+        "required": [
+          "until",
+          "regular"
+        ],
+        "title": "EarlyPriceOut",
         "type": "object"
       },
       "EmailChangeIn": {
@@ -15410,6 +15546,16 @@
             "title": "Description En",
             "type": "string"
           },
+          "early": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarlyPriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "groups": {
             "items": {
               "$ref": "#/components/schemas/CohortSummaryOut"
@@ -15516,6 +15662,7 @@
           "teaching_language",
           "unit_count",
           "price",
+          "early",
           "available",
           "description_en",
           "description_ar",
@@ -15543,6 +15690,16 @@
           "available": {
             "title": "Available",
             "type": "boolean"
+          },
+          "early": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/EarlyPriceOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "id": {
             "format": "uuid",
@@ -15612,6 +15769,7 @@
           "teaching_language",
           "unit_count",
           "price",
+          "early",
           "available"
         ],
         "title": "YoungCourseOut",
@@ -16808,6 +16966,102 @@
           }
         },
         "summary": "Admin Copy Cohort",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/cohorts/{cohort_id}/early-price": {
+      "delete": {
+        "description": "Back to the normal price now. Repeating it changes nothing.",
+        "operationId": "admin_end_early_price_admin_cohorts__cohort_id__early_price_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCohortDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin End Early Price",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Sell places in the group for less until a moment. Replaces an earlier one.",
+        "operationId": "admin_set_early_price_admin_cohorts__cohort_id__early_price_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AdminEarlyPriceIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminCohortDetailOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Set Early Price",
         "tags": [
           "admin"
         ]
