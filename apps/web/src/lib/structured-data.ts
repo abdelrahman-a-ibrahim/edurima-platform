@@ -14,6 +14,7 @@ import type {
   YoungCourseDetail,
 } from "@/lib/catalog";
 import { plainAmount, utcToZoned } from "@/lib/format";
+import type { CourseReviews } from "@/lib/reviews";
 
 /** One schema.org object; `undefined` values disappear when it is written out. */
 export type Schema = Record<string, unknown>;
@@ -136,6 +137,36 @@ function course(
     url,
     image: `${address(place, "/share")}${place.path}.png`,
     provider: provider(place.site),
+  };
+}
+
+/** How many reviews are named one by one; the average counts all of them. */
+const NAMED_REVIEWS = 10;
+
+/**
+ * The rating of a course, to add to any of the courses below (#458). Nothing
+ * before the page itself shows an average.
+ */
+export function ratings(reviews: CourseReviews | null): Schema {
+  if (!reviews || reviews.average === null) return {};
+  return {
+    aggregateRating: {
+      "@type": "AggregateRating",
+      ratingValue: reviews.average,
+      reviewCount: reviews.published,
+      bestRating: 5,
+      worstRating: 1,
+    },
+    // schema.org wants an author: reviews without a name only count in the average.
+    review: reviews.reviews
+      .filter((r) => r.name)
+      .slice(0, NAMED_REVIEWS)
+      .map((r) => ({
+        "@type": "Review",
+        author: { "@type": "Person", name: r.name },
+        reviewBody: r.text,
+        reviewRating: { "@type": "Rating", ratingValue: r.rating, bestRating: 5, worstRating: 1 },
+      })),
   };
 }
 

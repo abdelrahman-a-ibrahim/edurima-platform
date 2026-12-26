@@ -58,6 +58,7 @@ async def admin_audit_log(
         "community_comment",
         "exercise",
         "homework",
+        "review",
         "game",
         "points",
         "organisation",

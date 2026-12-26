@@ -72,6 +72,7 @@ from edurima.modules.organisations.router import router as organisations_router
 from edurima.modules.points.router import router as points_router
 from edurima.modules.protection.router import router as protection_router
 from edurima.modules.reports.router import router as reports_router
+from edurima.modules.reviews.router import router as reviews_router
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -202,6 +203,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.include_router(organisations_router)
     app.include_router(points_router)
     app.include_router(reports_router)
+    app.include_router(reviews_router)
     app.include_router(protection_router)
     app.include_router(community_router)
     app.include_router(admin_router)

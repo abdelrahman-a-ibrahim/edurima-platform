@@ -20,6 +20,7 @@ import { attendanceOf, type StudentReport } from "@/lib/family";
 import { getChildProgress } from "@/lib/family-server";
 import { getChildHomework } from "@/lib/homework";
 import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
+import { getMyReviews } from "@/lib/reviews";
 import { requireUser } from "@/lib/session";
 
 type Props = PageProps<"/[lang]/family/[childId]">;
@@ -99,10 +100,11 @@ async function Report({ locale, params }: { locale: Locale; params: Props["param
   await connection();
   const { childId } = await params;
   await requireUser(locale, `/${locale}/family/${childId}`);
-  const [t, result, homework] = await Promise.all([
+  const [t, result, homework, reviews] = await Promise.all([
     getDictionary(locale),
     getChildProgress(childId),
     getChildHomework(childId),
+    getMyReviews(),
   ]);
   const p = t.progress;
   if (!result.ok) {
@@ -160,6 +162,13 @@ async function Report({ locale, params }: { locale: Locale; params: Props["param
             </section>
           )}
         </div>
+      )}
+
+      {/* The guardian writes about a course the child finished (#458). */}
+      {reviews.ok && reviews.data.some((r) => r.child_id === childId && !r.review) && (
+        <ButtonLink href={`/${locale}/reviews`} variant="secondary" className="self-start">
+          {t.reviews.askChild}
+        </ButtonLink>
       )}
 
       {report.groups.length > 0 && (

@@ -205,7 +205,11 @@
     "conflict_scanning": "We are still checking this file for viruses. Try again in a minute.",
     "conflict_changed": "This file changed after we checked it, so it can't be opened.",
     "forbidden_students_only": "Only the group's students can hand in.",
-    "conflict_refused": "We couldn't accept this file, so it can't be opened."
+    "conflict_refused": "We couldn't accept this file, so it can't be opened.",
+    "forbidden_review_guardian": "Only an adult can write a review. For a child, the guardian does.",
+    "forbidden_review_adult": "This student is 18 now and writes their own reviews.",
+    "forbidden_review_unfinished": "You can write a review once the course is finished.",
+    "conflict_review_changed": "The student changed this review just now. Read it again, then decide."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -681,7 +685,10 @@
     "peopleBody": "Find an account, see what it has, suspend it or make an instructor.",
     "peopleStat": "Every account",
     "sales": "Sales",
-    "salesBody": "Paid, refunded and net, per month and per course."
+    "salesBody": "Paid, refunded and net, per month and per course.",
+    "reviews": "Reviews",
+    "reviewsBody": "Publish what students say about a course, or hide what breaks the rules.",
+    "reviewsStat": "To read: {n}"
   },
   "adminOrders": {
     "title": "Orders",
@@ -1162,7 +1169,8 @@
       "game": "Games",
       "sales": "Sales",
       "launch": "Launches",
-      "homework": "Homework"
+      "homework": "Homework",
+      "review": "Reviews"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -1243,7 +1251,9 @@
       "homework_create": "Gave homework",
       "homework_update": "Changed homework",
       "homework_delete": "Deleted homework",
-      "homework_answer": "Answered homework"
+      "homework_answer": "Answered homework",
+      "review_publish": "Published a review",
+      "review_hide": "Hid a review"
     },
     "emptyValue": "(empty)"
   },
@@ -2970,5 +2980,79 @@
     "stopped": "The address has stopped.",
     "keep": "Keep my calendar up to date",
     "unavailable": "We couldn't load this. Try again in a moment."
+  },
+  "reviews": {
+    "title": "My reviews",
+    "body": "Say how a course you finished was. It helps others decide.",
+    "section": "What students say",
+    "stars": "{n} of 5 stars",
+    "average": "{n} of 5, from {count} reviews",
+    "tooFew": "Published reviews: {n}. The average shows from {needed} reviews on.",
+    "how": "Only students who finished the course can write one, and we never change the text.",
+    "waitingCount": "Not read by our team yet: {n}.",
+    "hiddenCount": "Hidden by our team because they broke the rules: {n}.",
+    "guardian": "A student's guardian",
+    "student": "A student",
+    "forGuardians": "Your parent or guardian writes reviews for you.",
+    "unavailable": "We couldn't load your courses. Try again in a moment.",
+    "empty": "You can write a review here once you finish a course.",
+    "forChild": "About the course of {name}",
+    "status": {
+      "waiting": "Waiting for our team to read it. Nobody else sees it yet.",
+      "published": "Published on the course page.",
+      "hidden": "Not shown on the course page."
+    },
+    "whyHidden": "Reason: {reason}",
+    "reasons": {
+      "abuse": "Insults or threats",
+      "private": "Personal details of somebody",
+      "off_topic": "Not about the course",
+      "fake": "Not written by a student of the course"
+    },
+    "rating": "How was the course?",
+    "text": "Your review",
+    "textHint": "What was good, and what should be better? No phone numbers, addresses or names of other students.",
+    "textHintChild": "What was good, and what should be better? Don't write your child's name, school or phone number.",
+    "name": "Name on the review",
+    "nameFirst": "First name: {name}",
+    "nameFull": "Full name: {name}",
+    "nameNone": "No name",
+    "consent": "I agree that Edurima shows this review, with the name I chose, to everybody on the course page. I can take it back at any time.",
+    "consentChild": "I agree that Edurima shows this review to everybody on the course page, without my child's name. I can take it back at any time.",
+    "send": "Send",
+    "cancel": "Cancel",
+    "write": "Write a review",
+    "change": "Change it",
+    "remove": "Take it back",
+    "removeConfirm": "Delete this review? It leaves the course page at once.",
+    "removeYes": "Yes, delete it",
+    "sent": "Thank you. It shows on the course page once our team has read it.",
+    "removed": "The review is deleted.",
+    "askTitle": "How was the course?",
+    "askBody": "You finished a course. Your review helps others decide.",
+    "askChild": "Write a review of a course your child finished"
+  },
+  "adminReviews": {
+    "title": "Reviews",
+    "body": "What students write about a course they finished. You publish or hide it; nobody can change the text. The course page says how many are hidden, so a low rating is no reason to hide one.",
+    "tabs": {
+      "waiting": "To read",
+      "published": "Published",
+      "hidden": "Hidden"
+    },
+    "unavailable": "We couldn't load the reviews. Try again in a moment.",
+    "empty": "No reviews here.",
+    "byGuardian": "Written by the guardian, shown without a name",
+    "shown": {
+      "full": "Shown with the full name",
+      "first": "Shown with the first name",
+      "none": "Shown without a name"
+    },
+    "publish": "Publish",
+    "hide": "Hide",
+    "hideYes": "Hide it",
+    "why": "Why?",
+    "whyHint": "The student sees this reason, and it stays in the audit log.",
+    "choose": "Choose a reason"
   }
 }

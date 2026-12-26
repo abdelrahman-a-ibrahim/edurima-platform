@@ -2,7 +2,15 @@
 import { describe, expect, it } from "vitest";
 
 import type { CohortDetail, YoungCourseDetail } from "@/lib/catalog";
-import { breadcrumbs, isoDuration, liveCourse, toScriptJson, youngCourse } from "./structured-data";
+import type { CourseReviews } from "@/lib/reviews";
+import {
+  breadcrumbs,
+  isoDuration,
+  liveCourse,
+  ratings,
+  toScriptJson,
+  youngCourse,
+} from "./structured-data";
 
 const place = { site: "https://www.example.com", path: "/courses/live/k8s", locale: "en" } as const;
 
@@ -87,6 +95,32 @@ describe("youngCourse", () => {
     const data = JSON.parse(toScriptJson(youngCourse(place, priced, null)));
     expect(data.offers[0].price).toBe("3000");
     expect(data.hasCourseInstance[0].offers[0].price).toBe("4500.50");
+  });
+});
+
+describe("ratings", () => {
+  const review = { id: "1", rating: 5, text: "Good", by_guardian: false, month: "2027-03" };
+  const reviews: CourseReviews = {
+    published: 3,
+    average: 4.7,
+    needed: 3,
+    hidden: 1,
+    waiting: 0,
+    reviews: [
+      { ...review, name: "Mona" },
+      { ...review, name: "", by_guardian: true },
+    ],
+  };
+
+  it("says what the page says: the average of all, and only reviews with a name", () => {
+    const data = ratings(reviews);
+    expect(data.aggregateRating).toMatchObject({ ratingValue: 4.7, reviewCount: 3 });
+    expect(data.review).toMatchObject([{ author: { name: "Mona" }, reviewBody: "Good" }]);
+  });
+
+  it("says nothing while there are too few", () => {
+    expect(ratings({ ...reviews, average: null })).toEqual({});
+    expect(ratings(null)).toEqual({});
   });
 });
 

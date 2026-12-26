@@ -28,6 +28,7 @@ import {
   listSeries,
 } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
+import { listAdminReviews } from "@/lib/reviews";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): Promise<Metadata> {
   const { lang } = await params;
@@ -38,19 +39,30 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): 
 /** One line of live status per section (null when unknown). */
 async function stats(locale: Locale, t: Dictionary): Promise<Record<string, string | null>> {
   await connection();
-  const [orders, courses, cohorts, coupons, leads, series, captures, reports, organisations] =
-    await Promise.all([
-      listOrders("pending"),
-      listCourses(),
-      listCohorts(),
-      listCoupons(),
-      listLeads({ status: "new", limit: 100 }),
-      listSeries(),
-      // Its card shows once the apps exist (#169).
-      isAvailable("apps") ? listCaptureReviews() : null,
-      listCommunityReports(),
-      listOrganisations({ limit: 200 }),
-    ]);
+  const [
+    orders,
+    courses,
+    cohorts,
+    coupons,
+    leads,
+    series,
+    captures,
+    reports,
+    organisations,
+    reviews,
+  ] = await Promise.all([
+    listOrders("pending"),
+    listCourses(),
+    listCohorts(),
+    listCoupons(),
+    listLeads({ status: "new", limit: 100 }),
+    listSeries(),
+    // Its card shows once the apps exist (#169).
+    isAvailable("apps") ? listCaptureReviews() : null,
+    listCommunityReports(),
+    listOrganisations({ limit: 200 }),
+    listAdminReviews("waiting"),
+  ]);
   const n = (count: number) => formatNumber(count, locale);
   return {
     // The list is capped at 100 rows, so 100 means "100 or more".
@@ -93,6 +105,12 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
     organisations: organisations.ok
       ? interpolate(t.admin.organisationsStat, {
           n: n(organisations.data.reduce((sum, o) => sum + o.running, 0)),
+        })
+      : null,
+    // The list is capped at 50 rows.
+    reviews: reviews.ok
+      ? interpolate(t.admin.reviewsStat, {
+          n: reviews.data.length >= 50 ? `${n(50)}+` : n(reviews.data.length),
         })
       : null,
     audit: t.admin.auditStat,

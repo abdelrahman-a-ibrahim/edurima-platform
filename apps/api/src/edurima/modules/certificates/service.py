@@ -218,6 +218,19 @@ async def _email(session: AsyncSession, rows: list[Certificate]) -> None:
         )
 
 
+async def certified_courses(session: AsyncSession, user_id: UUID) -> set[UUID]:
+    """The courses a student holds a valid certificate of (their reviews, #458)."""
+    rows = await session.scalars(
+        select(Certificate.course_id).where(
+            Certificate.tenant_id == current_tenant(),
+            Certificate.user_id == user_id,
+            Certificate.withdrawn_at.is_(None),
+            Certificate.course_id.is_not(None),
+        )
+    )
+    return {course_id for course_id in rows if course_id is not None}
+
+
 async def withdraw(session: AsyncSession, certificate_id: UUID) -> tuple[Certificate, bool]:
     """Withdraw a certificate; also whether this call did it (asking twice is fine)."""
     row = await session.scalar(

@@ -11,6 +11,7 @@ import { Suspense } from "react";
 import { LessonOutline, totalSeconds } from "@/components/catalog/lesson-outline";
 import { SeriesBadge } from "@/components/catalog/series-badge";
 import { ArrowForwardIcon } from "@/components/icons";
+import { CourseReviews } from "@/components/reviews/course-reviews";
 import { ButtonLink } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -19,8 +20,9 @@ import { getRecordedCourse } from "@/lib/catalog";
 import { formatDuration, formatMoney, formatNumber, interpolate } from "@/lib/format";
 import { pageMetadata } from "@/lib/page-info";
 import { JsonLd } from "@/components/json-ld";
+import { getCourseReviews } from "@/lib/reviews";
 import { siteUrl } from "@/lib/runtime-config";
-import { breadcrumbs, recordedCourse } from "@/lib/structured-data";
+import { breadcrumbs, recordedCourse, ratings } from "@/lib/structured-data";
 
 type Params = PageProps<"/[lang]/courses/recorded/[slug]">["params"];
 
@@ -37,7 +39,11 @@ async function CourseView({ params }: { params: Params }) {
   const { lang, slug } = await params;
   if (!isLocale(lang) || !isAvailable("recordedCourses")) notFound();
   const locale: Locale = lang;
-  const [t, result] = await Promise.all([getDictionary(locale), getRecordedCourse(slug)]);
+  const [t, result, reviews] = await Promise.all([
+    getDictionary(locale),
+    getRecordedCourse(slug),
+    getCourseReviews(slug),
+  ]);
   if (!result.ok && result.reason === "missing") notFound();
   if (!result.ok) {
     return (
@@ -64,7 +70,7 @@ async function CourseView({ params }: { params: Params }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
       {/* For search engines: the course, and where the page sits. */}
-      <JsonLd data={recordedCourse(place, c, total)} />
+      <JsonLd data={{ ...recordedCourse(place, c, total), ...ratings(reviews) }} />
       <JsonLd
         data={breadcrumbs(place, [
           { name: t.brand.name, path: "" },
@@ -107,6 +113,8 @@ async function CourseView({ params }: { params: Params }) {
           <h2 className="font-display text-2xl font-bold">{r.outline}</h2>
           <LessonOutline lessons={c.lessons} now={new Date().toISOString()} locale={locale} t={t} />
         </section>
+
+        <CourseReviews reviews={reviews} locale={locale} t={t.reviews} />
       </div>
 
       {/* Side column: price and the buy button (sticky on large screens). */}

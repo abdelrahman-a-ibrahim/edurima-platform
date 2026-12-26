@@ -1595,6 +1595,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Reviews
+         * @description Reviews to read, published or hidden. Admin only.
+         */
+        get: operations["admin_reviews_admin_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/reviews/{review_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Decide Review
+         * @description Publish a review, or hide it with a reason; audited. The text can't be changed.
+         */
+        put: operations["decide_review_admin_reviews__review_id__decision_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/sales": {
         parameters: {
             query?: never;
@@ -2509,6 +2549,26 @@ export interface paths {
          * @description Return one cohort's page: description, schedule, price and seats left.
          */
         get: operations["get_cohort_catalog_cohorts__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/courses/{slug}/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Course Reviews
+         * @description Published reviews of a course and how many are not shown. Public.
+         */
+        get: operations["course_reviews_catalog_courses__slug__reviews_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4585,6 +4645,50 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/reviews": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Reviews
+         * @description Courses the caller or a child of theirs finished, with the review if there is one.
+         */
+        get: operations["my_reviews_me_reviews_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/reviews/{course_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Write Review
+         * @description Write a review or change it; it shows once an admin has read it.
+         */
+        put: operations["write_review_me_reviews__course_id__put"];
+        post?: never;
+        /**
+         * Take Review Back
+         * @description Delete the review, at any time.
+         */
+        delete: operations["take_review_back_me_reviews__course_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/series": {
         parameters: {
             query?: never;
@@ -6167,6 +6271,51 @@ export interface components {
             url: string;
         };
         /**
+         * AdminReviewOut
+         * @description One review for admins, with who wrote it.
+         */
+        AdminReviewOut: {
+            /** By Guardian */
+            by_guardian: boolean;
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Hidden Reason */
+            hidden_reason: ("abuse" | "private" | "off_topic" | "fake") | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Rating */
+            rating: number;
+            /**
+             * Shown Name
+             * @enum {string}
+             */
+            shown_name: "full" | "first" | "none";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "published" | "hidden";
+            /** Student */
+            student: string;
+            /** Text */
+            text: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+        };
+        /**
          * AdminSeriesCourseOut
          * @description A course in a series, with its own price.
          */
@@ -7557,6 +7706,24 @@ export interface components {
             title_en: string;
         };
         /**
+         * CourseReviewsOut
+         * @description The published reviews of a course, and what is not shown.
+         */
+        CourseReviewsOut: {
+            /** Average */
+            average: number | null;
+            /** Hidden */
+            hidden: number;
+            /** Needed */
+            needed: number;
+            /** Published */
+            published: number;
+            /** Reviews */
+            reviews: components["schemas"]["PublicReviewOut"][];
+            /** Waiting */
+            waiting: number;
+        };
+        /**
          * CreatedOut
          * @description The id of what was written.
          */
@@ -7583,18 +7750,6 @@ export interface components {
             password: string;
             /** Username */
             username: string;
-        };
-        /**
-         * DecisionIn
-         * @description Keep it, or take it down.
-         */
-        DecisionIn: {
-            /** Comment Id */
-            comment_id?: string | null;
-            /** Keep */
-            keep: boolean;
-            /** Post Id */
-            post_id?: string | null;
         };
         /**
          * DownloadOut
@@ -9127,6 +9282,28 @@ export interface components {
             created_at: string;
         };
         /**
+         * MyReviewOut
+         * @description What the caller wrote, and where it stands.
+         */
+        MyReviewOut: {
+            /** Hidden Reason */
+            hidden_reason: ("abuse" | "private" | "off_topic" | "fake") | null;
+            /** Rating */
+            rating: number;
+            /**
+             * Shown Name
+             * @enum {string}
+             */
+            shown_name: "full" | "first" | "none";
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "published" | "hidden";
+            /** Text */
+            text: string;
+        };
+        /**
          * MySeriesCourseOut
          * @description One course of a series on "My learning" (#328).
          */
@@ -10257,6 +10434,27 @@ export interface components {
             url: string;
         };
         /**
+         * PublicReviewOut
+         * @description One published review as every visitor sees it.
+         */
+        PublicReviewOut: {
+            /** By Guardian */
+            by_guardian: boolean;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Month */
+            month: string;
+            /** Name */
+            name: string;
+            /** Rating */
+            rating: number;
+            /** Text */
+            text: string;
+        };
+        /**
          * QuestionOut
          * @description One question. The last three fields stay empty until the last try is over.
          */
@@ -10569,6 +10767,46 @@ export interface components {
             total: number;
             /** Tries */
             tries: number;
+        };
+        /**
+         * ReviewIn
+         * @description A review to write, or its new text.
+         */
+        ReviewIn: {
+            /**
+             * Consent
+             * @constant
+             */
+            consent: true;
+            /** Rating */
+            rating: number;
+            /**
+             * Shown Name
+             * @enum {string}
+             */
+            shown_name: "full" | "first" | "none";
+            /** Text */
+            text: string;
+        };
+        /**
+         * ReviewableOut
+         * @description A course the caller, or their child, finished or reviewed.
+         */
+        ReviewableOut: {
+            /** Child Id */
+            child_id: string | null;
+            /** Child Name */
+            child_name: string;
+            /**
+             * Course Id
+             * Format: uuid
+             */
+            course_id: string;
+            review: components["schemas"]["MyReviewOut"] | null;
+            /** Title Ar */
+            title_ar: string;
+            /** Title En */
+            title_en: string;
         };
         /**
          * RoleIn
@@ -11516,6 +11754,18 @@ export interface components {
             comment_id: string | null;
         };
         /**
+         * DecisionIn
+         * @description Keep it, or take it down.
+         */
+        edurima__modules__community__schemas__DecisionIn: {
+            /** Comment Id */
+            comment_id?: string | null;
+            /** Keep */
+            keep: boolean;
+            /** Post Id */
+            post_id?: string | null;
+        };
+        /**
          * AnswerIn
          * @description The instructor's answer.
          */
@@ -11565,6 +11815,24 @@ export interface components {
             /** Part Count */
             part_count: number;
             video: components["schemas"]["VideoOut"];
+        };
+        /**
+         * DecisionIn
+         * @description Publish a review, or hide it and say why.
+         */
+        edurima__modules__reviews__schemas__DecisionIn: {
+            /** Reason */
+            reason?: ("abuse" | "private" | "off_topic" | "fake") | null;
+            /**
+             * Seen
+             * Format: date-time
+             */
+            seen: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "published" | "hidden";
         };
     };
     responses: never;
@@ -11730,7 +11998,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -12344,7 +12612,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["DecisionIn"];
+                "application/json": components["schemas"]["edurima__modules__community__schemas__DecisionIn"];
             };
         };
         responses: {
@@ -14553,6 +14821,72 @@ export interface operations {
             };
         };
     };
+    admin_reviews_admin_reviews_get: {
+        parameters: {
+            query?: {
+                status?: "waiting" | "published" | "hidden";
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReviewOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    decide_review_admin_reviews__review_id__decision_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                review_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["edurima__modules__reviews__schemas__DecisionIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminReviewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     admin_sales_admin_sales_get: {
         parameters: {
             query: {
@@ -16050,6 +16384,37 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["CohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    course_reviews_catalog_courses__slug__reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CourseReviewsOut"];
                 };
             };
             /** @description Validation Error */
@@ -19622,6 +19987,96 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["MyPointsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_reviews_me_reviews_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewableOut"][];
+                };
+            };
+        };
+    };
+    write_review_me_reviews__course_id__put: {
+        parameters: {
+            query?: {
+                child_id?: string | null;
+            };
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ReviewIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewableOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_review_back_me_reviews__course_id__delete: {
+        parameters: {
+            query?: {
+                child_id?: string | null;
+            };
+            header?: never;
+            path: {
+                course_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ReviewableOut"][];
                 };
             };
             /** @description Validation Error */

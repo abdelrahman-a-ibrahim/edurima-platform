@@ -13,6 +13,7 @@ import { Suspense } from "react";
 import { CohortStatus } from "@/components/catalog/cohort-status";
 import { LessonOutline, totalSeconds } from "@/components/catalog/lesson-outline";
 import { ArrowForwardIcon } from "@/components/icons";
+import { CourseReviews } from "@/components/reviews/course-reviews";
 import { agesText } from "@/components/nextgen/ages";
 import { GroupAlert } from "@/components/nextgen/group-alert";
 import { ButtonLink } from "@/components/ui/button";
@@ -25,8 +26,9 @@ import { getYoungCourse, type YoungCourseDetail } from "@/lib/catalog";
 import { formatDate, formatDuration, formatMoney, formatNumber, interpolate } from "@/lib/format";
 import { pageMetadata } from "@/lib/page-info";
 import { JsonLd } from "@/components/json-ld";
+import { getCourseReviews } from "@/lib/reviews";
 import { siteUrl } from "@/lib/runtime-config";
-import { breadcrumbs, youngCourse } from "@/lib/structured-data";
+import { breadcrumbs, youngCourse, ratings } from "@/lib/structured-data";
 
 type Params = PageProps<"/[lang]/nextgen/courses/[slug]">["params"];
 
@@ -88,7 +90,11 @@ async function CourseView({ params }: { params: Params }) {
   const { lang, slug } = await params;
   if (!isLocale(lang)) notFound();
   const locale: Locale = lang;
-  const [t, result] = await Promise.all([getDictionary(locale), getYoungCourse(slug)]);
+  const [t, result, reviews] = await Promise.all([
+    getDictionary(locale),
+    getYoungCourse(slug),
+    getCourseReviews(slug),
+  ]);
   if (!result.ok && result.reason === "missing") notFound();
   if (!result.ok) {
     return (
@@ -116,7 +122,7 @@ async function CourseView({ params }: { params: Params }) {
   return (
     <div className="grid grid-cols-1 gap-10 lg:grid-cols-[minmax(0,1fr)_360px]">
       {/* For search engines: the course, and where the page sits. */}
-      <JsonLd data={youngCourse(place, c, total)} />
+      <JsonLd data={{ ...youngCourse(place, c, total), ...ratings(reviews) }} />
       <JsonLd
         data={breadcrumbs(place, [
           { name: t.brand.name, path: "" },
@@ -202,6 +208,8 @@ async function CourseView({ params }: { params: Params }) {
             <LessonOutline lessons={lessons} now={new Date().toISOString()} locale={locale} t={t} />
           </section>
         )}
+
+        <CourseReviews reviews={reviews} locale={locale} t={t.reviews} />
       </div>
 
       {/* Side column: price and groups (sticky on large screens). */}
