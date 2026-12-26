@@ -2,8 +2,12 @@ Hi,
 
 The Edurima team invites you to teach on the platform.
 
-Open the invitation with an account that uses this email: {{ email }}. If you have no account, create one with the same email. The invitation then waits for you on the My learning page.
+What to do now:
+
+1. Open the link below and choose a password. If you already have a student account with this email, just confirm.
+2. Log in as an instructor and set up two-step sign-in.
+3. Write your profile. We read it, then students see it.
 
 {{ link }}
 
-The invitation works until {{ until }}. If you didn't expect it, ignore this email.
+The link is only for you and works once, until {{ until }}. If you didn't expect it, ignore this email.

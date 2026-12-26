@@ -5,10 +5,11 @@
  * the reading direction, so the layout mirrors naturally in Arabic.
  */
 import Link from "next/link";
-import type { ReactNode } from "react";
+import { type ReactNode, Suspense } from "react";
 
 import { BrandLockup } from "@/components/brand-lockup";
 import { FacebookIcon, LinkedInIcon, YouTubeIcon } from "@/components/icons";
+import { TeachLink } from "@/components/teach-link";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { interpolate } from "@/lib/format";
@@ -21,16 +22,27 @@ const ICONS: Record<(typeof SOCIALS)[number]["name"], ReactNode> = {
   Facebook: <FacebookIcon width={22} height={22} />,
 };
 
+const LINK = "text-ink-muted hover:text-ink text-sm";
+
 /** One titled column of footer links. */
-function LinkColumn({ title, links }: { title: string; links: { href: string; label: string }[] }) {
+function LinkColumn({
+  title,
+  links,
+  children,
+}: {
+  title: string;
+  links: { href: string; label: string }[];
+  children?: ReactNode;
+}) {
   return (
     <nav aria-label={title} className="flex flex-col gap-3">
       <p className="font-display text-sm font-bold">{title}</p>
       {links.map((l) => (
-        <Link key={l.href} href={l.href} className="text-ink-muted hover:text-ink text-sm">
+        <Link key={l.href} href={l.href} className={LINK}>
           {l.label}
         </Link>
       ))}
+      {children}
     </nav>
   );
 }
@@ -81,9 +93,12 @@ export function SiteFooter({ locale, t }: { locale: Locale; t: Dictionary }) {
             { href: at("/login"), label: t.nav.login },
             { href: at("/dashboard"), label: t.nav.dashboard },
             { href: at("/help"), label: t.help.title },
-            { href: at("/teach-with-us"), label: t.footer.teach },
           ]}
-        />
+        >
+          <Suspense fallback={null}>
+            <TeachLink locale={locale} t={t} className={LINK} />
+          </Suspense>
+        </LinkColumn>
         <LinkColumn
           title={t.footer.legal}
           links={[

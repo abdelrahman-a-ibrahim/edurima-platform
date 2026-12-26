@@ -74,8 +74,7 @@
     "legal": "Legal",
     "socialLabel": "{name} (opens in a new tab)",
     "cookies": "Cookies",
-    "young": "Ages 9 to 17",
-    "teach": "Teach with us"
+    "young": "Ages 9 to 17"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -216,9 +215,9 @@
     "conflict_lecture_live": "A lecture is running now. End it first.",
     "conflict_profile_changed": "The profile changed since you opened this page. Read it again.",
     "conflict_photo_checking": "The photo is still being checked. Try again in a moment.",
-    "conflict_application_waiting": "You already sent an application. Take it back first if you want to change it.",
     "conflict_application_decided": "This application was already decided. Refresh the page.",
-    "conflict_already_staff": "This account is an instructor or admin already."
+    "conflict_already_staff": "This account is an instructor or admin already.",
+    "not_instructor": "This isn't an instructor's account. Choose “Student” to log in with it."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -360,7 +359,11 @@
     "newEmailBody": "From now on you log in with this address and we write to you here. Your password stays the same.",
     "newEmailSubmit": "Use this email",
     "newEmailDone": "Your email is changed. We signed you out on your other devices.",
-    "newEmailOpen": "Open My learning"
+    "newEmailOpen": "Open My learning",
+    "loginAs": "Log in as",
+    "asStudent": "Student",
+    "asInstructor": "Instructor",
+    "notInstructorYet": "Not an instructor yet?"
   },
   "cohort": {
     "startsOn": "Starts",
@@ -3219,7 +3222,7 @@
     "theirLink": "Link",
     "sentOn": "Sent on {date}",
     "approve": "Approve",
-    "approveConfirm": "{name} becomes an instructor and gets a congratulations email with the next steps.",
+    "approveConfirm": "We send {name} a congratulations email with a link to open an instructor's account.",
     "approveYes": "Yes, approve",
     "reject": "Reject",
     "reason": "The reason",
@@ -3230,7 +3233,7 @@
     "decidedApproved": "Approved on {date}",
     "decidedRejected": "Rejected on {date}",
     "invitationsTitle": "Invite somebody",
-    "invitationsBody": "Write their email. They accept with an account that uses the same address, then they are an instructor.",
+    "invitationsBody": "Write their email. They get a personal link that opens an instructor's account. It works once, for 14 days.",
     "invitationsUnavailable": "The invitations can't be loaded now. Refresh the page.",
     "email": "Their email",
     "language": "Language of the email",
@@ -3248,7 +3251,8 @@
     "accepted": "Accepted on {date}",
     "acceptedInvitations": "Accepted",
     "profilesTitle": "Public profiles",
-    "profilesBody": "Read what an instructor wrote about themselves in both languages, then publish it. Only published text and photos are public."
+    "profilesBody": "Read what an instructor wrote about themselves in both languages, then publish it. Only published text and photos are public.",
+    "expired": "Ended on {date} without an answer. You can send it again."
   },
   "deviceCheck": {
     "title": "Check your devices",
@@ -3300,7 +3304,6 @@
   },
   "teach": {
     "title": "Teach with us",
-    "metaBody": "Apply to teach AI, cloud, DevOps or infrastructure at Edurima, or open your invitation.",
     "heroTitle": "Teach what you do every day",
     "heroBody": "Edurima looks for people who do the work themselves and explain it well. Tell us what you want to teach. Our team reads every application and answers by email.",
     "stepsTitle": "How it works",
@@ -3315,18 +3318,13 @@
       },
       {
         "title": "You get the answer",
-        "body": "By email. If we say no, we tell you why."
+        "body": "By email. If we say yes, it has a link to open your instructor account. If we say no, we tell you why."
       },
       {
         "title": "Write your profile",
         "body": "Then our team adds you to the group you will teach."
       }
     ],
-    "unavailable": "This part can't load now. Try again in a moment.",
-    "loginTitle": "Log in to apply or to open your invitation",
-    "loginBody": "No account yet? Create one and confirm your email, then come back to this page.",
-    "login": "Log in",
-    "signup": "Create an account",
     "formTitle": "Your application",
     "topic": "What do you want to teach?",
     "topicHint": "For example: Kubernetes for beginners.",
@@ -3335,36 +3333,23 @@
     "link": "A link that shows your work (optional)",
     "linkHint": "LinkedIn, GitHub or a video. Start with https://.",
     "send": "Send the application",
-    "checkFields": "Something isn't right. Write the topic, at least 20 characters about you, and a full link that starts with https://.",
-    "waitingTitle": "We are reading your application",
-    "waitingBody": "You sent it on {date}. The answer comes to {email}.",
-    "withdraw": "Take it back",
-    "withdrawConfirm": "Take your application back? Its text is deleted.",
-    "withdrawYes": "Yes, take it back",
-    "keep": "Keep it",
-    "refusedTitle": "We couldn't accept your application",
-    "refusedReason": "The reason:",
-    "refusedBody": "If something changed, you can apply again.",
-    "again": "Apply again",
-    "invitedTitle": "Our team invites you to teach",
-    "invitedBody": "The invitation is open until {date}. When you accept, we sign you out everywhere. You then log in again and set up two-step sign-in.",
-    "accept": "Accept the invitation",
-    "decline": "No, thank you",
-    "declineConfirm": "Say no to this invitation?",
-    "declineYes": "Yes, say no",
-    "acceptedTitle": "Congratulations! You're now an instructor",
-    "acceptedBody": "Log in again, set up two-step sign-in, then write your profile. We sent you these steps by email.",
-    "acceptedNext": "Log in and write my profile",
-    "staffTitle": "You are on the team already",
-    "staffBody": "Your groups and your public profile are on the teaching pages.",
-    "staffLink": "Open my groups",
-    "blockedTitle": "This account can't teach",
-    "parentTitle": "Yours is a parent's account",
-    "blocked": {
-      "not_own_account": "It belongs to a child or a school's student. An instructor needs an account of their own.",
-      "unconfirmed_account": "Confirm its email first.",
-      "has_children": "Follow your children's courses and progress on the Family page."
-    },
-    "noticeBody": "Open the invitation and answer it."
+    "metaBody": "Apply to teach AI, cloud, DevOps or infrastructure at Edurima. You don't need an account.",
+    "name": "Your full name",
+    "email": "Your email",
+    "emailHint": "We send our answer to it.",
+    "checkFields": "Something isn't right. Check your name and email, write the topic, at least 20 characters about you, and a full link that starts with https://.",
+    "sentTitle": "We got your application",
+    "sentBody": "Our team reads it, and the answer comes to {email}.",
+    "openTitle": "Open your instructor account",
+    "openSide": "One account for your groups, your lectures and your public profile.",
+    "openNew": "Choose a password for your new account.",
+    "openHasAccount": "You already have an Edurima account with this email. Confirm, and it becomes an instructor's account. Your password and your courses stay as they are, and we sign you out everywhere.",
+    "openSubmit": "Open my account",
+    "openConfirm": "Yes, make it an instructor's account",
+    "openDoneTitle": "Your instructor account is ready",
+    "openDoneBody": "Log in, set up two-step sign-in, then write your profile.",
+    "openDoneNext": "Log in as an instructor",
+    "openGoneTitle": "This link doesn't work any more",
+    "openGoneBody": "It works once and for 14 days, and a newer email replaces an older one. If you already opened your account, log in. If not, ask our team for a new link."
   }
 }

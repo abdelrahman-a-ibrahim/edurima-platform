@@ -51,47 +51,54 @@ class InstructorProfile(IdMixin, TimestampMixin, TenantMixin, Base):
 
 
 class InstructorApplication(IdMixin, TimestampMixin, TenantMixin, Base):
-    """Somebody asks to teach. One per account: a new one replaces a refused one."""
+    """Somebody without an account asks to teach (#482). Only admins read it."""
 
     __tablename__ = "instructor_applications"
     __table_args__ = (
-        UniqueConstraint("tenant_id", "user_id"),
         one_of("status", get_args(ApplicationStatus), "status"),
+        one_of("locale", ("en", "ar"), "locale"),
         CheckConstraint("(status = 'waiting') = (decided_at IS NULL)", name="decided"),
         CheckConstraint("(status = 'rejected') = (reason IS NOT NULL)", name="reason"),
     )
 
-    user_id: Mapped[UUID] = mapped_column(
-        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
-    )
-    # What they would teach, and about themselves. Only they and admins read it.
+    full_name: Mapped[str] = mapped_column(String(120))
+    # As they typed it: nobody has proved yet that it is theirs.
+    email: Mapped[str] = mapped_column(CaseInsensitiveText, index=True)
+    # The language they applied in; our answer uses it.
+    locale: Mapped[str] = mapped_column(String(2))
+    # What they would teach, and about themselves.
     topic: Mapped[str] = mapped_column(String(200))
     about: Mapped[str] = mapped_column(String(2000))
     link: Mapped[str | None] = mapped_column(String(300))
     status: Mapped[ApplicationStatus] = mapped_column(String(8), default="waiting")
-    # What the admin answered to a refused one; the applicant reads it.
+    # What the admin answered to a refused one; it goes out by email.
     reason: Mapped[str | None] = mapped_column(String(1000))
     decided_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class InstructorInvitation(IdMixin, TimestampMixin, TenantMixin, Base):
-    """An address an admin invited to teach.
+    """An address that may open an instructor's account: invited, or approved.
 
-    There is no secret link: only a person who proved that the address is theirs
-    can accept.
+    The email has a personal link. Whoever opens it has proved that the address is
+    theirs, like with a password reset.
     """
 
     __tablename__ = "instructor_invitations"
     __table_args__ = (
         UniqueConstraint("tenant_id", "email"),
+        UniqueConstraint("token_hash"),
         one_of("locale", ("en", "ar"), "locale"),
         CheckConstraint("user_id IS NULL OR accepted_at IS NOT NULL", name="accepted"),
     )
 
     email: Mapped[str] = mapped_column(CaseInsensitiveText)
+    # From the application; null when an admin only typed an address.
+    full_name: Mapped[str | None] = mapped_column(String(120))
     locale: Mapped[str] = mapped_column(String(2))
+    # SHA-256 of the link's token; null once used, so a link works once.
+    token_hash: Mapped[str | None] = mapped_column(String(64))
     expires_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
-    # Set once they said yes.
+    # Set once their account is open.
     accepted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     user_id: Mapped[UUID | None] = mapped_column(
         PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True

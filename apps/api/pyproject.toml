@@ -363,10 +363,9 @@ ignore_imports = [
     # Becoming an instructor (#476): the role, and the address an invitation went to.
     "edurima.modules.instructors.joining_router -> edurima.modules.admin.service",
     "edurima.modules.instructors.joining_router -> edurima.modules.auth.deps",
-    "edurima.modules.instructors.joining -> edurima.modules.auth.managed",
     "edurima.modules.instructors.privacy -> edurima.modules.auth.managed",
     "edurima.modules.instructors.joining -> edurima.modules.auth.people",
-    "edurima.modules.instructors.joining -> edurima.modules.auth.service",
+    "edurima.modules.instructors.joining -> edurima.modules.auth.tokens",
     "edurima.modules.reports.team -> edurima.modules.instructors.joining",
     "edurima.modules.reviews.router -> edurima.modules.admin.service",
     "edurima.modules.reviews.router -> edurima.modules.auth.deps",
@@ -483,6 +482,7 @@ ignore_imports = [
     "edurima.modules.organisations.projects_router -> edurima.modules.media.service",
     # Classes and people (#382): accounts, ages and consent stay with their modules.
     "edurima.modules.organisations.schemas -> edurima.modules.auth.schemas",
+    "edurima.modules.instructors.schemas -> edurima.modules.auth.schemas",
     "edurima.modules.organisations.permissions -> edurima.modules.auth.deps",
     "edurima.modules.organisations.router -> edurima.modules.admin.service",
     "edurima.modules.organisations.classes -> edurima.modules.auth.managed",

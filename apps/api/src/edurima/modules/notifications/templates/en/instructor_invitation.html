@@ -4,7 +4,12 @@
 {% block content %}
 <p>Hi,</p>
 <p>The Edurima team invites you to teach on the platform.</p>
-<p>Open the invitation with an account that uses this email: {{ email }}. If you have no account, create one with the same email. The invitation then waits for you on the My learning page.</p>
-{{ button(link, "Open the invitation") }}
-<p style="font-size:13px;color:#5b6b80;">The invitation works until {{ until }}. If you didn't expect it, ignore this email.</p>
+<p>What to do now:</p>
+<ol>
+  <li>Open the link below and choose a password. If you already have a student account with this email, just confirm.</li>
+  <li>Log in as an instructor and set up two-step sign-in.</li>
+  <li>Write your profile. We read it, then students see it.</li>
+</ol>
+{{ button(link, "Open my instructor account") }}
+<p style="font-size:13px;color:#5b6b80;">The link is only for you and works once, until {{ until }}. If you didn't expect it, ignore this email.</p>
 {% endblock %}

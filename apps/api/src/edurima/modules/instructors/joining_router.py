@@ -1,4 +1,4 @@
-"""Becoming an instructor (#476): apply or accept an invitation; admins decide and invite."""
+"""Becoming an instructor (#476, #482): visitors apply, admins decide and invite, links open."""
 
 from typing import Annotated
 from uuid import UUID
@@ -9,17 +9,19 @@ from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.modules.admin.service import record as audit
 from edurima.modules.auth.deps import (
     AppSettings,
-    CurrentUser,
     Principal,
+    client_ip,
     enforce_rate_limit,
     require_role,
 )
 from edurima.modules.instructors import joining
 from edurima.modules.instructors.schemas import (
+    AcceptInvitationIn,
     AdminApplicationOut,
     ApplicationIn,
-    ApplicationOut,
-    JoiningOut,
+    ApplicationReceivedOut,
+    InvitationTokenIn,
+    OpenInvitationOut,
     RejectIn,
     TeachingInvitationOut,
     TeachingInviteIn,
@@ -30,42 +32,36 @@ AdminUser = Annotated[Principal, Depends(require_role("admin"))]
 NO_CONTENT = status.HTTP_204_NO_CONTENT
 
 
-# --- The person ---------------------------------------------------------------------------
-@router.get("/me/instructor-application")
-async def my_application(user: CurrentUser, session: ReadSession) -> JoiningOut:
-    """Your application, your invitation, and whether your account can teach."""
-    return await joining.mine(session, user.user_id)
-
-
-@router.post("/me/instructor-application", status_code=status.HTTP_201_CREATED)
+# --- Visitors -------------------------------------------------------------------------------
+@router.post("/instructor-applications", status_code=status.HTTP_202_ACCEPTED)
 async def send_application(
-    body: ApplicationIn, user: CurrentUser, request: Request, session: WriteSession
-) -> ApplicationOut:
-    """Apply to teach. An admin reads it, and the answer comes by email."""
-    await enforce_rate_limit(
-        request, f"instructor-apply:{user.user_id}", limit=5, window_seconds=86400
-    )
-    return await joining.apply(session, user.user_id, body)
+    body: ApplicationIn, request: Request, session: WriteSession, settings: AppSettings
+) -> ApplicationReceivedOut:
+    """Apply to teach (public, no account). An admin reads it; the answer comes by email."""
+    ip = client_ip(request, settings)
+    await enforce_rate_limit(request, f"instructor-apply:ip:{ip}", limit=5, window_seconds=3600)
+    await joining.apply(session, body)
+    return ApplicationReceivedOut()
 
 
-@router.delete("/me/instructor-application", status_code=NO_CONTENT)
-async def withdraw_application(user: CurrentUser, session: WriteSession) -> None:
-    """Take back an application that still waits."""
-    await joining.withdraw(session, user.user_id)
+@router.post("/instructor-invitations/open")
+async def open_invitation(
+    body: InvitationTokenIn, request: Request, session: ReadSession, settings: AppSettings
+) -> OpenInvitationOut:
+    """What the link in the email is for (public; the token is the proof)."""
+    ip = client_ip(request, settings)
+    await enforce_rate_limit(request, f"instructor-open:ip:{ip}", limit=30, window_seconds=60)
+    return await joining.open_invitation(session, body.token)
 
 
-@router.post("/me/instructor-invitation/accept", status_code=NO_CONTENT)
+@router.post("/instructor-invitations/accept", status_code=NO_CONTENT)
 async def accept_invitation(
-    user: CurrentUser, session: WriteSession, settings: AppSettings
+    body: AcceptInvitationIn, request: Request, session: WriteSession, settings: AppSettings
 ) -> None:
-    """Accept the invitation to your address. Every session of the account ends."""
-    await joining.accept(session, settings, user.user_id)
-
-
-@router.delete("/me/instructor-invitation", status_code=NO_CONTENT)
-async def decline_invitation(user: CurrentUser, session: WriteSession) -> None:
-    """Say no to the invitation."""
-    await joining.decline(session, user.user_id)
+    """Open the instructor's account (public; the token is the proof, and works once)."""
+    ip = client_ip(request, settings)
+    await enforce_rate_limit(request, f"instructor-accept:ip:{ip}", limit=10, window_seconds=60)
+    await joining.accept(session, settings, body)
 
 
 # --- Admins: applications -----------------------------------------------------------------
@@ -87,8 +83,8 @@ async def approve_application(
     session: WriteSession,
     settings: AppSettings,
 ) -> None:
-    """Make the applicant an instructor; they get an email. Audited."""
-    user_id = await joining.approve(session, settings, application_id)
+    """Congratulate the applicant and send the link that opens their account. Audited."""
+    await joining.approve(session, settings, application_id)
     await audit(
         session,
         request,
@@ -99,18 +95,6 @@ async def approve_application(
         before={"status": "waiting"},
         after={"status": "approved"},
     )
-    if user_id is not None:
-        # The same entry as on the person's page, so that their history is whole.
-        await audit(
-            session,
-            request,
-            admin,
-            action="user.role",
-            target_type="user",
-            target_id=user_id,
-            before={"role": "student"},
-            after={"role": "instructor"},
-        )
 
 
 @router.post(
@@ -124,10 +108,9 @@ async def reject_application(
     admin: AdminUser,
     request: Request,
     session: WriteSession,
-    settings: AppSettings,
 ) -> None:
     """Refuse the application; the applicant gets the reason by email. Audited."""
-    await joining.reject(session, settings, application_id, body.reason)
+    await joining.reject(session, application_id, body.reason)
     await audit(
         session,
         request,

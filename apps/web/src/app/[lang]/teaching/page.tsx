@@ -1,7 +1,7 @@
 /** The groups an instructor teaches (#405). */
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, redirect } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
@@ -25,7 +25,9 @@ async function Groups({ params }: Props) {
   await connection();
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
-  await requireUser(lang, `/${lang}/teaching`);
+  const user = await requireUser(lang, `/${lang}/teaching`);
+  // Nothing here is for a student.
+  if (user.role === "student") redirect(`/${lang}/dashboard`);
   const [t, groups] = await Promise.all([getDictionary(lang), getTaughtGroups()]);
   const g = t.teaching;
   const ar = lang === "ar";

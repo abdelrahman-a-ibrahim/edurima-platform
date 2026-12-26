@@ -14,7 +14,7 @@ import type { Locale } from "@/i18n/config";
 
 import { userApi } from "./api/server";
 import type { components } from "./api/schema";
-import { SESSION_HINT_COOKIE } from "./session-gate";
+import { ACCESS_COOKIE, SESSION_HINT_COOKIE } from "./session-gate";
 
 export type CurrentUser = components["schemas"]["UserOut"];
 
@@ -40,6 +40,15 @@ export async function getCurrentUser(): Promise<CurrentUser | null> {
  */
 export async function hasRenewableSession(): Promise<boolean> {
   return (await cookies()).has(SESSION_HINT_COOKIE);
+}
+
+/**
+ * True for somebody who isn't logged in (#482): neither a session nor one that can
+ * be renewed. It reads cookies only, so it is cheap enough for every page.
+ */
+export async function isVisitor(): Promise<boolean> {
+  const jar = await cookies();
+  return !jar.has(ACCESS_COOKIE) && !jar.has(SESSION_HINT_COOKIE);
 }
 
 /**

@@ -81,6 +81,14 @@ class EmailNotVerifiedError(AppError):
     title = "Email not verified"
 
 
+class NotInstructorError(AppError):
+    """They chose "instructor" on the login page, but the account is a student's (#482)."""
+
+    status_code = 403
+    code = "not_instructor"
+    title = "Not an instructor's account"
+
+
 class AccountDisabledError(AppError):
     """The account was disabled by an admin."""
 
@@ -542,6 +550,7 @@ async def login(
     sign_out_oldest: bool = False,
     current_refresh: str | None = None,
     browser: str | None = None,
+    as_instructor: bool = False,
 ) -> IssuedSession | MfaChallenge:
     """Check credentials and start a new session (refresh-token family).
 
@@ -554,10 +563,11 @@ async def login(
     ``current_refresh`` is the refresh cookie the browser still holds, if any:
     signing in again on the same browser replaces that session, not a new slot.
     ``browser`` is what lets us recognise this browser (#468).
+    ``as_instructor`` refuses accounts that don't teach (#482); an admin's may pass.
 
     Raises:
         InvalidCredentialsError, AccountDisabledError, EmailNotVerifiedError,
-        DeviceLimitError.
+        NotInstructorError, DeviceLimitError.
     """
     user = await _user_by_login(session, email)
     # Always run one hash verification so timing doesn't reveal whether the email exists.
@@ -575,6 +585,9 @@ async def login(
     # A child's account has no email to confirm: a guardian or a school made it.
     if user.email is not None and user.email_verified_at is None:
         raise EmailNotVerifiedError()
+    # Said only to somebody who knows the password.
+    if as_instructor and user.role not in PRIVILEGED_ROLES:
+        raise NotInstructorError()
 
     # Upgrade the stored hash if hashing parameters were strengthened since.
     if needs_rehash(user.password_hash):

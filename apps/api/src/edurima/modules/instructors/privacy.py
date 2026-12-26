@@ -34,20 +34,20 @@ async def erase_profile(session: AsyncSession, user_id: UUID) -> None:
 async def _joining(
     session: AsyncSession, user_id: UUID
 ) -> tuple[list[InstructorApplication], list[InstructorInvitation]]:
-    """Their application, and invitations they accepted or that wait at their address (#476)."""
+    """Applications and invitations of their confirmed address (#476, #482)."""
+    account = (await get_accounts(session, {user_id})).get(user_id)
+    # Before it is confirmed, the address may be somebody else's.
+    email = account.email if account and account.email_verified_at else None
     applications = await session.scalars(
         select(InstructorApplication).where(
             InstructorApplication.tenant_id == current_tenant(),
-            InstructorApplication.user_id == user_id,
+            InstructorApplication.email == email,
         )
     )
-    account = (await get_accounts(session, {user_id})).get(user_id)
-    theirs = InstructorInvitation.user_id == user_id
-    if account and account.email:
-        theirs = or_(theirs, InstructorInvitation.email == account.email)
     invitations = await session.scalars(
         select(InstructorInvitation).where(
-            InstructorInvitation.tenant_id == current_tenant(), theirs
+            InstructorInvitation.tenant_id == current_tenant(),
+            or_(InstructorInvitation.user_id == user_id, InstructorInvitation.email == email),
         )
     )
     return list(applications), list(invitations)
@@ -56,7 +56,17 @@ async def _joining(
 @personal_data_exporter("instructor_application")
 async def export_application(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
     """What they told us when they applied to teach, and the answer."""
-    fields = ("created_at", "topic", "about", "link", "status", "reason", "decided_at")
+    fields = (
+        "created_at",
+        "full_name",
+        "email",
+        "topic",
+        "about",
+        "link",
+        "status",
+        "reason",
+        "decided_at",
+    )
     return rows_to_json((await _joining(session, user_id))[0], fields)
 
 

@@ -1,7 +1,7 @@
 "use client";
 /**
- * Login form (#89). On success, goes to the safe `next` page (or the
- * dashboard) and refreshes server components so the header shows the account.
+ * Login form (#89) of one side: students or instructors (#482). On success, goes to
+ * the safe `next` page (or the pages of this side) and refreshes server components so the header shows the account.
  * A child whose account a guardian made types a username instead of an email (#373).
  * If the email isn't confirmed yet, offers to resend the confirmation email.
  * Accounts with two-step sign-in (#149) continue to the code step instead.
@@ -23,18 +23,30 @@ import { api } from "@/lib/api/client";
 import { errorMessage, type Problem } from "@/lib/api/errors";
 import { safeNext } from "@/lib/format";
 import { replaceWithFullLoad } from "@/lib/full-load";
+import { homeAfterLogin, type LoginSide } from "@/lib/login-side";
 
 import { MfaStep } from "./mfa-step";
 import type { AuthText } from "./types";
 
-export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
+export function LoginForm({
+  locale,
+  side,
+  teach,
+  t,
+}: {
+  locale: Locale;
+  side: LoginSide;
+  /** Name of the page to apply on, for somebody without an instructor's account. */
+  teach: string;
+  t: AuthText;
+}) {
   const schema = z.object({
     email: z.string().trim().min(1, t.auth.required),
     password: z.string().min(1, t.auth.required),
   });
   type Values = z.infer<typeof schema>;
 
-  const next = safeNext(useSearchParams().get("next"), locale, `/${locale}/dashboard`);
+  const next = safeNext(useSearchParams().get("next"), locale, "");
   const [problem, setProblem] = useState<Problem | null>(null);
   const [resent, setResent] = useState(false);
   const [mfa, setMfa] = useState<{ mode: "verify" | "setup"; token: string } | null>(null);
@@ -43,20 +55,23 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
   });
 
   // Signed in: open the next page with the new session.
-  function finish() {
-    replaceWithFullLoad(next);
+  async function finish() {
+    if (next) return replaceWithFullLoad(next);
+    // Only the account knows whether it is an admin's.
+    const me = await api.GET("/me").catch(() => null);
+    replaceWithFullLoad(homeAfterLogin(side, me?.data?.role, locale));
   }
 
   // Log in; the API sets HttpOnly session cookies, or asks for a second step.
   async function onSubmit(values: Values, signOutOldest = false) {
     setProblem(null);
     const { data, error } = await api.POST("/auth/login", {
-      body: { ...values, sign_out_oldest: signOutOldest },
+      body: { ...values, sign_out_oldest: signOutOldest, as_instructor: side === "instructor" },
     });
     if (data && "mfa" in data) {
       setMfa({ mode: data.mfa, token: data.mfa_token });
     } else if (data) {
-      finish();
+      await finish();
     } else {
       setProblem((error as Problem) ?? {});
     }
@@ -133,10 +148,14 @@ export function LoginForm({ locale, t }: { locale: Locale; t: AuthText }) {
       <Button type="submit" disabled={formState.isSubmitting}>
         {t.auth.loginSubmit}
       </Button>
+      {/* Without an account: students sign up, instructors apply. */}
       <p className="text-ink-muted text-sm">
-        {t.auth.loginNoAccount}{" "}
-        <Link href={`/${locale}/signup`} className="text-accent font-semibold">
-          {t.auth.signupSubmit}
+        {side === "student" ? t.auth.loginNoAccount : t.auth.notInstructorYet}{" "}
+        <Link
+          href={`/${locale}/${side === "student" ? "signup" : "teach-with-us"}`}
+          className="text-accent font-semibold"
+        >
+          {side === "student" ? t.auth.signupSubmit : teach}
         </Link>
       </p>
     </form>

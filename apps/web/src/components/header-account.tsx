@@ -1,6 +1,6 @@
 /**
  * Account area of the header. Logged in: "My learning" + the account menu (#219). Logged out:
- * the "Log in" button. Reads the visitor's session (cookies), so it is
+ * "Teach with us" (#482) and the "Log in" button. Reads the visitor's session (cookies), so it is
  * rendered inside <Suspense> by the header, with "Log in" as the fallback.
  *
  * If the 15-minute access token expired but a refresh session exists, the
@@ -13,6 +13,7 @@ import { AccountMenu } from "@/components/account-menu";
 import { LogoutButton } from "@/components/logout-button";
 import { NavLinks } from "@/components/nav-links";
 import { SilentRefresh } from "@/components/session/silent-refresh";
+import { TeachLink } from "@/components/teach-link";
 import { ButtonLink, buttonClass } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
 import type { Locale } from "@/i18n/config";
@@ -33,6 +34,12 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
   if (!user) {
     return (
       <>
+        {/* From wide screens on; below them it is in the menu and the footer. */}
+        <TeachLink
+          locale={locale}
+          t={t}
+          className={buttonClass("pill", "hidden whitespace-nowrap xl:inline-flex")}
+        />
         <LoginButton locale={locale} t={t} />
         {(await hasRenewableSession()) && <SilentRefresh />}
       </>
@@ -49,7 +56,10 @@ export async function HeaderAccount({ locale, t }: { locale: Locale; t: Dictiona
         dashboard: t.nav.dashboard,
         // The community is for adults (#375).
         community: isAvailable("community") && !user.managed ? t.nav.community : null,
-        teaching: user.role === "instructor" ? t.teaching.title : null,
+        teaching:
+          user.role === "instructor"
+            ? { groups: t.teaching.title, profile: t.instructors.mine }
+            : null,
         admin: t.nav.admin,
         payments: user.role === "admin" ? null : t.payments.title,
         settings: t.nav.settings,
@@ -73,19 +83,34 @@ export function MobileLogin({ locale, t }: { locale: Locale; t: Dictionary }) {
 /** Account part of the mobile menu: "My learning" + log out, or "Log in". */
 export async function MobileAccount({ locale, t }: { locale: Locale; t: Dictionary }) {
   const user = await getCurrentUser();
-  if (!user) return <MobileLogin locale={locale} t={t} />;
+  if (!user) {
+    return (
+      <>
+        <TeachLink
+          locale={locale}
+          t={t}
+          className="hover:bg-surface-2 rounded-lg border-2 border-transparent px-3 py-2 font-semibold"
+        />
+        <MobileLogin locale={locale} t={t} />
+      </>
+    );
+  }
   return (
     <div className="border-stroke mt-2 flex flex-col gap-1 border-t pt-2">
       {/* Same highlighted links as the main menu (current page stands out). */}
       <NavLinks
         variant="mobile"
         items={[
+          // An instructor's own pages come first (#482).
+          ...(user.role === "instructor"
+            ? [
+                { href: `/${locale}/teaching`, label: t.teaching.title },
+                { href: `/${locale}/teaching/profile`, label: t.instructors.mine },
+              ]
+            : []),
           { href: `/${locale}/dashboard`, label: t.nav.dashboard },
           ...(isAvailable("community") && !user.managed
             ? [{ href: `/${locale}/community`, label: t.nav.community }]
-            : []),
-          ...(user.role === "instructor"
-            ? [{ href: `/${locale}/teaching`, label: t.teaching.title }]
             : []),
           ...(user.role === "admin" ? [{ href: `/${locale}/admin`, label: t.nav.admin }] : []),
           ...(user.role === "admin"

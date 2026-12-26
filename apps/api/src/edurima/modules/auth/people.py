@@ -6,7 +6,7 @@ reach here, so one admin can't lock out another; an operator manages those.
 """
 
 from dataclasses import dataclass
-from datetime import datetime
+from datetime import UTC, datetime
 from typing import Literal
 from uuid import UUID
 
@@ -14,11 +14,13 @@ from sqlalchemy import exists, or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 from sqlalchemy.orm import aliased
 
-from edurima.core.errors import ConflictError, NotFoundError
+from edurima.core.config import Settings
+from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
 from edurima.core.logging import get_logger
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth import service
 from edurima.modules.auth.models import User
+from edurima.modules.auth.passwords import hash_password
 
 log = get_logger(__name__)
 
@@ -233,24 +235,71 @@ async def _why_not_teach(session: AsyncSession, user: User) -> str | None:
     return None
 
 
-async def why_not_teach(session: AsyncSession, user_id: UUID, *, lock: bool = False) -> str | None:
-    """Why this account can't become an instructor's (#476); None if it can.
-
-    With ``lock`` the account is held until the end of the transaction, so that
-    two requests of one person follow each other.
-
-    Raises:
-        NotFoundError: Unknown or deleted.
-    """
+async def _by_email(session: AsyncSession, email: str, *, lock: bool = False) -> User | None:
+    """The account that uses this address, confirmed or not."""
     query = select(User).where(
-        User.tenant_id == current_tenant(), User.id == user_id, User.deleted_at.is_(None)
+        User.tenant_id == current_tenant(), User.email == email, User.deleted_at.is_(None)
     )
     if lock:
         query = query.with_for_update().execution_options(populate_existing=True)
-    user = await session.scalar(query)
+    found: User | None = await session.scalar(query)
+    return found
+
+
+async def why_not_invite(session: AsyncSession, email: str) -> str | None:
+    """Why nobody at this address can become an instructor (#482); None if they can."""
+    user = await _by_email(session, email)
     if user is None:
-        raise NotFoundError()
-    return await _why_not_teach(session, user)
+        return None
+    reason = await _why_not_teach(session, user)
+    # An address that isn't confirmed yet is confirmed by the invitation's link.
+    return None if reason == "unconfirmed_account" and user.is_active else reason
+
+
+async def has_account(session: AsyncSession, email: str) -> bool:
+    """Whether somebody proved that this address is theirs and has an account with it."""
+    user = await _by_email(session, email)
+    return user is not None and user.email_verified_at is not None
+
+
+async def open_instructor(
+    session: AsyncSession,
+    settings: Settings,
+    *,
+    email: str,
+    locale: str,
+    full_name: str | None,
+    password: str | None,
+) -> UUID:
+    """The instructor's account for an address its owner has just proved (#482).
+
+    A confirmed account keeps its name and password and only changes its role. An
+    unconfirmed one may have been made by somebody else, so it gets the new name and
+    password. The caller has checked the invitation.
+
+    Raises:
+        BadRequestError: ``password_needed``: a new account needs a name and a password.
+        WeakPasswordError: The password is too weak or known from a leak.
+        ConflictError: This account can't teach (``WHY_NOT``).
+    """
+    user = await _by_email(session, email, lock=True)
+    if user is not None and user.email_verified_at is not None:
+        await change_role(session, user.id, "instructor")
+        return user.id
+    if not full_name or not password:
+        raise BadRequestError("A name and a password are needed.", reason="password_needed")
+    if user is not None and (reason := await why_not_invite(session, email)):
+        raise ConflictError(WHY_NOT[reason], reason=reason)
+    await service.validate_password(settings, password, email)
+    if user is None:
+        user = User(tenant_id=current_tenant(), email=email, locale=locale)
+        session.add(user)
+    user.full_name, user.password_hash = full_name, hash_password(password)
+    user.email_verified_at, user.role = datetime.now(UTC), "instructor"
+    await session.flush()
+    await service.logout_everywhere(session, user.id)
+    log.info("instructor_account_opened", user_id=str(user.id))
+    return user.id
 
 
 async def change_role(

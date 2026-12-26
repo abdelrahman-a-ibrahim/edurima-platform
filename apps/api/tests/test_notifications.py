@@ -152,7 +152,7 @@ CONTEXTS["instructor_invitation"] = {
     "until": "Sun 24 Jan 2027",
     "link": "https://x/y",
 }
-CONTEXTS["instructor_welcome"] = {"name": "Mona", "applied": True, "link": "https://x/y"}
+CONTEXTS["instructor_approved"] = {"name": "Mona", **CONTEXTS["instructor_invitation"]}
 CONTEXTS["instructor_refused"] = {
     "name": "Mona",
     "lines": ["We have enough teachers for this topic.", "Try again in spring."],

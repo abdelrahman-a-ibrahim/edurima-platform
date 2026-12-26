@@ -1,6 +1,6 @@
 /**
- * On "My learning" (#382): invitations that wait, to an organisation or to teach
- * (#476), and the organisations the visitor runs.
+ * On "My learning" (#382): invitations to an organisation that wait, and the
+ * organisations the visitor runs.
  */
 import Link from "next/link";
 import { connection } from "next/server";
@@ -9,28 +9,17 @@ import { ArrowForwardIcon, BuildingIcon } from "@/components/icons";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { formatNumber, interpolate } from "@/lib/format";
-import { getMyJoining } from "@/lib/instructors";
 import { getMyInvitations, getMyOrganisations } from "@/lib/organisations";
 
 export async function OrganisationNotices({ locale, t }: { locale: Locale; t: Dictionary }) {
   await connection();
-  const [invitations, organisations, joining] = await Promise.all([
+  const [invitations, organisations] = await Promise.all([
     getMyInvitations(),
     getMyOrganisations(),
-    getMyJoining(),
   ]);
   const o = t.organisation;
   // Most visitors have neither, and an error here is no reason to disturb the page.
   const cards = [
-    ...(joining.ok && joining.data.invitation
-      ? [
-          {
-            href: `/${locale}/teach-with-us`,
-            title: t.teach.invitedTitle,
-            body: t.teach.noticeBody,
-          },
-        ]
-      : []),
     ...(invitations.ok && invitations.data.length > 0
       ? [
           {

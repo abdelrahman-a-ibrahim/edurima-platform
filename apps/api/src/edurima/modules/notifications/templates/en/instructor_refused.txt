@@ -7,6 +7,6 @@ The reason:
 {% for line in lines %}{{ line }}
 {% endfor %}
 
-Your account and your courses stay as they are. If something changes, you can apply again.
+If something changes, you can apply again.
 
 {{ link }}
