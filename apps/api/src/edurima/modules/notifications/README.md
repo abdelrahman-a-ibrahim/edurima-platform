@@ -72,6 +72,20 @@ No tables. Job payloads are redacted by the queue after sending.
 
 Review every email locally: `SMTP_HOST=localhost SMTP_PORT=1025 uv run python scripts/preview_emails.py`, then open Mailpit. It runs the real handlers and refuses non-local SMTP.
 
+## Emails that were sent or failed (#488)
+`sent.py` reads the job queue, so nothing new is stored but the address (`jobs.recipient`). Sent means that the relay accepted the email; a mailbox that refuses it later isn't seen here.
+
+| Endpoint | What |
+| --- | --- |
+| `GET /admin/people/{id}` (`admin`) | `emails`: the last 20 to the person's address: kind, state, time |
+| `GET /admin/emails/failed` | Failed after every try, to anybody |
+| `POST /admin/emails/retry` | Send up to 100 of them again; audited as `email.retry` |
+
+- Content, links and error texts are never returned. The error is in the worker's log.
+- `LASTS` names the emails with a link or a moment that passes. After that time they can't be sent again: the person asks for a new one.
+- The rows go after `RETENTION_QUEUE_DAYS`, or at once with the account. The team's morning email counts the failures of the last day.
+- A new email job needs a name in `adminEmails.kinds` of both dictionaries; a test checks it.
+
 ## The team's inbox (#474)
 An admin sets the address and the language of the team's own emails in the admin panel, under Settings. No server setting is involved.
 

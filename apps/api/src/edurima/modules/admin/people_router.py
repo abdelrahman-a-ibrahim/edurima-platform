@@ -20,6 +20,7 @@ from edurima.modules.billing import items
 from edurima.modules.billing.service import order_number, orders_about
 from edurima.modules.cohorts.service import taught_cohort_ids
 from edurima.modules.learning.service import enrollments_of
+from edurima.modules.notifications import sent
 from edurima.modules.organisations.people import places_of
 from edurima.modules.terms import service as terms
 from edurima.modules.terms.service import Place
@@ -117,6 +118,17 @@ class PersonTermsOut(BaseModel):
     order_number: str | None
 
 
+class PersonEmailOut(BaseModel):
+    """An email they got, wait for, or didn't get (#488). Never what it said."""
+
+    id: UUID
+    kind: str
+    state: sent.EmailState
+    created_at: datetime
+    at: datetime
+    can_retry: bool
+
+
 class AdminPersonDetailOut(AdminPersonOut):
     """One person's page."""
 
@@ -131,6 +143,7 @@ class AdminPersonDetailOut(AdminPersonOut):
     teaches: list[PlaceOut]
     orders: list[PersonOrderOut]
     organisations: list[PersonOrganisationOut]
+    emails: list[PersonEmailOut]
     terms: list[PersonTermsOut]
     changes: list[PersonChangeOut]
 
@@ -239,6 +252,10 @@ async def admin_person(
         organisations=[
             PersonOrganisationOut(id=i, name=name, role=role)
             for i, name, role in await places_of(session, user_id)
+        ],
+        emails=[
+            PersonEmailOut.model_validate(x, from_attributes=True)
+            for x in await sent.list_to(session, person.email, limit=RECENT)
         ],
         terms=[
             PersonTermsOut(

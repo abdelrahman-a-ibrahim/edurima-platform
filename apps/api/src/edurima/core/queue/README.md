@@ -33,7 +33,7 @@ Business modules never import `postgres.py` directly.
 
 ## Data
 - `outbox_events`: topic, payload, `published_at` (partial index on unpublished rows).
-- `jobs`: kind, payload, status (`queued`, `running`, `done`, `dead`), attempts, `run_at`, `locked_until`, `dedupe_key` (unique when set), `last_error`.
+- `jobs`: kind, payload, status (`queued`, `running`, `done`, `dead`), attempts, `run_at`, `locked_until`, `dedupe_key` (unique when set), `last_error`, `recipient` (the address in the payload's `email`, kept after the payload is dropped so that an admin sees what was sent, #488).
 
 ## Configuration
 `RETENTION_QUEUE_DAYS` (default `30`) besides `DATABASE_URL`. `METRICS_PORT` (default `0`, off) serves the worker's Prometheus metrics. Worker replicas are set in the Helm chart (#58, #135).

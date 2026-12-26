@@ -861,6 +861,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/emails/failed": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Failed Emails
+         * @description Emails that failed after every try, newest first.
+         */
+        get: operations["failed_emails_admin_emails_failed_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/emails/retry": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Retry Emails
+         * @description Send failed emails again. Each one is audited, without its address.
+         */
+        post: operations["retry_emails_admin_emails_retry_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/exercises/{exercise_id}": {
         parameters: {
             query?: never;
@@ -6771,6 +6811,8 @@ export interface components {
             devices: number;
             /** Email */
             email: string | null;
+            /** Emails */
+            emails: components["schemas"]["PersonEmailOut"][];
             /** Full Name */
             full_name: string;
             /** Google */
@@ -10849,6 +10891,36 @@ export interface components {
             created_at: string;
         };
         /**
+         * PersonEmailOut
+         * @description An email they got, wait for, or didn't get (#488). Never what it said.
+         */
+        PersonEmailOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Can Retry */
+            can_retry: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "sent" | "waiting" | "failed";
+        };
+        /**
          * PersonOrderOut
          * @description An order they paid, or that is for them.
          */
@@ -11854,6 +11926,22 @@ export interface components {
             tries: number;
         };
         /**
+         * RetryEmailsIn
+         * @description Failed emails to send again.
+         */
+        RetryEmailsIn: {
+            /** Ids */
+            ids: string[];
+        };
+        /**
+         * RetryEmailsOut
+         * @description How many go out again; the others were sent meanwhile, or it is too late.
+         */
+        RetryEmailsOut: {
+            /** Count */
+            count: number;
+        };
+        /**
          * ReviewIn
          * @description A review to write, or its new text.
          */
@@ -11988,6 +12076,38 @@ export interface components {
             locale: "en" | "ar";
             /** Version */
             version: string;
+        };
+        /**
+         * SentEmailOut
+         * @description One email: what kind and what became of it, never what it said.
+         */
+        SentEmailOut: {
+            /**
+             * At
+             * Format: date-time
+             */
+            at: string;
+            /** Can Retry */
+            can_retry: boolean;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Kind */
+            kind: string;
+            /** Recipient */
+            recipient: string | null;
+            /**
+             * State
+             * @enum {string}
+             */
+            state: "sent" | "waiting" | "failed";
         };
         /**
          * SentOut
@@ -13299,7 +13419,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "instructor_profile" | "instructor_application" | "instructor_invitation" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch" | "team_inbox" | "transfer_settings") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "instructor_profile" | "instructor_application" | "instructor_invitation" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch" | "team_inbox" | "transfer_settings" | "email") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -14766,6 +14886,70 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    failed_emails_admin_emails_failed_get: {
+        parameters: {
+            query?: {
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["SentEmailOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    retry_emails_admin_emails_retry_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RetryEmailsIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["RetryEmailsOut"];
+                };
             };
             /** @description Validation Error */
             422: {

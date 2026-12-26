@@ -23,6 +23,7 @@ import {
   listCohorts,
   listCommunityReports,
   listCoupons,
+  listFailedEmails,
   listCourses,
   listLeads,
   listOrders,
@@ -55,6 +56,7 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
     reviews,
     profiles,
     applications,
+    failed,
   ] = await Promise.all([
     listOrders("pending"),
     listCourses(),
@@ -69,6 +71,7 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
     listAdminReviews("waiting"),
     listAdminProfiles(),
     listApplications(),
+    listFailedEmails(),
   ]);
   const n = (count: number) => formatNumber(count, locale);
   return {
@@ -130,6 +133,12 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
             ),
           })
         : null,
+    // The list is capped at 100 rows.
+    emails: failed.ok
+      ? interpolate(t.admin.emailsStat, {
+          n: failed.data.length >= 100 ? `${n(100)}+` : n(failed.data.length),
+        })
+      : null,
     audit: t.admin.auditStat,
   };
 }

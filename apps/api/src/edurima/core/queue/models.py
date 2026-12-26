@@ -59,6 +59,14 @@ class Job(IdMixin, TimestampMixin, Base):
             unique=True,
             postgresql_where=text("dedupe_key IS NOT NULL"),
         ),
+        # An admin looks up the emails of one person (#488).
+        Index(
+            "ix_jobs_recipient",
+            "tenant_id",
+            "recipient",
+            "id",
+            postgresql_where=text("recipient IS NOT NULL"),
+        ),
     )
 
     tenant_id: Mapped[UUID | None] = mapped_column(
@@ -74,5 +82,8 @@ class Job(IdMixin, TimestampMixin, Base):
     run_at: Mapped[datetime] = mapped_column(DateTime(timezone=True))
     dedupe_key: Mapped[str | None] = mapped_column(String(160))
     last_error: Mapped[str | None] = mapped_column(Text)
+    # The address an email goes to, in lower case. It outlives the payload, which is
+    # dropped when the job is done, and goes with the job (see ``retention``).
+    recipient: Mapped[str | None] = mapped_column(String(254))
     # Lease: a running job whose lease expired (crashed worker) is picked up again.
     locked_until: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))

@@ -270,6 +270,18 @@ export async function getTransferSettings(): Promise<Loaded<TransferSettings>> {
   }
 }
 
+export type FailedEmail = components["schemas"]["SentEmailOut"];
+
+/** Emails that failed after every try, newest first (#488). */
+export async function listFailedEmails(): Promise<Loaded<FailedEmail[]>> {
+  try {
+    const { data, response } = await (await userApi()).GET("/admin/emails/failed");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type TeamInbox = components["schemas"]["TeamInboxOut"];
 
 /** Where the team's emails go (#474); a null email: not set yet. */
@@ -365,6 +377,8 @@ export const AUDIT_TARGETS = [
   "project",
   "sales",
   "team_inbox",
+  "transfer_settings",
+  "email",
 ] as const;
 export type AuditTarget = (typeof AUDIT_TARGETS)[number];
 

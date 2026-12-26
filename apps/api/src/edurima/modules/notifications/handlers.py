@@ -813,6 +813,10 @@ WAITING = {
         "admin/community",
         {"en": "Reported community content", "ar": "محتوى مُبلَّغ عنه في المجتمع"},
     ),
+    "failed_emails": (
+        "admin/emails",
+        {"en": "Emails that failed since yesterday", "ar": "رسائل بريد لم تصل منذ أمس"},
+    ),
 }
 
 
