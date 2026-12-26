@@ -33,7 +33,7 @@
         "type": "object"
       },
       "AcceptInvitationIn": {
-        "description": "Open the account. Name and password only when there is no account yet.",
+        "description": "Open the account. Name, password and terms only when there is no account yet.",
         "properties": {
           "full_name": {
             "anyOf": [
@@ -61,6 +61,16 @@
               }
             ],
             "title": "Password"
+          },
+          "terms": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/TermsIn"
+              },
+              {
+                "type": "null"
+              }
+            ]
           },
           "token": {
             "maxLength": 200,
@@ -2610,6 +2620,13 @@
             "title": "Teaches",
             "type": "array"
           },
+          "terms": {
+            "items": {
+              "$ref": "#/components/schemas/PersonTermsOut"
+            },
+            "title": "Terms",
+            "type": "array"
+          },
           "two_step": {
             "title": "Two Step",
             "type": "boolean"
@@ -2649,6 +2666,7 @@
           "teaches",
           "orders",
           "organisations",
+          "terms",
           "changes"
         ],
         "title": "AdminPersonDetailOut",
@@ -5052,8 +5070,14 @@
               }
             ],
             "title": "Student Id"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/TermsIn"
           }
         },
+        "required": [
+          "terms"
+        ],
         "title": "CheckoutIn",
         "type": "object"
       },
@@ -11391,6 +11415,62 @@
         "title": "PersonOut",
         "type": "object"
       },
+      "PersonTermsOut": {
+        "description": "A time they agreed to our legal texts (#486).",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "documents": {
+            "items": {
+              "type": "string"
+            },
+            "title": "Documents",
+            "type": "array"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "order_number": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Order Number"
+          },
+          "place": {
+            "enum": [
+              "signup",
+              "google",
+              "instructor",
+              "checkout"
+            ],
+            "title": "Place",
+            "type": "string"
+          },
+          "text_version": {
+            "title": "Text Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "created_at",
+          "place",
+          "documents",
+          "text_version",
+          "locale",
+          "order_number"
+        ],
+        "title": "PersonTermsOut",
+        "type": "object"
+      },
       "PhotoIn": {
         "description": "The file the browser is about to send.",
         "properties": {
@@ -14259,13 +14339,17 @@
             "minLength": 12,
             "title": "Password",
             "type": "string"
+          },
+          "terms": {
+            "$ref": "#/components/schemas/TermsIn"
           }
         },
         "required": [
           "email",
           "password",
           "full_name",
-          "old_enough"
+          "old_enough",
+          "terms"
         ],
         "title": "SignupIn",
         "type": "object"
@@ -14834,6 +14918,31 @@
           "locale"
         ],
         "title": "TeamInboxOut",
+        "type": "object"
+      },
+      "TermsIn": {
+        "description": "The person ticked \"I agree\": which texts they were shown, in which language.",
+        "properties": {
+          "locale": {
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Locale",
+            "type": "string"
+          },
+          "version": {
+            "maxLength": 20,
+            "minLength": 1,
+            "title": "Version",
+            "type": "string"
+          }
+        },
+        "required": [
+          "version",
+          "locale"
+        ],
+        "title": "TermsIn",
         "type": "object"
       },
       "ToReturnOut": {

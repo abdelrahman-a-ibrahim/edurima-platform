@@ -27,6 +27,7 @@ from edurima.core.tenancy import current_tenant
 from edurima.modules.auth import service
 from edurima.modules.auth.models import PRIVILEGED_ROLES, User
 from edurima.modules.auth.tokens import ISSUER, JWT_ALGORITHM
+from edurima.modules.terms.service import record
 
 log = get_logger(__name__)
 
@@ -162,7 +163,7 @@ async def sign_in(
         select(User).where(User.tenant_id == current_tenant(), User.google_sub == identity.subject)
     )
     if user is None:
-        user = await _link_or_create(session, identity, locale)
+        user = await _link_or_create(session, identity, locale, ip)
     _check_allowed(user)
     return await service.start_student_session(
         session,
@@ -185,7 +186,9 @@ def _check_allowed(user: User) -> None:
         raise GoogleStaffError()
 
 
-async def _link_or_create(session: AsyncSession, identity: ExternalIdentity, locale: str) -> User:
+async def _link_or_create(
+    session: AsyncSession, identity: ExternalIdentity, locale: str, ip: str | None
+) -> User:
     """First sign-in with this Google account: link by email, or a new student."""
     if not identity.email_verified:
         raise GoogleEmailError()
@@ -208,6 +211,8 @@ async def _link_or_create(session: AsyncSession, identity: ExternalIdentity, loc
         )
         session.add(user)
         await session.flush()
+        # The sentence under the button says that continuing means agreeing (#486).
+        await record(session, user_id=user.id, place="google", locale=locale, ip=ip)
         log.info("google_account_created", user_id=str(user.id))
         return user
 
@@ -222,6 +227,8 @@ async def _link_or_create(session: AsyncSession, identity: ExternalIdentity, loc
         # could be an attacker waiting for the owner: their password must die.
         user.password_hash = None
         user.email_verified_at = datetime.now(UTC)
+        # Whoever signed up agreed for themselves, not for the owner (#486).
+        await record(session, user_id=user.id, place="google", locale=locale, ip=ip)
     await session.flush()
     log.info("google_account_linked", user_id=str(user.id))
     return user

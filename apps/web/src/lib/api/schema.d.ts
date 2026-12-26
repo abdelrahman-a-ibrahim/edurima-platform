@@ -5733,13 +5733,14 @@ export interface components {
         };
         /**
          * AcceptInvitationIn
-         * @description Open the account. Name and password only when there is no account yet.
+         * @description Open the account. Name, password and terms only when there is no account yet.
          */
         AcceptInvitationIn: {
             /** Full Name */
             full_name?: string | null;
             /** Password */
             password?: string | null;
+            terms?: components["schemas"]["TermsIn"] | null;
             /** Token */
             token: string;
         };
@@ -6762,6 +6763,8 @@ export interface components {
             state: "active" | "suspended" | "unconfirmed" | "waiting_consent";
             /** Teaches */
             teaches: components["schemas"]["PlaceOut"][];
+            /** Terms */
+            terms: components["schemas"]["PersonTermsOut"][];
             /** Two Step */
             two_step: boolean;
             /** Username */
@@ -7878,6 +7881,7 @@ export interface components {
             series_id?: string | null;
             /** Student Id */
             student_id?: string | null;
+            terms: components["schemas"]["TermsIn"];
         };
         /**
          * CheckoutStudentOut
@@ -10781,6 +10785,30 @@ export interface components {
             username: string | null;
         };
         /**
+         * PersonTermsOut
+         * @description A time they agreed to our legal texts (#486).
+         */
+        PersonTermsOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Documents */
+            documents: string[];
+            /** Locale */
+            locale: string;
+            /** Order Number */
+            order_number: string | null;
+            /**
+             * Place
+             * @enum {string}
+             */
+            place: "signup" | "google" | "instructor" | "checkout";
+            /** Text Version */
+            text_version: string;
+        };
+        /**
          * PhotoIn
          * @description The file the browser is about to send.
          */
@@ -12136,6 +12164,7 @@ export interface components {
             old_enough: true;
             /** Password */
             password: string;
+            terms: components["schemas"]["TermsIn"];
         };
         /**
          * SpaceOut
@@ -12401,6 +12430,19 @@ export interface components {
             email: string | null;
             /** Locale */
             locale: string;
+        };
+        /**
+         * TermsIn
+         * @description The person ticked "I agree": which texts they were shown, in which language.
+         */
+        TermsIn: {
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+            /** Version */
+            version: string;
         };
         /**
          * ToReturnOut

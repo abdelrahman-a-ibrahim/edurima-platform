@@ -21,7 +21,7 @@ from edurima.modules.cohorts.models import Cohort
 from edurima.modules.cohorts.service import SoldOutError
 from edurima.modules.learning.models import Enrollment
 from edurima.modules.notifications.render import render
-from tests.conftest import requires_db
+from tests.conftest import AGREED, requires_db
 from tests.modules.test_auth import _ensure_default_tenant
 from tests.modules.test_billing import (  # noqa: F401
     _admin_headers,
@@ -81,7 +81,12 @@ def _buy(client: TestClient, series_id: str, *cohorts: UUID, **extra: Any) -> An
     """POST /checkout for a series with a fresh key."""
     return client.post(
         "/checkout",
-        json={"series_id": series_id, "cohort_ids": [str(c) for c in cohorts], **extra},
+        json={
+            "terms": AGREED,
+            "series_id": series_id,
+            "cohort_ids": [str(c) for c in cohorts],
+            **extra,
+        },
         headers={"Idempotency-Key": uuid4().hex},
     )
 
@@ -236,7 +241,7 @@ def test_no_second_unpaid_order_for_the_same_course(student: TestClient) -> None
         """Buy only the live course."""
         return student.post(
             "/checkout",
-            json={"cohort_id": str(group)},
+            json={"terms": AGREED, "cohort_id": str(group)},
             headers={"Idempotency-Key": uuid4().hex},
         )
 
@@ -261,7 +266,7 @@ def test_an_unpaid_order_for_another_group_of_the_course_counts_too(
         """Buy only the live course, in this group."""
         return student.post(
             "/checkout",
-            json={"cohort_id": str(cohort_id)},
+            json={"terms": AGREED, "cohort_id": str(cohort_id)},
             headers={"Idempotency-Key": uuid4().hex},
         )
 
@@ -294,7 +299,7 @@ def test_a_coupon_can_be_limited_to_a_series(student: TestClient) -> None:  # no
     )
     r = student.post(
         "/checkout",
-        json={"cohort_id": str(group), "coupon_code": code},
+        json={"terms": AGREED, "cohort_id": str(group), "coupon_code": code},
         headers={"Idempotency-Key": uuid4().hex},
     )
     assert r.json()["reason"] == "not_applicable"
@@ -345,7 +350,7 @@ def _own(client: TestClient, price: int, status: str = "paid") -> UUID:
     )
     order = client.post(
         "/checkout",
-        json={"course_id": str(course_id)},
+        json={"terms": AGREED, "course_id": str(course_id)},
         headers={"Idempotency-Key": uuid4().hex},
     ).json()
     order_id = UUID(order["id"])
@@ -381,7 +386,7 @@ def test_a_live_group_bought_alone_counts_too(student: TestClient) -> None:  # n
     group, live = _group(price_override=100_000)
     order = student.post(
         "/checkout",
-        json={"cohort_id": str(group)},
+        json={"terms": AGREED, "cohort_id": str(group)},
         headers={"Idempotency-Key": uuid4().hex},
     ).json()
     # Not before it is paid.

@@ -14,7 +14,7 @@ from edurima.modules.admin.models import AuditEntry
 from edurima.modules.billing import refunds, service
 from edurima.modules.billing.models import Order, OrderRefund
 from edurima.modules.learning.models import Enrollment
-from tests.conftest import requires_db
+from tests.conftest import AGREED, requires_db
 from tests.modules.test_billing import (  # noqa: F401
     _admin_headers,
     _db,
@@ -65,7 +65,7 @@ def _paid(client: TestClient, cohort_id: UUID) -> dict[str, Any]:
     """A paid order for one seat."""
     order: dict[str, Any] = client.post(
         "/checkout",
-        json={"cohort_id": str(cohort_id)},
+        json={"terms": AGREED, "cohort_id": str(cohort_id)},
         headers={"Idempotency-Key": uuid4().hex},
     ).json()
     _pay(UUID(order["id"]))
@@ -237,7 +237,7 @@ def test_who_and_what_is_refused(
     group, _ = _group()
     unpaid = student.post(
         "/checkout",
-        json={"cohort_id": str(group)},
+        json={"terms": AGREED, "cohort_id": str(group)},
         headers={"Idempotency-Key": uuid4().hex},
     ).json()
     assert _refund(student, app_settings, unpaid["id"], 1).json()["code"] == "not_refundable"
@@ -261,7 +261,7 @@ def test_two_admins_confirm_a_payment_once(
     order_id = UUID(
         student.post(
             "/checkout",
-            json={"cohort_id": str(group)},
+            json={"terms": AGREED, "cohort_id": str(group)},
             headers={"Idempotency-Key": uuid4().hex},
         ).json()["id"]
     )

@@ -24,7 +24,7 @@ from edurima.modules.billing.handlers import sample_order_metrics
 from edurima.modules.billing.models import Coupon, Order
 from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.learning.models import Enrollment
-from tests.conftest import TEST_DATABASE_URL, requires_db
+from tests.conftest import AGREED, TEST_DATABASE_URL, requires_db
 from tests.modules.test_auth import _email, _ensure_default_tenant, _login, _signup_and_verify
 from tests.modules.test_catalog_and_seats import _make_cohort
 
@@ -88,7 +88,7 @@ def _admin_headers(app_settings: Settings) -> dict[str, str]:
 def _buy(client: TestClient, cohort_id: UUID, key: str | None = None, **body: Any) -> Any:
     return client.post(
         "/checkout",
-        json={"cohort_id": str(cohort_id), **body},
+        json={"terms": AGREED, "cohort_id": str(cohort_id), **body},
         headers={"Idempotency-Key": key or uuid4().hex},
     )
 
@@ -181,7 +181,7 @@ def test_money_that_arrives_after_a_cancel_is_not_lost(
 
 def test_idempotency_key_is_required(student: TestClient) -> None:
     _, cohort_id = asyncio.run(_make_cohort())
-    r = student.post("/checkout", json={"cohort_id": str(cohort_id)})
+    r = student.post("/checkout", json={"terms": AGREED, "cohort_id": str(cohort_id)})
     assert r.status_code == 422
 
 

@@ -15,6 +15,8 @@ import { safeNext } from "@/lib/format";
 import { googleProblem, googleStartUrl } from "@/lib/google-sign-in";
 import { publicApiUrl } from "@/lib/runtime-config";
 
+import { AccountAgreement } from "./agree";
+
 /** True when the API offers Google sign-in; false when it can't be reached. */
 async function googleEnabled(): Promise<boolean> {
   try {
@@ -79,6 +81,10 @@ export async function GoogleSignIn({
         <GoogleMark />
         {t.auth.googleContinue}
       </a>
+      {/* The first time opens an account, also from the login page (#486). */}
+      <p className="text-ink-muted -mt-2 text-xs">
+        <AccountAgreement locale={locale} text="googleAgree" t={t} />
+      </p>
       {/* Divider between Google and the email form. */}
       <div className="text-ink-muted flex items-center gap-3 text-sm">
         <span className="border-stroke h-0 flex-1 border-t" />

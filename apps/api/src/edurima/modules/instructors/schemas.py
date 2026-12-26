@@ -9,6 +9,7 @@ from pydantic import BaseModel, EmailStr, Field, StringConstraints, model_valida
 
 from edurima.modules.auth.schemas import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 from edurima.modules.instructors.models import ApplicationStatus, PhotoStatus
+from edurima.modules.terms.service import TermsIn
 
 Name = Annotated[
     str,
@@ -266,9 +267,10 @@ class OpenInvitationOut(BaseModel):
 
 
 class AcceptInvitationIn(InvitationTokenIn):
-    """Open the account. Name and password only when there is no account yet."""
+    """Open the account. Name, password and terms only when there is no account yet."""
 
     full_name: PersonName | None = None
     password: str | None = Field(
         default=None, min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH
     )
+    terms: TermsIn | None = None

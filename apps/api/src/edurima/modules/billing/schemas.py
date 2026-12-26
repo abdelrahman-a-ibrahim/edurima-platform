@@ -6,6 +6,8 @@ from uuid import UUID
 
 from pydantic import AwareDatetime, BaseModel, Field, model_validator
 
+from edurima.modules.terms.service import TermsIn
+
 
 class CheckoutIn(BaseModel):
     """Buy a seat in a group, a recorded course or a full series.
@@ -27,6 +29,8 @@ class CheckoutIn(BaseModel):
     # The price the page showed, before any coupon. Never used as the price: another
     # one now refuses the order, so nobody pays an amount they didn't see (#485).
     seen_minor: Annotated[int, Field(ge=0)] | None = None
+    # They agree to the terms and the refund policy; without it there is no order (#486).
+    terms: TermsIn
 
     @model_validator(mode="after")
     def _one_item(self) -> Self:

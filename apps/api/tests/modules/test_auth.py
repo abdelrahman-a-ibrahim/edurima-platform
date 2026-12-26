@@ -25,7 +25,7 @@ from edurima.modules.auth import service
 from edurima.modules.auth.deps import Principal, require_role
 from edurima.modules.auth.models import RefreshToken, User
 from edurima.modules.auth.tokens import issue_access_token
-from tests.conftest import AS_EDURIMA, TEST_DATABASE_URL, requires_db
+from tests.conftest import AGREED, AS_EDURIMA, TEST_DATABASE_URL, requires_db
 
 pytestmark = requires_db
 
@@ -101,7 +101,13 @@ def _signup_and_verify(client: TestClient, email: str) -> None:
     assert (
         client.post(
             "/auth/signup",
-            json={"email": email, "password": PASSWORD, "full_name": "Ahmed", "old_enough": True},
+            json={
+                "terms": AGREED,
+                "email": email,
+                "password": PASSWORD,
+                "full_name": "Ahmed",
+                "old_enough": True,
+            },
         ).status_code
         == 202
     )
@@ -119,6 +125,7 @@ def test_signup_sends_verification_and_blocks_login_until_verified(client: TestC
     r = client.post(
         "/auth/signup",
         json={
+            "terms": AGREED,
             "email": email,
             "password": PASSWORD,
             "full_name": "Ahmed",
@@ -146,6 +153,7 @@ def test_signup_does_not_reveal_existing_accounts(client: TestClient) -> None:
     r = client.post(
         "/auth/signup",
         json={
+            "terms": AGREED,
             "email": email.upper(),
             "password": PASSWORD,
             "full_name": "Someone else",
@@ -160,6 +168,7 @@ def test_password_containing_email_is_rejected(client: TestClient) -> None:
     r = client.post(
         "/auth/signup",
         json={
+            "terms": AGREED,
             "email": "ahmedsalah@example.com",
             "password": "ahmedsalah-2027",
             "full_name": "A",
@@ -174,12 +183,24 @@ def test_short_password_is_rejected(client: TestClient) -> None:
     for password in ("short", "Kettle-Orb1"):
         r = client.post(
             "/auth/signup",
-            json={"email": _email(), "password": password, "full_name": "A", "old_enough": True},
+            json={
+                "terms": AGREED,
+                "email": _email(),
+                "password": password,
+                "full_name": "A",
+                "old_enough": True,
+            },
         )
         assert r.status_code == 422 and r.json()["code"] == "validation_error"
     r = client.post(
         "/auth/signup",
-        json={"email": _email(), "password": "Kettle-Orb17", "full_name": "A", "old_enough": True},
+        json={
+            "terms": AGREED,
+            "email": _email(),
+            "password": "Kettle-Orb17",
+            "full_name": "A",
+            "old_enough": True,
+        },
     )
     assert r.status_code == 202
 
@@ -197,7 +218,13 @@ def test_breached_password_is_rejected(
     with TestClient(app) as c:
         r = c.post(
             "/auth/signup",
-            json={"email": _email(), "password": PASSWORD, "full_name": "A", "old_enough": True},
+            json={
+                "terms": AGREED,
+                "email": _email(),
+                "password": PASSWORD,
+                "full_name": "A",
+                "old_enough": True,
+            },
         )
     assert r.status_code == 422 and r.json()["reason"] == "breached"
 

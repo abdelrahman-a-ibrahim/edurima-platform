@@ -10,12 +10,13 @@
 import { zodResolver } from "@hookform/resolvers/zod";
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { type ReactNode, useState } from "react";
+import { useState } from "react";
 import { useForm, useWatch } from "react-hook-form";
 import { z } from "zod";
 
 import { Alert } from "@/components/forms/alert";
 import { Field } from "@/components/forms/field";
+import { AgreementText, agreedTerms } from "@/components/legal/agreement";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
@@ -39,14 +40,6 @@ type Props = {
   paymobAvailable: boolean;
   t: Pick<Dictionary, "checkout" | "errors">;
 };
-
-/** Split "{terms}"-style placeholders and put links in their place. */
-function withLinks(template: string, links: Record<string, ReactNode>): ReactNode[] {
-  return template.split(/(\{\w+\})/).map((part, i) => {
-    const key = part.match(/^\{(\w+)\}$/)?.[1];
-    return key && links[key] ? <span key={i}>{links[key]}</span> : part;
-  });
-}
 
 export function CheckoutForm({ locale, item, blocked, paymobAvailable, t }: Props) {
   const schema = z.object({
@@ -79,6 +72,7 @@ export function CheckoutForm({ locale, item, blocked, paymobAvailable, t }: Prop
           // Both methods take Egyptian pounds; USD arrives with Paddle (#31).
           currency: "EGP",
           coupon_code: values.coupon.trim() || null,
+          terms: agreedTerms(locale),
         },
       }),
     );
@@ -198,31 +192,19 @@ export function CheckoutForm({ locale, item, blocked, paymobAvailable, t }: Prop
         {...register("coupon")}
       />
 
-      {/* Consent to the terms and refund policy (#24). */}
+      {/* Consent to the terms and refund policy (#24); the API records it with the order (#486). */}
       <div className="flex flex-col gap-1">
         <label className="flex items-start gap-3 text-sm">
           <input type="checkbox" className="accent-accent mt-0.5 size-4" {...register("agree")} />
           <span>
-            {withLinks(t.checkout.agree, {
-              terms: (
-                <Link
-                  href={`/${locale}/legal/terms`}
-                  target="_blank"
-                  className="text-accent underline"
-                >
-                  {t.checkout.termsLink}
-                </Link>
-              ),
-              refunds: (
-                <Link
-                  href={`/${locale}/legal/refunds`}
-                  target="_blank"
-                  className="text-accent underline"
-                >
-                  {t.checkout.refundsLink}
-                </Link>
-              ),
-            })}
+            <AgreementText
+              template={t.checkout.agree}
+              locale={locale}
+              links={{
+                terms: { doc: "terms", label: t.checkout.termsLink },
+                refunds: { doc: "refunds", label: t.checkout.refundsLink },
+              }}
+            />
           </span>
         </label>
         {formState.errors.agree && (

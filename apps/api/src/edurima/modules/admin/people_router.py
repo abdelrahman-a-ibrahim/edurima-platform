@@ -5,7 +5,7 @@ what other modules know about the same person, and audits every change.
 """
 
 from datetime import datetime
-from typing import Annotated, Any, Literal
+from typing import Annotated, Any, Literal, cast
 from uuid import UUID
 
 from fastapi import APIRouter, Depends, Query, Request
@@ -21,6 +21,8 @@ from edurima.modules.billing.service import order_number, orders_about
 from edurima.modules.cohorts.service import taught_cohort_ids
 from edurima.modules.learning.service import enrollments_of
 from edurima.modules.organisations.people import places_of
+from edurima.modules.terms import service as terms
+from edurima.modules.terms.service import Place
 
 router = APIRouter(prefix="/admin/people", tags=["admin"])
 
@@ -104,6 +106,17 @@ class PersonChangeOut(BaseModel):
     after: dict[str, Any]
 
 
+class PersonTermsOut(BaseModel):
+    """A time they agreed to our legal texts (#486)."""
+
+    created_at: datetime
+    place: Place
+    documents: list[str]
+    text_version: str
+    locale: str
+    order_number: str | None
+
+
 class AdminPersonDetailOut(AdminPersonOut):
     """One person's page."""
 
@@ -118,6 +131,7 @@ class AdminPersonDetailOut(AdminPersonOut):
     teaches: list[PlaceOut]
     orders: list[PersonOrderOut]
     organisations: list[PersonOrganisationOut]
+    terms: list[PersonTermsOut]
     changes: list[PersonChangeOut]
 
 
@@ -225,6 +239,17 @@ async def admin_person(
         organisations=[
             PersonOrganisationOut(id=i, name=name, role=role)
             for i, name, role in await places_of(session, user_id)
+        ],
+        terms=[
+            PersonTermsOut(
+                created_at=r.created_at,
+                place=cast(Place, r.place),
+                documents=r.documents,
+                text_version=r.text_version,
+                locale=r.locale,
+                order_number=order_number(r.order_id) if r.order_id else None,
+            )
+            for r in await terms.list_for(session, user_id, limit=RECENT)
         ],
         changes=[PersonChangeOut.model_validate(c, from_attributes=True) for c in changes],
     )

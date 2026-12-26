@@ -30,4 +30,5 @@ def import_all_models() -> None:
     import edurima.modules.points.models
     import edurima.modules.protection.models
     import edurima.modules.reports.models
-    import edurima.modules.reviews.models  # noqa: F401
+    import edurima.modules.reviews.models
+    import edurima.modules.terms.models  # noqa: F401

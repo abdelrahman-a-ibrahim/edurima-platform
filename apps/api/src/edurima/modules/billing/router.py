@@ -24,6 +24,7 @@ from edurima.modules.auth.deps import (
     AppSettings,
     CurrentUser,
     Principal,
+    client_ip,
     enforce_rate_limit,
     require_role,
 )
@@ -65,6 +66,7 @@ from edurima.modules.billing.schemas import (
     RefundResultOut,
     SeriesQuoteOut,
 )
+from edurima.modules.terms.service import check_version, record
 
 router = APIRouter(tags=["billing"])
 log = get_logger(__name__)
@@ -147,6 +149,7 @@ async def checkout(
     await enforce_rate_limit(
         request, f"checkout:user:{user.user_id}", limit=10, window_seconds=3600
     )
+    check_version(body.terms)
     contact = await get_user_contact(session, user.user_id)
     if contact is None:
         raise UnauthorizedError()
@@ -163,6 +166,14 @@ async def checkout(
         coupon_code=body.coupon_code,
         seen_minor=body.seen_minor,
         idempotency_key=idempotency_key,
+    )
+    await record(
+        session,
+        user_id=user.user_id,
+        place="checkout",
+        locale=body.terms.locale,
+        ip=client_ip(request, settings),
+        order_id=outcome.order.id,
     )
     return await _order_out(session, outcome.order, settings)
 

@@ -22,6 +22,7 @@ from edurima.core.config import DEFAULT_TENANT_ID, Settings
 from edurima.core.ids import new_id
 from edurima.core.tenancy import all_tenants
 from edurima.core.tenants.models import Tenant
+from edurima.modules.terms.service import TERMS_VERSION
 
 # Never the development database by default: tests commit rows and empty the job
 # queue. Without a reachable "edurima_test" the database tests are skipped.
@@ -78,6 +79,9 @@ if _WORKER and _database_reachable(
     make_url(_ADMIN_URL).set(database="postgres").render_as_string(hide_password=False)
 ):
     _ADMIN_URL = _copy_for_worker(_ADMIN_URL, _WORKER)
+
+# What a form sends when the person ticked "I agree" (#486).
+AGREED = {"version": TERMS_VERSION, "locale": "en"}
 
 DB_AVAILABLE = _database_reachable(_ADMIN_URL)
 

@@ -218,6 +218,8 @@
     "conflict_application_decided": "This application was already decided. Refresh the page.",
     "conflict_already_staff": "This account is an instructor or admin already.",
     "not_instructor": "This isn't an instructor's account. Choose “Student” to log in with it.",
+    "conflict_terms_changed": "Our terms changed while this page was open. Refresh the page, read them and try again.",
+    "bad_request_terms_needed": "Tick the box to agree to the terms.",
     "price_changed": "The price changed while this page was open. Check the new price, then book again."
   },
   "products": {
@@ -348,6 +350,11 @@
     "googleContinue": "Continue with Google",
     "or": "or",
     "emailOrUsername": "Email or username",
+    "agree": "I agree to the {terms} and the {privacy}.",
+    "agreeRequired": "Tick the box to agree to the terms.",
+    "googleAgree": "By continuing with Google you agree to the {terms} and the {privacy}.",
+    "termsLink": "terms of service",
+    "privacyLink": "privacy policy",
     "oldEnough": "I am {n} or older.",
     "oldEnoughRequired": "Tick the box to confirm. A parent or guardian creates accounts for younger students.",
     "ageNote": "To open your own account, with email or Google, you must be {n} or older. Younger students use an account their parent or guardian creates.",
@@ -2837,6 +2844,15 @@
     },
     "gone": "No longer exists",
     "recorded": "Recorded course",
+    "terms": "Agreements to our terms",
+    "noTerms": "No agreement recorded.",
+    "termsPlaces": {
+      "signup": "When signing up",
+      "google": "When signing up with Google",
+      "instructor": "When opening the instructor account",
+      "checkout": "When ordering"
+    },
+    "termsVersion": "Texts of {date}, read in: {language}",
     "changes": "Changes made by admins",
     "noChanges": "No changes yet.",
     "actions": "Actions",
