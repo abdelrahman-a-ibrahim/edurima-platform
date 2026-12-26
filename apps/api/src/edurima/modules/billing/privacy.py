@@ -8,12 +8,12 @@ The eraser removes only the payment screenshots, which show bank details (#152).
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import delete, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.privacy import personal_data_eraser, personal_data_exporter, rows_to_json
 from edurima.core.tenancy import current_tenant
-from edurima.modules.billing.models import Order, OrderItem, OrderRefund
+from edurima.modules.billing.models import Order, OrderItem, OrderRefund, RefundRequest
 from edurima.modules.billing.proofs import forget_proofs
 
 ORDER_FIELDS = (
@@ -69,6 +69,31 @@ async def export_order_refunds(session: AsyncSession, user_id: UUID) -> list[dic
     )
     return rows_to_json(
         list(rows), ("order_id", "amount_minor", "reason", "reference", "item_ids", "created_at")
+    )
+
+
+@personal_data_exporter("refund_requests")
+async def export_refund_requests(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """What the user wrote to get money back, and our answers (#487)."""
+    rows = await session.scalars(
+        select(RefundRequest)
+        .join(Order, Order.id == RefundRequest.order_id)
+        .where(RefundRequest.tenant_id == current_tenant(), Order.user_id == user_id)
+        .order_by(RefundRequest.id)
+    )
+    return rows_to_json(
+        list(rows), ("order_id", "status", "reason", "answer", "created_at", "answered_at")
+    )
+
+
+@personal_data_eraser("refund_requests")
+async def erase_refund_requests(session: AsyncSession, user_id: UUID) -> None:
+    """Delete the requests: they are free text, and the refunds themselves stay."""
+    theirs = select(Order.id).where(Order.tenant_id == current_tenant(), Order.user_id == user_id)
+    await session.execute(
+        delete(RefundRequest).where(
+            RefundRequest.tenant_id == current_tenant(), RefundRequest.order_id.in_(theirs)
+        )
     )
 
 

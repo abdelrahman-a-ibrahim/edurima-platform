@@ -1,0 +1,12 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}Your refund request{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>You asked for a refund for order {{ order_number }}. We read your request, and we can't give this money back.</p>
+<p>The reason:</p>
+<div style="margin:20px 0;padding:16px 20px;border:1px solid #d7e2ee;border-radius:12px;">{% for line in lines %}<div dir="auto">{{ line or "\u00a0" }}</div>{% endfor %}</div>
+<p>Your order stays as it is.</p>
+{{ button(link, "Open your order") }}
+<p style="font-size:13px;color:#5b6b80;">Do you think we missed something? Write to us from your order's page.</p>
+{% endblock %}

@@ -125,7 +125,7 @@ export const helpEn: HelpTopic[] = [
         question: "Can I get my money back?",
         answer: [
           "Yes, within clear limits. A live course or workshop is refunded in full before it starts. After the start it depends on the length of the course. The refund policy has the exact rules, also for recorded courses and series.",
-          "To ask, write to us from the email of your account, with your order number.",
+          'To ask, open the order under My payments and press "Ask for a refund". The page also says what the policy means for your order. You can also write to us from the email of your account, with your order number.',
         ],
         link: { href: "/legal/refunds", label: "Refund policy" },
       },

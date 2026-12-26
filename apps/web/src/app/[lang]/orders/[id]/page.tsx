@@ -21,6 +21,7 @@ import { AutoRefresh } from "@/components/auto-refresh";
 import { CancelOrder } from "@/components/checkout/cancel-order";
 import { type InstapayInstructions, InstapayPanel } from "@/components/checkout/instapay-panel";
 import { PayButton } from "@/components/checkout/pay-button";
+import { RefundRequest } from "@/components/checkout/refund-request";
 import { Alert } from "@/components/forms/alert";
 import { CheckIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
@@ -29,7 +30,7 @@ import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatMoney, interpolate } from "@/lib/format";
-import { type Order, getOrder, orderNumber } from "@/lib/orders";
+import { type Order, getOrder, getRefundView, orderNumber } from "@/lib/orders";
 import { requireUser } from "@/lib/session";
 
 type Props = PageProps<"/[lang]/orders/[id]">;
@@ -134,6 +135,14 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
   const recorded = order.item_type === "course";
   const series = order.item_type === "series";
   const refunded = order.refunded_minor ?? 0;
+  // Asking for the money back (#487); without an answer the page shows without it.
+  const refund = order.status === "paid" ? await getRefundView(order.id) : null;
+  const titles = Object.fromEntries(
+    (order.item?.contents ?? []).map((x) => [
+      x.item_id,
+      ar ? x.course_title_ar : x.course_title_en,
+    ]),
+  );
   // A guardian's order: the course is in the child's account, not in this one (#403).
   const forChild = recorded && Boolean(order.student_name);
   const youngPage = recorded && order.item?.young;
@@ -281,6 +290,17 @@ async function OrderView({ params, searchParams }: Pick<Props, "params" | "searc
 
       {/* Another payment method or group: end this order and book again. */}
       {order.can_cancel && <CancelOrder orderId={order.id} coursePath={coursePath} t={t} />}
+
+      {refund && (
+        <RefundRequest
+          orderId={order.id}
+          view={refund}
+          names={titles}
+          currency={order.currency}
+          locale={locale}
+          t={{ refundRequest: t.refundRequest, errors: t.errors }}
+        />
+      )}
 
       {/* Next step for each status. */}
       <div className="flex flex-wrap gap-3">

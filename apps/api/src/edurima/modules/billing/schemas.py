@@ -4,8 +4,9 @@ from datetime import datetime
 from typing import Annotated, Any, Literal, Self
 from uuid import UUID
 
-from pydantic import AwareDatetime, BaseModel, Field, model_validator
+from pydantic import AwareDatetime, BaseModel, Field, StringConstraints, model_validator
 
+from edurima.modules.billing.refund_policy import Rule
 from edurima.modules.terms.service import TermsIn
 
 
@@ -268,6 +269,63 @@ class RefundResultOut(BaseModel):
     refunded_minor: int
 
 
+class CourseWindowOut(BaseModel):
+    """What the policy says about one course of an order (#487)."""
+
+    item_id: UUID
+    rule: Rule
+    until: datetime | None
+    inside: bool
+    percent: int | None
+
+
+class RefundPolicyOut(BaseModel):
+    """What the refund policy says about an order. A person decides."""
+
+    inside: Literal["all", "some", "none"]
+    amount_minor: int
+    courses: list[CourseWindowOut]
+
+
+class AskRefundIn(BaseModel):
+    """Why the student wants their money back."""
+
+    reason: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=1000)]
+
+
+class DeclineRefundIn(BaseModel):
+    """Why the team says no; the student reads it."""
+
+    answer: Annotated[str, StringConstraints(strip_whitespace=True, min_length=5, max_length=1000)]
+
+
+class MyRefundRequestOut(BaseModel):
+    """The student's last request."""
+
+    status: Literal["open", "withdrawn", "declined", "refunded"]
+    reason: str
+    answer: str | None
+    created_at: datetime
+    answered_at: datetime | None
+
+
+class OrderRefundViewOut(BaseModel):
+    """Everything about giving an order back, for the order's page."""
+
+    can_ask: bool
+    # Null when there is nothing to give back.
+    policy: RefundPolicyOut | None
+    request: MyRefundRequestOut | None
+
+
+class AdminRefundRequestOut(BaseModel):
+    """An open request, as an admin sees it; the policy as it was when they asked."""
+
+    reason: str
+    created_at: datetime
+    policy: RefundPolicyOut
+
+
 class AdminOrderOut(BaseModel):
     """An order as an admin sees it in the payments queue."""
 
@@ -295,6 +353,8 @@ class AdminOrderOut(BaseModel):
     # Money given back so far, oldest first (#421).
     refunded_minor: int = 0
     refunds: list[RefundOut] = []
+    # The student waits for an answer (#487).
+    refund_request: AdminRefundRequestOut | None = None
 
 
 class MarkPaidOut(BaseModel):

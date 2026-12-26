@@ -14,8 +14,10 @@ import { connection } from "next/server";
 import { Suspense } from "react";
 
 import { ConfirmPayment } from "@/components/admin/confirm-payment";
+import { RefundAsked } from "@/components/admin/refund-asked";
 import { RefundOrder } from "@/components/admin/refund-order";
 import { ViewProof } from "@/components/admin/view-proof";
+import { RefundPolicyLines } from "@/components/checkout/refund-policy-lines";
 import { buttonClass } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
@@ -24,11 +26,11 @@ import {
   type AdminOrder,
   listOrders,
   ORDER_STATUSES,
-  type OrderStatus,
-  orderStatus,
+  type OrderTab,
+  orderTab,
   type RefundReason,
 } from "@/lib/admin";
-import { formatDateTime, formatMoney, interpolate } from "@/lib/format";
+import { formatDateTime, formatMoney, formatNumber, interpolate } from "@/lib/format";
 
 export async function generateMetadata({
   params,
@@ -40,7 +42,7 @@ export async function generateMetadata({
 
 /** Tab label for each status. */
 const STATUS_LABEL: Record<
-  OrderStatus,
+  OrderTab,
   Extract<keyof Dictionary["adminOrders"], `status${string}`>
 > = {
   pending: "statusPending",
@@ -48,6 +50,7 @@ const STATUS_LABEL: Record<
   expired: "statusExpired",
   failed: "statusFailed",
   refunded: "statusRefunded",
+  refund_requests: "statusAsked",
 };
 
 /** One order, as a card (readable on phones, scannable on desktop). */
@@ -69,6 +72,7 @@ function OrderCard({ order, locale, t }: { order: AdminOrder; locale: Locale; t:
   const open = courses.filter((c) => !returned.has(c.id));
   const canRefund =
     (order.status === "paid" || order.status === "refunded") && (leftMinor > 0 || open.length > 0);
+  const asked = order.refund_request;
   const canConfirm = order.status === "pending" || order.status === "expired";
 
   return (
@@ -216,10 +220,48 @@ function OrderCard({ order, locale, t }: { order: AdminOrder; locale: Locale; t:
           ))}
         </ul>
       )}
+      {/* The student waits for an answer (#487): decline here, or record the refund below. */}
+      {asked && (
+        <RefundAsked
+          orderId={order.id}
+          asked={interpolate(t.adminOrders.asked, {
+            when: formatDateTime(asked.created_at, locale, tz),
+          })}
+          reason={asked.reason}
+          promise={
+            asked.policy.inside === "none"
+              ? t.adminOrders.askedNone
+              : interpolate(t.adminOrders.askedPromise, {
+                  amount: formatMoney(asked.policy.amount_minor, order.currency, locale),
+                })
+          }
+          t={{ adminOrders: t.adminOrders, errors: t.errors }}
+        >
+          <RefundPolicyLines
+            policy={asked.policy}
+            names={Object.fromEntries(courses.map((c) => [c.id, c.name]))}
+            locale={locale}
+            t={t.refundRequest}
+          />
+        </RefundAsked>
+      )}
       {canRefund && (
         <div className="mt-4">
           <RefundOrder
             orderId={order.id}
+            // Inside the policy the form starts with what it promises; outside, a person writes it.
+            suggest={asked?.policy.inside !== "none"}
+            reason={asked?.policy.inside === "none" ? "goodwill" : "window"}
+            promise={
+              asked && asked.policy.inside !== "none"
+                ? {
+                    amountMinor: Math.min(asked.policy.amount_minor, leftMinor),
+                    courses: asked.policy.courses
+                      .filter((c) => c.inside && open.some((o) => o.id === c.item_id))
+                      .map((c) => c.item_id),
+                  }
+                : undefined
+            }
             leftMinor={leftMinor}
             currency={order.currency}
             courses={open}
@@ -242,11 +284,16 @@ async function Orders({
 }) {
   await connection();
   const query = await searchParams;
-  const status = orderStatus(query.status);
+  const status = orderTab(query.status);
   // A valid 8-character order number searches all statuses.
   const raw = typeof query.order_number === "string" ? query.order_number.trim() : "";
   const orderNumber = /^[0-9a-fA-F]{8}$/.test(raw) ? raw : undefined;
-  const [t, result] = await Promise.all([getDictionary(locale), listOrders(status, orderNumber)]);
+  const [t, result, requests] = await Promise.all([
+    getDictionary(locale),
+    listOrders(status, orderNumber),
+    listOrders("refund_requests"),
+  ]);
+  const asking = requests.ok ? requests.data.length : 0;
 
   return (
     <>
@@ -269,7 +316,7 @@ async function Orders({
       </form>
 
       <nav aria-label={t.adminOrders.title} className="mt-4 flex flex-wrap gap-2">
-        {ORDER_STATUSES.map((s) => (
+        {([...ORDER_STATUSES, "refund_requests"] as OrderTab[]).map((s) => (
           <Link
             key={s}
             href={`/${locale}/admin/orders?status=${s}`}
@@ -282,6 +329,8 @@ async function Orders({
             )}
           >
             {t.adminOrders[STATUS_LABEL[s]]}
+            {/* How many students wait, so nobody has to open the tab to know. */}
+            {s === "refund_requests" && asking > 0 && ` (${formatNumber(asking, locale)})`}
           </Link>
         ))}
       </nav>

@@ -27,6 +27,21 @@ export async function getOrder(id: string): Promise<Loaded<Order>> {
   }
 }
 
+export type RefundView = components["schemas"]["OrderRefundViewOut"];
+
+/** The refund policy for one of the visitor's orders, and their last request (#487). */
+export async function getRefundView(id: string): Promise<RefundView | null> {
+  try {
+    const client = await userApi();
+    const { data } = await client.GET("/orders/{order_id}/refund-request", {
+      params: { path: { order_id: id } },
+    });
+    return data ?? null;
+  } catch {
+    return null;
+  }
+}
+
 /** Orders on one page of "My payments". */
 export const PAGE = 20;
 export type MyOrder = components["schemas"]["MyOrderOut"];

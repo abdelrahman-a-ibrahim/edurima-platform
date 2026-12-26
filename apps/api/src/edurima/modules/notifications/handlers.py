@@ -396,6 +396,22 @@ async def send_refund(ctx: JobContext, payload: dict[str, Any]) -> None:
     )
 
 
+@job_handler("notifications.send_refund_declined")
+async def send_refund_declined(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell the student why their refund request was declined (billing, #487)."""
+    locale = payload.get("locale", "ar")
+    await _send(
+        "refund_declined",
+        payload,
+        {
+            "name": payload["name"],
+            "order_number": payload["order_number"],
+            "lines": payload["answer"].splitlines(),
+            "link": f"{get_settings().web_base_url}/{locale}/orders/{payload['order_id']}",
+        },
+    )
+
+
 @job_handler("notifications.send_certificate")
 async def send_certificate(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email that a certificate is ready to print (enqueued by certificates, #432)."""
@@ -771,6 +787,10 @@ WAITING = {
             "en": "Expired orders with a transfer sent (last 7 days)",
             "ar": "طلبات انتهت مهلتها بعد إرسال التحويل (آخر 7 أيام)",
         },
+    ),
+    "refund_requests": (
+        "admin/orders?status=refund_requests",
+        {"en": "Refund requests to answer", "ar": "طلبات استرداد تنتظر الرد"},
     ),
     "refunds": (
         "admin/cohorts",

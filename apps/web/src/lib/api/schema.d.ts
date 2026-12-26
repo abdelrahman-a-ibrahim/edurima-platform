@@ -1391,6 +1391,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/orders/{order_id}/refund-request/decline": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Admin Decline Refund
+         * @description Say no to a refund request; the student gets the reason by email. Audited (#487).
+         */
+        post: operations["admin_decline_refund_admin_orders__order_id__refund_request_decline_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/organisations": {
         parameters: {
             query?: never;
@@ -5389,6 +5409,34 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/orders/{order_id}/refund-request": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Refund View
+         * @description What the refund policy says about the caller's order, and their last request (#487).
+         */
+        get: operations["refund_view_orders__order_id__refund_request_get"];
+        put?: never;
+        /**
+         * Ask Refund
+         * @description Ask for the money back. A person answers; a repeated click changes nothing.
+         */
+        post: operations["ask_refund_orders__order_id__refund_request_post"];
+        /**
+         * Withdraw Refund
+         * @description Take the open request back.
+         */
+        delete: operations["withdraw_refund_orders__order_id__refund_request_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/organisations/{organisation_id}": {
         parameters: {
             query?: never;
@@ -6684,6 +6732,7 @@ export interface components {
             provider: string;
             /** Provider Ref */
             provider_ref: string | null;
+            refund_request?: components["schemas"]["AdminRefundRequestOut"] | null;
             /**
              * Refunded Minor
              * @default 0
@@ -6924,6 +6973,20 @@ export interface components {
             key: string;
             /** Url */
             url: string;
+        };
+        /**
+         * AdminRefundRequestOut
+         * @description An open request, as an admin sees it; the policy as it was when they asked.
+         */
+        AdminRefundRequestOut: {
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            policy: components["schemas"]["RefundPolicyOut"];
+            /** Reason */
+            reason: string;
         };
         /**
          * AdminReviewOut
@@ -7506,6 +7569,14 @@ export interface components {
             cohort_id?: string | null;
             /** Course Id */
             course_id?: string | null;
+        };
+        /**
+         * AskRefundIn
+         * @description Why the student wants their money back.
+         */
+        AskRefundIn: {
+            /** Reason */
+            reason: string;
         };
         /**
          * AttachmentIn
@@ -8444,6 +8515,28 @@ export interface components {
             waiting: number;
         };
         /**
+         * CourseWindowOut
+         * @description What the policy says about one course of an order (#487).
+         */
+        CourseWindowOut: {
+            /** Inside */
+            inside: boolean;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Percent */
+            percent: number | null;
+            /**
+             * Rule
+             * @enum {string}
+             */
+            rule: "midpoint" | "second_week" | "workshop" | "recorded" | "cancelled" | "not_scheduled";
+            /** Until */
+            until: string | null;
+        };
+        /**
          * CreatedOut
          * @description The id of what was written.
          */
@@ -8470,6 +8563,14 @@ export interface components {
             password: string;
             /** Username */
             username: string;
+        };
+        /**
+         * DeclineRefundIn
+         * @description Why the team says no; the student reads it.
+         */
+        DeclineRefundIn: {
+            /** Answer */
+            answer: string;
         };
         /**
          * DownloadOut
@@ -10109,6 +10210,28 @@ export interface components {
             created_at: string;
         };
         /**
+         * MyRefundRequestOut
+         * @description The student's last request.
+         */
+        MyRefundRequestOut: {
+            /** Answer */
+            answer: string | null;
+            /** Answered At */
+            answered_at: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "open" | "withdrawn" | "declined" | "refunded";
+        };
+        /**
          * MyReviewOut
          * @description What the caller wrote, and where it stands.
          */
@@ -10457,6 +10580,16 @@ export interface components {
             student_name?: string | null;
             /** Subtotal Minor */
             subtotal_minor: number;
+        };
+        /**
+         * OrderRefundViewOut
+         * @description Everything about giving an order back, for the order's page.
+         */
+        OrderRefundViewOut: {
+            /** Can Ask */
+            can_ask: boolean;
+            policy: components["schemas"]["RefundPolicyOut"] | null;
+            request: components["schemas"]["MyRefundRequestOut"] | null;
         };
         /**
          * OrganisationDetailOut
@@ -11580,6 +11713,21 @@ export interface components {
             reason: string;
             /** Reference */
             reference: string | null;
+        };
+        /**
+         * RefundPolicyOut
+         * @description What the refund policy says about an order. A person decides.
+         */
+        RefundPolicyOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Courses */
+            courses: components["schemas"]["CourseWindowOut"][];
+            /**
+             * Inside
+             * @enum {string}
+             */
+            inside: "all" | "some" | "none";
         };
         /**
          * RefundResultOut
@@ -15449,6 +15597,7 @@ export interface operations {
             query?: {
                 status?: string;
                 limit?: number;
+                refund_requested?: boolean;
                 order_number?: string | null;
             };
             header?: never;
@@ -15564,6 +15713,39 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["RefundResultOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_decline_refund_admin_orders__order_id__refund_request_decline_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DeclineRefundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -22380,6 +22562,99 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["OrderOut"];
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    refund_view_orders__order_id__refund_request_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["OrderRefundViewOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    ask_refund_orders__order_id__refund_request_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["AskRefundIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_refund_orders__order_id__refund_request_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                order_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {

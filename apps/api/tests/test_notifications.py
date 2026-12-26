@@ -191,6 +191,12 @@ CONTEXTS["payment_reminder"] = {
     for k, v in CONTEXTS["instapay_instructions"].items()
     if k not in ("pay_to", "reference_code")
 }
+CONTEXTS["refund_declined"] = {
+    "name": "Ahmed",
+    "order_number": "4316162B",
+    "lines": ["The course ended in March.", "", "The policy covers its first two weeks."],
+    "link": "https://x/y",
+}
 CONTEXTS["refund"] = {
     "name": "Mona",
     "order_number": "4316162B",

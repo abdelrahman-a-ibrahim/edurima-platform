@@ -26,6 +26,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Guardians' answers: given or withdrawn, time, text version, language, IP | `guardian_consents` (family) | While the child's account is open | Deleted at once with the child's account |
 | Orders and refunds: item, amount, provider reference, transfer reference | `orders`, `order_refunds` (billing) | As long as tax and accounting law requires | Kept after deletion, but the account they point to is anonymised |
 | Agreements to the legal texts (#486): which texts, version, language, time, order, IP | `terms_records` (terms) | Same as the order | Kept with the anonymised account as proof of the agreement; the IP is deleted at once with the account |
+| Refund requests (#487): what the student wrote, what the policy said, our answer | `refund_requests` (billing) | While the account is open | Deleted at once with the account; the refunds themselves stay with the order |
 | Courses inside a series order | `order_items` (billing) | Same as the order | Kept with the order |
 | Enrollments | `enrollments` (learning) | Same as orders (they link to them) | Kept, anonymised through the account |
 | Lesson progress: where the student stopped, what is complete | `lesson_progress` (learning) | While the account is open | Deleted at once with the account |
@@ -55,7 +56,7 @@ confirmed by the lawyer; until then nothing purges orders.
 ## Export (right of access)
 - Settings, "Download my data", calls `GET /me/export`.
 - The file is JSON with one section per module: `account`, `sign_ins`,
-  `orders`, `order_items`, `order_refunds`, `enrollments`, `lesson_progress`, `waitlist`, `group_alerts`, `launch_alerts`, `team_requests`,
+  `orders`, `order_items`, `order_refunds`, `refund_requests`, `enrollments`, `lesson_progress`, `waitlist`, `group_alerts`, `launch_alerts`, `team_requests`,
   `new_emails`, `attendance`, `lecture_feedback`,
   `community_posts`, `community_comments`, `community_images`, `community_likes`,
   `community_reports`, `community_suspension`, `community_notices`,

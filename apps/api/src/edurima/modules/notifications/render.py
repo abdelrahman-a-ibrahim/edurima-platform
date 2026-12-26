@@ -188,6 +188,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Your order {order_number} was refunded or changed",
         "ar": "طلبك {order_number}: استرداد أو تغيير",
     },
+    "refund_declined": {
+        "en": "Your refund request for order {order_number}",
+        "ar": "طلب استرداد مبلغ الطلب {order_number}",
+    },
     "instructor_invitation": {
         "en": "An invitation to teach at Edurima",
         "ar": "دعوة للتدريس في إديوريما",

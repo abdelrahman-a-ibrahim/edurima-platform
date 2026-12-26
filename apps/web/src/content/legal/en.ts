@@ -314,7 +314,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         id: "how",
         heading: "How to ask and how long it takes",
         body: [
-          `Write to ${LEGAL_EMAIL} from the email on your account, with your order number. Refunds go back to the original payment method (card, or the same InstaPay account) and can take up to 10 business days. Transfer fees charged by banks, if any, aren't refundable.`,
+          `Open the order under My payments and press "Ask for a refund", or write to ${LEGAL_EMAIL} from the email on your account, with your order number. The day you ask is the one that counts for the windows above. Refunds go back to the original payment method (card, or the same InstaPay account) and can take up to 10 business days. Transfer fees charged by banks, if any, aren't refundable.`,
         ],
       },
       {

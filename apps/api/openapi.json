@@ -2407,6 +2407,16 @@
             ],
             "title": "Provider Ref"
           },
+          "refund_request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/AdminRefundRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
           "refunded_minor": {
             "default": 0,
             "title": "Refunded Minor",
@@ -3012,6 +3022,30 @@
           "expires_at"
         ],
         "title": "AdminRecordingUploadOut",
+        "type": "object"
+      },
+      "AdminRefundRequestOut": {
+        "description": "An open request, as an admin sees it; the policy as it was when they asked.",
+        "properties": {
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "policy": {
+            "$ref": "#/components/schemas/RefundPolicyOut"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason",
+          "created_at",
+          "policy"
+        ],
+        "title": "AdminRefundRequestOut",
         "type": "object"
       },
       "AdminReviewOut": {
@@ -4276,6 +4310,22 @@
           }
         },
         "title": "AskGuardianIn",
+        "type": "object"
+      },
+      "AskRefundIn": {
+        "description": "Why the student wants their money back.",
+        "properties": {
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 5,
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "AskRefundIn",
         "type": "object"
       },
       "AttachmentIn": {
@@ -6366,6 +6416,64 @@
         "title": "CourseReviewsOut",
         "type": "object"
       },
+      "CourseWindowOut": {
+        "description": "What the policy says about one course of an order (#487).",
+        "properties": {
+          "inside": {
+            "title": "Inside",
+            "type": "boolean"
+          },
+          "item_id": {
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "percent": {
+            "anyOf": [
+              {
+                "type": "integer"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Percent"
+          },
+          "rule": {
+            "enum": [
+              "midpoint",
+              "second_week",
+              "workshop",
+              "recorded",
+              "cancelled",
+              "not_scheduled"
+            ],
+            "title": "Rule",
+            "type": "string"
+          },
+          "until": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Until"
+          }
+        },
+        "required": [
+          "item_id",
+          "rule",
+          "until",
+          "inside",
+          "percent"
+        ],
+        "title": "CourseWindowOut",
+        "type": "object"
+      },
       "CreatedOut": {
         "description": "The id of what was written.",
         "properties": {
@@ -6409,6 +6517,22 @@
           "password"
         ],
         "title": "CredentialsOut",
+        "type": "object"
+      },
+      "DeclineRefundIn": {
+        "description": "Why the team says no; the student reads it.",
+        "properties": {
+          "answer": {
+            "maxLength": 1000,
+            "minLength": 5,
+            "title": "Answer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "answer"
+        ],
+        "title": "DeclineRefundIn",
         "type": "object"
       },
       "DownloadOut": {
@@ -9968,6 +10092,62 @@
         "title": "MyRefundOut",
         "type": "object"
       },
+      "MyRefundRequestOut": {
+        "description": "The student's last request.",
+        "properties": {
+          "answer": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answer"
+          },
+          "answered_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Answered At"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "open",
+              "withdrawn",
+              "declined",
+              "refunded"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "reason",
+          "answer",
+          "created_at",
+          "answered_at"
+        ],
+        "title": "MyRefundRequestOut",
+        "type": "object"
+      },
       "MyReviewOut": {
         "description": "What the caller wrote, and where it stands.",
         "properties": {
@@ -10739,6 +10919,42 @@
           "payment"
         ],
         "title": "OrderOut",
+        "type": "object"
+      },
+      "OrderRefundViewOut": {
+        "description": "Everything about giving an order back, for the order's page.",
+        "properties": {
+          "can_ask": {
+            "title": "Can Ask",
+            "type": "boolean"
+          },
+          "policy": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/RefundPolicyOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "request": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MyRefundRequestOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "can_ask",
+          "policy",
+          "request"
+        ],
+        "title": "OrderRefundViewOut",
         "type": "object"
       },
       "OrganisationDetailOut": {
@@ -13119,6 +13335,38 @@
           "created_at"
         ],
         "title": "RefundOut",
+        "type": "object"
+      },
+      "RefundPolicyOut": {
+        "description": "What the refund policy says about an order. A person decides.",
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "courses": {
+            "items": {
+              "$ref": "#/components/schemas/CourseWindowOut"
+            },
+            "title": "Courses",
+            "type": "array"
+          },
+          "inside": {
+            "enum": [
+              "all",
+              "some",
+              "none"
+            ],
+            "title": "Inside",
+            "type": "string"
+          }
+        },
+        "required": [
+          "inside",
+          "amount_minor",
+          "courses"
+        ],
+        "title": "RefundPolicyOut",
         "type": "object"
       },
       "RefundResultOut": {
@@ -19847,6 +20095,16 @@
           },
           {
             "in": "query",
+            "name": "refund_requested",
+            "required": false,
+            "schema": {
+              "default": false,
+              "title": "Refund Requested",
+              "type": "boolean"
+            }
+          },
+          {
+            "in": "query",
             "name": "order_number",
             "required": false,
             "schema": {
@@ -20043,6 +20301,53 @@
           }
         },
         "summary": "Admin Refund",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/admin/orders/{order_id}/refund-request/decline": {
+      "post": {
+        "description": "Say no to a refund request; the student gets the reason by email. Audited (#487).",
+        "operationId": "admin_decline_refund_admin_orders__order_id__refund_request_decline_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/DeclineRefundIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Decline Refund",
         "tags": [
           "billing"
         ]
@@ -29862,6 +30167,130 @@
           }
         },
         "summary": "Submit Payment Reference",
+        "tags": [
+          "billing"
+        ]
+      }
+    },
+    "/orders/{order_id}/refund-request": {
+      "delete": {
+        "description": "Take the open request back.",
+        "operationId": "withdraw_refund_orders__order_id__refund_request_delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Withdraw Refund",
+        "tags": [
+          "billing"
+        ]
+      },
+      "get": {
+        "description": "What the refund policy says about the caller's order, and their last request (#487).",
+        "operationId": "refund_view_orders__order_id__refund_request_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/OrderRefundViewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Refund View",
+        "tags": [
+          "billing"
+        ]
+      },
+      "post": {
+        "description": "Ask for the money back. A person answers; a repeated click changes nothing.",
+        "operationId": "ask_refund_orders__order_id__refund_request_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "order_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Order Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/AskRefundIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Ask Refund",
         "tags": [
           "billing"
         ]
