@@ -45,6 +45,7 @@ const ICONS = {
   reviews: StarIcon,
   instructors: TeachIcon,
   settings: SettingsIcon,
+  emails: MailIcon,
   audit: ShieldIcon,
 } as const;
 

@@ -2505,6 +2505,13 @@
             ],
             "title": "Email"
           },
+          "emails": {
+            "items": {
+              "$ref": "#/components/schemas/PersonEmailOut"
+            },
+            "title": "Emails",
+            "type": "array"
+          },
           "full_name": {
             "title": "Full Name",
             "type": "string"
@@ -2676,6 +2683,7 @@
           "teaches",
           "orders",
           "organisations",
+          "emails",
           "terms",
           "changes"
         ],
@@ -11494,6 +11502,53 @@
         "title": "PersonChangeOut",
         "type": "object"
       },
+      "PersonEmailOut": {
+        "description": "An email they got, wait for, or didn't get (#488). Never what it said.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "can_retry": {
+            "title": "Can Retry",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "state": {
+            "enum": [
+              "sent",
+              "waiting",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "state",
+          "created_at",
+          "at",
+          "can_retry"
+        ],
+        "title": "PersonEmailOut",
+        "type": "object"
+      },
       "PersonOrderOut": {
         "description": "An order they paid, or that is for them.",
         "properties": {
@@ -13630,6 +13685,41 @@
         "title": "ResultOut",
         "type": "object"
       },
+      "RetryEmailsIn": {
+        "description": "Failed emails to send again.",
+        "properties": {
+          "ids": {
+            "items": {
+              "format": "uuid",
+              "type": "string"
+            },
+            "maxItems": 100,
+            "minItems": 1,
+            "title": "Ids",
+            "type": "array",
+            "uniqueItems": true
+          }
+        },
+        "required": [
+          "ids"
+        ],
+        "title": "RetryEmailsIn",
+        "type": "object"
+      },
+      "RetryEmailsOut": {
+        "description": "How many go out again; the others were sent meanwhile, or it is too late.",
+        "properties": {
+          "count": {
+            "title": "Count",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "count"
+        ],
+        "title": "RetryEmailsOut",
+        "type": "object"
+      },
       "ReviewIn": {
         "description": "A review to write, or its new text.",
         "properties": {
@@ -13919,6 +14009,65 @@
           "locale"
         ],
         "title": "SchoolConsentIn",
+        "type": "object"
+      },
+      "SentEmailOut": {
+        "description": "One email: what kind and what became of it, never what it said.",
+        "properties": {
+          "at": {
+            "format": "date-time",
+            "title": "At",
+            "type": "string"
+          },
+          "can_retry": {
+            "title": "Can Retry",
+            "type": "boolean"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "kind": {
+            "title": "Kind",
+            "type": "string"
+          },
+          "recipient": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Recipient"
+          },
+          "state": {
+            "enum": [
+              "sent",
+              "waiting",
+              "failed"
+            ],
+            "title": "State",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "kind",
+          "recipient",
+          "state",
+          "created_at",
+          "at",
+          "can_retry"
+        ],
+        "title": "SentEmailOut",
         "type": "object"
       },
       "SentOut": {
@@ -16672,7 +16821,8 @@
                     "sales",
                     "launch",
                     "team_inbox",
-                    "transfer_settings"
+                    "transfer_settings",
+                    "email"
                   ],
                   "type": "string"
                 },
@@ -18837,6 +18987,98 @@
           }
         },
         "summary": "Admin Save Young",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/emails/failed": {
+      "get": {
+        "description": "Emails that failed after every try, newest first.",
+        "operationId": "failed_emails_admin_emails_failed_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "limit",
+            "required": false,
+            "schema": {
+              "default": 100,
+              "maximum": 100,
+              "minimum": 1,
+              "title": "Limit",
+              "type": "integer"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SentEmailOut"
+                  },
+                  "title": "Response Failed Emails Admin Emails Failed Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Failed Emails",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/emails/retry": {
+      "post": {
+        "description": "Send failed emails again. Each one is audited, without its address.",
+        "operationId": "retry_emails_admin_emails_retry_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RetryEmailsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/RetryEmailsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Retry Emails",
         "tags": [
           "admin"
         ]

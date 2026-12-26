@@ -440,6 +440,11 @@ ignore_imports = [
     # The team's inbox is set in the admin panel (#474).
     "edurima.modules.notifications.admin_router -> edurima.modules.admin.service",
     "edurima.modules.notifications.admin_router -> edurima.modules.auth.deps",
+    # The emails a person got, for support (#488).
+    "edurima.modules.notifications.sent_router -> edurima.modules.admin.service",
+    "edurima.modules.notifications.sent_router -> edurima.modules.auth.deps",
+    "edurima.modules.admin.people_router -> edurima.modules.notifications.sent",
+    "edurima.modules.reports.team -> edurima.modules.notifications.sent",
     "edurima.modules.billing.service -> edurima.modules.notifications.team",
     "edurima.modules.reports.team -> edurima.modules.notifications.team",
     "edurima.modules.points.router -> edurima.modules.admin.service",

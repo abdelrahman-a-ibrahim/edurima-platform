@@ -54,6 +54,8 @@ async def purge_queue_rows_for(session: AsyncSession, email: str | None, user_id
             Job.status != "running",
             or_(
                 func.lower(Job.payload["email"].astext) == email,
+                # Sent emails: only the address is left (#488).
+                Job.recipient == email,
                 Job.payload["user_id"].astext == str(user_id),
             ),
         )

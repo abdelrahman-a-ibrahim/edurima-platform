@@ -1,6 +1,6 @@
 """The team's morning email: everything that waits for an admin (#464)."""
 
-from datetime import datetime
+from datetime import datetime, timedelta
 from zoneinfo import ZoneInfo
 
 from sqlalchemy.ext.asyncio import AsyncSession
@@ -13,6 +13,7 @@ from edurima.modules.community import moderation
 from edurima.modules.instructors import joining
 from edurima.modules.instructors import service as instructors
 from edurima.modules.leads import service as leads
+from edurima.modules.notifications import sent
 from edurima.modules.notifications.team import get_inbox
 from edurima.modules.reviews import service as reviews
 
@@ -23,6 +24,8 @@ ZONE = ZoneInfo("Africa/Cairo")
 FROM_HOUR, TO_HOUR = 9, 12
 # How long an expired order with a transfer reference is worth mentioning.
 LATE_DAYS = 7
+# Emails that failed since the last morning email (#488).
+FAILED_WITHIN = timedelta(days=1)
 
 
 async def waiting(session: AsyncSession) -> dict[str, int]:
@@ -38,6 +41,8 @@ async def waiting(session: AsyncSession) -> dict[str, int]:
         "applications": await joining.count_waiting(session),
         "profiles": await instructors.count_waiting(session),
         "reports": len(await moderation.queue(session)),
+        # Only new ones: an address that doesn't work isn't news every morning.
+        "failed_emails": await sent.count_failed(session, datetime.now(ZONE) - FAILED_WITHIN),
     }
     return {kind: n for kind, n in counts.items() if n}
 

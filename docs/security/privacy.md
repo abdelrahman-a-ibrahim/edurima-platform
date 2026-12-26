@@ -44,7 +44,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Invitation to teach (#476, #482), also after an approved application: email, name | `instructor_invitations` (instructors) | Without an answer: 14 days, and 30 more for the admin to send it again; 180 days once accepted | `instructors.purge_joining` (hourly); deleted at once with the account that uses the same email |
 | Invitations to an organisation: email and name | `organisation_invitations` (organisations) | Until answered, 30 days at most | `organisations.purge_invitations` (hourly); deleted at once with the account that uses the same email |
 | Attempts to record paid videos: screenshot or recording, platform, which lesson | `capture_events` (protection) | 12 months | `protection.purge_old` (hourly); deleted at once with the account. Only our apps report them, so nothing is collected until the apps exist |
-| Sent events and emails (payload has email and name) | `outbox_events`, `jobs` (core) | 30 days after sending | `core.purge_old_queue_rows` (hourly); deleted at once with the account |
+| Sent events and emails (payload has email and name; after sending only the address, the kind and the time stay, for support, #488) | `outbox_events`, `jobs` (core) | 30 days after sending | `core.purge_old_queue_rows` (hourly); deleted at once with the account |
 | Admin audit log (admin email, IP) | `audit_log` (admin) | Kept (it can't be edited or deleted) | Staff data; staff accounts are not self-deleted |
 | Application logs (user id, IP) | Log backend | 30 days (set in the log stack) | Rotation |
 | Database backups | R2, encrypted | Must be 90 days at most (#6) | Rotation; deleted accounts leave backups within 90 days |

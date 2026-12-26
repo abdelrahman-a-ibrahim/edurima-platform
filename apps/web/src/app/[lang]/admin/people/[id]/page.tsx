@@ -9,6 +9,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { type ReactNode, Suspense } from "react";
 
+import { EmailList } from "@/components/admin/email-list";
 import { PersonActions } from "@/components/admin/person-actions";
 import { GivePlace, PlaceActions } from "@/components/admin/person-places";
 import { PersonStateBadge } from "@/components/admin/person-state";
@@ -280,6 +281,21 @@ async function PersonView({ params }: { params: Params }) {
           </ul>
         </Card>
       )}
+      <Card title={t.adminEmails.personTitle}>
+        <p className="text-ink-muted mb-3 text-sm">
+          {p.email ? t.adminEmails.personBody : t.adminEmails.noAddress}
+        </p>
+        {p.emails.length > 0 && (
+          <EmailList
+            emails={p.emails}
+            locale={lang}
+            t={{ adminEmails: t.adminEmails, errors: t.errors }}
+          />
+        )}
+        {p.email && p.emails.length === 0 && (
+          <p className="text-ink-muted text-sm">{t.adminEmails.noEmails}</p>
+        )}
+      </Card>
       <Card title={a.terms}>
         {p.terms.length === 0 ? (
           <p className="text-ink-muted text-sm">{a.noTerms}</p>

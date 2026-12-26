@@ -38,6 +38,13 @@ def _now() -> datetime:
     return datetime.now(UTC)
 
 
+def _recipient(payload: dict[str, Any]) -> str | None:
+    """The address in a job's payload, as every email job names it (#488)."""
+    address = payload.get("email")
+    # Too long to be an address: the email itself will fail and say so.
+    return address.lower() if isinstance(address, str) and 0 < len(address) <= 254 else None
+
+
 async def enqueue(
     session: AsyncSession,
     kind: str,
@@ -68,6 +75,7 @@ async def enqueue(
             run_at=run_at or _now(),
             dedupe_key=dedupe_key,
             max_attempts=max_attempts,
+            recipient=_recipient(payload),
         )
         # Same dedupe key already queued or processed: do nothing.
         .on_conflict_do_nothing(
