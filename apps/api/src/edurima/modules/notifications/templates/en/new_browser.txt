@@ -1,0 +1,26 @@
+Hi {{ name }},
+
+{% if student %}
+Somebody signed in to {{ student }}'s Edurima account from a browser that the account has not used before.
+{% else %}
+Somebody signed in to your Edurima account from a browser that it has not used before.
+{% endif %}
+
+{% if browser %}
+Browser: {{ browser }}
+{% endif %}
+{% if system %}
+System: {{ system }}
+{% endif %}
+When: {{ when }}
+
+{% if student %}
+If it was {{ student }} or you, there's nothing else to do.
+
+If you don't know who it was, give {{ student }} a new password on the Family page. That signs the account out everywhere:
+{% else %}
+If this was you, there's nothing else to do.
+
+If it wasn't you, sign that browser out and change your password. Both are in your settings:
+{% endif %}
+{{ link }}

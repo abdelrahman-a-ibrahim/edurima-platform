@@ -338,6 +338,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
             list: [
               "Sign-in cookies: keep you logged in safely (secure, not readable by scripts).",
               "Security cookie: protects forms against cross-site request forgery.",
+              "Known-browser cookie: tells us that you signed in from this browser before, so we can email you about a sign-in from another one (one year, not readable by scripts).",
               "Language cookie: remembers whether you chose Arabic or English (one year).",
               "Theme: your light/dark choice is stored in your browser, not sent to us.",
             ],

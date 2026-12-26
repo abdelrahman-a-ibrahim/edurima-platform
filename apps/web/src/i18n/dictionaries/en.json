@@ -2969,6 +2969,21 @@
     "yourAnswer": "Your answer",
     "noAnswerText": "Accepted, without a comment."
   },
+  "signIns": {
+    "title": "Where you're signed in",
+    "body": "Every browser that is signed in to your account now. We email you when a browser that your account has not used before signs in.",
+    "unavailable": "We couldn't load the list. Try again in a moment.",
+    "on": "{browser} on {system}",
+    "unknown": "Unknown browser",
+    "here": "This device",
+    "lastUsed": "Last used: {when}",
+    "firstUsed": "Signed in: {when}",
+    "end": "Sign out",
+    "endOthers": "Sign out all the others",
+    "hint": "A browser that you sign out can stay open for up to 15 minutes. If you don't know it, change your password as well.",
+    "ended": "Signed out: {name}.",
+    "endedOthers": "All the others are signed out."
+  },
   "calendar": {
     "title": "Your lectures in your calendar",
     "body": "Add your private address to Google Calendar, Apple Calendar or Outlook once. All your lectures show there, and when a lecture moves or is cancelled, your calendar follows by itself. Most calendars look for changes every few hours.",

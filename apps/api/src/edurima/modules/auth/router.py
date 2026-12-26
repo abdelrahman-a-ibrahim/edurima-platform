@@ -9,12 +9,15 @@ Cookies:
   (never sent to other endpoints).
 - ``edurima_csrf``: random value readable by the web app's JavaScript, which
   echoes it in the ``X-CSRF-Token`` header on state-changing requests.
+- ``edurima_browser``: random value that says "this browser signed in before",
+  HttpOnly, path ``/auth`` only. It stays after a logout and opens nothing (#468).
 All are ``SameSite=Lax`` and ``Secure`` outside local development.
 """
 
 import secrets
 from typing import Any, Literal
 from urllib.parse import urlencode
+from uuid import UUID
 
 from fastapi import APIRouter, Query, Request, Response, status
 from fastapi.responses import JSONResponse, RedirectResponse
@@ -24,9 +27,10 @@ from edurima.core.db.deps import ReadSession, WriteSession
 from edurima.core.errors import AppError, NotFoundError, UnauthorizedError, problem_response
 from edurima.core.identity import IdentityProviderError, create_google_provider
 from edurima.core.logging import get_logger
-from edurima.modules.auth import google, service
+from edurima.modules.auth import google, service, sign_ins
 from edurima.modules.auth.deps import (
     ACCESS_COOKIE,
+    BROWSER_COOKIE,
     CSRF_COOKIE,
     REFRESH_COOKIE,
     AppSettings,
@@ -53,6 +57,7 @@ from edurima.modules.auth.schemas import (
     ProfilePatch,
     ResetConfirmIn,
     SignInMethodsOut,
+    SignInOut,
     SignupIn,
     StatusOut,
     TokenIn,
@@ -116,10 +121,20 @@ def _set_session_cookies(
         max_age=session_seconds,
         **common,  # type: ignore[arg-type]
     )
+    # Recognises the browser at its next sign-in, for as long as sign-ins stay on record (#468).
+    if issued.browser_token:
+        response.set_cookie(
+            BROWSER_COOKIE,
+            issued.browser_token,
+            httponly=True,
+            path="/auth",
+            max_age=settings.retention_sign_in_days * 24 * HOUR,
+            **common,  # type: ignore[arg-type]
+        )
 
 
 def _clear_session_cookies(response: Response, settings: Settings) -> None:
-    """Remove all auth cookies (logout)."""
+    """Remove the cookies of the session (logout). The browser stays a known one."""
     for name, path in ((ACCESS_COOKIE, "/"), (REFRESH_COOKIE, "/auth"), (CSRF_COOKIE, "/")):
         response.delete_cookie(name, path=path, domain=settings.cookie_domain)
 
@@ -220,6 +235,7 @@ async def login(
         country=client_country(request, settings),
         sign_out_oldest=body.sign_out_oldest,
         current_refresh=request.cookies.get(REFRESH_COOKIE),
+        browser=request.cookies.get(BROWSER_COOKIE),
     )
     if isinstance(issued, service.MfaChallenge):
         return MfaChallengeOut(mfa=issued.step, mfa_token=issued.mfa_token)  # type: ignore[arg-type]
@@ -313,6 +329,7 @@ async def google_callback(
                 country=client_country(request, settings),
                 sign_out_oldest=flow.sign_out_oldest,
                 current_refresh=request.cookies.get(REFRESH_COOKIE),
+                browser=request.cookies.get(BROWSER_COOKIE),
             )
         except IdentityProviderError as exc:
             log.warning("google_sign_in_failed", error=str(exc))
@@ -425,6 +442,7 @@ async def mfa_enable(
         user_agent=request.headers.get("user-agent"),
         ip=client_ip(request, settings),
         country=client_country(request, settings),
+        browser=request.cookies.get(BROWSER_COOKIE),
     )
     _set_session_cookies(response, settings, issued)
     return MfaEnabledOut(user=_user_out(issued.user), recovery_codes=codes)
@@ -449,6 +467,7 @@ async def mfa_verify(
         ip=client_ip(request, settings),
         country=client_country(request, settings),
         current_refresh=request.cookies.get(REFRESH_COOKIE),
+        browser=request.cookies.get(BROWSER_COOKIE),
     )
     _set_session_cookies(response, settings, issued)
     return _user_out(issued.user)
@@ -501,6 +520,38 @@ async def logout_all(
     response.status_code = status.HTTP_204_NO_CONTENT
     _clear_session_cookies(response, settings)
     return response
+
+
+# --- Where the account is signed in (#468) ---------------------------------------------
+@router.get("/me/sign-ins")
+async def my_sign_ins(user: CurrentUser, session: ReadSession) -> list[SignInOut]:
+    """The caller's live sessions, last used first: no token and no IP address."""
+    return [
+        SignInOut(
+            id=s.id,
+            browser=s.browser.name,
+            system=s.browser.system,
+            country=s.country,
+            first_used_at=s.first_used_at,
+            last_used_at=s.last_used_at,
+            current=s.id == user.session_id,
+        )
+        for s in await sign_ins.list_sign_ins(session, user.user_id)
+    ]
+
+
+@router.delete("/me/sign-ins/{sign_in_id}", status_code=status.HTTP_204_NO_CONTENT)
+async def end_my_sign_in(sign_in_id: UUID, user: CurrentUser, session: WriteSession) -> Response:
+    """Sign out one of the caller's own sessions (needs CSRF header); 404 for any other."""
+    await sign_ins.end_sign_in(session, user_id=user.user_id, sign_in_id=sign_in_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
+
+
+@router.delete("/me/sign-ins", status_code=status.HTTP_204_NO_CONTENT)
+async def end_my_other_sign_ins(user: CurrentUser, session: WriteSession) -> Response:
+    """Sign out every session of the caller except this one (needs CSRF header)."""
+    await service.logout_everywhere(session, user.user_id, keep=user.session_id)
+    return Response(status_code=status.HTTP_204_NO_CONTENT)
 
 
 # --- Password reset -----------------------------------------------------------------

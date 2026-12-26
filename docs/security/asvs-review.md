@@ -58,7 +58,8 @@ Paths are relative to `apps/api/src/edurima/` unless they start with `apps/`.
 | 3.2.2–3.2.3 | Tokens random (128+ bits) and stored safely | Pass | `secrets.token_urlsafe`; refresh tokens stored as hashes |
 | 3.3.1 | Logout ends the session | Pass | `logout` and `logout_everywhere` revoke refresh sessions |
 | 3.3.2 | Re-authentication after 12h for L2 | Pass | Admins and instructors: `staff_session_hours = 12`, absolute from login (#252). Students keep a sliding 30 days (accepted: no staff powers) |
-| 3.3.3 | Option to end all other sessions | Pass | `POST /auth/logout-all` |
+| 3.3.3 | Option to end all other sessions | Pass | `POST /auth/logout-all`; `DELETE /me/sign-ins` keeps this one |
+| 3.3.4 | See and end one's own sessions | Pass | Settings and `GET`/`DELETE /me/sign-ins` (#468). No password is asked again to end one: ending a session gives no access |
 | 3.4.1–3.4.3 | Cookies `Secure`, `HttpOnly`, `SameSite` | Pass | Cookie helpers in `modules/auth/router.py`; `COOKIE_SECURE` must be true in prod |
 | 3.4.4 | `__Host-` prefix | Accepted (F6) | Shared parent domain |
 | 3.5.2–3.5.3 | Signed tokens with a fixed algorithm | Pass | `modules/auth/tokens.py` decodes with `algorithms=[JWT_ALGORITHM]`; access tokens last 15 minutes |

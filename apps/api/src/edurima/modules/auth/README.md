@@ -16,6 +16,7 @@ Who you are and what you may do: accounts, email verification, login sessions, p
 | Sessions | Short-lived JWT access token (15 min) + rotating opaque refresh token, both in HttpOnly cookies; refresh cookie only sent to `/auth`. Students: 30 days, renewed on every refresh. Admins and instructors: 12 hours from login, never extended, then log in again with MFA (ASVS 3.3.2, #252). |
 | Device limit | Students can be signed in on at most `MAX_DEVICES` (2) devices (#168). A third login is refused with `409 device_limit`; resending it with `sign_out_oldest: true` ends the least recently used session and continues. Signing in again on the same browser replaces that browser's session, and logging out frees the slot. Staff are exempt (MFA plus 12-hour sessions). See below. |
 | Account-sharing alert | At each student login, the distinct IP addresses and countries of the user's tokens in the last 24 hours are counted. At `SHARING_ALERT_IPS` or `SHARING_ALERT_COUNTRIES` the API logs `account_sharing_suspected` and increments `auth_account_sharing_suspected_total`. Nothing is blocked automatically. |
+| Where I'm signed in | `sign_ins.py` (#468): the owner sees every live session (browser, system, country, first and last use) and ends one or all the others. A sign-in from a browser that is new to the account is emailed. See below. |
 | Security signals | Failed sign-ins are counted per step (`auth_login_failures_total`: `password`, `mfa`). A staff sign-in from a country the account has not used before logs `staff_new_location` and raises `auth_staff_new_location_total`; it needs the Cloudflare country header. Both feed the alerts of #154. |
 | Refresh reuse detection | Replaying an already-rotated refresh token revokes the whole session family; a 10-second grace window tolerates two tabs refreshing at once. |
 | CSRF | Double-submit: state-changing requests authenticated by cookie must send `X-CSRF-Token` equal to the `edurima_csrf` cookie. Bearer tokens (future apps) are exempt. |
@@ -53,6 +54,9 @@ HTTP (see `/docs`):
 | `POST /auth/refresh` | Rotate tokens |
 | `POST /auth/logout` | End this session |
 | `POST /auth/logout-all` | End all sessions (CSRF header required) |
+| `GET /me/sign-ins` | The caller's live sessions, last used first; no token and no IP address |
+| `DELETE /me/sign-ins/{id}` | End one of them (204; needs CSRF header); 404 for anybody else's |
+| `DELETE /me/sign-ins` | End all except this one (204; needs CSRF header) |
 | `POST /auth/password-reset` | Email a reset link (202) |
 | `POST /auth/password-reset/confirm` | Set a new password |
 | `POST /auth/password/change` | Change the password with the current one (204; needs CSRF header) |
@@ -74,7 +78,7 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | --- | --- |
 | `users` | Accounts: unique case-insensitive email per tenant, argon2id hash (empty for Google-only accounts), `google_sub`, role, locale, verification and MFA fields, `deleted_at` (account erased, #159) |
 | `auth_one_time_tokens` | Hashed tokens of email links (verification, reset, first or another email) with expiry, `used_at` and, for a change of address, `email` |
-| `auth_refresh_tokens` | Hashed refresh tokens, `family_id` (session), `replaced_at`, `revoked_at`, user agent, IP, `country` (from Cloudflare, #168), `mfa` (session passed the second step) |
+| `auth_refresh_tokens` | Hashed refresh tokens, `family_id` (session), `replaced_at`, `revoked_at`, user agent, IP, `country` (from Cloudflare, #168), `mfa` (session passed the second step), `browser_hash` (recognises the browser for this account, #468) |
 | `auth_mfa_recovery_codes` | SHA-256 of each one-time recovery code, `used_at` |
 
 ## Configuration
@@ -98,7 +102,7 @@ Python, for other modules' routers: `CurrentUser`, `Principal`, `require_role`, 
 | `MFA_ENCRYPTION_KEY` | dev-only value | Key that encrypts TOTP secrets at rest (AES-GCM); production refuses the default. Changing it makes stored secrets unreadable, so every MFA user must be reset. |
 
 ## How to test
-`uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset, change password, rate limiting, the device limit and the account-sharing alert. `tests/modules/test_mfa.py` covers the RFC test vectors, clock drift, code replay, secret encryption, forced setup for admins, recovery codes and old sessions of promoted accounts. `tests/modules/test_change_email.py` covers changing the email. `tests/modules/test_privacy.py` covers the export, account deletion and the retention purges.
+`uv run pytest tests/modules/test_auth.py tests/test_passwords.py` (needs PostgreSQL). The tests cover enumeration resistance, verification, cookie flags, CSRF, roles, foreign and tampered tokens, rotation, replay revocation, the multi-tab race, logout, password reset, change password, rate limiting, the device limit and the account-sharing alert. `tests/modules/test_mfa.py` covers the RFC test vectors, clock drift, code replay, secret encryption, forced setup for admins, recovery codes and old sessions of promoted accounts. `tests/modules/test_sign_ins.py` covers the list of sign-ins and the email about a new browser. `tests/modules/test_change_email.py` covers changing the email. `tests/modules/test_privacy.py` covers the export, account deletion and the retention purges.
 
 ## Profile (#226)
 `PATCH /me` lets the caller change their own `full_name` and `locale` (language of emails and notifications; sign-up asks for it, Arabic by default). Only the fields sent are changed. Role, email and status can't be edited here. Cookie requests need the CSRF header.
@@ -133,6 +137,14 @@ No OAuth library: the flow is two HTTP calls, and PyJWT was already a dependency
 - **Order:** the limit is checked after the password is proven and before any MFA step, so a wrong password never reveals the limit.
 - **Known limit:** a signed-out device keeps its access token until it expires (15 minutes at most), because access tokens are stateless. Its next refresh fails.
 - **Alert tuning:** mobile networks change IP often, so the IP threshold is high. The country count is the stronger signal; it needs `TRUST_PROXY_HEADERS` (Cloudflare), otherwise the country is not recorded.
+
+## Where I'm signed in, and new browsers (#468)
+- **How a browser is recognised:** each sign-in gives it a random value in the cookie `edurima_browser` (HttpOnly, sent to `/auth` only, kept as long as sign-in records). It opens nothing. The database holds a hash of it together with the account id, so one browser can't be linked across accounts.
+- **When we write:** the browser has no earlier sign-in to the account on record. The first sign-in ever is silent. Private windows and cleared cookies count as new browsers.
+- **Who gets it:** the owner; the guardian for a child's account, in the guardian's language. An account without an address (made by a school) gets nothing.
+- **Flood limit:** `NOTICES_PER_DAY` (5) new browsers per account in 24 hours; more stay silent.
+- **Names** come from the user agent, which a browser can fake: they help the owner, they decide nothing. An iPad calls itself a Mac by default.
+- **Known limit:** an ended session keeps its access token until it expires (15 minutes at most), as with the device limit.
 
 ## Data export and account deletion (#159)
 - **Registry:** each module that stores personal data has a `privacy.py` with `@personal_data_exporter("section")` and, when it needs to act on deletion, `@personal_data_eraser("name")` (see `core/privacy.py`). `edurima/handlers.py` `register_privacy_modules()` imports them at start-up, so `auth` never imports another business module.

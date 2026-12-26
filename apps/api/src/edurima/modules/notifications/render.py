@@ -192,6 +192,14 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Your Edurima password was changed",
         "ar": "تم تغيير كلمة مرور حسابك على إديوريما",
     },
+    "new_browser": {
+        "en": "New sign-in to your Edurima account",
+        "ar": "تسجيل دخول جديد إلى حسابك على إديوريما",
+    },
+    "new_browser_child": {
+        "en": "New sign-in to {student}'s Edurima account",
+        "ar": "تسجيل دخول جديد إلى حساب {student} على إديوريما",
+    },
     "second_step_on": {
         "en": "Two-step sign-in is on for your Edurima account",
         "ar": "فُعّل التحقق بخطوتين لحسابك على إديوريما",

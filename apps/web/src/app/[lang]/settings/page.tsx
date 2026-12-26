@@ -1,7 +1,8 @@
 /**
  * Account settings (#226): name and email language, changing the email (#435) and
- * password (#251), and the calendar address (#457), downloading or deleting my data (#159). Login required; linked
- * from the account menu and from the footer of every email.
+ * password (#251), where the account is signed in (#468), the calendar address (#457),
+ * downloading or deleting my data (#159). Login required; linked from the account
+ * menu and from the footer of every email.
  */
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
@@ -15,6 +16,7 @@ import { PasswordForm } from "@/components/settings/password-form";
 import { PrivacySection } from "@/components/settings/privacy-section";
 import { SecondStepOff } from "@/components/settings/second-step-off";
 import { SettingsForm } from "@/components/settings/settings-form";
+import { SignIns } from "@/components/settings/sign-ins";
 import { ButtonLink } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
@@ -22,6 +24,7 @@ import { getCalendarSince } from "@/lib/calendar";
 import { canOwnAccount } from "@/lib/family-server";
 import { publicApiUrl } from "@/lib/runtime-config";
 import { requireUser } from "@/lib/session";
+import { getSignIns, signInRow } from "@/lib/sign-ins";
 
 /** Private page: titled, never indexed. */
 export async function generateMetadata({
@@ -93,7 +96,11 @@ async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/settings`);
   // Only an account of a guardian or a school can be taken over (#412).
-  const [canOwn, since] = await Promise.all([user.managed && canOwnAccount(), getCalendarSince()]);
+  const [canOwn, since, signIns] = await Promise.all([
+    user.managed && canOwnAccount(),
+    getCalendarSince(),
+    getSignIns(),
+  ]);
   return (
     <div className="flex flex-col gap-8">
       {canOwn && (
@@ -116,6 +123,10 @@ async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
         <NoPassword locale={locale} t={t} />
       )}
       {!user.managed && <SecondStepCard user={user} locale={locale} t={t} />}
+      <SignIns
+        rows={signIns && signIns.map((x) => signInRow(x, locale, t.signIns))}
+        t={{ signIns: t.signIns, errors: t.errors }}
+      />
       {/* Guardians: their children's accounts (#373). */}
       {user.role === "student" && !user.managed && (
         <div className="border-stroke bg-surface flex flex-col items-start gap-4 rounded-3xl border-2 p-6">

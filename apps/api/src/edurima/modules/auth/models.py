@@ -133,6 +133,8 @@ class RefreshToken(IdMixin, TimestampMixin, TenantMixin, Base):
     ip_address: Mapped[str | None] = mapped_column(String(64))
     # Two-letter country from Cloudflare, for account-sharing alerts (#168).
     country: Mapped[str | None] = mapped_column(String(2))
+    # Recognises the browser for this account only (#468, ``sign_ins.browser_hash``).
+    browser_hash: Mapped[str | None] = mapped_column(String(64))
     # True when the login that started this family passed the second factor (#149).
     mfa: Mapped[bool] = mapped_column(Boolean, default=False, server_default=false())
 

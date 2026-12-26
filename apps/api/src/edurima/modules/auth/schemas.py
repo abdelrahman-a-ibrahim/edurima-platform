@@ -6,6 +6,7 @@ is checked in ``service.validate_password``.
 """
 
 import re
+from datetime import datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -176,6 +177,22 @@ class MfaEnabledOut(BaseModel):
 
     user: UserOut
     recovery_codes: list[str]
+
+
+class SignInOut(BaseModel):
+    """One place where the account is signed in (#468)."""
+
+    # Names the session, opens nothing.
+    id: UUID
+    # Names such as "Chrome" and "Windows"; null when the browser doesn't say.
+    browser: str | None
+    system: str | None
+    # Two-letter code; null when unknown.
+    country: str | None
+    first_used_at: datetime
+    last_used_at: datetime
+    # The session that asks.
+    current: bool
 
 
 class StatusOut(BaseModel):

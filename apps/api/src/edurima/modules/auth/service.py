@@ -33,7 +33,7 @@ from edurima.core.privacy import erase_user_data, export_user_data
 from edurima.core.queue.outbox import publish_event
 from edurima.core.queue.retention import purge_queue_rows_for
 from edurima.core.tenancy import current_tenant
-from edurima.modules.auth import mfa
+from edurima.modules.auth import mfa, sign_ins
 from edurima.modules.auth.breach import is_breached
 from edurima.modules.auth.models import (
     PRIVILEGED_ROLES,
@@ -374,6 +374,8 @@ class IssuedSession:
     session_id: UUID
     # When the refresh token stops working (the refresh cookie lives as long).
     refresh_expires_at: datetime
+    # What the browser keeps so that we know it next time (#468); None after a refresh.
+    browser_token: str | None = None
 
     @property
     def refresh_seconds_left(self) -> int:
@@ -420,6 +422,7 @@ async def _new_refresh_token(
     mfa_passed: bool,
     expires_at: datetime,
     country: str | None = None,
+    browser_hash: str | None = None,
 ) -> str:
     """Store a new hashed refresh token in ``family_id`` and return the plain token."""
     token = new_opaque_token()
@@ -434,6 +437,7 @@ async def _new_refresh_token(
             ip_address=ip,
             country=country,
             mfa=mfa_passed,
+            browser_hash=browser_hash,
         )
     )
     await session.flush()
@@ -461,8 +465,20 @@ async def _start_session(
     ip: str | None,
     mfa_passed: bool,
     country: str | None = None,
+    browser: str | None = None,
 ) -> IssuedSession:
-    """Begin a new refresh-token family for ``user`` and sign its first access token."""
+    """Begin a new refresh-token family for ``user`` and sign its first access token.
+
+    ``browser`` is the value that this browser kept from an earlier sign-in, if
+    any (#468). The owner hears about a browser that is new to the account.
+    """
+    browser = sign_ins.browser_token(browser)
+    browser_hash = sign_ins.browser_hash(user.id, browser)
+    # The first sign-in ever has nothing to compare with: silent.
+    if user.last_login_at is not None and await sign_ins.is_worth_a_notice(
+        session, user.id, browser_hash
+    ):
+        await _announce_new_browser(session, user, user_agent)
     user.last_login_at = _now()
     # Staff only: compare with earlier sign-ins before this one is stored (#154).
     if user.role in PRIVILEGED_ROLES:
@@ -479,12 +495,39 @@ async def _start_session(
         mfa_passed=mfa_passed,
         expires_at=expires_at,
         country=country,
+        browser_hash=browser_hash,
     )
     # Students only: flag accounts used from too many places (#168).
     if user.role not in PRIVILEGED_ROLES:
         await _check_account_sharing(session, settings, user)
     access = _access_token(settings, user, family_id, mfa_passed=mfa_passed)
-    return IssuedSession(user, access, refresh, family_id, expires_at)
+    return IssuedSession(user, access, refresh, family_id, expires_at, browser)
+
+
+async def _announce_new_browser(session: AsyncSession, user: User, user_agent: str | None) -> None:
+    """Email the owner that a browser new to the account signed in (#468).
+
+    A guardian gets it for their child, in the guardian's language. An account
+    without an address (made by a school) gets nothing.
+    """
+    reader = (await get_readers(session, {user.id})).get(user.id)
+    if reader is None:
+        return
+    browser = sign_ins.describe(user_agent)
+    await publish_event(
+        session,
+        "auth.new_browser",
+        {
+            "user_id": str(user.id),
+            "email": reader.email,
+            "name": reader.name,
+            "locale": reader.locale,
+            "student": reader.student,
+            "browser": browser.name,
+            "system": browser.system,
+            "at": _now().isoformat(),
+        },
+    )
 
 
 async def login(
@@ -498,6 +541,7 @@ async def login(
     country: str | None = None,
     sign_out_oldest: bool = False,
     current_refresh: str | None = None,
+    browser: str | None = None,
 ) -> IssuedSession | MfaChallenge:
     """Check credentials and start a new session (refresh-token family).
 
@@ -509,6 +553,7 @@ async def login(
     used session(s) to make room. The check runs once the password is proven.
     ``current_refresh`` is the refresh cookie the browser still holds, if any:
     signing in again on the same browser replaces that session, not a new slot.
+    ``browser`` is what lets us recognise this browser (#468).
 
     Raises:
         InvalidCredentialsError, AccountDisabledError, EmailNotVerifiedError,
@@ -546,7 +591,14 @@ async def login(
         token = issue_mfa_token(settings, user_id=user.id, tenant_id=user.tenant_id)
         return MfaChallenge(user, step, token)
     return await _start_session(
-        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=False, country=country
+        session,
+        settings,
+        user,
+        user_agent=user_agent,
+        ip=ip,
+        mfa_passed=False,
+        country=country,
+        browser=browser,
     )
 
 
@@ -560,6 +612,7 @@ async def start_student_session(
     country: str | None,
     sign_out_oldest: bool,
     current_refresh: str | None,
+    browser: str | None = None,
 ) -> IssuedSession:
     """Start a session for a student proven by another provider (#82).
 
@@ -573,7 +626,14 @@ async def start_student_session(
         session, settings, user, sign_out_oldest=sign_out_oldest, current_refresh=current_refresh
     )
     return await _start_session(
-        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=False, country=country
+        session,
+        settings,
+        user,
+        user_agent=user_agent,
+        ip=ip,
+        mfa_passed=False,
+        country=country,
+        browser=browser,
     )
 
 
@@ -800,6 +860,7 @@ async def mfa_enable(
     user_agent: str | None,
     ip: str | None,
     country: str | None = None,
+    browser: str | None = None,
 ) -> tuple[IssuedSession, list[str]]:
     """Confirm the first code, turn MFA on, issue recovery codes and log in.
 
@@ -834,7 +895,14 @@ async def mfa_enable(
     await logout_everywhere(session, user.id)
     await _announce_second_step(session, user, on=True)
     issued = await _start_session(
-        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True, country=country
+        session,
+        settings,
+        user,
+        user_agent=user_agent,
+        ip=ip,
+        mfa_passed=True,
+        country=country,
+        browser=browser,
     )
     return issued, codes
 
@@ -849,6 +917,7 @@ async def mfa_verify(
     ip: str | None,
     country: str | None = None,
     current_refresh: str | None = None,
+    browser: str | None = None,
 ) -> IssuedSession:
     """Finish logging in with an authenticator code or a recovery code.
 
@@ -864,7 +933,14 @@ async def mfa_verify(
     await _accept_code(session, settings, user, code)
     await logout(session, current_refresh)
     return await _start_session(
-        session, settings, user, user_agent=user_agent, ip=ip, mfa_passed=True, country=country
+        session,
+        settings,
+        user,
+        user_agent=user_agent,
+        ip=ip,
+        mfa_passed=True,
+        country=country,
+        browser=browser,
     )
 
 
@@ -1031,6 +1107,7 @@ async def refresh(
         mfa_passed=record.mfa,
         expires_at=expires_at,
         country=country,
+        browser_hash=record.browser_hash,
     )
     access = _access_token(settings, user, record.family_id, mfa_passed=record.mfa)
     return IssuedSession(user, access, new_refresh, record.family_id, expires_at)

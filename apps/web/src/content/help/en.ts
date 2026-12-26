@@ -163,8 +163,9 @@ export const helpEn: HelpTopic[] = [
         id: "devices",
         question: "Why was I signed out on my other device?",
         answer: [
-          "An account belongs to one person and can be signed in on two devices at a time. If you didn't sign in anywhere else, change your password and tell us.",
+          "An account belongs to one person and can be signed in on two devices at a time. Your settings show where it is signed in now, and you can sign out each place. If you don't know one of them, change your password and tell us.",
         ],
+        link: { href: "/settings#sign-ins", label: "See where you're signed in" },
       },
       {
         id: "children",
