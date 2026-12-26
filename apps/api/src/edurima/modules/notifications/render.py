@@ -140,6 +140,30 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "{course_title}: {title}",
         "ar": "{course_title}: {title}",
     },
+    "homework_new": {
+        "en": "New homework: {title}",
+        "ar": "واجب جديد: {title}",
+    },
+    "homework_accepted": {
+        "en": "Your homework was accepted: {title}",
+        "ar": "قُبل واجبك: {title}",
+    },
+    "homework_accepted_child": {
+        "en": "{student}'s homework was accepted: {title}",
+        "ar": "قُبل واجب {student}: {title}",
+    },
+    "homework_again": {
+        "en": "Your homework needs another try: {title}",
+        "ar": "واجبك يحتاج إلى محاولة أخرى: {title}",
+    },
+    "homework_again_child": {
+        "en": "{student}'s homework needs another try: {title}",
+        "ar": "واجب {student} يحتاج إلى محاولة أخرى: {title}",
+    },
+    "homework_waiting": {
+        "en": "Homework waiting for your answer: {total}",
+        "ar": "واجبات في انتظار ردّك: {total}",
+    },
     "certificate": {
         "en": "Your certificate is ready: {course_title}",
         "ar": "شهادتك جاهزة: {course_title}",

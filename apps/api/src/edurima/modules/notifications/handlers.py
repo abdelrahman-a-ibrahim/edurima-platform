@@ -282,6 +282,48 @@ async def send_group_message(ctx: JobContext, payload: dict[str, Any]) -> None:
     )
 
 
+def _homework(payload: dict[str, Any]) -> dict[str, Any]:
+    """What every homework email says about the homework and its student (#456)."""
+    keys = ("name", "student", "title", "course_title", "cohort_name", "link")
+    return {k: payload[k] for k in keys}
+
+
+@job_handler("notifications.send_homework_new")
+async def send_homework_new(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell a student (or a child's guardian) about new homework."""
+    last_day = format_date(payload["last_day"], payload.get("locale", "ar"))
+    await _send("homework_new", payload, {**_homework(payload), "last_day": last_day})
+
+
+@job_handler("notifications.send_homework_answered")
+async def send_homework_answered(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Send the instructor's answer to a student (or a child's guardian)."""
+    template = "homework_accepted" if payload["accepted"] else "homework_again"
+    comment = payload["comment"]
+    await _send(
+        template,
+        payload,
+        # Line by line, as in ``send_group_message``.
+        {**_homework(payload), "lines": comment.split("\n") if comment else []},
+    )
+
+
+@job_handler("notifications.send_homework_waiting")
+async def send_homework_waiting(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell an instructor how much homework waits in each group (once a day)."""
+    groups = payload["groups"]
+    await _send(
+        "homework_waiting",
+        payload,
+        {
+            "name": payload["name"],
+            "total": sum(g["count"] for g in groups),
+            "rows": [(g["name"], g["count"]) for g in groups],
+            "link": payload["link"],
+        },
+    )
+
+
 @job_handler("notifications.send_payment_receipt")
 async def send_payment_receipt(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email the receipt when a payment is confirmed (enqueued by billing, #114)."""

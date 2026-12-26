@@ -1,0 +1,10 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}Homework waits for you{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>Students handed in homework and wait for your answer:</p>
+{{ facts(rows) }}
+{{ button(link, "Open my groups") }}
+<p style="font-size:13px;color:#5b6b80;">You get this email once a day while work is waiting.</p>
+{% endblock %}

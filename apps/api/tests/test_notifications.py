@@ -193,6 +193,26 @@ CONTEXTS["group_message"] = {
     "lines": ["Install Docker <today>.", "", "See you there."],
 }
 CONTEXTS["certificate"] = {**CONTEXTS["recording_available"], "student": ""}
+CONTEXTS["homework_new"] = {
+    "name": "Ahmed",
+    "student": "",
+    "title": "Deploy a web app",
+    "course_title": "Kubernetes",
+    "cohort_name": "24 January 2027 group",
+    "last_day": "Sun 31 Jan 2027",
+    "link": "https://x/y",
+}
+CONTEXTS["homework_accepted"] = {
+    **CONTEXTS["homework_new"],
+    "lines": ["Clean work <3", "", "Next!"],
+}
+CONTEXTS["homework_again"] = {**CONTEXTS["homework_accepted"], "student": "Omar"}
+CONTEXTS["homework_waiting"] = {
+    "name": "Mona",
+    "total": 3,
+    "rows": [("24 January 2027 group", 2), ("February group", 1)],
+    "link": "https://x/y",
+}
 CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}
 CONTEXTS["product_open"] = {
     "name": "Sara",

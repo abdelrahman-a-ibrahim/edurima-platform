@@ -1,0 +1,12 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}محاولة أخرى{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>قرأ المدرّب {% if student %}واجب {{ student }}{% else %}واجبك{% endif %} <strong>{{ title }}</strong> ويطلب محاولة أخرى. {% if student %}يمكن تسليمه مرة أخرى من حساب الطالب.{% else %}عدّله ثم سلّمه مرة أخرى، حتى بعد آخر يوم.{% endif %}</p>
+{% if lines %}<p>كتب المدرّب:</p>
+<div style="margin:20px 0;padding:16px 20px;border:1px solid #d7e2ee;border-radius:12px;">{% for line in lines %}<div dir="auto">{{ line or "\u00a0" }}</div>{% endfor %}</div>
+{% endif %}
+{{ facts([("الدورة", course_title), ("المجموعة", cohort_name)]) }}
+{% if student %}{{ button(link, "افتح صفحة الأسرة") }}{% else %}{{ button(link, "افتح الواجب") }}{% endif %}
+{% endblock %}

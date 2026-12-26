@@ -1,0 +1,12 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}One more try{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>The instructor read {% if student %}{{ student }}'s homework{% else %}your homework{% endif %} <strong>{{ title }}</strong> and asks for another try. {% if student %}It can be handed in again from the student's account.{% else %}Change it and hand it in again, whatever the last day was.{% endif %}</p>
+{% if lines %}<p>The instructor wrote:</p>
+<div style="margin:20px 0;padding:16px 20px;border:1px solid #d7e2ee;border-radius:12px;">{% for line in lines %}<div dir="auto">{{ line or "\u00a0" }}</div>{% endfor %}</div>
+{% endif %}
+{{ facts([("Course", course_title), ("Group", cohort_name)]) }}
+{% if student %}{{ button(link, "Open the family page") }}{% else %}{{ button(link, "Open the homework") }}{% endif %}
+{% endblock %}

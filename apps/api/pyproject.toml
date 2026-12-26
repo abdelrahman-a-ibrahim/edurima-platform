@@ -124,6 +124,7 @@ modules = [
     "edurima.modules.exercises",
     "edurima.modules.family",
     "edurima.modules.games",
+    "edurima.modules.homework",
     "edurima.modules.leads",
     "edurima.modules.learning",
     "edurima.modules.media",
@@ -330,6 +331,22 @@ ignore_imports = [
     # Games (#406): who is asking, and the audit log.
     # Certificates (#425) show the admin what each student did, from the modules
     # that own the numbers; the names come from the account.
+    # Homework of a group (#456): its members, its staff, their emails and files.
+    "edurima.modules.homework.service -> edurima.modules.auth.service",
+    "edurima.modules.homework.service -> edurima.modules.catalog.service",
+    "edurima.modules.homework.service -> edurima.modules.cohorts.service",
+    "edurima.modules.homework.service -> edurima.modules.learning.service",
+    "edurima.modules.homework.files -> edurima.modules.media.service",
+    "edurima.modules.homework.privacy -> edurima.modules.media.service",
+    "edurima.modules.homework.waiting -> edurima.modules.auth.service",
+    "edurima.modules.homework.waiting -> edurima.modules.cohorts.service",
+    "edurima.modules.homework.waiting -> edurima.modules.learning.service",
+    "edurima.modules.homework.router -> edurima.modules.auth.deps",
+    "edurima.modules.homework.router -> edurima.modules.auth.managed",
+    "edurima.modules.homework.router -> edurima.modules.cohorts.access",
+    "edurima.modules.homework.staff_router -> edurima.modules.admin.service",
+    "edurima.modules.homework.staff_router -> edurima.modules.auth.deps",
+    "edurima.modules.homework.staff_router -> edurima.modules.cohorts.access",
     "edurima.modules.certificates.router -> edurima.modules.admin.service",
     "edurima.modules.certificates.router -> edurima.modules.auth.deps",
     "edurima.modules.certificates.service -> edurima.modules.auth.managed",

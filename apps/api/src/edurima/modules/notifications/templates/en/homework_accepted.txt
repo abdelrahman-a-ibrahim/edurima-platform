@@ -1,0 +1,15 @@
+Hi {{ name }},
+
+The instructor accepted {% if student %}{{ student }}'s homework{% else %}your homework{% endif %} {{ title }}. Well done!
+{% if lines %}
+The instructor wrote:
+
+{% for line in lines %}
+{{ line }}
+{% endfor %}
+{% endif %}
+
+Course: {{ course_title }}
+Group: {{ cohort_name }}
+
+{% if student %}Open the family page{% else %}Open the homework{% endif %}: {{ link }}

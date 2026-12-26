@@ -1,0 +1,9 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}New homework{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>{% if student %}{{ student }} has{% else %}You have{% endif %} new homework: <strong>{{ title }}</strong>. {% if student %}It is handed in from the student's own account, in My learning.{% else %}Hand in a text, links or files until the end of the last day.{% endif %}</p>
+{{ facts([("Course", course_title), ("Group", cohort_name), ("Last day", last_day)]) }}
+{% if student %}{{ button(link, "Open the family page") }}{% else %}{{ button(link, "Open the homework") }}{% endif %}
+{% endblock %}

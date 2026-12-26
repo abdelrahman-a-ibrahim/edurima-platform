@@ -1,11 +1,23 @@
 """Fixtures shared by the business modules' tests."""
 
+import asyncio
 from collections.abc import Iterator
 
 import pytest
 
 from edurima.core.config import DEFAULT_TENANT_ID
 from edurima.core.tenancy import reset_current_tenant, set_current_tenant
+from tests.conftest import DB_AVAILABLE
+
+
+@pytest.fixture(autouse=True, scope="module")
+def _tenant_row() -> None:
+    """Every file can run alone, also on an empty database."""
+    if DB_AVAILABLE:
+        # Here: that file imports the test client and half of the platform.
+        from tests.modules.test_auth import _ensure_default_tenant
+
+        asyncio.run(_ensure_default_tenant())
 
 
 @pytest.fixture(autouse=True)

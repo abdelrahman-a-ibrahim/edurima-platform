@@ -244,6 +244,11 @@ def project_prefix(tenant_id: UUID, project_id: UUID) -> str:
     return f"tenants/{tenant_id}/projects/{project_id}/"
 
 
+def homework_prefix(tenant_id: UUID, user_id: UUID) -> str:
+    """Folder of every file one student handed in with homework (#456)."""
+    return f"tenants/{tenant_id}/homework/{user_id}/"
+
+
 def create_attachment_upload(
     storage: ObjectStorage,
     settings: Settings,
@@ -251,11 +256,15 @@ def create_attachment_upload(
     prefix: str,
     name: str,
     size: int,
+    max_bytes: int | None = None,
 ) -> UploadTicket:
-    """Presign the upload of one file into ``prefix``; the exact size is in the signature."""
+    """Presign the upload of one file into ``prefix``; the exact size is in the signature.
+
+    ``max_bytes`` is for files with a smaller limit than ``ATTACHMENT_MAX_BYTES``.
+    """
     if name.rpartition(".")[2].lower() not in ATTACHMENT_EXTENSIONS:
         raise BadRequestError("This file type is not allowed.", reason="attachment_type")
-    if not 0 < size <= settings.attachment_max_bytes:
+    if not 0 < size <= (max_bytes or settings.attachment_max_bytes):
         raise BadRequestError("The file is too large.", reason="attachment_size")
     key = f"{prefix}{new_id()}"
     ttl = _ATTACHMENT_UPLOAD_TTL_SECONDS
@@ -268,13 +277,18 @@ def create_attachment_upload(
 
 
 async def verify_attachment_upload(
-    storage: ObjectStorage, settings: Settings, *, prefix: str, key: str
+    storage: ObjectStorage,
+    settings: Settings,
+    *,
+    prefix: str,
+    key: str,
+    max_bytes: int | None = None,
 ) -> int:
     """Check that ``key`` is a finished upload in ``prefix``; return its size."""
     if not key.startswith(prefix) or ".." in key:
         raise BadRequestError("This upload does not belong here.")
     info = await storage.head(key)
-    if info is None or info.size > settings.attachment_max_bytes:
+    if info is None or info.size > (max_bytes or settings.attachment_max_bytes):
         raise BadRequestError("The upload is not finished. Try again when it completes.")
     return info.size
 

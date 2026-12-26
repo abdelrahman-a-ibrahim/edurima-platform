@@ -24,6 +24,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.catalog.service import get_courses
+from edurima.modules.cohorts import service
 from edurima.modules.cohorts.models import Cohort, CohortInstructor, CohortSession
 from edurima.modules.media.service import lecture_prefix
 from edurima.modules.media.videos import delete_files_later
@@ -349,14 +350,7 @@ async def cohort_slugs_of_course(session: AsyncSession, course_id: UUID) -> list
 # --- Instructors (#255) ----------------------------------------------------------------
 async def list_instructor_ids(session: AsyncSession, cohort_id: UUID) -> list[UUID]:
     """Who teaches a cohort, in the order they were assigned."""
-    rows = await session.scalars(
-        select(CohortInstructor.user_id)
-        .where(
-            CohortInstructor.tenant_id == current_tenant(), CohortInstructor.cohort_id == cohort_id
-        )
-        .order_by(CohortInstructor.created_at)
-    )
-    return list(rows)
+    return await service.instructors_of(session, cohort_id)
 
 
 async def assign_instructor(session: AsyncSession, cohort_id: UUID, user_id: UUID) -> None:

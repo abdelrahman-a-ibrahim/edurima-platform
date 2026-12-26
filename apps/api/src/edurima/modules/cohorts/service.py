@@ -160,6 +160,16 @@ async def get_cohort(session: AsyncSession, cohort_id: UUID) -> CohortInfo:
     return _info(row[0], row[1])
 
 
+async def lock_cohort(session: AsyncSession, cohort_id: UUID) -> CohortInfo:
+    """The same as ``get_cohort``, and changes that ask for it wait for each other."""
+    await session.execute(
+        select(Cohort.id)
+        .where(Cohort.tenant_id == current_tenant(), Cohort.id == cohort_id)
+        .with_for_update()
+    )
+    return await get_cohort(session, cohort_id)
+
+
 async def courses_of(session: AsyncSession, cohort_ids: set[UUID]) -> dict[UUID, UUID]:
     """The course of each cohort (any status), keyed by cohort id."""
     if not cohort_ids:
@@ -486,6 +496,18 @@ async def is_cohort_instructor(session: AsyncSession, cohort_id: UUID, user_id: 
         )
     )
     return found is not None
+
+
+async def instructors_of(session: AsyncSession, cohort_id: UUID) -> list[UUID]:
+    """Who teaches a cohort, in the order they were assigned."""
+    rows = await session.scalars(
+        select(CohortInstructor.user_id)
+        .where(
+            CohortInstructor.tenant_id == current_tenant(), CohortInstructor.cohort_id == cohort_id
+        )
+        .order_by(CohortInstructor.created_at)
+    )
+    return list(rows)
 
 
 async def taught_cohort_ids(session: AsyncSession, user_id: UUID) -> list[UUID]:

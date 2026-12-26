@@ -2888,6 +2888,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/cohorts/{cohort_id}/homework": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Homework
+         * @description The group's homework with how many handed in.
+         */
+        get: operations["group_homework_cohorts__cohort_id__homework_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/cohorts/{cohort_id}/homework/{homework_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Save Homework
+         * @description Give homework and email the students, or change it (no email); audited.
+         *
+         *     The browser chooses the id, so a second click gives nothing twice.
+         */
+        put: operations["save_homework_cohorts__cohort_id__homework__homework_id__put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/cohorts/{cohort_id}/messages": {
         parameters: {
             query?: never;
@@ -3450,6 +3492,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/family/children/{child_id}/homework": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Child Homework
+         * @description The same list of the caller's own child.
+         */
+        get: operations["child_homework_family_children__child_id__homework_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/family/children/{child_id}/password": {
         parameters: {
             query?: never;
@@ -3590,6 +3652,170 @@ export interface paths {
          * @description Liveness: return ok as long as the process can serve requests.
          */
         get: operations["healthz_healthz_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/homework-files/{file_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Remove Homework File
+         * @description Take one of the caller's own files off.
+         */
+        delete: operations["remove_homework_file_homework_files__file_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/homework-files/{file_id}/download": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Download Homework File
+         * @description A short-lived download address, for the file's student and the group's staff.
+         */
+        get: operations["download_homework_file_homework_files__file_id__download_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/homework-works/{work_id}/answer": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Answer Work
+         * @description Accept one student's work or ask for another try, and email the student; audited.
+         */
+        put: operations["answer_work_homework_works__work_id__answer_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/homework/{homework_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Open Homework
+         * @description One homework with the caller's own work.
+         */
+        get: operations["open_homework_homework__homework_id__get"];
+        put?: never;
+        post?: never;
+        /**
+         * Delete Homework
+         * @description Take back homework nobody worked on yet; audited.
+         */
+        delete: operations["delete_homework_homework__homework_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/homework/{homework_id}/files": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Add Homework File
+         * @description Attach a finished upload; it can be opened after the virus scan.
+         */
+        post: operations["add_homework_file_homework__homework_id__files_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/homework/{homework_id}/files/upload": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Homework File
+         * @description A signed upload address for one file.
+         */
+        post: operations["start_homework_file_homework__homework_id__files_upload_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/homework/{homework_id}/work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Hand In
+         * @description Hand in, or replace what was handed in and not answered yet.
+         */
+        put: operations["hand_in_homework__homework_id__work_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/homework/{homework_id}/works": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Homework Works
+         * @description Everything handed in for one homework, and who is missing.
+         */
+        get: operations["homework_works_homework__homework_id__works_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4113,6 +4339,26 @@ export interface paths {
          * @description Email a link to the student's own address. The answer never says if it has an account.
          */
         post: operations["request_handover_me_handover_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/homework": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Homework
+         * @description Homework of the caller's groups, the nearest last day first.
+         */
+        get: operations["my_homework_me_homework_get"];
+        put?: never;
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
@@ -6364,14 +6610,6 @@ export interface components {
             on: boolean;
         };
         /**
-         * AnswerIn
-         * @description The accepted comment; null takes the answer back.
-         */
-        AnswerIn: {
-            /** Comment Id */
-            comment_id: string | null;
-        };
-        /**
          * AskGuardianIn
          * @description What the student would like: a place in a group, or a recorded course (#403).
          */
@@ -7524,6 +7762,36 @@ export interface components {
             rating: number;
         };
         /**
+         * FileIn
+         * @description A finished upload.
+         */
+        FileIn: {
+            /** Key */
+            key: string;
+            /** Name */
+            name: string;
+        };
+        /**
+         * FileOut
+         * @description A file of the work; ask for its download address when it is clicked.
+         */
+        FileOut: {
+            /** Bytes */
+            bytes: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "scanning" | "clean" | "refused";
+        };
+        /**
          * FlaggedAccountOut
          * @description An account that awaits a review.
          */
@@ -7863,6 +8131,49 @@ export interface components {
         HandoverOut: {
             /** Available */
             available: boolean;
+        };
+        /**
+         * HomeworkIn
+         * @description A homework to give, or its new text and last day.
+         */
+        HomeworkIn: {
+            /** Body */
+            body: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * HomeworkOut
+         * @description One homework of a group, for its staff, with how far the group is.
+         */
+        HomeworkOut: {
+            /** Body */
+            body: string;
+            /** Handed In */
+            handed_in: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Open */
+            open: boolean;
+            /** Students */
+            students: number;
+            /** Title */
+            title: string;
+            /** Waiting */
+            waiting: number;
         };
         /**
          * ImageIn
@@ -8526,6 +8837,82 @@ export interface components {
              * Format: date-time
              */
             until: string;
+        };
+        /**
+         * MyHomeworkDetailOut
+         * @description One homework with the student's own work.
+         */
+        MyHomeworkDetailOut: {
+            /** Body */
+            body: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Name Ar */
+            cohort_name_ar: string;
+            /** Cohort Name En */
+            cohort_name_en: string;
+            /** Comment */
+            comment: string;
+            /** Files */
+            files: components["schemas"]["FileOut"][];
+            /** Handed In At */
+            handed_in_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Links */
+            links: string[];
+            /** Open */
+            open: boolean;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "todo" | "missed" | "handed_in" | "accepted" | "again";
+            /** Text */
+            text: string;
+            /** Title */
+            title: string;
+        };
+        /**
+         * MyHomeworkOut
+         * @description One line in the student's (or guardian's) list.
+         */
+        MyHomeworkOut: {
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Comment */
+            comment: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "todo" | "missed" | "handed_in" | "accepted" | "again";
+            /** Title */
+            title: string;
         };
         /**
          * MyInvitationOut
@@ -10702,15 +11089,14 @@ export interface components {
             units: components["schemas"]["UnitBody"][];
         };
         /**
-         * UploadOut
-         * @description How to cut the file: every part has ``part_bytes``, except the last.
+         * UploadIn
+         * @description The file someone is about to upload.
          */
-        UploadOut: {
-            /** Part Bytes */
-            part_bytes: number;
-            /** Part Count */
-            part_count: number;
-            video: components["schemas"]["VideoOut"];
+        UploadIn: {
+            /** Name */
+            name: string;
+            /** Size */
+            size: number;
         };
         /**
          * UserOut
@@ -10814,6 +11200,98 @@ export interface components {
         WeeklyEmailChoice: {
             /** Wanted */
             wanted: boolean;
+        };
+        /**
+         * WorkIn
+         * @description What the student hands in, next to the files they added.
+         */
+        WorkIn: {
+            /**
+             * Links
+             * @default []
+             */
+            links: string[];
+            /**
+             * Text
+             * @default
+             */
+            text: string;
+        };
+        /**
+         * WorkOut
+         * @description What one student handed in, for the group's staff.
+         */
+        WorkOut: {
+            /** Answered At */
+            answered_at: string | null;
+            /** Comment */
+            comment: string;
+            /** Files */
+            files: components["schemas"]["FileOut"][];
+            /**
+             * Handed In At
+             * Format: date-time
+             */
+            handed_in_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Links */
+            links: string[];
+            /** Name */
+            name: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "handed_in" | "accepted" | "again";
+            /** Text */
+            text: string;
+        };
+        /**
+         * WorksOut
+         * @description One homework with everything handed in, what waits first.
+         */
+        WorksOut: {
+            /** Body */
+            body: string;
+            /**
+             * Cohort Id
+             * Format: uuid
+             */
+            cohort_id: string;
+            /** Cohort Name Ar */
+            cohort_name_ar: string;
+            /** Cohort Name En */
+            cohort_name_en: string;
+            /** Handed In */
+            handed_in: number;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Last Day
+             * Format: date
+             */
+            last_day: string;
+            /** Missing */
+            missing: string[];
+            /** Open */
+            open: boolean;
+            /** Students */
+            students: number;
+            /** Timezone */
+            timezone: string;
+            /** Title */
+            title: string;
+            /** Waiting */
+            waiting: number;
+            /** Works */
+            works: components["schemas"]["WorkOut"][];
         };
         /**
          * YoungCourseDetailOut
@@ -10962,6 +11440,65 @@ export interface components {
              * @enum {string}
              */
             subject: "programming" | "ai";
+        };
+        /**
+         * AnswerIn
+         * @description The accepted comment; null takes the answer back.
+         */
+        edurima__modules__community__schemas__AnswerIn: {
+            /** Comment Id */
+            comment_id: string | null;
+        };
+        /**
+         * AnswerIn
+         * @description The instructor's answer.
+         */
+        edurima__modules__homework__schemas__AnswerIn: {
+            /**
+             * Comment
+             * @default
+             */
+            comment: string;
+            /**
+             * Result
+             * @enum {string}
+             */
+            result: "accepted" | "again";
+            /**
+             * Seen
+             * Format: date-time
+             */
+            seen: string;
+        };
+        /**
+         * UploadOut
+         * @description Where to ``PUT`` the file, and with which headers.
+         */
+        edurima__modules__homework__schemas__UploadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Key */
+            key: string;
+            /** Url */
+            url: string;
+        };
+        /**
+         * UploadOut
+         * @description How to cut the file: every part has ``part_bytes``, except the last.
+         */
+        edurima__modules__media__router__UploadOut: {
+            /** Part Bytes */
+            part_bytes: number;
+            /** Part Count */
+            part_count: number;
+            video: components["schemas"]["VideoOut"];
         };
     };
     responses: never;
@@ -11127,7 +11664,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -14477,7 +15014,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UploadOut"];
+                    "application/json": components["schemas"]["edurima__modules__media__router__UploadOut"];
                 };
             };
             /** @description Validation Error */
@@ -16052,6 +16589,73 @@ export interface operations {
             };
         };
     };
+    group_homework_cohorts__cohort_id__homework_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    save_homework_cohorts__cohort_id__homework__homework_id__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["HomeworkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     group_messages_cohorts__cohort_id__messages_get: {
         parameters: {
             query?: never;
@@ -16679,7 +17283,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["AnswerIn"];
+                "application/json": components["schemas"]["edurima__modules__community__schemas__AnswerIn"];
             };
         };
         responses: {
@@ -17261,6 +17865,37 @@ export interface operations {
             };
         };
     };
+    child_homework_family_children__child_id__homework_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                child_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHomeworkOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     set_child_password_family_children__child_id__password_put: {
         parameters: {
             query?: never;
@@ -17513,6 +18148,301 @@ export interface operations {
                     "application/json": {
                         [key: string]: string;
                     };
+                };
+            };
+        };
+    };
+    remove_homework_file_homework_files__file_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHomeworkDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    download_homework_file_homework_files__file_id__download_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                file_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DownloadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    answer_work_homework_works__work_id__answer_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["edurima__modules__homework__schemas__AnswerIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    open_homework_homework__homework_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHomeworkDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_homework_homework__homework_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HomeworkOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_homework_file_homework__homework_id__files_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FileIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHomeworkDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_homework_file_homework__homework_id__files_upload_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["UploadIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["edurima__modules__homework__schemas__UploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    hand_in_homework__homework_id__work_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["WorkIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHomeworkDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    homework_works_homework__homework_id__works_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                homework_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["WorksOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -18259,6 +19189,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_homework_me_homework_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyHomeworkOut"][];
                 };
             };
         };

@@ -68,6 +68,14 @@ export const helpEn: HelpTopic[] = [
         link: { href: "/dashboard", label: "My learning" },
       },
       {
+        id: "homework",
+        question: "How do I hand in homework?",
+        answer: [
+          "Open the homework in My learning. Write your answer, add links or files, and choose Hand in. You can change it until your instructor answers, and we email you the answer.",
+        ],
+        link: { href: "/dashboard", label: "My learning" },
+      },
+      {
         id: "moved",
         question: "What happens when a lecture moves?",
         answer: [

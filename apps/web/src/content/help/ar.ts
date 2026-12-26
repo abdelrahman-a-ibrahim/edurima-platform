@@ -68,6 +68,14 @@ export const helpAr: HelpTopic[] = [
         link: { href: "/dashboard", label: "تعلّمي" },
       },
       {
+        id: "homework",
+        question: "كيف أسلّم الواجب؟",
+        answer: [
+          "افتح الواجب من صفحة «تعلّمي»، واكتب إجابتك أو أضف روابط أو ملفات، ثم اضغط «سلّم الواجب». يمكنك تعديله حتى يردّ مدرّبك، ونرسل إليك الرد بالبريد الإلكتروني.",
+        ],
+        link: { href: "/dashboard", label: "تعلّمي" },
+      },
+      {
         id: "moved",
         question: "ماذا يحدث إذا تغيّر موعد محاضرة؟",
         answer: [

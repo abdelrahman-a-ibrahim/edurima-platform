@@ -1,0 +1,10 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}واجبات في انتظارك{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>سلّم الطلاب واجبات وينتظرون ردّك:</p>
+{{ facts(rows) }}
+{{ button(link, "افتح مجموعاتي") }}
+<p style="font-size:13px;color:#5b6b80;">تصلك هذه الرسالة مرة واحدة يوميًا ما دامت هناك واجبات في الانتظار.</p>
+{% endblock %}

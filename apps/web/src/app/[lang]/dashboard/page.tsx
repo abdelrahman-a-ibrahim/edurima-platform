@@ -6,7 +6,7 @@
  * - One card per group: upcoming lectures (date, time, Join), past lectures
  *   (with a "Watch recording" link once the recording is uploaded, #163), and an
  *   "Add to calendar" (.ics) link; both with the files of the lecture (#424). What the
- *   instructors wrote to the group is on top (#433).
+ *   instructors wrote to the group is on top (#433), then its homework (#456).
  * - One card per recorded course, with the progress and "Continue" (#15).
  * - Courses of a series sit together under its name, in order, with the
  *   progress of the whole series and the missing courses (#328).
@@ -32,6 +32,7 @@ import { Downloads } from "@/components/learning/downloads";
 import { Countdown } from "@/components/learning/countdown";
 import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
 import { TrophyIcon } from "@/components/icons";
+import { HomeworkList } from "@/components/homework/homework-list";
 import { GroupMessages } from "@/components/learning/group-messages";
 import { JoinButton } from "@/components/learning/join-button";
 import { RateLecture } from "@/components/learning/rate-lecture";
@@ -48,6 +49,7 @@ import { getMyCohorts, getMyCourses, getMySeries, requestTime } from "@/lib/lear
 import { canOwnAccount } from "@/lib/family-server";
 import { getMyCertificates } from "@/lib/certificates";
 import { getMyExercises } from "@/lib/exercises";
+import { getMyHomework, type MyHomework } from "@/lib/homework";
 import { getMyClasses } from "@/lib/organisations";
 import { getMyPoints } from "@/lib/points";
 import { requireUser } from "@/lib/session";
@@ -80,11 +82,13 @@ function when(startsAt: string, locale: Locale, tz: string) {
 /** One group: its lectures split into upcoming and past. */
 function CohortCard({
   cohort,
+  homework,
   now,
   locale,
   t,
 }: {
   cohort: MyCohort;
+  homework: MyHomework[];
   now: number;
   locale: Locale;
   t: Dictionary;
@@ -120,6 +124,14 @@ function CohortCard({
       </header>
 
       <GroupMessages messages={cohort.messages} locale={locale} timeZone={tz} t={t.groupMessages} />
+
+      {/* Homework with where the student stands (#456). */}
+      {homework.length > 0 && (
+        <section className="mt-5">
+          <h3 className="text-ink-muted text-sm font-semibold">{t.homework.title}</h3>
+          <HomeworkList homework={homework} locale={locale} t={t.homework} />
+        </section>
+      )}
 
       {/* Upcoming lectures with Join. */}
       {next.length > 0 && (
@@ -204,16 +216,18 @@ function CohortCard({
 async function Dashboard({ locale }: { locale: Locale }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/dashboard`);
-  const [t, result, recorded, series, exercises, points, mine, certificates] = await Promise.all([
-    getDictionary(locale),
-    getMyCohorts(),
-    getMyCourses(),
-    getMySeries(),
-    getMyExercises(),
-    getMyPoints(),
-    getMyClasses(),
-    getMyCertificates(),
-  ]);
+  const [t, result, recorded, series, exercises, points, mine, certificates, homework] =
+    await Promise.all([
+      getDictionary(locale),
+      getMyCohorts(),
+      getMyCourses(),
+      getMySeries(),
+      getMyExercises(),
+      getMyPoints(),
+      getMyClasses(),
+      getMyCertificates(),
+      getMyHomework(),
+    ]);
   // A student of 18 can stop using a guardian's or school's account (#412).
   const canOwn = user.managed && (await canOwnAccount());
   const firstName = user.full_name.split(" ")[0] ?? user.full_name;
@@ -372,7 +386,14 @@ async function Dashboard({ locale }: { locale: Locale }) {
                 <li key={c.id} className="flex flex-col gap-2">
                   {level && <p className="text-teal-ink text-sm font-semibold">{level}</p>}
                   {groups.map((g) => (
-                    <CohortCard key={g.id} cohort={g} now={now} locale={locale} t={t} />
+                    <CohortCard
+                      key={g.id}
+                      cohort={g}
+                      homework={homework.filter((h) => h.cohort_id === g.id)}
+                      now={now}
+                      locale={locale}
+                      t={t}
+                    />
                   ))}
                   {course && <CourseCard course={course} locale={locale} t={t.learn} />}
                   {!c.owned && <MissingCourse course={c} locale={locale} t={t.learning} />}
@@ -387,7 +408,14 @@ async function Dashboard({ locale }: { locale: Locale }) {
       {otherCohorts.length > 0 && (
         <div className="flex flex-col gap-6">
           {otherCohorts.map((c) => (
-            <CohortCard key={c.id} cohort={c} now={now} locale={locale} t={t} />
+            <CohortCard
+              key={c.id}
+              cohort={c}
+              homework={homework.filter((h) => h.cohort_id === c.id)}
+              now={now}
+              locale={locale}
+              t={t}
+            />
           ))}
         </div>
       )}
