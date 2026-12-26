@@ -19,6 +19,12 @@ const base = {
   "aria-hidden": true,
 };
 
+export const StarIcon = (p: IconProps) => (
+  <svg {...base} {...p}>
+    <path d="m12 3 2.7 5.6 6.1.8-4.5 4.2 1.1 6.1L12 16.8l-5.4 2.9 1.1-6.1L3.2 9.4l6.1-.8Z" />
+  </svg>
+);
+
 export const TrophyIcon = (p: IconProps) => (
   <svg {...base} {...p}>
     <path d="M7 4h10v6a5 5 0 0 1-10 0Z" />

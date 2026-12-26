@@ -2705,6 +2705,101 @@
         "title": "AdminRecordingUploadOut",
         "type": "object"
       },
+      "AdminReviewOut": {
+        "description": "One review for admins, with who wrote it.",
+        "properties": {
+          "by_guardian": {
+            "title": "By Guardian",
+            "type": "boolean"
+          },
+          "course_title_ar": {
+            "title": "Course Title Ar",
+            "type": "string"
+          },
+          "course_title_en": {
+            "title": "Course Title En",
+            "type": "string"
+          },
+          "hidden_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "abuse",
+                  "private",
+                  "off_topic",
+                  "fake"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden Reason"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "shown_name": {
+            "enum": [
+              "full",
+              "first",
+              "none"
+            ],
+            "title": "Shown Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "published",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "student": {
+            "title": "Student",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          },
+          "updated_at": {
+            "format": "date-time",
+            "title": "Updated At",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "course_title_en",
+          "course_title_ar",
+          "user_id",
+          "student",
+          "by_guardian",
+          "rating",
+          "text",
+          "shown_name",
+          "status",
+          "hidden_reason",
+          "updated_at"
+        ],
+        "title": "AdminReviewOut",
+        "type": "object"
+      },
       "AdminSeriesCourseOut": {
         "description": "A course in a series, with its own price.",
         "properties": {
@@ -5737,6 +5832,55 @@
         "title": "CourseOut",
         "type": "object"
       },
+      "CourseReviewsOut": {
+        "description": "The published reviews of a course, and what is not shown.",
+        "properties": {
+          "average": {
+            "anyOf": [
+              {
+                "type": "number"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Average"
+          },
+          "hidden": {
+            "title": "Hidden",
+            "type": "integer"
+          },
+          "needed": {
+            "title": "Needed",
+            "type": "integer"
+          },
+          "published": {
+            "title": "Published",
+            "type": "integer"
+          },
+          "reviews": {
+            "items": {
+              "$ref": "#/components/schemas/PublicReviewOut"
+            },
+            "title": "Reviews",
+            "type": "array"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "published",
+          "average",
+          "needed",
+          "hidden",
+          "waiting",
+          "reviews"
+        ],
+        "title": "CourseReviewsOut",
+        "type": "object"
+      },
       "CreatedOut": {
         "description": "The id of what was written.",
         "properties": {
@@ -5780,44 +5924,6 @@
           "password"
         ],
         "title": "CredentialsOut",
-        "type": "object"
-      },
-      "DecisionIn": {
-        "description": "Keep it, or take it down.",
-        "properties": {
-          "comment_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Comment Id"
-          },
-          "keep": {
-            "title": "Keep",
-            "type": "boolean"
-          },
-          "post_id": {
-            "anyOf": [
-              {
-                "format": "uuid",
-                "type": "string"
-              },
-              {
-                "type": "null"
-              }
-            ],
-            "title": "Post Id"
-          }
-        },
-        "required": [
-          "keep"
-        ],
-        "title": "DecisionIn",
         "type": "object"
       },
       "DownloadOut": {
@@ -9156,6 +9262,63 @@
         "title": "MyRefundOut",
         "type": "object"
       },
+      "MyReviewOut": {
+        "description": "What the caller wrote, and where it stands.",
+        "properties": {
+          "hidden_reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "abuse",
+                  "private",
+                  "off_topic",
+                  "fake"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Hidden Reason"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "shown_name": {
+            "enum": [
+              "full",
+              "first",
+              "none"
+            ],
+            "title": "Shown Name",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "published",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rating",
+          "text",
+          "shown_name",
+          "status",
+          "hidden_reason"
+        ],
+        "title": "MyReviewOut",
+        "type": "object"
+      },
       "MySeriesCourseOut": {
         "description": "One course of a series on \"My learning\" (#328).",
         "properties": {
@@ -11536,6 +11699,46 @@
         "title": "ProofViewOut",
         "type": "object"
       },
+      "PublicReviewOut": {
+        "description": "One published review as every visitor sees it.",
+        "properties": {
+          "by_guardian": {
+            "title": "By Guardian",
+            "type": "boolean"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "month": {
+            "title": "Month",
+            "type": "string"
+          },
+          "name": {
+            "title": "Name",
+            "type": "string"
+          },
+          "rating": {
+            "title": "Rating",
+            "type": "integer"
+          },
+          "text": {
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "rating",
+          "text",
+          "name",
+          "by_guardian",
+          "month"
+        ],
+        "title": "PublicReviewOut",
+        "type": "object"
+      },
       "QuestionOut": {
         "description": "One question. The last three fields stay empty until the last try is over.",
         "properties": {
@@ -12238,6 +12441,100 @@
           "tries"
         ],
         "title": "ResultOut",
+        "type": "object"
+      },
+      "ReviewIn": {
+        "description": "A review to write, or its new text.",
+        "properties": {
+          "consent": {
+            "const": true,
+            "title": "Consent",
+            "type": "boolean"
+          },
+          "rating": {
+            "maximum": 5.0,
+            "minimum": 1.0,
+            "title": "Rating",
+            "type": "integer"
+          },
+          "shown_name": {
+            "enum": [
+              "full",
+              "first",
+              "none"
+            ],
+            "title": "Shown Name",
+            "type": "string"
+          },
+          "text": {
+            "maxLength": 1500,
+            "minLength": 3,
+            "pattern": "^[^\\x00]+$",
+            "title": "Text",
+            "type": "string"
+          }
+        },
+        "required": [
+          "rating",
+          "text",
+          "shown_name",
+          "consent"
+        ],
+        "title": "ReviewIn",
+        "type": "object"
+      },
+      "ReviewableOut": {
+        "description": "A course the caller, or their child, finished or reviewed.",
+        "properties": {
+          "child_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Child Id"
+          },
+          "child_name": {
+            "title": "Child Name",
+            "type": "string"
+          },
+          "course_id": {
+            "format": "uuid",
+            "title": "Course Id",
+            "type": "string"
+          },
+          "review": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/MyReviewOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "title_ar": {
+            "title": "Title Ar",
+            "type": "string"
+          },
+          "title_en": {
+            "title": "Title En",
+            "type": "string"
+          }
+        },
+        "required": [
+          "course_id",
+          "title_en",
+          "title_ar",
+          "child_id",
+          "child_name",
+          "review"
+        ],
+        "title": "ReviewableOut",
         "type": "object"
       },
       "RoleIn": {
@@ -14264,6 +14561,44 @@
         "title": "AnswerIn",
         "type": "object"
       },
+      "edurima__modules__community__schemas__DecisionIn": {
+        "description": "Keep it, or take it down.",
+        "properties": {
+          "comment_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Comment Id"
+          },
+          "keep": {
+            "title": "Keep",
+            "type": "boolean"
+          },
+          "post_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Post Id"
+          }
+        },
+        "required": [
+          "keep"
+        ],
+        "title": "DecisionIn",
+        "type": "object"
+      },
       "edurima__modules__homework__schemas__AnswerIn": {
         "description": "The instructor's answer.",
         "properties": {
@@ -14349,6 +14684,47 @@
           "part_count"
         ],
         "title": "UploadOut",
+        "type": "object"
+      },
+      "edurima__modules__reviews__schemas__DecisionIn": {
+        "description": "Publish a review, or hide it and say why.",
+        "properties": {
+          "reason": {
+            "anyOf": [
+              {
+                "enum": [
+                  "abuse",
+                  "private",
+                  "off_topic",
+                  "fake"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Reason"
+          },
+          "seen": {
+            "format": "date-time",
+            "title": "Seen",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "published",
+              "hidden"
+            ],
+            "title": "Status",
+            "type": "string"
+          }
+        },
+        "required": [
+          "status",
+          "seen"
+        ],
+        "title": "DecisionIn",
         "type": "object"
       }
     }
@@ -14623,6 +14999,7 @@
                     "community_comment",
                     "exercise",
                     "homework",
+                    "review",
                     "game",
                     "points",
                     "organisation",
@@ -15550,7 +15927,7 @@
           "content": {
             "application/json": {
               "schema": {
-                "$ref": "#/components/schemas/DecisionIn"
+                "$ref": "#/components/schemas/edurima__modules__community__schemas__DecisionIn"
               }
             }
           },
@@ -18952,6 +19329,115 @@
         ]
       }
     },
+    "/admin/reviews": {
+      "get": {
+        "description": "Reviews to read, published or hidden. Admin only.",
+        "operationId": "admin_reviews_admin_reviews_get",
+        "parameters": [
+          {
+            "in": "query",
+            "name": "status",
+            "required": false,
+            "schema": {
+              "default": "waiting",
+              "enum": [
+                "waiting",
+                "published",
+                "hidden"
+              ],
+              "title": "Status",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminReviewOut"
+                  },
+                  "title": "Response Admin Reviews Admin Reviews Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Admin Reviews",
+        "tags": [
+          "reviews",
+          "admin"
+        ]
+      }
+    },
+    "/admin/reviews/{review_id}/decision": {
+      "put": {
+        "description": "Publish a review, or hide it with a reason; audited. The text can't be changed.",
+        "operationId": "decide_review_admin_reviews__review_id__decision_put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "review_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Review Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/edurima__modules__reviews__schemas__DecisionIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/AdminReviewOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Decide Review",
+        "tags": [
+          "reviews",
+          "admin"
+        ]
+      }
+    },
     "/admin/sales": {
       "get": {
         "description": "Paid, refunded and net in a range of at most a year.",
@@ -21141,6 +21627,49 @@
         "summary": "Get Cohort",
         "tags": [
           "catalog"
+        ]
+      }
+    },
+    "/catalog/courses/{slug}/reviews": {
+      "get": {
+        "description": "Published reviews of a course and how many are not shown. Public.",
+        "operationId": "course_reviews_catalog_courses__slug__reviews_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "slug",
+            "required": true,
+            "schema": {
+              "title": "Slug",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CourseReviewsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Course Reviews",
+        "tags": [
+          "reviews"
         ]
       }
     },
@@ -26223,6 +26752,170 @@
         "summary": "Change My Points",
         "tags": [
           "points"
+        ]
+      }
+    },
+    "/me/reviews": {
+      "get": {
+        "description": "Courses the caller or a child of theirs finished, with the review if there is one.",
+        "operationId": "my_reviews_me_reviews_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewableOut"
+                  },
+                  "title": "Response My Reviews Me Reviews Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Reviews",
+        "tags": [
+          "reviews"
+        ]
+      }
+    },
+    "/me/reviews/{course_id}": {
+      "delete": {
+        "description": "Delete the review, at any time.",
+        "operationId": "take_review_back_me_reviews__course_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "child_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Child Id"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewableOut"
+                  },
+                  "title": "Response Take Review Back Me Reviews  Course Id  Delete",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Take Review Back",
+        "tags": [
+          "reviews"
+        ]
+      },
+      "put": {
+        "description": "Write a review or change it; it shows once an admin has read it.",
+        "operationId": "write_review_me_reviews__course_id__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "course_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Course Id",
+              "type": "string"
+            }
+          },
+          {
+            "in": "query",
+            "name": "child_id",
+            "required": false,
+            "schema": {
+              "anyOf": [
+                {
+                  "format": "uuid",
+                  "type": "string"
+                },
+                {
+                  "type": "null"
+                }
+              ],
+              "title": "Child Id"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ReviewIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/ReviewableOut"
+                  },
+                  "title": "Response Write Review Me Reviews  Course Id  Put",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Write Review",
+        "tags": [
+          "reviews"
         ]
       }
     },

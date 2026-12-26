@@ -10,6 +10,7 @@ from uuid import UUID
 from sqlalchemy import select
 from sqlalchemy.ext.asyncio import AsyncSession
 
+from edurima.core.errors import NotFoundError
 from edurima.core.tenancy import current_tenant
 from edurima.modules.catalog.models import Course
 
@@ -83,6 +84,22 @@ async def list_published(session: AsyncSession, kind: str) -> list[CourseInfo]:
         .order_by(Course.id.desc())
     )
     return [_info(c) for c in rows]
+
+
+async def get_published_course(session: AsyncSession, slug: str) -> CourseInfo:
+    """The course at this public address.
+
+    Raises:
+        NotFoundError: Unknown, or not published.
+    """
+    row = await session.scalar(
+        select(Course).where(
+            Course.tenant_id == current_tenant(), Course.slug == slug, Course.status == "published"
+        )
+    )
+    if row is None:
+        raise NotFoundError("Course not found.")
+    return _info(row)
 
 
 async def get_courses(session: AsyncSession, ids: set[UUID]) -> dict[UUID, CourseInfo]:

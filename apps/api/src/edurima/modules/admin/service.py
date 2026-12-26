@@ -40,6 +40,7 @@ TARGET_TYPES = (
     "community_comment",
     "exercise",
     "homework",
+    "review",
     "game",
     "points",
     "organisation",

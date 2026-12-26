@@ -26,6 +26,7 @@ const PRIVATE = new Set([
   "organisations",
   "points",
   "recordings",
+  "reviews",
   "settings",
   "teaching",
   "two-step",

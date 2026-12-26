@@ -23,7 +23,7 @@ Certificates of completion (#425). There is no automatic rule: the admin sees wh
 - Issuing and withdrawing are in the audit log under the student (`certificate.issue`, `certificate.withdraw`).
 
 ## Connections
-Uses `learning` (members, lessons), `cohorts` (attendance), `exercises` (results), `family` (ages), `auth` (accounts, contacts), `catalog` (titles) and `admin` (audit), and the queue for the email. No module uses this one.
+Uses `learning` (members, lessons), `cohorts` (attendance), `exercises` (results), `family` (ages), `auth` (accounts, contacts), `catalog` (titles) and `admin` (audit), and the queue for the email. `reviews` asks who holds a certificate.
 
 ## Web
 `/verify` and `/verify/{code}` are public. `/certificates/{id}` is the printable A4 page (`components/certificates/certificate-sheet.tsx`); its sizes are shares of its width, so the screen and the paper match.

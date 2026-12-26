@@ -133,6 +133,7 @@ modules = [
     "edurima.modules.points",
     "edurima.modules.protection",
     "edurima.modules.reports",
+    "edurima.modules.reviews",
 ]
 # Allowed cross-module calls: only into another module's public `service`.
 ignore_imports = [
@@ -335,6 +336,18 @@ ignore_imports = [
     # Games (#406): who is asking, and the audit log.
     # Certificates (#425) show the admin what each student did, from the modules
     # that own the numbers; the names come from the account.
+    # Reviews of a course (#458): who finished it, and who writes for whom.
+    "edurima.modules.reviews.router -> edurima.modules.admin.service",
+    "edurima.modules.reviews.router -> edurima.modules.auth.deps",
+    "edurima.modules.reviews.service -> edurima.modules.auth.managed",
+    "edurima.modules.reviews.service -> edurima.modules.catalog.service",
+    "edurima.modules.reviews.service -> edurima.modules.certificates.service",
+    "edurima.modules.reviews.service -> edurima.modules.cohorts.attendance",
+    "edurima.modules.reviews.service -> edurima.modules.cohorts.service",
+    "edurima.modules.reviews.service -> edurima.modules.family.service",
+    "edurima.modules.reviews.service -> edurima.modules.learning.lessons",
+    "edurima.modules.reviews.service -> edurima.modules.learning.progress",
+    "edurima.modules.reviews.service -> edurima.modules.learning.service",
     # Homework of a group (#456): its members, its staff, their emails and files.
     "edurima.modules.homework.service -> edurima.modules.auth.service",
     "edurima.modules.homework.service -> edurima.modules.catalog.service",

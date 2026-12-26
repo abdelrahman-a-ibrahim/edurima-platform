@@ -19,6 +19,7 @@ import { SeatsMeter } from "@/components/catalog/seats-meter";
 import { WaitlistPanel } from "@/components/catalog/waitlist-panel";
 import { YoungWaitlist } from "@/components/catalog/young-waitlist";
 import { ArrowForwardIcon } from "@/components/icons";
+import { CourseReviews } from "@/components/reviews/course-reviews";
 import { ButtonLink } from "@/components/ui/button";
 import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
@@ -36,8 +37,9 @@ import {
 } from "@/lib/format";
 import { pageMetadata } from "@/lib/page-info";
 import { JsonLd } from "@/components/json-ld";
+import { getCourseReviews } from "@/lib/reviews";
 import { siteUrl } from "@/lib/runtime-config";
-import { breadcrumbs, liveCourse } from "@/lib/structured-data";
+import { breadcrumbs, liveCourse, ratings } from "@/lib/structured-data";
 
 type Params = PageProps<"/[lang]/courses/live/[slug]">["params"];
 
@@ -72,6 +74,8 @@ async function CohortView({ params }: { params: Params }) {
   }
 
   const c = result.data;
+  // Reviews belong to the course, so every group shows the same ones (#458).
+  const reviews = await getCourseReviews(c.course_slug);
   const ar = locale === "ar";
   const tz = c.timezone;
   const tzName = (t.timezones as Record<string, string>)[tz] ?? tz;
@@ -92,7 +96,7 @@ async function CohortView({ params }: { params: Params }) {
   return (
     <div className="grid gap-10 lg:grid-cols-[1fr_360px]">
       {/* For search engines: the course with this group, and where the page sits. */}
-      <JsonLd data={liveCourse(place, c)} />
+      <JsonLd data={{ ...liveCourse(place, c), ...ratings(reviews) }} />
       <JsonLd
         data={breadcrumbs(place, [
           { name: t.brand.name, path: "" },
@@ -185,6 +189,8 @@ async function CohortView({ params }: { params: Params }) {
             ))}
           </ol>
         </section>
+
+        <CourseReviews reviews={reviews} locale={locale} t={t.reviews} />
       </div>
 
       {/* Side column: booking card (sticky on large screens). */}

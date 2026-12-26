@@ -91,6 +91,14 @@ export const helpEn: HelpTopic[] = [
         link: { href: "/settings", label: "Settings" },
       },
       {
+        id: "reviews",
+        question: "Can I review a course?",
+        answer: [
+          "Yes, once you finish it. Open My reviews, choose the stars and the name to show. Our team reads it before it is published and never changes your text. For a student under 18 the guardian writes, and no name is shown. You can take a review back at any time.",
+        ],
+        link: { href: "/reviews", label: "My reviews" },
+      },
+      {
         id: "switch",
         question: "Can I move to another group?",
         answer: [

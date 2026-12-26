@@ -11,6 +11,7 @@
  * - Courses of a series sit together under its name, in order, with the
  *   progress of the whole series and the missing courses (#328).
  * - One card per class of a school or company, with its courses (#383).
+ * - A card to review a finished course (#458).
  * - Certificates of completion, to print and to share (#425).
  * - Empty state with a way to the catalog.
  *
@@ -31,7 +32,7 @@ import { CourseCard } from "@/components/learning/course-progress";
 import { Downloads } from "@/components/learning/downloads";
 import { Countdown } from "@/components/learning/countdown";
 import { MissingCourse, SeriesHeader } from "@/components/learning/my-series";
-import { TrophyIcon } from "@/components/icons";
+import { StarIcon, TrophyIcon } from "@/components/icons";
 import { HomeworkList } from "@/components/homework/homework-list";
 import { GroupMessages } from "@/components/learning/group-messages";
 import { JoinButton } from "@/components/learning/join-button";
@@ -52,6 +53,7 @@ import { getMyExercises } from "@/lib/exercises";
 import { getMyHomework, type MyHomework } from "@/lib/homework";
 import { getMyClasses } from "@/lib/organisations";
 import { getMyPoints } from "@/lib/points";
+import { getMyReviews } from "@/lib/reviews";
 import { requireUser } from "@/lib/session";
 import { publicApiUrl } from "@/lib/runtime-config";
 
@@ -222,7 +224,7 @@ function CohortCard({
 async function Dashboard({ locale }: { locale: Locale }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/dashboard`);
-  const [t, result, recorded, series, exercises, points, mine, certificates, homework] =
+  const [t, result, recorded, series, exercises, points, mine, certificates, homework, reviews] =
     await Promise.all([
       getDictionary(locale),
       getMyCohorts(),
@@ -233,6 +235,7 @@ async function Dashboard({ locale }: { locale: Locale }) {
       getMyClasses(),
       getMyCertificates(),
       getMyHomework(),
+      getMyReviews(),
     ]);
   // A student of 18 can stop using a guardian's or school's account (#412).
   const canOwn = user.managed && (await canOwnAccount());
@@ -301,6 +304,9 @@ async function Dashboard({ locale }: { locale: Locale }) {
   const otherCohorts = cohorts.filter((c) => !inSeries.has(c.id));
   const otherCourses = courses.filter((c) => !inSeries.has(c.id));
 
+  // Finished, and nothing written yet; children's courses are on the family page.
+  const toReview = reviews.ok && reviews.data.some((r) => !r.review && !r.child_id);
+
   const todo = (exercises ?? []).filter((e) => e.open && !e.finished).slice(0, 3);
   const next = nextLecture(cohorts, now);
   const ar = locale === "ar";
@@ -358,6 +364,22 @@ async function Dashboard({ locale }: { locale: Locale }) {
               {interpolate(t.points.card, { n: formatNumber(points.this_week, locale) })}
             </span>
             <span className="text-ink-muted text-sm">{t.points.cardBody}</span>
+          </span>
+        </Link>
+      )}
+
+      {/* A course ended: how was it (#458)? */}
+      {toReview && (
+        <Link
+          href={`/${locale}/reviews`}
+          className="border-ink bg-surface flex items-center gap-4 rounded-2xl border-2 p-4 shadow-[var(--shadow-chunky-sm)] transition hover:-translate-y-0.5"
+        >
+          <span className="border-ink bg-sun grid size-11 shrink-0 place-items-center rounded-lg border-2 text-[#00132f]">
+            <StarIcon />
+          </span>
+          <span className="flex flex-col">
+            <span className="font-display text-lg font-bold">{t.reviews.askTitle}</span>
+            <span className="text-ink-muted text-sm">{t.reviews.askBody}</span>
           </span>
         </Link>
       )}
