@@ -27,6 +27,8 @@ export default async function Page({ params }: PageProps<"/[lang]/labs">) {
         t={t}
         name={t.products.labs.name}
         description={t.products.labs.body}
+        product="labs"
+        path={`/${lang}/labs`}
       />
     </section>
   );

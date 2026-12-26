@@ -2,9 +2,9 @@
 import Link from "next/link";
 import { connection } from "next/server";
 
+import { LaunchAlert } from "@/components/catalog/launch-alert";
 import { SeriesBadge } from "@/components/catalog/series-badge";
 import { ArrowForwardIcon } from "@/components/icons";
-import { ButtonLink } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { listRecordedCourses } from "@/lib/catalog";
@@ -29,7 +29,12 @@ export async function RecordedList({ locale, t }: { locale: Locale; t: Dictionar
       <div className="border-ink bg-surface flex flex-col items-start gap-4 rounded-3xl border-2 p-8 shadow-[var(--shadow-chunky)]">
         <h2 className="font-display text-2xl font-bold">{t.courses.recordedEmptyTitle}</h2>
         <p className="text-ink-muted max-w-xl">{t.courses.recordedEmptyBody}</p>
-        <ButtonLink href={`/${locale}/signup`}>{t.nav.signup}</ButtonLink>
+        <LaunchAlert
+          product="recorded"
+          path={`/${locale}/courses/recorded`}
+          locale={locale}
+          t={{ launch: t.launch, errors: t.errors }}
+        />
       </div>
     );
   }

@@ -63,6 +63,8 @@ export default async function CourseTypePage({ params }: PageProps<"/[lang]/cour
             t={t}
             name={t.products[key].name}
             description={t.products[key].body}
+            product={key === "workshops" ? "workshop" : "recorded"}
+            path={`/${lang}/courses/${type}`}
           />
         )}
       </div>

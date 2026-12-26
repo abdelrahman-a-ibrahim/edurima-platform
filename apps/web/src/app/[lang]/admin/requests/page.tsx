@@ -1,7 +1,9 @@
 /**
  * Admin requests (#32, #380): what schools, universities and companies asked for,
- * and the questions from the help page (#446). Tabs filter by who wrote and by status (unanswered ones first), newest on top, with a link to
- * older ones. Answering happens by email; the buttons only record the status.
+ * and the questions from the help page (#446). Tabs filter by who wrote and by
+ * status (unanswered ones first), newest on top, with a link to older ones.
+ * Answering happens by email; the buttons only record the status. Above them:
+ * how many people wait for something to open (#454).
  */
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -9,10 +11,12 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { SendLaunchAlert } from "@/components/admin/launch-alert";
 import { LeadStatus } from "@/components/admin/lead-status";
+import { isAvailable } from "@/config/features";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
-import { type AdminLead, listLeads } from "@/lib/admin";
+import { type AdminLead, listLaunchAlerts, listLeads } from "@/lib/admin";
 import { cn } from "@/lib/cn";
 import { formatDateTime, formatNumber, interpolate } from "@/lib/format";
 import { LEAD_SOURCES, LEAD_STATUSES, leadSource, leadStatus } from "@/lib/leads";
@@ -88,6 +92,52 @@ function LeadCard({ lead, locale, t }: { lead: AdminLead; locale: Locale; t: Dic
       </p>
       <LeadStatus id={lead.id} status={lead.status} t={{ adminLeads: a, errors: t.errors }} />
     </li>
+  );
+}
+
+/** People who wait for a product to open; nothing while nobody does. */
+async function Waiting({ locale }: { locale: Locale }) {
+  await connection();
+  const [t, result] = await Promise.all([getDictionary(locale), listLaunchAlerts()]);
+  const rows = result.ok ? result.data.filter((row) => row.waiting > 0) : [];
+  if (rows.length === 0) return null;
+  const names = {
+    live: "liveCourses",
+    workshop: "workshops",
+    recorded: "recordedCourses",
+    labs: "labs",
+  } as const;
+  return (
+    <section className="border-stroke mt-6 rounded-2xl border-2 p-5">
+      <h2 className="font-display text-lg font-bold">{t.adminLaunch.title}</h2>
+      <p className="text-ink-muted text-sm">{t.adminLaunch.body}</p>
+      <ul className="divide-stroke mt-2 divide-y">
+        {rows.map((row) => (
+          <li key={row.product} className="flex flex-wrap items-center gap-x-6 gap-y-2 py-3">
+            <div className="min-w-0 flex-1">
+              <p className="font-semibold">{t.products[names[row.product]].name}</p>
+              <p className="text-ink-muted text-sm">
+                {interpolate(t.adminLaunch.people, { n: formatNumber(row.waiting, locale) })}
+                {" · "}
+                {row.automatic
+                  ? t.adminLaunch.automatic
+                  : !isAvailable(names[row.product]) && t.adminLaunch.notYet}
+              </p>
+            </div>
+            {/* The email links to the page, so it must be open first. */}
+            {(row.product === "recorded" || row.product === "labs") &&
+              isAvailable(names[row.product]) && (
+                <SendLaunchAlert
+                  product={row.product}
+                  waiting={row.waiting}
+                  locale={locale}
+                  t={{ adminLaunch: t.adminLaunch, errors: t.errors }}
+                />
+              )}
+          </li>
+        ))}
+      </ul>
+    </section>
   );
 }
 
@@ -183,6 +233,9 @@ export default async function AdminRequestsPage({
     <div>
       <h1 className="font-display text-3xl font-extrabold">{t.adminLeads.title}</h1>
       <p className="text-ink-muted mt-1 max-w-2xl">{t.adminLeads.body}</p>
+      <Suspense fallback={null}>
+        <Waiting locale={lang} />
+      </Suspense>
       <Suspense fallback={<div className="bg-surface-2 mt-8 h-64 animate-pulse rounded-2xl" />}>
         <Requests locale={lang} searchParams={searchParams} />
       </Suspense>

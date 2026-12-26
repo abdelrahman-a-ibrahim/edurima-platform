@@ -2,14 +2,16 @@
  * "Under construction" view for products that aren't launched yet.
  *
  * Same spirit as the build game on edurima.com: three blocks in place and one
- * dashed outline where the next block (this feature) will go. Offers sign-up
- * to be notified and a way back to what's available today.
+ * dashed outline where the next block (this feature) will go. Offers one email
+ * when it opens (#454) and a way back to what's available today.
  */
+import { LaunchAlert } from "@/components/catalog/launch-alert";
 import { ArrowForwardIcon } from "@/components/icons";
 import { ButtonLink } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { interpolate } from "@/lib/format";
+import type { LaunchProduct } from "@/lib/launch";
 
 /** Isometric scene: three solid blocks and a dashed "not built yet" block. */
 function MissingBlock() {
@@ -62,11 +64,16 @@ export function UnderConstruction({
   t,
   name,
   description,
+  product,
+  path,
 }: {
   locale: Locale;
   t: Dictionary;
   name: string;
   description: string;
+  /** What the visitor can ask to hear about, and this page's address. */
+  product: LaunchProduct;
+  path: string;
 }) {
   return (
     <div className="border-stroke bg-surface flex flex-col items-center gap-5 rounded-3xl border-2 border-dashed px-6 py-14 text-center">
@@ -79,13 +86,17 @@ export function UnderConstruction({
       </h2>
       <p className="text-ink-muted max-w-lg">{description}</p>
       <p className="text-ink-muted max-w-lg">{t.soon.body}</p>
-      <div className="mt-2 flex flex-wrap justify-center gap-3">
-        <ButtonLink href={`/${locale}/signup`}>{t.soon.cta}</ButtonLink>
-        <ButtonLink href={`/${locale}/courses`} variant="secondary">
-          {t.soon.alt}
-          <ArrowForwardIcon />
-        </ButtonLink>
-      </div>
+      <LaunchAlert
+        product={product}
+        path={path}
+        locale={locale}
+        t={{ launch: t.launch, errors: t.errors }}
+        className="items-center"
+      />
+      <ButtonLink href={`/${locale}/courses`} variant="secondary">
+        {t.soon.alt}
+        <ArrowForwardIcon />
+      </ButtonLink>
     </div>
   );
 }

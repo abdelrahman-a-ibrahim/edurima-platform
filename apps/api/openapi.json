@@ -7339,6 +7339,78 @@
         "title": "JoinOut",
         "type": "object"
       },
+      "LaunchAlertsOut": {
+        "description": "What the caller waits for.",
+        "properties": {
+          "can_ask": {
+            "title": "Can Ask",
+            "type": "boolean"
+          },
+          "products": {
+            "items": {
+              "enum": [
+                "live",
+                "workshop",
+                "recorded",
+                "labs"
+              ],
+              "type": "string"
+            },
+            "title": "Products",
+            "type": "array"
+          }
+        },
+        "required": [
+          "products",
+          "can_ask"
+        ],
+        "title": "LaunchAlertsOut",
+        "type": "object"
+      },
+      "LaunchCountOut": {
+        "description": "People who wait for one product.",
+        "properties": {
+          "automatic": {
+            "title": "Automatic",
+            "type": "boolean"
+          },
+          "product": {
+            "enum": [
+              "live",
+              "workshop",
+              "recorded",
+              "labs"
+            ],
+            "title": "Product",
+            "type": "string"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "product",
+          "waiting",
+          "automatic"
+        ],
+        "title": "LaunchCountOut",
+        "type": "object"
+      },
+      "LaunchSentOut": {
+        "description": "How many people will be told.",
+        "properties": {
+          "people": {
+            "title": "People",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "people"
+        ],
+        "title": "LaunchSentOut",
+        "type": "object"
+      },
       "LeadIn": {
         "description": "The form on the pages for schools, universities and companies, and on the help page.",
         "properties": {
@@ -13952,7 +14024,8 @@
                     "organisation",
                     "agreement",
                     "project",
-                    "sales"
+                    "sales",
+                    "launch"
                   ],
                   "type": "string"
                 },
@@ -16366,6 +16439,81 @@
         "summary": "Admin Play Game",
         "tags": [
           "games",
+          "admin"
+        ]
+      }
+    },
+    "/admin/launch-alerts": {
+      "get": {
+        "description": "How many people wait for each product.",
+        "operationId": "launch_counts_admin_launch_alerts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/LaunchCountOut"
+                  },
+                  "title": "Response Launch Counts Admin Launch Alerts Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Launch Counts",
+        "tags": [
+          "launch alerts",
+          "admin"
+        ]
+      }
+    },
+    "/admin/launch-alerts/{product}/send": {
+      "post": {
+        "description": "Tell everyone who waits for a product that it is open; the emails go out by themselves.",
+        "operationId": "send_launch_alert_admin_launch_alerts__product__send_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "enum": [
+                "recorded",
+                "labs"
+              ],
+              "title": "Product",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchSentOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Launch Alert",
+        "tags": [
+          "launch alerts",
           "admin"
         ]
       }
@@ -24477,6 +24625,124 @@
         "summary": "Accept Invitation",
         "tags": [
           "organisations"
+        ]
+      }
+    },
+    "/me/launch-alerts": {
+      "get": {
+        "description": "The products the caller wants to hear about.",
+        "operationId": "my_launch_alerts_me_launch_alerts_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Launch Alerts",
+        "tags": [
+          "launch alerts"
+        ]
+      }
+    },
+    "/me/launch-alerts/{product}": {
+      "delete": {
+        "description": "Take the request back.",
+        "operationId": "turn_launch_alert_off_me_launch_alerts__product__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "enum": [
+                "live",
+                "workshop",
+                "recorded",
+                "labs"
+              ],
+              "title": "Product",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Turn Launch Alert Off",
+        "tags": [
+          "launch alerts"
+        ]
+      },
+      "put": {
+        "description": "Ask for one email when the product opens.",
+        "operationId": "turn_launch_alert_on_me_launch_alerts__product__put",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "product",
+            "required": true,
+            "schema": {
+              "enum": [
+                "live",
+                "workshop",
+                "recorded",
+                "labs"
+              ],
+              "title": "Product",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/LaunchAlertsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Turn Launch Alert On",
+        "tags": [
+          "launch alerts"
         ]
       }
     },

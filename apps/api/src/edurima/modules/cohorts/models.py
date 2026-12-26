@@ -168,6 +168,26 @@ class CourseAlert(IdMixin, TimestampMixin, TenantMixin, Base):
     )
 
 
+class LaunchAlert(IdMixin, TimestampMixin, TenantMixin, Base):
+    """Someone who wants one email when a product opens (#454).
+
+    The row is deleted once the email is on its way.
+    """
+
+    __tablename__ = "launch_alerts"
+    __table_args__ = (
+        UniqueConstraint("product", "user_id"),
+        CheckConstraint("product IN ('live', 'workshop', 'recorded', 'labs')", name="product"),
+    )
+
+    product: Mapped[str] = mapped_column(String(16))
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), index=True
+    )
+    # Set when the product opened: the email goes out in one of the next rounds.
+    due_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
+
+
 class WaitlistEntry(IdMixin, TimestampMixin, TenantMixin, Base):
     """A student queued for a seat in a full cohort (table ``cohort_waitlist``).
 

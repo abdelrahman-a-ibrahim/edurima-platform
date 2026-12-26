@@ -18,6 +18,7 @@ from edurima.core.tenancy import current_tenant
 from edurima.modules.cohorts.models import (
     ACTIVE_WAITLIST_STATUSES,
     CourseAlert,
+    LaunchAlert,
     SessionAttendance,
     SessionFeedback,
     WaitlistEntry,
@@ -120,5 +121,26 @@ async def erase_alerts(session: AsyncSession, user_id: UUID) -> None:
     await session.execute(
         delete(CourseAlert).where(
             CourseAlert.tenant_id == current_tenant(), CourseAlert.user_id == user_id
+        )
+    )
+
+
+@personal_data_exporter("launch_alerts")
+async def export_launch_alerts(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """Products the user wants to hear about when they open (#454)."""
+    rows = await session.scalars(
+        select(LaunchAlert)
+        .where(LaunchAlert.tenant_id == current_tenant(), LaunchAlert.user_id == user_id)
+        .order_by(LaunchAlert.id)
+    )
+    return rows_to_json(list(rows), ("product", "created_at"))
+
+
+@personal_data_eraser("cohorts.launch_alerts")
+async def erase_launch_alerts(session: AsyncSession, user_id: UUID) -> None:
+    """Forget every request."""
+    await session.execute(
+        delete(LaunchAlert).where(
+            LaunchAlert.tenant_id == current_tenant(), LaunchAlert.user_id == user_id
         )
     )

@@ -1,0 +1,9 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}متاح الآن: {{ product }}{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>طلبت أن نخبرك عند الافتتاح، ويمكنك أن تبدأ الآن.</p>
+{{ button(link, "ألقِ نظرة") }}
+<p>هذه رسالة لمرة واحدة، ولن نراسلك بشأنها مرة أخرى.</p>
+{% endblock %}

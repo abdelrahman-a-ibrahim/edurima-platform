@@ -91,6 +91,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Booking is open: {course_title}",
         "ar": "فُتح الحجز في {course_title}",
     },
+    "product_open": {
+        "en": "Now open on Edurima: {product}",
+        "ar": "متاح الآن على إديوريما: {product}",
+    },
     "recording_available": {
         "en": "Your lecture recording is ready",
         "ar": "تسجيل محاضرتك جاهز",

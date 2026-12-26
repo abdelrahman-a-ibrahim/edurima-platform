@@ -31,6 +31,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Community notices and the email setting | `community_notices`, `community_preferences` (community) | Notices 90 days; the setting while the account is open | `community.purge_old_notices` (hourly); deleted at once with the account |
 | Waitlist places | `cohort_waitlist` (cohorts) | While the account is open | Deleted with the account; a held seat moves to the next person |
 | Requests to hear when a group of a course opens | `course_alerts` (cohorts) | Until the email is sent, or the student cancels | Deleted at once with the account |
+| Requests to hear when a product (live courses, workshops, recorded courses, labs) opens | `launch_alerts` (cohorts) | Until the email is sent, or the person cancels | Deleted at once with the account |
 | Consulting and training requests, and questions from the help page: name, email, company, phone, message | `leads` (leads) | 12 months | `leads.purge_old` (hourly); deleted at once with the account that uses the same email |
 | Contact person of an organisation: name, email, phone | `organisations` (organisations) | While we work with the organisation | By hand: an admin clears the fields when the person leaves or asks. The audit log only says that the contact changed, not who it is |
 | Members of an organisation: role, classes, and who confirmed the guardians' consent (with IP) for an account a school made | `organisation_members`, `organisation_class_members` (organisations). Its managers and the class's teachers also see the student's progress in the class's courses (#384), worked out when they open the page | While the person belongs to the organisation | By its manager, or with the account. Removing a student whose account the school made erases the account and all its data |
@@ -48,7 +49,7 @@ confirmed by the lawyer; until then nothing purges orders.
 ## Export (right of access)
 - Settings, "Download my data", calls `GET /me/export`.
 - The file is JSON with one section per module: `account`, `sign_ins`,
-  `orders`, `order_items`, `order_refunds`, `enrollments`, `lesson_progress`, `waitlist`, `group_alerts`, `team_requests`,
+  `orders`, `order_items`, `order_refunds`, `enrollments`, `lesson_progress`, `waitlist`, `group_alerts`, `launch_alerts`, `team_requests`,
   `new_emails`, `attendance`, `lecture_feedback`,
   `community_posts`, `community_comments`, `community_images`, `community_likes`,
   `community_reports`, `community_suspension`, `community_notices`,
@@ -97,7 +98,7 @@ confirmed by the lawyer; until then nothing purges orders.
 | Right of access and a copy | Done | `GET /me/export` |
 | Right to correction | Done | Name and language in Settings; email through support |
 | Right to erasure | Done | `POST /me/delete` |
-| Withdraw marketing consent | Not needed yet | No marketing emails are sent; add an unsubscribe before the first one |
+| Withdraw marketing consent | Not needed yet | No marketing emails are sent: "tell me when it opens" is one email that the person asked for, and can be taken back; add an unsubscribe before the first one |
 | Answer requests within 30 days | Process | `support@edurima.com`, owner answers |
 | Retention limits | Done | Table above; purge jobs |
 | Security of processing | Done | `docs/architecture/security.md` (ASVS L2, encryption, least privilege) |

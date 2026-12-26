@@ -193,6 +193,11 @@ CONTEXTS["group_message"] = {
 }
 CONTEXTS["certificate"] = {**CONTEXTS["recording_available"], "student": ""}
 CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}
+CONTEXTS["product_open"] = {
+    "name": "Sara",
+    "product": "Live courses",
+    "link": "https://x/y",
+}
 CONTEXTS["group_open"] = CONTEXTS["recording_available"]
 CONTEXTS["session_reminder_1h"] = CONTEXTS["session_reminder_24h"]
 
