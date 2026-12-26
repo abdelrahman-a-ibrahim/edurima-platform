@@ -1,0 +1,9 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import bought, button, facts %}
+{% block headline %}A payment waits for you{% endblock %}
+{% block content %}
+<p>A student sent their InstaPay transfer. Find it in the bank app, then confirm the order so they get their place.</p>
+{{ facts([("Order", order_number), ("Amount", amount), ("Course", course_title), ("Group", cohort_name)]) }}
+{{ bought(contents, "Courses", "Group", "Starts") }}
+{{ button(link, "Open the orders") }}
+{% endblock %}

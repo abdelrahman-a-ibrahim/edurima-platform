@@ -645,6 +645,72 @@ async def send_lead_received(ctx: JobContext, payload: dict[str, Any]) -> None:
     )
 
 
+@job_handler("notifications.send_payment_waiting")
+async def send_payment_waiting(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell the team that a payment waits for confirmation (enqueued by billing, #464).
+
+    Without ``TEAM_EMAIL`` the order is still in the admin panel.
+    """
+    settings = get_settings()
+    if not settings.team_email:
+        log.warning("payment_waiting_email_skipped", reason="TEAM_EMAIL is not set")
+        return
+    locale = settings.team_locale
+    await _send(
+        "payment_waiting",
+        {"email": settings.team_email, "locale": locale},
+        {
+            **_group(payload, locale),
+            "amount": format_money(payload["amount_minor"], payload["currency"], locale),
+            "order_number": payload["order_number"],
+            "link": f"{settings.web_base_url}/{locale}/admin/orders",
+        },
+    )
+
+
+# What waits for the team, in the order of the email, and the page that shows it.
+WAITING = {
+    "payments": ("admin/orders", {"en": "Payments to confirm", "ar": "مدفوعات تنتظر التأكيد"}),
+    "late_payments": (
+        "admin/orders?status=expired",
+        {
+            "en": "Expired orders with a transfer sent (last 7 days)",
+            "ar": "طلبات انتهت مهلتها بعد إرسال التحويل (آخر 7 أيام)",
+        },
+    ),
+    "requests": ("admin/requests", {"en": "Requests and questions", "ar": "طلبات وأسئلة"}),
+    "reviews": ("admin/reviews", {"en": "Course reviews to read", "ar": "آراء عن الدورات للقراءة"}),
+    "reports": (
+        "admin/community",
+        {"en": "Reported community content", "ar": "محتوى مُبلَّغ عنه في المجتمع"},
+    ),
+}
+
+
+@job_handler("notifications.send_team_digest")
+async def send_team_digest(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """The team's morning email with everything that waits (enqueued by reports, #464)."""
+    settings = get_settings()
+    if not settings.team_email:
+        log.warning("team_digest_skipped", reason="TEAM_EMAIL is not set")
+        return
+    locale = settings.team_locale
+    counts = payload["counts"]
+    await _send(
+        "team_digest",
+        {"email": settings.team_email, "locale": locale},
+        {
+            "total": sum(counts.values()),
+            "link": f"{settings.web_base_url}/{locale}/admin",
+            "rows": [
+                (label[locale], counts[kind], f"{settings.web_base_url}/{locale}/{path}")
+                for kind, (path, label) in WAITING.items()
+                if counts.get(kind)
+            ],
+        },
+    )
+
+
 # Event subscriptions: which events trigger which emails.
 subscribe("auth.verification_requested", "notifications.send_verification_email")
 subscribe("auth.password_reset_requested", "notifications.send_password_reset_email")

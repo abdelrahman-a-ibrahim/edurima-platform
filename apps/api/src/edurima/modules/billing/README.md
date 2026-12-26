@@ -22,6 +22,7 @@ Everything about money: what something costs, holding a seat while the student p
 | Paid → enrolled (#100) | `mark_paid` in one transaction: order paid, enrollment granted (idempotent), coupon use counted, `billing.order_paid` published. Late payments re-take a seat if one is free. |
 | Sales report (#436) | `GET /admin/sales?from=&to=` sums what was paid, refunded and kept per month and per course; `GET /admin/sales.csv` is the file for the accountant: see below. |
 | Refunds (#421) | `POST /admin/orders/{id}/refund` records money an admin **already sent back** (bank app or provider dashboard) and closes the chosen courses: see below. |
+| Telling the team (#464) | The first transfer reference, or a screenshot that passed the scan, queues one email per order to `TEAM_EMAIL`. It holds the order number, the course and the amount, and nothing about the student. |
 | Expiry | Periodic task (every 60 s, one worker at a time via an advisory lock) expires unpaid holds and releases their seats. A hold never outlives booking: it ends when booking closes (an hour before the first lecture), with at least 30 minutes to pay. |
 | Admin queue (#107) | `GET /admin/orders?status=pending` and `POST /admin/orders/{id}/mark-paid` (admin role). |
 

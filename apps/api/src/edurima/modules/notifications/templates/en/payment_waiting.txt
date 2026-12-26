@@ -1,0 +1,14 @@
+A student sent their InstaPay transfer. Find it in the bank app, then confirm the order so they get their place.
+
+Order: {{ order_number }}
+Amount: {{ amount }}
+Course: {{ course_title }}
+{% if cohort_name %}
+Group: {{ cohort_name }}
+{% endif %}
+{% for x in contents %}
+- {{ x.course_title }}{% if x.cohort_name %} ({{ x.cohort_name }}){% endif %}
+
+{% endfor %}
+
+Orders: {{ link }}

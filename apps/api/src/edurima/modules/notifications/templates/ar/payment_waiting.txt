@@ -1,0 +1,14 @@
+أرسل أحد الطلاب تحويل إنستاباي. راجعه في تطبيق البنك ثم أكّد الطلب ليحصل الطالب على مكانه.
+
+رقم الطلب: {{ order_number }}
+المبلغ: {{ amount }}
+الدورة: {{ course_title }}
+{% if cohort_name %}
+المجموعة: {{ cohort_name }}
+{% endif %}
+{% for x in contents %}
+- {{ x.course_title }}{% if x.cohort_name %} ({{ x.cohort_name }}){% endif %}
+
+{% endfor %}
+
+الطلبات: {{ link }}

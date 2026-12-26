@@ -114,8 +114,8 @@ def check_settings(settings: Settings) -> list[Finding]:
         ),
         expect(
             bool(settings.team_email),
-            "team requests go to our inbox",
-            "TEAM_EMAIL is not set: team requests are only in the admin panel",
+            "payments to confirm and requests go to our inbox",
+            "TEAM_EMAIL is not set: nobody hears about payments to confirm or requests",
             otherwise="warn",
         ),
     ]
