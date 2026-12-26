@@ -19,7 +19,8 @@ Group starts: {{ cohort_starts }}
 
 Pay with InstaPay in 3 steps:
 
-1. Send to: {{ pay_to }}
+1. Send to: {{ pay_to }}{% if holder %} (your bank app shows the name {{ holder }}){% endif %}
+
 2. The exact amount: {{ amount }}
 3. Write this code in the transfer note, so we know the transfer is yours: {{ reference_code }}
 

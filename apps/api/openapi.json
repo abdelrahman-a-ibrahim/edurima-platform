@@ -14773,6 +14773,91 @@
         "title": "TokenIn",
         "type": "object"
       },
+      "TransferSettingsIn": {
+        "description": "The address, the name behind it, and the times.",
+        "properties": {
+          "address": {
+            "maxLength": 100,
+            "pattern": "^\\s*[A-Za-z0-9][A-Za-z0-9._-]*@[A-Za-z0-9]{2,30}\\s*$",
+            "title": "Address",
+            "type": "string"
+          },
+          "hold_hours": {
+            "maximum": 168.0,
+            "minimum": 2.0,
+            "title": "Hold Hours",
+            "type": "integer"
+          },
+          "holder": {
+            "maxLength": 120,
+            "minLength": 2,
+            "title": "Holder",
+            "type": "string"
+          },
+          "reminder_hours": {
+            "maximum": 84.0,
+            "minimum": 0.0,
+            "title": "Reminder Hours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "address",
+          "holder",
+          "hold_hours",
+          "reminder_hours"
+        ],
+        "title": "TransferSettingsIn",
+        "type": "object"
+      },
+      "TransferSettingsOut": {
+        "description": "What counts now; ``address`` is null while nobody set it.",
+        "properties": {
+          "address": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Address"
+          },
+          "hold_hours": {
+            "title": "Hold Hours",
+            "type": "integer"
+          },
+          "holder": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Holder"
+          },
+          "open": {
+            "title": "Open",
+            "type": "boolean"
+          },
+          "reminder_hours": {
+            "title": "Reminder Hours",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "address",
+          "holder",
+          "hold_hours",
+          "reminder_hours",
+          "open"
+        ],
+        "title": "TransferSettingsOut",
+        "type": "object"
+      },
       "UnitBody": {
         "description": "One unit of the curriculum.",
         "properties": {
@@ -16071,7 +16156,8 @@
                     "project",
                     "sales",
                     "launch",
-                    "team_inbox"
+                    "team_inbox",
+                    "transfer_settings"
                   ],
                   "type": "string"
                 },
@@ -21711,6 +21797,68 @@
           }
         },
         "summary": "Set Team Inbox",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/transfer-settings": {
+      "get": {
+        "description": "How students pay by InstaPay now.",
+        "operationId": "read_transfer_settings_admin_transfer_settings_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Read Transfer Settings",
+        "tags": [
+          "admin"
+        ]
+      },
+      "put": {
+        "description": "Set or change it. Audited; every admin gets an email about another address or name.",
+        "operationId": "save_transfer_settings_admin_transfer_settings_put",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TransferSettingsIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TransferSettingsOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Save Transfer Settings",
         "tags": [
           "admin"
         ]

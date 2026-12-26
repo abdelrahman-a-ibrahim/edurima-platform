@@ -40,6 +40,7 @@ from edurima.core.queue.models import Job, OutboxEvent
 from edurima.core.storage import create_storage
 from edurima.core.tenancy import reset_current_tenant, set_current_tenant
 from edurima.modules.auth.models import User
+from edurima.modules.billing.transfers import saved_rules
 from edurima.modules.cohorts.models import Cohort
 from edurima.modules.notifications.models import TeamInbox
 
@@ -94,12 +95,6 @@ def check_settings(settings: Settings) -> list[Finding]:
             "production mode",
             f"EDURIMA_ENV is {settings.edurima_env}",
             otherwise="warn",
-        ),
-        # The built-in address is an example, so production doesn't sell with it.
-        expect(
-            "instapay_handle" in settings.model_fields_set and settings.instapay_enabled,
-            f"students transfer to {settings.instapay_handle}",
-            "INSTAPAY_HANDLE is not set: production refuses InstaPay orders",
         ),
         expect(
             settings.paymob_enabled,
@@ -180,10 +175,16 @@ async def check_people_and_courses(sessions: Sessions) -> list[Finding]:
             or 0
         )
         inbox = await session.scalar(select(TeamInbox.id).limit(1))
+        transfers = await saved_rules(session)
     return [
         expect(bool(admins), f"{len(admins)} admin(s)", "no active admin account"),
         expect(all(admins), "every admin has two-step login", "an admin has no two-step login"),
         expect(on_sale > 0, f"{on_sale} group(s) on sale", "no coming group is open for booking"),
+        expect(
+            transfers is not None,
+            f"students transfer to {transfers.address if transfers else ''}",
+            "no InstaPay address in the admin settings: production refuses InstaPay orders",
+        ),
         expect(
             inbox is not None,
             "the team has an inbox",

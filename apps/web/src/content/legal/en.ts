@@ -48,7 +48,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         heading: "Buying a course",
         body: [
           "Prices are shown in Egyptian pounds (EGP) and US dollars (USD). The price you pay is the one shown at checkout, after any coupon.",
-          "Your seat is held while your payment is pending. For InstaPay transfers we hold it for 48 hours; if we can't confirm the payment in time the seat is released, and we'll still honour a payment that arrives later if a seat is free.",
+          "Your seat is held while your payment is pending. For InstaPay transfers we hold it until the time shown on your order; if we can't confirm the payment in time the seat is released, and we'll still honour a payment that arrives later if a seat is free.",
           "Your enrollment starts once we confirm the payment. Refunds follow our refund policy.",
         ],
       },

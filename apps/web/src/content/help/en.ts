@@ -19,7 +19,7 @@ export const helpEn: HelpTopic[] = [
         id: "pay",
         question: "How can I pay?",
         answer: [
-          "The checkout page shows every payment method that is open now. With InstaPay you transfer the exact amount from your bank or wallet app, write our code in the transfer note, and send us the transfer reference on your order's page. We hold your place for 48 hours while you do that, or until booking closes if that is sooner.",
+          "The checkout page shows every payment method that is open now. With InstaPay you transfer the exact amount from your bank or wallet app, write our code in the transfer note, and send us the transfer reference on your order's page. We hold your place while you do that; your order's page shows until when.",
         ],
       },
       {

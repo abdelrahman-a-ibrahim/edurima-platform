@@ -52,6 +52,7 @@ TARGET_TYPES = (
     "sales",
     "launch",
     "team_inbox",
+    "transfer_settings",
 )
 
 # Long texts (course descriptions) are cut to this many characters in the log:

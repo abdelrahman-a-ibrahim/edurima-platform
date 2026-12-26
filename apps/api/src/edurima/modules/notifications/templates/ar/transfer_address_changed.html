@@ -1,0 +1,10 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}يدفع الطلاب الآن إلى عنوان آخر{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>تغيّر عنوان إنستاباي الذي يحوّل إليه الطلاب. الحساب الذي غيّره: {{ changed_by or "أدمن المنصة" }}.</p>
+{{ facts([("العنوان السابق", old_address), ("العنوان الجديد", address), ("اسم صاحب الحساب", holder)]) }}
+<p><strong>لا تعرف شيئًا عن هذا التغيير؟</strong> صحّح العنوان فورًا، ثم غيّر كلمة مرورك. حتى تصحّحه تذهب أموال الطلاب إلى العنوان الجديد.</p>
+{{ button(link, "افتح الإعدادات") }}
+{% endblock %}

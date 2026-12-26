@@ -204,6 +204,10 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "This address now gets Edurima's team emails",
         "ar": "هذا العنوان يستقبل الآن رسائل فريق إديوريما",
     },
+    "transfer_address_changed": {
+        "en": "Students now pay to another InstaPay address",
+        "ar": "تغيّر عنوان إنستاباي الذي يدفع إليه الطلاب",
+    },
     "password_changed": {
         "en": "Your Edurima password was changed",
         "ar": "تم تغيير كلمة مرور حسابك على إديوريما",

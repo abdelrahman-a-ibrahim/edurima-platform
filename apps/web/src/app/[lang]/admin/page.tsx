@@ -18,6 +18,7 @@ import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import {
   getTeamInbox,
+  getTransferSettings,
   listCaptureReviews,
   listCohorts,
   listCommunityReports,
@@ -174,20 +175,35 @@ function Cards({
 
 /** Cards with their numbers (request-time data). */
 async function LiveCards({ locale, t }: { locale: Locale; t: Dictionary }) {
-  const [numbers, inbox] = await Promise.all([stats(locale, t), getTeamInbox()]);
+  const [numbers, inbox, transfers] = await Promise.all([
+    stats(locale, t),
+    getTeamInbox(),
+    getTransferSettings(),
+  ]);
   const missing = inbox.ok && !inbox.data.email;
-  const settings = inbox.ok ? (missing ? t.admin.settingsUnset : t.admin.settingsSet) : null;
+  const noAddress = transfers.ok && !transfers.data.address;
+  const settings =
+    inbox.ok && transfers.ok
+      ? missing || noAddress
+        ? t.admin.settingsUnset
+        : t.admin.settingsSet
+      : null;
+  const warnings = [
+    // Nobody can pay by InstaPay before this is set (#484).
+    noAddress && t.admin.transfersMissing,
+    // Payments wait unnoticed while the team has no address (#474).
+    missing && t.admin.inboxMissing,
+  ].filter((text) => text !== false);
   return (
     <>
-      {/* Payments wait unnoticed while the team has no address (#474). */}
-      {missing && (
-        <p className="border-sun bg-surface mt-6 rounded-2xl border-2 p-4 text-sm">
-          {t.admin.inboxMissing}{" "}
+      {warnings.map((text) => (
+        <p key={text} className="border-sun bg-surface mt-6 rounded-2xl border-2 p-4 text-sm">
+          {text}{" "}
           <Link href={`/${locale}/admin/settings`} className="text-accent font-semibold underline">
             {t.admin.inboxMissingLink}
           </Link>
         </p>
-      )}
+      ))}
       <Cards locale={locale} t={t} numbers={{ ...numbers, settings }} />
     </>
   );

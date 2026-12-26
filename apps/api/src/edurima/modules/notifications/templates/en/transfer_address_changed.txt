@@ -1,0 +1,13 @@
+Hi {{ name }},
+
+{{ changed_by or "An admin" }} changed where students send their InstaPay transfers.
+
+{% if old_address %}
+Before: {{ old_address }}
+{% endif %}
+Now: {{ address }}
+Account name: {{ holder }}
+
+You don't know about this change? Correct the address at once, then change your password. Until you do, students' money goes to the new address.
+
+{{ link }}

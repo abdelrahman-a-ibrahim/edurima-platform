@@ -186,6 +186,22 @@ class OrderRefund(IdMixin, TimestampMixin, TenantMixin, Base):
     idempotency_key: Mapped[str] = mapped_column(String(80))
 
 
+class TransferSettings(IdMixin, TimestampMixin, TenantMixin, Base):
+    """Where and how students pay by InstaPay (#484). One row per academy."""
+
+    __tablename__ = "transfer_settings"
+    __table_args__ = (
+        UniqueConstraint("tenant_id"),
+        CheckConstraint("hold_hours BETWEEN 2 AND 168", name="hold_hours"),
+        CheckConstraint("reminder_hours BETWEEN 0 AND hold_hours / 2", name="reminder_hours"),
+    )
+
+    address: Mapped[str] = mapped_column(String(100))
+    holder: Mapped[str] = mapped_column(String(120))
+    hold_hours: Mapped[int] = mapped_column(Integer)
+    reminder_hours: Mapped[int] = mapped_column(Integer)
+
+
 class Coupon(IdMixin, TimestampMixin, TenantMixin, Base):
     """A discount code, e.g. an early-bird pre-sale code."""
 

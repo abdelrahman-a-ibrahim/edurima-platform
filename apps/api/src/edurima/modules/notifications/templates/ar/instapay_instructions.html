@@ -11,6 +11,7 @@
   <tr><td style="padding:16px 20px;">
     <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">1. حوّل إلى</p>
     <p style="margin:0 0 14px;font-size:18px;font-weight:700;" dir="ltr" align="right">{{ pay_to }}</p>
+    {% if holder %}<p style="margin:-10px 0 14px;font-size:13px;">سيظهر هذا الاسم في تطبيق البنك: <strong>{{ holder }}</strong></p>{% endif %}
     <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">2. المبلغ المطلوب</p>
     <p style="margin:0 0 14px;font-size:18px;font-weight:700;">{{ amount }}</p>
     <p style="margin:0 0 4px;color:#5b6b80;font-size:13px;">3. اكتب هذا الكود في ملاحظة التحويل، لنعرف أن التحويل منك</p>

@@ -70,6 +70,7 @@ async def admin_audit_log(
         "sales",
         "launch",
         "team_inbox",
+        "transfer_settings",
     ]
     | None = None,
     target_id: UUID | None = None,

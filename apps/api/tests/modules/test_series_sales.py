@@ -322,6 +322,7 @@ def test_emails_list_the_courses(locale: str, template: str) -> None:
         "timezone": "Cairo",
         "schedule": [],
         "pay_to": "a@instapay",
+        "holder": "",
         "reference_code": "R1",
         "hold_until": "tomorrow",
     }

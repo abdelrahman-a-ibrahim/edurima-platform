@@ -28,9 +28,18 @@ from edurima.modules.auth.deps import (
     require_role,
 )
 from edurima.modules.auth.service import UserContact, get_user_contact, get_user_contacts
-from edurima.modules.billing import coupons_admin, items, proofs, refunds, service, students
+from edurima.modules.billing import (
+    coupons_admin,
+    items,
+    proofs,
+    refunds,
+    service,
+    students,
+    transfers,
+)
 from edurima.modules.billing.models import ORDER_STATUSES, Coupon, Order, OrderRefund
 from edurima.modules.billing.pricing import quote
+from edurima.modules.billing.providers.instapay import instructions
 from edurima.modules.billing.schemas import (
     AdminCouponIn,
     AdminCouponOut,
@@ -63,19 +72,18 @@ log = get_logger(__name__)
 AdminUser = Annotated[Principal, Depends(require_role("admin"))]
 
 
-def _payment(order: Order, settings: Settings) -> PaymentOut | None:
+async def _payment(session: AsyncSession, order: Order, settings: Settings) -> PaymentOut | None:
     """Rebuild payment instructions for a pending order (works for retries too)."""
     if order.status != "pending":
         return None
     if order.provider == "instapay":
         return PaymentOut(
-            instructions={
-                "method": "instapay",
-                "pay_to": settings.instapay_handle,
-                "amount_minor": order.amount_minor,
-                "currency": order.currency,
-                "reference_code": order.provider_ref,
-            }
+            instructions=instructions(
+                await transfers.get_rules(session, settings),
+                amount_minor=order.amount_minor,
+                currency=order.currency,
+                code=order.provider_ref,
+            )
         )
     return None
 
@@ -116,7 +124,7 @@ async def _order_out(session: AsyncSession, order: Order, settings: Settings) ->
             for r in given_back
             if r.amount_minor
         ],
-        payment=_payment(order, settings),
+        payment=await _payment(session, order, settings),
         item=await _item_out(session, order),
         student_name=await service.student_name(session, order),
     )

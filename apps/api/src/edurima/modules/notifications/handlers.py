@@ -416,6 +416,8 @@ async def send_instapay_instructions(ctx: JobContext, payload: dict[str, Any]) -
             "name": payload["name"],
             **_group(payload, locale),
             "pay_to": payload["pay_to"],
+            # Missing in emails queued before #484.
+            "holder": payload.get("holder", ""),
             "amount": format_money(payload["amount_minor"], payload["currency"], locale),
             "reference_code": payload["reference_code"],
             "order_number": payload["order_number"],
@@ -700,6 +702,16 @@ async def send_team_inbox_set(ctx: JobContext, payload: dict[str, Any]) -> None:
     """First email to the address an admin typed: it works, and what will come (#474)."""
     link = f"{get_settings().web_base_url}/{payload['locale']}/admin/settings"
     await _send("team_inbox_set", payload, {"link": link})
+
+
+@job_handler("notifications.send_transfer_address_changed")
+async def send_transfer_address_changed(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell an admin that students now send their money elsewhere (enqueued by billing, #484)."""
+    keys = ("name", "changed_by", "old_address", "address", "holder")
+    link = f"{get_settings().web_base_url}/{payload['locale']}/admin/settings"
+    await _send(
+        "transfer_address_changed", payload, {**{k: payload[k] for k in keys}, "link": link}
+    )
 
 
 @job_handler("notifications.send_group_cancelled")

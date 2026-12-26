@@ -126,15 +126,9 @@ class Settings(BaseSettings):
     google_redirect_uri: str = "http://localhost:8000/auth/google/callback"
 
     # --- Billing -----------------------------------------------------------------
-    # InstaPay address students transfer to (shown on the payment instructions).
-    # This default is an example: production sells nothing by InstaPay until it is set.
-    instapay_handle: str = "edurima@instapay"
-    # How long a pending order holds a seat. InstaPay needs time for a manual check.
-    instapay_hold_hours: int = 48
+    # How students pay by InstaPay is set in the admin panel (#484).
+    # How long an unpaid card order holds a seat.
     card_hold_minutes: int = 15
-    # Hours before an unpaid order expires when its payer gets one reminder (#445).
-    # Holds shorter than twice this get none. 0 turns reminders off.
-    order_reminder_hours: int = Field(default=12, ge=0)
     # Paymob, cards and wallets (#101): on when the keys and at least one
     # integration id are set. The test or live mode follows the keys.
     paymob_secret_key: SecretStr | None = None
@@ -277,17 +271,6 @@ class Settings(BaseSettings):
             and self.google_client_secret
             and self.google_client_secret.get_secret_value()
         )
-
-    @property
-    def instapay_enabled(self) -> bool:
-        """True when students can pay by InstaPay.
-
-        In production the address must be set on purpose: with the example one,
-        students would transfer real money to somebody else.
-        """
-        if self.is_production and "instapay_handle" not in self.model_fields_set:
-            return False
-        return bool(self.instapay_handle.strip())
 
     @property
     def paymob_enabled(self) -> bool:

@@ -1,0 +1,10 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}Students now pay to another address{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>{{ changed_by or "An admin" }} changed where students send their InstaPay transfers.</p>
+{{ facts([("Before", old_address), ("Now", address), ("Account name", holder)]) }}
+<p><strong>You don't know about this change?</strong> Correct the address at once, then change your password. Until you do, students' money goes to the new address.</p>
+{{ button(link, "Open the settings") }}
+{% endblock %}
