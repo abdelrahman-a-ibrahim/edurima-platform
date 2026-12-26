@@ -355,6 +355,13 @@ async function Dashboard({ locale }: { locale: Locale }) {
             </div>
             <JoinButton session={next.session} locale={locale} t={t} big />
           </div>
+          {/* A plain link: only a full page load allows the camera there (#467). */}
+          <a
+            href={`/${locale}/device-check`}
+            className="mt-4 inline-block text-sm font-semibold underline underline-offset-4"
+          >
+            {t.deviceCheck.link}
+          </a>
         </section>
       ) : (
         cohorts.length > 0 && <p className="text-ink-muted">{t.learning.noNext}</p>

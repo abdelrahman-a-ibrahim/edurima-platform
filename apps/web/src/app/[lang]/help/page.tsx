@@ -26,6 +26,7 @@ export async function generateMetadata({ params }: PageProps<"/[lang]/help">): P
 
 /** One question; a link to its anchor opens it (<OpenLinked>). */
 function Question({ item, locale }: { item: HelpItem; locale: Locale }) {
+  const Target = item.link && (item.link.fullLoad ? "a" : Link);
   return (
     <details
       id={item.id}
@@ -39,14 +40,14 @@ function Question({ item, locale }: { item: HelpItem; locale: Locale }) {
         {item.answer.map((paragraph) => (
           <p key={paragraph}>{paragraph}</p>
         ))}
-        {item.link && (
-          <Link
+        {Target && item.link && (
+          <Target
             href={`/${locale}${item.link.href}`}
             className="text-accent inline-flex items-center gap-1.5 font-semibold"
           >
             {item.link.label}
             <ArrowForwardIcon width={16} height={16} />
-          </Link>
+          </Target>
         )}
       </div>
     </details>

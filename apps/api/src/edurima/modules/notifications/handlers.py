@@ -204,6 +204,8 @@ async def send_session_reminder(ctx: JobContext, payload: dict[str, Any]) -> Non
         "name": payload["name"],
         "session_title": payload["session_title"],
         "link": payload["link"],
+        # Sound, microphone, camera and connection, before the first minutes are lost (#467).
+        "check_link": f"{get_settings().web_base_url}/{locale}/device-check",
         **_group(payload, locale),
         "starts_local": format_when(starts_at, payload["timezone"], locale),
         # Real distance to the start at sending time ("in 1 hour", "tomorrow").

@@ -12,3 +12,5 @@ Group starts: {{ cohort_starts }}
 Open My learning: {{ link }}
 
 The join button appears 15 minutes before the start.
+
+New here? Try your sound, microphone and camera: {{ check_link }}

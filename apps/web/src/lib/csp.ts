@@ -73,18 +73,26 @@ export function buildCsp({
 }
 
 /**
- * Permissions-Policy for pages: camera, microphone and screen sharing only for
- * the Jitsi live room. Set by the proxy on every page, not in next.config:
- * next.config headers are fixed at build time, and the Jitsi host differs per
- * environment (#58). It only matters for documents, so assets don't need it.
+ * Permissions-Policy of a page, by the section after the language in its path.
+ *
+ * Camera and microphone are for the lecture ("live"), where they also go to the
+ * Jitsi frame, and for the device check (#467); every other page has neither. The
+ * browser keeps the policy of the document it loaded, so links to these two pages
+ * must be plain `<a>` links: a client-side navigation would stay without them.
+ *
+ * Set by the proxy, not in next.config: next.config headers are fixed at build
+ * time, and the Jitsi host differs per environment (#58). It only matters for
+ * documents, so assets don't need it.
  */
-export function permissionsPolicy(jitsiDomain: string): string {
+export function permissionsPolicy(jitsiDomain: string, section: string): string {
   const jitsi = `"https://${jitsiDomain}"`;
+  const lecture = `(self ${jitsi})`;
+  const devices = section === "live" ? lecture : section === "device-check" ? "(self)" : "()";
   return [
-    `camera=(self ${jitsi})`,
-    `microphone=(self ${jitsi})`,
-    `display-capture=(self ${jitsi})`,
-    `fullscreen=(self ${jitsi})`,
+    `camera=${devices}`,
+    `microphone=${devices}`,
+    `display-capture=${section === "live" ? lecture : "()"}`,
+    `fullscreen=${lecture}`,
     "geolocation=()",
     "payment=()",
     "usb=()",

@@ -47,6 +47,7 @@ CONTEXTS: dict[str, dict[str, object]] = {
         "starts_local": "Sun 24 Jan 2027, 20:00 Cairo time (GMT+2)",
         "time_left": "in 1 hour",
         "day": "tomorrow",
+        "check_link": "https://x/check",
         "link": "https://x/y",
     },
     "payment_receipt": {
@@ -418,6 +419,8 @@ async def test_reminder_shows_a_written_date_in_each_language(
 
     en, ar = mailer.sent
     assert "Sun 24 Jan 2027, 20:00 Cairo time (GMT+2)" in en.text
+    # Where to try the microphone first, in the reader's language (#467).
+    assert "/en/device-check" in en.text and "/ar/device-check" in ar.html
     # The lecture, course and group (with its start date) are all named.
     assert "Why Kubernetes" in en.subject and "Course: Kubernetes" in en.text
     assert "بداية المجموعة: الأحد 24 يناير 2027" in ar.text

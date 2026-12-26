@@ -6,5 +6,6 @@
 <p>Your live lecture <strong>{{ session_title }}</strong> starts {{ time_left }}.</p>
 {{ facts([("When", starts_local), ("Course", course_title), ("Group", cohort_name), ("Group starts", cohort_starts)]) }}
 {{ button(link, "Join from My learning") }}
+<p>New here? <a href="{{ check_link }}" style="color:#0956ff;">Try your sound, microphone and camera</a>.</p>
 <p style="font-size:13px;color:#5b6b80;">The join button appears 15 minutes before the start.</p>
 {% endblock %}

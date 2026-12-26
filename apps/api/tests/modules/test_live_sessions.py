@@ -225,6 +225,9 @@ def test_reminder_templates_render(locale: str, kind: str) -> None:
         "time_left": "in 1 hour",
         "day": "tomorrow",
         "link": "https://www.edurima.com/ar/dashboard",
+        "check_link": "https://www.edurima.com/ar/device-check",
     }
     subject, html, text = render(f"session_reminder_{kind}", locale, ctx)
     assert "2027-01-24 20:00" in html and "dashboard" in text and subject
+    # Where a new student tries their sound and camera (#467).
+    assert "device-check" in html and "device-check" in text
