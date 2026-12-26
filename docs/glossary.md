@@ -16,6 +16,14 @@ The value in the first column of the table is `courses.kind` in the database (`m
 
 **Edurima NextGen** (إديوريما للناشئين, `nextgen` in the web app, `young` in the API): programming and AI courses for ages 9 to 17. Never write "kids" or "أطفال": teenagers use it too. **Secondary school track** (مسار الثانوية): the part of it that supports the Egyptian school subject; never call it official.
 
+## People who run things
+
+| Term (code) | English | Arabic | Meaning |
+|---|---|---|---|
+| admin | Admin | أدمن | Runs the platform. Never «مدير» or «مشرف». Their pages are «لوحة الإدارة». |
+| manager | Manager | مدير | Runs a school's, university's or company's classes on the platform. |
+| instructor | Instructor | مدرّب | Teaches groups of Edurima. |
+
 ## Running a product
 
 | Term (code) | English | Arabic | Meaning |
