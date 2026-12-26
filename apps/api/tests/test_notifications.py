@@ -147,6 +147,17 @@ CONTEXTS["organisation_invitation"] = {
     "until": "Sun 24 Jan 2027",
     "link": "https://x/y",
 }
+CONTEXTS["instructor_invitation"] = {
+    "email": "mona@example.com",
+    "until": "Sun 24 Jan 2027",
+    "link": "https://x/y",
+}
+CONTEXTS["instructor_welcome"] = {"name": "Mona", "applied": True, "link": "https://x/y"}
+CONTEXTS["instructor_refused"] = {
+    "name": "Mona",
+    "lines": ["We have enough teachers for this topic.", "Try again in spring."],
+    "link": "https://x/y",
+}
 CONTEXTS["own_email"] = CONTEXTS["verify_email"]
 CONTEXTS["new_email"] = CONTEXTS["verify_email"]
 CONTEXTS["email_change_asked"] = {

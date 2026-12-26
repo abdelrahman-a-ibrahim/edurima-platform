@@ -335,6 +335,8 @@ export const AUDIT_TARGETS = [
   "community_space",
   "community_post",
   "instructor_profile",
+  "instructor_application",
+  "instructor_invitation",
   "community_comment",
   "exercise",
   "game",

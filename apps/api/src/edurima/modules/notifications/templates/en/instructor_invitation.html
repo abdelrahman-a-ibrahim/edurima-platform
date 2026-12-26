@@ -1,0 +1,10 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}Teach with us{% endblock %}
+{% block content %}
+<p>Hi,</p>
+<p>The Edurima team invites you to teach on the platform.</p>
+<p>Open the invitation with an account that uses this email: {{ email }}. If you have no account, create one with the same email. The invitation then waits for you on the My learning page.</p>
+{{ button(link, "Open the invitation") }}
+<p style="font-size:13px;color:#5b6b80;">The invitation works until {{ until }}. If you didn't expect it, ignore this email.</p>
+{% endblock %}

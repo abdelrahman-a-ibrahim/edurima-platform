@@ -1,9 +1,15 @@
-/** From the first message to the lessons, the same for every organisation (#380). */
+/** From the first message to the lessons, the same for every organisation (#380); also the way to teach (#476). */
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { formatNumber } from "@/lib/format";
 
-export function Steps({ locale, t }: { locale: Locale; t: Dictionary["institutions"] }) {
+export function Steps({
+  locale,
+  t,
+}: {
+  locale: Locale;
+  t: Pick<Dictionary["institutions"], "stepsTitle" | "steps">;
+}) {
   return (
     <section className="border-stroke bg-surface-2/60 border-y">
       <div className="mx-auto w-full max-w-6xl px-4 py-14">

@@ -18,6 +18,7 @@ export const STATIC_PATHS = [
   "/institutions",
   ...AUDIENCES.map((a) => `/institutions/${a.slug}`),
   "/institutions/curriculum",
+  "/teach-with-us",
   "/help",
   "/signup",
   "/login",

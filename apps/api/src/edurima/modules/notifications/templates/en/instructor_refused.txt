@@ -1,0 +1,12 @@
+Hi {{ name }},
+
+Thank you for asking to teach at Edurima. We read your application, and we can't accept it now.
+
+The reason:
+
+{% for line in lines %}{{ line }}
+{% endfor %}
+
+Your account and your courses stay as they are. If something changes, you can apply again.
+
+{{ link }}

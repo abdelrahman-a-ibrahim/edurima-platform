@@ -5,9 +5,9 @@ from typing import Annotated, Literal
 from urllib.parse import urlsplit
 from uuid import UUID
 
-from pydantic import BaseModel, Field, StringConstraints, model_validator
+from pydantic import BaseModel, EmailStr, Field, StringConstraints, model_validator
 
-from edurima.modules.instructors.models import PhotoStatus
+from edurima.modules.instructors.models import ApplicationStatus, PhotoStatus
 
 Name = Annotated[
     str,
@@ -149,3 +149,101 @@ class InstructorOut(InstructorCardOut):
     bio_ar: str
     links: list[Link]
     groups: list[TaughtOut]
+
+
+# --- Becoming an instructor (#476) --------------------------------------------------------
+class ApplicationIn(BaseModel):
+    """What somebody who wants to teach tells us. Plain text."""
+
+    topic: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=3, max_length=200, pattern=r"^[^\x00-\x1f]+$"
+        ),
+    ]
+    about: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=20, max_length=2000, pattern=r"^[^\x00]+$"
+        ),
+    ]
+    # LinkedIn, GitHub, a video: whatever shows their work.
+    link: (
+        Annotated[
+            str,
+            StringConstraints(
+                strip_whitespace=True, max_length=300, pattern=r"^https://[^\s\x00-\x1f\\@]+$"
+            ),
+        ]
+        | None
+    ) = None
+
+
+class ApplicationOut(BaseModel):
+    """An application, for the person who wrote it."""
+
+    id: UUID
+    topic: str
+    about: str
+    link: str | None
+    status: ApplicationStatus
+    # Why it was refused; empty otherwise.
+    reason: str
+    created_at: datetime
+    decided_at: datetime | None
+
+
+class OpenInvitationOut(BaseModel):
+    """An open invitation to the caller's own address."""
+
+    id: UUID
+    expires_at: datetime
+
+
+class JoiningOut(BaseModel):
+    """Where the caller stands on the way to teaching."""
+
+    application: ApplicationOut | None
+    invitation: OpenInvitationOut | None
+    # Why this account can't teach (a key of ``auth.people.WHY_NOT``); null if it can.
+    blocked: (
+        Literal["not_own_account", "unconfirmed_account", "has_children", "already_staff"] | None
+    )
+
+
+class AdminApplicationOut(ApplicationOut):
+    """An application, for admins, with whose it is."""
+
+    user_id: UUID
+    full_name: str
+    email: str
+
+
+class RejectIn(BaseModel):
+    """The reason goes to the applicant as it is written."""
+
+    reason: Annotated[
+        str,
+        StringConstraints(
+            strip_whitespace=True, min_length=3, max_length=1000, pattern=r"^[^\x00]+$"
+        ),
+    ]
+
+
+class TeachingInviteIn(BaseModel):
+    """Who to invite, and the language of the email."""
+
+    email: Annotated[EmailStr, Field(max_length=254)]
+    locale: Literal["en", "ar"]
+
+
+class TeachingInvitationOut(BaseModel):
+    """An invitation, for admins."""
+
+    id: UUID
+    email: str
+    locale: str
+    expires_at: datetime
+    accepted_at: datetime | None
+    # Their account, once they accepted.
+    user_id: UUID | None

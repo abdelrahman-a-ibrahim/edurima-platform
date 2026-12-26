@@ -74,7 +74,8 @@
     "legal": "Legal",
     "socialLabel": "{name} (opens in a new tab)",
     "cookies": "Cookies",
-    "young": "Ages 9 to 17"
+    "young": "Ages 9 to 17",
+    "teach": "Teach with us"
   },
   "errors": {
     "generic": "Something went wrong. Please try again.",
@@ -214,7 +215,10 @@
     "conflict_group_over": "This group is completed, so it can't be cancelled.",
     "conflict_lecture_live": "A lecture is running now. End it first.",
     "conflict_profile_changed": "The profile changed since you opened this page. Read it again.",
-    "conflict_photo_checking": "The photo is still being checked. Try again in a moment."
+    "conflict_photo_checking": "The photo is still being checked. Try again in a moment.",
+    "conflict_application_waiting": "You already sent an application. Take it back first if you want to change it.",
+    "conflict_application_decided": "This application was already decided. Refresh the page.",
+    "conflict_already_staff": "This account is an instructor or admin already."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -700,8 +704,8 @@
     "reviews": "Reviews",
     "reviewsBody": "Publish what students say about a course, or hide what breaks the rules.",
     "reviewsStat": "To read: {n}",
-    "instructorProfiles": "Instructor profiles",
-    "instructorProfilesBody": "Read and publish what instructors write about themselves."
+    "instructors": "Instructors",
+    "instructorsBody": "Read applications, invite people to teach, and publish their profiles."
   },
   "adminOrders": {
     "title": "Orders",
@@ -1161,7 +1165,10 @@
     "emailHint": "When you save, we send an email there. If it doesn't arrive, check the address and the spam folder.",
     "emailWrong": "This doesn't look like an email address that works. Check it.",
     "language": "Language of the emails",
-    "languages": { "ar": "العربية", "en": "English" },
+    "languages": {
+      "ar": "العربية",
+      "en": "English"
+    },
     "save": "Save and send a test email",
     "saved": "Saved. We sent an email to {email}.",
     "remove": "Stop these emails",
@@ -1208,7 +1215,9 @@
       "homework": "Homework",
       "review": "Reviews",
       "instructor_profile": "Instructor profile",
-      "team_inbox": "Settings"
+      "team_inbox": "Settings",
+      "instructor_application": "Application to teach",
+      "instructor_invitation": "Invitation to teach"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -1296,7 +1305,11 @@
       "team_inbox_set": "Set the team's email address",
       "team_inbox_remove": "Removed the team's email address",
       "instructor_profile_publish": "Published an instructor's profile",
-      "instructor_profile_take_down": "Took down an instructor's profile"
+      "instructor_profile_take_down": "Took down an instructor's profile",
+      "instructor_application_approve": "Approved an application to teach",
+      "instructor_application_reject": "Rejected an application to teach",
+      "instructor_invitation_send": "Sent an invitation to teach",
+      "instructor_invitation_cancel": "Took back an invitation to teach"
     },
     "emptyValue": "(empty)"
   },
@@ -3182,8 +3195,8 @@
     "photoRejected": "This photo can't be used. Choose another file."
   },
   "adminInstructors": {
-    "title": "Instructor profiles",
-    "body": "Read what an instructor wrote about themselves in both languages, then publish it. Only published text and photos are public.",
+    "title": "Instructors",
+    "body": "Somebody becomes an instructor in one of two ways: you invite them, or they apply and you decide.",
     "empty": "No instructor has written a profile yet.",
     "unavailable": "The profiles can't be loaded now. Refresh the page.",
     "waiting": "Waits to be read. Not public.",
@@ -3195,7 +3208,47 @@
     "photoRejected": "The new photo was refused by the check.",
     "publish": "Publish this version",
     "refuse": "Don't publish",
-    "takeDown": "Take off the site"
+    "takeDown": "Take off the site",
+    "jump": "On this page",
+    "applicationsTitle": "Applications",
+    "applicationsBody": "People apply on the page “{page}”. Approve, or reject with a reason. Either way they get an email at once.",
+    "noApplications": "No application is waiting.",
+    "applicationsUnavailable": "The applications can't be loaded now. Refresh the page.",
+    "wants": "Wants to teach",
+    "aboutThem": "About them",
+    "theirLink": "Link",
+    "sentOn": "Sent on {date}",
+    "approve": "Approve",
+    "approveConfirm": "{name} becomes an instructor and gets a congratulations email with the next steps.",
+    "approveYes": "Yes, approve",
+    "reject": "Reject",
+    "reason": "The reason",
+    "reasonHint": "{name} reads it by email, exactly as you write it.",
+    "rejectYes": "Reject and send the reason",
+    "cancel": "Cancel",
+    "decidedTitle": "Decided before ({n})",
+    "decidedApproved": "Approved on {date}",
+    "decidedRejected": "Rejected on {date}",
+    "invitationsTitle": "Invite somebody",
+    "invitationsBody": "Write their email. They accept with an account that uses the same address, then they are an instructor.",
+    "invitationsUnavailable": "The invitations can't be loaded now. Refresh the page.",
+    "email": "Their email",
+    "language": "Language of the email",
+    "languages": {
+      "ar": "العربية",
+      "en": "English"
+    },
+    "invite": "Send the invitation",
+    "invited": "We sent an invitation to {email}. It is open until {date}.",
+    "emailWrong": "This doesn't look like an email address that works. Check it.",
+    "openInvitations": "Waiting for an answer",
+    "until": "Open until {date}",
+    "sendAgain": "Send again",
+    "takeBack": "Take back",
+    "accepted": "Accepted on {date}",
+    "acceptedInvitations": "Accepted",
+    "profilesTitle": "Public profiles",
+    "profilesBody": "Read what an instructor wrote about themselves in both languages, then publish it. Only published text and photos are public."
   },
   "deviceCheck": {
     "title": "Check your devices",
@@ -3244,5 +3297,73 @@
     },
     "still": "Something still doesn't work?",
     "ask": "Write to us"
+  },
+  "teach": {
+    "title": "Teach with us",
+    "metaBody": "Apply to teach AI, cloud, DevOps or infrastructure at Edurima, or open your invitation.",
+    "heroTitle": "Teach what you do every day",
+    "heroBody": "Edurima looks for people who do the work themselves and explain it well. Tell us what you want to teach. Our team reads every application and answers by email.",
+    "stepsTitle": "How it works",
+    "steps": [
+      {
+        "title": "Tell us about you",
+        "body": "What you want to teach, and what you did in that field."
+      },
+      {
+        "title": "We read it",
+        "body": "A person on our team reads every application."
+      },
+      {
+        "title": "You get the answer",
+        "body": "By email. If we say no, we tell you why."
+      },
+      {
+        "title": "Write your profile",
+        "body": "Then our team adds you to the group you will teach."
+      }
+    ],
+    "unavailable": "This part can't load now. Try again in a moment.",
+    "loginTitle": "Log in to apply or to open your invitation",
+    "loginBody": "No account yet? Create one and confirm your email, then come back to this page.",
+    "login": "Log in",
+    "signup": "Create an account",
+    "formTitle": "Your application",
+    "topic": "What do you want to teach?",
+    "topicHint": "For example: Kubernetes for beginners.",
+    "about": "About you",
+    "aboutHint": "Your work, your experience with teaching, and why this topic. At least 20 characters.",
+    "link": "A link that shows your work (optional)",
+    "linkHint": "LinkedIn, GitHub or a video. Start with https://.",
+    "send": "Send the application",
+    "checkFields": "Something isn't right. Write the topic, at least 20 characters about you, and a full link that starts with https://.",
+    "waitingTitle": "We are reading your application",
+    "waitingBody": "You sent it on {date}. The answer comes to {email}.",
+    "withdraw": "Take it back",
+    "withdrawConfirm": "Take your application back? Its text is deleted.",
+    "withdrawYes": "Yes, take it back",
+    "keep": "Keep it",
+    "refusedTitle": "We couldn't accept your application",
+    "refusedReason": "The reason:",
+    "refusedBody": "If something changed, you can apply again.",
+    "again": "Apply again",
+    "invitedTitle": "Our team invites you to teach",
+    "invitedBody": "The invitation is open until {date}. When you accept, we sign you out everywhere. You then log in again and set up two-step sign-in.",
+    "accept": "Accept the invitation",
+    "decline": "No, thank you",
+    "declineConfirm": "Say no to this invitation?",
+    "declineYes": "Yes, say no",
+    "acceptedTitle": "Congratulations! You're now an instructor",
+    "acceptedBody": "Log in again, set up two-step sign-in, then write your profile. We sent you these steps by email.",
+    "acceptedNext": "Log in and write my profile",
+    "staffTitle": "You are on the team already",
+    "staffBody": "Your groups and your public profile are on the teaching pages.",
+    "staffLink": "Open my groups",
+    "blockedTitle": "This account can't teach",
+    "blocked": {
+      "not_own_account": "It belongs to a child or a school's student. An instructor needs an account of their own.",
+      "unconfirmed_account": "Confirm its email first.",
+      "has_children": "It answers for a child. An instructor needs a separate account with another email."
+    },
+    "noticeBody": "Open the invitation and answer it."
   }
 }

@@ -973,6 +973,110 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/instructor-applications": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Applications
+         * @description Applications to teach, those that wait first. Admin only.
+         */
+        get: operations["admin_applications_admin_instructor_applications_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/instructor-applications/{application_id}/approve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Approve Application
+         * @description Make the applicant an instructor; they get an email. Audited.
+         */
+        post: operations["approve_application_admin_instructor_applications__application_id__approve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/instructor-applications/{application_id}/reject": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Reject Application
+         * @description Refuse the application; the applicant gets the reason by email. Audited.
+         */
+        post: operations["reject_application_admin_instructor_applications__application_id__reject_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/instructor-invitations": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Invitations
+         * @description Open invitations, then accepted ones. Admin only.
+         */
+        get: operations["admin_invitations_admin_instructor_invitations_get"];
+        put?: never;
+        /**
+         * Send Invitation
+         * @description Invite an address to teach, or send its invitation again. Audited.
+         */
+        post: operations["send_invitation_admin_instructor_invitations_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/instructor-invitations/{invitation_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Cancel Invitation
+         * @description Take an invitation back. Audited.
+         */
+        delete: operations["cancel_invitation_admin_instructor_invitations__invitation_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/instructor-profiles": {
         parameters: {
             query?: never;
@@ -4751,6 +4855,74 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/me/instructor-application": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Application
+         * @description Your application, your invitation, and whether your account can teach.
+         */
+        get: operations["my_application_me_instructor_application_get"];
+        put?: never;
+        /**
+         * Send Application
+         * @description Apply to teach. An admin reads it, and the answer comes by email.
+         */
+        post: operations["send_application_me_instructor_application_post"];
+        /**
+         * Withdraw Application
+         * @description Take back an application that still waits.
+         */
+        delete: operations["withdraw_application_me_instructor_application_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/instructor-invitation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Decline Invitation
+         * @description Say no to the invitation.
+         */
+        delete: operations["decline_invitation_me_instructor_invitation_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/instructor-invitation/accept": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Accept Invitation
+         * @description Accept the invitation to your address. Every session of the account ends.
+         */
+        post: operations["accept_invitation_me_instructor_invitation_accept_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/me/invitations": {
         parameters: {
             query?: never;
@@ -5526,6 +5698,46 @@ export interface components {
         AccountDeleteIn: {
             /** Password */
             password: string;
+        };
+        /**
+         * AdminApplicationOut
+         * @description An application, for admins, with whose it is.
+         */
+        AdminApplicationOut: {
+            /** About */
+            about: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /** Email */
+            email: string;
+            /** Full Name */
+            full_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Link */
+            link: string | null;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "approved" | "rejected";
+            /** Topic */
+            topic: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /**
          * AdminAttendanceOut
@@ -7165,6 +7377,49 @@ export interface components {
         AlertOut: {
             /** On */
             on: boolean;
+        };
+        /**
+         * ApplicationIn
+         * @description What somebody who wants to teach tells us. Plain text.
+         */
+        ApplicationIn: {
+            /** About */
+            about: string;
+            /** Link */
+            link?: string | null;
+            /** Topic */
+            topic: string;
+        };
+        /**
+         * ApplicationOut
+         * @description An application, for the person who wrote it.
+         */
+        ApplicationOut: {
+            /** About */
+            about: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Decided At */
+            decided_at: string | null;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Link */
+            link: string | null;
+            /** Reason */
+            reason: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "waiting" | "approved" | "rejected";
+            /** Topic */
+            topic: string;
         };
         /**
          * AskGuardianIn
@@ -8963,6 +9218,16 @@ export interface components {
             young: boolean;
         };
         /**
+         * JoiningOut
+         * @description Where the caller stands on the way to teaching.
+         */
+        JoiningOut: {
+            application: components["schemas"]["ApplicationOut"] | null;
+            /** Blocked */
+            blocked: ("not_own_account" | "unconfirmed_account" | "has_children" | "already_staff") | null;
+            invitation: components["schemas"]["OpenInvitationOut"] | null;
+        };
+        /**
          * LaunchAlertsOut
          * @description What the caller waits for.
          */
@@ -9970,6 +10235,22 @@ export interface components {
         NoticesReadIn: {
             /** Post Id */
             post_id?: string | null;
+        };
+        /**
+         * OpenInvitationOut
+         * @description An open invitation to the caller's own address.
+         */
+        OpenInvitationOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
         };
         /**
          * OptionOut
@@ -11192,6 +11473,14 @@ export interface components {
             status: string;
         };
         /**
+         * RejectIn
+         * @description The reason goes to the applicant as it is written.
+         */
+        RejectIn: {
+            /** Reason */
+            reason: string;
+        };
+        /**
          * ReportIn
          * @description Why the member thinks an admin should look.
          */
@@ -11953,6 +12242,46 @@ export interface components {
             starts_on: string;
         };
         /**
+         * TeachingInvitationOut
+         * @description An invitation, for admins.
+         */
+        TeachingInvitationOut: {
+            /** Accepted At */
+            accepted_at: string | null;
+            /** Email */
+            email: string;
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /** Locale */
+            locale: string;
+            /** User Id */
+            user_id: string | null;
+        };
+        /**
+         * TeachingInviteIn
+         * @description Who to invite, and the language of the email.
+         */
+        TeachingInviteIn: {
+            /**
+             * Email
+             * Format: email
+             */
+            email: string;
+            /**
+             * Locale
+             * @enum {string}
+             */
+            locale: "en" | "ar";
+        };
+        /**
          * TeamInboxIn
          * @description The address and the language of the emails.
          */
@@ -12653,7 +12982,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "instructor_profile" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch" | "team_inbox") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "instructor_profile" | "instructor_application" | "instructor_invitation" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch" | "team_inbox") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -14365,6 +14694,170 @@ export interface operations {
                 content: {
                     "text/html": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_applications_admin_instructor_applications_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminApplicationOut"][];
+                };
+            };
+        };
+    };
+    approve_application_admin_instructor_applications__application_id__approve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    reject_application_admin_instructor_applications__application_id__reject_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                application_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["RejectIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_invitations_admin_instructor_invitations_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingInvitationOut"][];
+                };
+            };
+        };
+    };
+    send_invitation_admin_instructor_invitations_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TeachingInviteIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TeachingInvitationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_invitation_admin_instructor_invitations__invitation_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                invitation_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -20830,6 +21323,113 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["MyHomeworkOut"][];
                 };
+            };
+        };
+    };
+    my_application_me_instructor_application_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["JoiningOut"];
+                };
+            };
+        };
+    };
+    send_application_me_instructor_application_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ApplicationIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ApplicationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    withdraw_application_me_instructor_application_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    decline_invitation_me_instructor_invitation_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+        };
+    };
+    accept_invitation_me_instructor_invitation_accept_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

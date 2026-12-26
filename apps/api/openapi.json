@@ -48,6 +48,93 @@
         "title": "AccountDeleteIn",
         "type": "object"
       },
+      "AdminApplicationOut": {
+        "description": "An application, for admins, with whose it is.",
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "full_name": {
+            "title": "Full Name",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "topic",
+          "about",
+          "link",
+          "status",
+          "reason",
+          "created_at",
+          "decided_at",
+          "user_id",
+          "full_name",
+          "email"
+        ],
+        "title": "AdminApplicationOut",
+        "type": "object"
+      },
       "AdminAttendanceOut": {
         "description": "One person in a lecture's attendance report (#176).\n\nEnrolled students are listed even when absent (``attended`` false, no\ntimes). Others who joined (staff, former students) have ``enrolled`` false.",
         "properties": {
@@ -3943,6 +4030,115 @@
         "title": "AlertOut",
         "type": "object"
       },
+      "ApplicationIn": {
+        "description": "What somebody who wants to teach tells us. Plain text.",
+        "properties": {
+          "about": {
+            "maxLength": 2000,
+            "minLength": 20,
+            "pattern": "^[^\\x00]+$",
+            "title": "About",
+            "type": "string"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "maxLength": 300,
+                "pattern": "^https://[^\\s\\x00-\\x1f\\\\@]+$",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "topic": {
+            "maxLength": 200,
+            "minLength": 3,
+            "pattern": "^[^\\x00-\\x1f]+$",
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "topic",
+          "about"
+        ],
+        "title": "ApplicationIn",
+        "type": "object"
+      },
+      "ApplicationOut": {
+        "description": "An application, for the person who wrote it.",
+        "properties": {
+          "about": {
+            "title": "About",
+            "type": "string"
+          },
+          "created_at": {
+            "format": "date-time",
+            "title": "Created At",
+            "type": "string"
+          },
+          "decided_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Decided At"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "link": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Link"
+          },
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "status": {
+            "enum": [
+              "waiting",
+              "approved",
+              "rejected"
+            ],
+            "title": "Status",
+            "type": "string"
+          },
+          "topic": {
+            "title": "Topic",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "topic",
+          "about",
+          "link",
+          "status",
+          "reason",
+          "created_at",
+          "decided_at"
+        ],
+        "title": "ApplicationOut",
+        "type": "object"
+      },
       "AskGuardianIn": {
         "description": "What the student would like: a place in a group, or a recorded course (#403).",
         "properties": {
@@ -7830,6 +8026,55 @@
         "title": "JoinOut",
         "type": "object"
       },
+      "JoiningOut": {
+        "description": "Where the caller stands on the way to teaching.",
+        "properties": {
+          "application": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/ApplicationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          },
+          "blocked": {
+            "anyOf": [
+              {
+                "enum": [
+                  "not_own_account",
+                  "unconfirmed_account",
+                  "has_children",
+                  "already_staff"
+                ],
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Blocked"
+          },
+          "invitation": {
+            "anyOf": [
+              {
+                "$ref": "#/components/schemas/OpenInvitationOut"
+              },
+              {
+                "type": "null"
+              }
+            ]
+          }
+        },
+        "required": [
+          "application",
+          "invitation",
+          "blocked"
+        ],
+        "title": "JoiningOut",
+        "type": "object"
+      },
       "LaunchAlertsOut": {
         "description": "What the caller waits for.",
         "properties": {
@@ -10054,6 +10299,27 @@
           }
         },
         "title": "NoticesReadIn",
+        "type": "object"
+      },
+      "OpenInvitationOut": {
+        "description": "An open invitation to the caller's own address.",
+        "properties": {
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "id",
+          "expires_at"
+        ],
+        "title": "OpenInvitationOut",
         "type": "object"
       },
       "OptionOut": {
@@ -12675,6 +12941,23 @@
         "title": "RefundResultOut",
         "type": "object"
       },
+      "RejectIn": {
+        "description": "The reason goes to the applicant as it is written.",
+        "properties": {
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 3,
+            "pattern": "^[^\\x00]+$",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "RejectIn",
+        "type": "object"
+      },
       "ReportIn": {
         "description": "Why the member thinks an admin should look.",
         "properties": {
@@ -14291,6 +14574,88 @@
         "title": "TaughtOut",
         "type": "object"
       },
+      "TeachingInvitationOut": {
+        "description": "An invitation, for admins.",
+        "properties": {
+          "accepted_at": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Accepted At"
+          },
+          "email": {
+            "title": "Email",
+            "type": "string"
+          },
+          "expires_at": {
+            "format": "date-time",
+            "title": "Expires At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "locale": {
+            "title": "Locale",
+            "type": "string"
+          },
+          "user_id": {
+            "anyOf": [
+              {
+                "format": "uuid",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "User Id"
+          }
+        },
+        "required": [
+          "id",
+          "email",
+          "locale",
+          "expires_at",
+          "accepted_at",
+          "user_id"
+        ],
+        "title": "TeachingInvitationOut",
+        "type": "object"
+      },
+      "TeachingInviteIn": {
+        "description": "Who to invite, and the language of the email.",
+        "properties": {
+          "email": {
+            "format": "email",
+            "maxLength": 254,
+            "title": "Email",
+            "type": "string"
+          },
+          "locale": {
+            "enum": [
+              "en",
+              "ar"
+            ],
+            "title": "Locale",
+            "type": "string"
+          }
+        },
+        "required": [
+          "email",
+          "locale"
+        ],
+        "title": "TeachingInviteIn",
+        "type": "object"
+      },
       "TeamInboxIn": {
         "description": "The address and the language of the emails.",
         "properties": {
@@ -15704,6 +16069,8 @@
                     "homework",
                     "review",
                     "instructor_profile",
+                    "instructor_application",
+                    "instructor_invitation",
                     "game",
                     "points",
                     "organisation",
@@ -18223,6 +18590,225 @@
         "summary": "Admin Play Game",
         "tags": [
           "games",
+          "admin"
+        ]
+      }
+    },
+    "/admin/instructor-applications": {
+      "get": {
+        "description": "Applications to teach, those that wait first. Admin only.",
+        "operationId": "admin_applications_admin_instructor_applications_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/AdminApplicationOut"
+                  },
+                  "title": "Response Admin Applications Admin Instructor Applications Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Applications",
+        "tags": [
+          "instructors",
+          "admin"
+        ]
+      }
+    },
+    "/admin/instructor-applications/{application_id}/approve": {
+      "post": {
+        "description": "Make the applicant an instructor; they get an email. Audited.",
+        "operationId": "approve_application_admin_instructor_applications__application_id__approve_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Approve Application",
+        "tags": [
+          "instructors",
+          "admin"
+        ]
+      }
+    },
+    "/admin/instructor-applications/{application_id}/reject": {
+      "post": {
+        "description": "Refuse the application; the applicant gets the reason by email. Audited.",
+        "operationId": "reject_application_admin_instructor_applications__application_id__reject_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "application_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Application Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/RejectIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Reject Application",
+        "tags": [
+          "instructors",
+          "admin"
+        ]
+      }
+    },
+    "/admin/instructor-invitations": {
+      "get": {
+        "description": "Open invitations, then accepted ones. Admin only.",
+        "operationId": "admin_invitations_admin_instructor_invitations_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/TeachingInvitationOut"
+                  },
+                  "title": "Response Admin Invitations Admin Instructor Invitations Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Admin Invitations",
+        "tags": [
+          "instructors",
+          "admin"
+        ]
+      },
+      "post": {
+        "description": "Invite an address to teach, or send its invitation again. Audited.",
+        "operationId": "send_invitation_admin_instructor_invitations_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/TeachingInviteIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TeachingInvitationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Invitation",
+        "tags": [
+          "instructors",
+          "admin"
+        ]
+      }
+    },
+    "/admin/instructor-invitations/{invitation_id}": {
+      "delete": {
+        "description": "Take an invitation back. Audited.",
+        "operationId": "cancel_invitation_admin_instructor_invitations__invitation_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "invitation_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Invitation Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Invitation",
+        "tags": [
+          "instructors",
           "admin"
         ]
       }
@@ -27644,6 +28230,111 @@
         "summary": "My Homework",
         "tags": [
           "homework"
+        ]
+      }
+    },
+    "/me/instructor-application": {
+      "delete": {
+        "description": "Take back an application that still waits.",
+        "operationId": "withdraw_application_me_instructor_application_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Withdraw Application",
+        "tags": [
+          "instructors"
+        ]
+      },
+      "get": {
+        "description": "Your application, your invitation, and whether your account can teach.",
+        "operationId": "my_application_me_instructor_application_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/JoiningOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Application",
+        "tags": [
+          "instructors"
+        ]
+      },
+      "post": {
+        "description": "Apply to teach. An admin reads it, and the answer comes by email.",
+        "operationId": "send_application_me_instructor_application_post",
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/ApplicationIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ApplicationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Send Application",
+        "tags": [
+          "instructors"
+        ]
+      }
+    },
+    "/me/instructor-invitation": {
+      "delete": {
+        "description": "Say no to the invitation.",
+        "operationId": "decline_invitation_me_instructor_invitation_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Decline Invitation",
+        "tags": [
+          "instructors"
+        ]
+      }
+    },
+    "/me/instructor-invitation/accept": {
+      "post": {
+        "description": "Accept the invitation to your address. Every session of the account ends.",
+        "operationId": "accept_invitation_me_instructor_invitation_accept_post",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Accept Invitation",
+        "tags": [
+          "instructors"
         ]
       }
     },

@@ -13,6 +13,9 @@ type Schemas = components["schemas"];
 export type InstructorCard = Schemas["InstructorCardOut"];
 export type Instructor = Schemas["InstructorOut"];
 export type MyProfile = Schemas["MyProfileOut"];
+export type Joining = Schemas["JoiningOut"];
+export type AdminApplication = Schemas["AdminApplicationOut"];
+export type Invitation = Schemas["TeachingInvitationOut"];
 export type AdminProfile = Schemas["AdminProfileOut"];
 
 type Answer<T> = { data?: T; response: Response };
@@ -54,4 +57,19 @@ export function getMyProfile(): Promise<Loaded<MyProfile>> {
 /** Every profile, those that wait first. */
 export function listAdminProfiles(): Promise<Loaded<AdminProfile[]>> {
   return load(async () => (await userApi()).GET("/admin/instructor-profiles"));
+}
+
+/** Where the visitor stands on the way to teaching (#476). */
+export function getMyJoining(): Promise<Loaded<Joining>> {
+  return load(async () => (await userApi()).GET("/me/instructor-application"));
+}
+
+/** Applications to teach, those that wait first. */
+export function listApplications(): Promise<Loaded<AdminApplication[]>> {
+  return load(async () => (await userApi()).GET("/admin/instructor-applications"));
+}
+
+/** Invitations to teach, the open ones first. */
+export function listInvitations(): Promise<Loaded<Invitation[]>> {
+  return load(async () => (await userApi()).GET("/admin/instructor-invitations"));
 }

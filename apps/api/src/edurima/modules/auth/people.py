@@ -209,6 +209,50 @@ async def sign_out(session: AsyncSession, user_id: UUID) -> int:
     return devices
 
 
+# Why an account can't become an instructor's, by the reason the API answers with.
+WHY_NOT = {
+    "not_own_account": "This account belongs to a student.",
+    "unconfirmed_account": "The account isn't active yet.",
+    "has_children": "A guardian can't be staff.",
+    "already_staff": "The account is staff already.",
+}
+
+
+async def _why_not_teach(session: AsyncSession, user: User) -> str | None:
+    """The key in ``WHY_NOT`` that keeps this account from teaching, if any."""
+    if user.role != "student":
+        return "already_staff"
+    if user.email is None or user.guardian_id is not None:
+        return "not_own_account"
+    if not user.is_active or user.email_verified_at is None:
+        return "unconfirmed_account"
+    if await session.scalar(
+        select(exists().where(User.tenant_id == current_tenant(), User.guardian_id == user.id))
+    ):
+        return "has_children"
+    return None
+
+
+async def why_not_teach(session: AsyncSession, user_id: UUID, *, lock: bool = False) -> str | None:
+    """Why this account can't become an instructor's (#476); None if it can.
+
+    With ``lock`` the account is held until the end of the transaction, so that
+    two requests of one person follow each other.
+
+    Raises:
+        NotFoundError: Unknown or deleted.
+    """
+    query = select(User).where(
+        User.tenant_id == current_tenant(), User.id == user_id, User.deleted_at.is_(None)
+    )
+    if lock:
+        query = query.with_for_update().execution_options(populate_existing=True)
+    user = await session.scalar(query)
+    if user is None:
+        raise NotFoundError()
+    return await _why_not_teach(session, user)
+
+
 async def change_role(
     session: AsyncSession, user_id: UUID, role: Literal["student", "instructor"]
 ) -> bool:
@@ -225,15 +269,8 @@ async def change_role(
     user = await _lock(session, user_id)
     if user.role == role:
         return False
-    if role == "instructor":
-        if user.email is None or user.guardian_id is not None:
-            raise ConflictError("This account belongs to a student.", reason="not_own_account")
-        if not user.is_active or user.email_verified_at is None:
-            raise ConflictError("The account isn't active yet.", reason="unconfirmed_account")
-        if await session.scalar(
-            select(exists().where(User.tenant_id == current_tenant(), User.guardian_id == user.id))
-        ):
-            raise ConflictError("A guardian can't be staff.", reason="has_children")
+    if role == "instructor" and (reason := await _why_not_teach(session, user)):
+        raise ConflictError(WHY_NOT[reason], reason=reason)
     user.role = role
     await service.logout_everywhere(session, user.id)
     log.info("account_role_changed", user_id=str(user.id), role=role)

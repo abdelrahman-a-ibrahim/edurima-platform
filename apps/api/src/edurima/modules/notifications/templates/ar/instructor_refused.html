@@ -1,0 +1,11 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}بخصوص طلبك{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>شكرًا لرغبتك في التدريس في إديوريما. قرأنا طلبك، ولا نستطيع قبوله الآن.</p>
+<p>السبب:</p>
+<div style="margin:20px 0;padding:16px 20px;border:1px solid #d7e2ee;border-radius:12px;">{% for line in lines %}<div dir="auto">{{ line or "\u00a0" }}</div>{% endfor %}</div>
+<p>يبقى حسابك ودوراتك كما هي. وإذا تغيّر شيء، فيمكنك التقديم مرة أخرى.</p>
+{{ button(link, "افتح طلبي") }}
+{% endblock %}

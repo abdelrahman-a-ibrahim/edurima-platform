@@ -42,6 +42,8 @@ TARGET_TYPES = (
     "homework",
     "review",
     "instructor_profile",
+    "instructor_application",
+    "instructor_invitation",
     "game",
     "points",
     "organisation",

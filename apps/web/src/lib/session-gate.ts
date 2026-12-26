@@ -32,6 +32,12 @@ const PRIVATE = new Set([
   "two-step",
 ]);
 
+/**
+ * Public pages with something of the visitor on them. Without a login they still
+ * open, but a session that can be renewed is renewed first.
+ */
+const PERSONAL = new Set(["teach-with-us"]);
+
 /** Set by the API at login: the 15-minute session, and a sign that it can be renewed. */
 export const ACCESS_COOKIE = "edurima_access";
 export const SESSION_HINT_COOKIE = "edurima_csrf";
@@ -43,9 +49,11 @@ export function sessionRedirect(
   hasCookie: (name: string) => boolean,
 ): string | null {
   const [, locale, section] = pathname.split("/");
-  if (!section || !PRIVATE.has(section) || hasCookie(ACCESS_COOKIE)) return null;
+  if (!section || hasCookie(ACCESS_COOKIE)) return null;
+  const renewable = hasCookie(SESSION_HINT_COOKIE);
+  if (!PRIVATE.has(section) && !(PERSONAL.has(section) && renewable)) return null;
   // The query comes along: Paymob's answer is in it (#101).
   const next = encodeURIComponent(pathname + search);
-  const page = hasCookie(SESSION_HINT_COOKIE) ? "session/refresh" : "login";
+  const page = renewable ? "session/refresh" : "login";
   return `/${locale}/${page}?next=${next}`;
 }
