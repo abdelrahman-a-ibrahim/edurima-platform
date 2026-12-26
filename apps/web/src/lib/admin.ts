@@ -237,6 +237,19 @@ export async function listLeads(query: {
   }
 }
 
+export type LaunchCount = components["schemas"]["LaunchCountOut"];
+
+/** How many people wait for each product to open (#454). */
+export async function listLaunchAlerts(): Promise<Loaded<LaunchCount[]>> {
+  try {
+    const client = await userApi();
+    const { data, response } = await client.GET("/admin/launch-alerts");
+    return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
+  } catch {
+    return { ok: false, reason: "unavailable" };
+  }
+}
+
 export type CaptureReview = components["schemas"]["FlaggedAccountOut"];
 
 /** Accounts with repeated attempts to record videos (#169), the latest first. */

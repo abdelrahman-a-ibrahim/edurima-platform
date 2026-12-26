@@ -1394,6 +1394,19 @@ async def get_user_contacts(session: AsyncSession, user_ids: set[UUID]) -> dict[
     }
 
 
+async def active_users(session: AsyncSession, user_ids: set[UUID]) -> set[UUID]:
+    """Those of ``user_ids`` whose account is open: not suspended, not deleted."""
+    if not user_ids:
+        return set()
+    return set(
+        await session.scalars(
+            select(User.id).where(
+                User.tenant_id == current_tenant(), User.id.in_(user_ids), User.is_active
+            )
+        )
+    )
+
+
 @dataclass(frozen=True)
 class Reader:
     """Who reads an email about a student: the student, or the guardian of a child."""

@@ -933,6 +933,46 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/launch-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Launch Counts
+         * @description How many people wait for each product.
+         */
+        get: operations["launch_counts_admin_launch_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/launch-alerts/{product}/send": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Send Launch Alert
+         * @description Tell everyone who waits for a product that it is open; the emails go out by themselves.
+         */
+        post: operations["send_launch_alert_admin_launch_alerts__product__send_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/leads": {
         parameters: {
             query?: never;
@@ -4134,6 +4174,50 @@ export interface paths {
          */
         post: operations["accept_invitation_me_invitations__invitation_id__accept_post"];
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/launch-alerts": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Launch Alerts
+         * @description The products the caller wants to hear about.
+         */
+        get: operations["my_launch_alerts_me_launch_alerts_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/launch-alerts/{product}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        /**
+         * Turn Launch Alert On
+         * @description Ask for one email when the product opens.
+         */
+        put: operations["turn_launch_alert_on_me_launch_alerts__product__put"];
+        post?: never;
+        /**
+         * Turn Launch Alert Off
+         * @description Take the request back.
+         */
+        delete: operations["turn_launch_alert_off_me_launch_alerts__product__delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -7927,6 +8011,39 @@ export interface components {
             young: boolean;
         };
         /**
+         * LaunchAlertsOut
+         * @description What the caller waits for.
+         */
+        LaunchAlertsOut: {
+            /** Can Ask */
+            can_ask: boolean;
+            /** Products */
+            products: ("live" | "workshop" | "recorded" | "labs")[];
+        };
+        /**
+         * LaunchCountOut
+         * @description People who wait for one product.
+         */
+        LaunchCountOut: {
+            /** Automatic */
+            automatic: boolean;
+            /**
+             * Product
+             * @enum {string}
+             */
+            product: "live" | "workshop" | "recorded" | "labs";
+            /** Waiting */
+            waiting: number;
+        };
+        /**
+         * LaunchSentOut
+         * @description How many people will be told.
+         */
+        LaunchSentOut: {
+            /** People */
+            people: number;
+        };
+        /**
          * LeadIn
          * @description The form on the pages for schools, universities and companies, and on the help page.
          */
@@ -11010,7 +11127,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "game" | "points" | "organisation" | "agreement" | "project" | "sales") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -12655,6 +12772,57 @@ export interface operations {
                 };
                 content: {
                     "text/html": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    launch_counts_admin_launch_alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchCountOut"][];
+                };
+            };
+        };
+    };
+    send_launch_alert_admin_launch_alerts__product__send_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product: "recorded" | "labs";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchSentOut"];
                 };
             };
             /** @description Validation Error */
@@ -18165,6 +18333,88 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_launch_alerts_me_launch_alerts_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchAlertsOut"];
+                };
+            };
+        };
+    };
+    turn_launch_alert_on_me_launch_alerts__product__put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product: "live" | "workshop" | "recorded" | "labs";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchAlertsOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    turn_launch_alert_off_me_launch_alerts__product__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                product: "live" | "workshop" | "recorded" | "labs";
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LaunchAlertsOut"];
+                };
             };
             /** @description Validation Error */
             422: {

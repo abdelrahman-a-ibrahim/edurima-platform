@@ -207,6 +207,11 @@ ignore_imports = [
     "edurima.modules.cohorts.waitlist -> edurima.modules.catalog.service",
     # "Tell me when a group opens" (#371): who to email, and about which course.
     "edurima.modules.cohorts.alerts -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.launches -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.launches -> edurima.modules.catalog.service",
+    "edurima.modules.cohorts.launches -> edurima.modules.family.service",
+    "edurima.modules.cohorts.launches_router -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.launches_router -> edurima.modules.admin.service",
     "edurima.modules.cohorts.alerts -> edurima.modules.catalog.service",
     # A workshop cohort takes one lecture (#194): admin checks the course kind.
     "edurima.modules.cohorts.admin -> edurima.modules.catalog.service",

@@ -23,6 +23,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { PendingLaunchAlert } from "@/components/catalog/pending-launch-alert";
 import { ExerciseList } from "@/components/exercises/exercise-list";
 import { AutoRefresh } from "@/components/auto-refresh";
 import { StatusBadge } from "@/components/catalog/status-badge";
@@ -433,11 +434,27 @@ async function Dashboard({ locale }: { locale: Locale }) {
   );
 }
 
+/** What the note about a launch alert needs, and nothing else of the dictionary. */
+async function pendingTexts(locale: Locale) {
+  const t = await getDictionary(locale);
+  return {
+    onNamed: t.launch.onNamed,
+    names: {
+      live: t.products.liveCourses.name,
+      workshop: t.products.workshops.name,
+      recorded: t.products.recordedCourses.name,
+      labs: t.products.labs.name,
+    },
+  };
+}
+
 export default async function DashboardPage({ params }: PageProps<"/[lang]/dashboard">) {
   const { lang } = await params;
   if (!isLocale(lang)) notFound();
   return (
     <section className="mx-auto w-full max-w-4xl px-4 py-12">
+      {/* Asked for before signing up: settled on the first page after it (#454). */}
+      <PendingLaunchAlert t={await pendingTexts(lang)} />
       {/* Its own boundary: the lectures don't wait for it (#382). */}
       <Suspense fallback={null}>
         <OrganisationNotices locale={lang} t={await getDictionary(lang)} />

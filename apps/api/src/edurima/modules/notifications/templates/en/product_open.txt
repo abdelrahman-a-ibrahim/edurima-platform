@@ -1,0 +1,7 @@
+Hi {{ name }},
+
+You asked us to tell you when this opens. It is open now: {{ product }}.
+
+Take a look: {{ link }}
+
+This was a one-time message. We won't write to you about it again.

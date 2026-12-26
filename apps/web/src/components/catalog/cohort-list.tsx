@@ -8,7 +8,7 @@
 import { connection } from "next/server";
 
 import { CohortCard } from "@/components/catalog/cohort-card";
-import { ButtonLink } from "@/components/ui/button";
+import { LaunchAlert } from "@/components/catalog/launch-alert";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { type CohortKind, listCohorts } from "@/lib/catalog";
@@ -36,7 +36,7 @@ export async function CohortList({
     );
   }
 
-  // Nothing published of this kind yet: invite people to sign up.
+  // Nothing published of this kind yet: offer one email when it opens.
   if (result.data.length === 0) {
     const empty =
       kind === "workshop"
@@ -46,7 +46,12 @@ export async function CohortList({
       <div className="border-ink bg-surface flex flex-col items-start gap-4 rounded-3xl border-2 p-8 shadow-[var(--shadow-chunky)]">
         <h2 className="font-display text-2xl font-bold">{empty.title}</h2>
         <p className="text-ink-muted max-w-xl">{empty.body}</p>
-        <ButtonLink href={`/${locale}/signup`}>{t.nav.signup}</ButtonLink>
+        <LaunchAlert
+          product={kind}
+          path={`/${locale}/courses${kind === "workshop" ? "/workshops" : ""}`}
+          locale={locale}
+          t={{ launch: t.launch, errors: t.errors }}
+        />
       </div>
     );
   }

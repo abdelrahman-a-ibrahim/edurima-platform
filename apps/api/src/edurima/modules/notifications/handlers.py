@@ -53,7 +53,16 @@ CAN_WAIT = (
     "notifications.send_organisation_invitation",
     "notifications.send_weekly_report",
     "notifications.send_certificate",
+    "notifications.send_product_open",
 )
+
+# Products by name, as the website calls them (#454).
+PRODUCTS = {
+    "live": {"en": "Live courses", "ar": "دورات مباشرة"},
+    "workshop": {"en": "Live workshops", "ar": "ورش عمل مباشرة"},
+    "recorded": {"en": "Recorded courses", "ar": "دورات مسجّلة"},
+    "labs": {"en": "Hands-on labs", "ar": "التطبيق العملي"},
+}
 
 
 async def _wait_for_room(ctx: JobContext) -> None:
@@ -492,6 +501,22 @@ async def send_group_open(ctx: JobContext, payload: dict[str, Any]) -> None:
         {
             "name": payload["name"],
             **_group(payload, payload.get("locale", "ar")),
+            "link": payload["link"],
+        },
+    )
+
+
+@job_handler("notifications.send_product_open")
+async def send_product_open(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email that a product opened (enqueued by cohorts, #454)."""
+    await _wait_for_room(ctx)
+    locale = payload.get("locale", "ar")
+    await _send(
+        "product_open",
+        payload,
+        {
+            "name": payload["name"],
+            "product": PRODUCTS[payload["product"]][locale],
             "link": payload["link"],
         },
     )

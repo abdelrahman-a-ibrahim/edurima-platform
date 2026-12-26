@@ -20,7 +20,7 @@ from edurima.core.queue.registry import periodic_task
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contacts
 from edurima.modules.catalog.service import get_courses
-from edurima.modules.cohorts import alerts, changes, service
+from edurima.modules.cohorts import alerts, changes, launches, service
 from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.learning.service import list_cohort_members
 
@@ -107,6 +107,12 @@ async def send_group_alerts(session: AsyncSession) -> int:
     Every five minutes: an admin who opens a group by mistake has a moment to close it.
     """
     return await alerts.send_due(session)
+
+
+@periodic_task("cohorts.launch_alerts", every_seconds=300)
+async def send_launch_alerts(session: AsyncSession) -> int:
+    """Tell people who asked that live courses, workshops or another product opened (#454)."""
+    return await launches.send_due(session)
 
 
 @periodic_task("cohorts.schedule_changes", every_seconds=60)
