@@ -115,12 +115,18 @@ function CohortCard({
             {interpolate(t.learning.timesIn, { tz: tzName })}
           </p>
         </div>
-        <a
-          href={`${publicApiUrl()}/me/cohorts/${cohort.id}/calendar.ics`}
-          className={buttonClass("pill", "h-9 px-3 text-sm")}
-        >
-          {t.learning.addToCalendar}
-        </a>
+        <div className="flex flex-wrap items-center gap-3">
+          <a
+            href={`${publicApiUrl()}/me/cohorts/${cohort.id}/calendar.ics`}
+            className={buttonClass("pill", "h-9 px-3 text-sm")}
+          >
+            {t.learning.addToCalendar}
+          </a>
+          {/* The file is a copy of today's schedule; the address follows it (#457). */}
+          <Link href={`/${locale}/settings#calendar`} className="text-accent text-sm font-semibold">
+            {t.calendar.keep}
+          </Link>
+        </div>
       </header>
 
       <GroupMessages messages={cohort.messages} locale={locale} timeZone={tz} t={t.groupMessages} />

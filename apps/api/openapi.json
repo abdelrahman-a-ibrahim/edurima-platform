@@ -4121,6 +4121,28 @@
         "title": "BoardRowOut",
         "type": "object"
       },
+      "CalendarAddressOut": {
+        "description": "Whether the caller has an address; the address itself can't be shown again.",
+        "properties": {
+          "since": {
+            "anyOf": [
+              {
+                "format": "date-time",
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Since"
+          }
+        },
+        "required": [
+          "since"
+        ],
+        "title": "CalendarAddressOut",
+        "type": "object"
+      },
       "CandidateOut": {
         "description": "A student with what they did, for the admin who decides.",
         "properties": {
@@ -9351,6 +9373,20 @@
           "students"
         ],
         "title": "NewAccountsIn",
+        "type": "object"
+      },
+      "NewCalendarAddressOut": {
+        "description": "A new address, shown this once: its path on the API's own host.",
+        "properties": {
+          "path": {
+            "title": "Path",
+            "type": "string"
+          }
+        },
+        "required": [
+          "path"
+        ],
+        "title": "NewCalendarAddressOut",
         "type": "object"
       },
       "NewClassIn": {
@@ -20945,6 +20981,44 @@
         ]
       }
     },
+    "/calendar/{token}.ics": {
+      "get": {
+        "description": "The timetable behind a private address: the person's groups as they are now.\n\nNo login. An unknown address, a replaced one and a closed account all get 404.",
+        "operationId": "calendar_feed_calendar__token__ics_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "token",
+            "required": true,
+            "schema": {
+              "maxLength": 100,
+              "minLength": 20,
+              "title": "Token",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Calendar Feed",
+        "tags": [
+          "live sessions"
+        ]
+      }
+    },
     "/catalog/cohorts": {
       "get": {
         "description": "List cohorts open for sale (and full or running ones), with prices and seats left.\n\n``kind`` shows only live courses or only workshops (the catalog tabs).",
@@ -25262,6 +25336,61 @@
         "summary": "My Board",
         "tags": [
           "points"
+        ]
+      }
+    },
+    "/me/calendar-address": {
+      "delete": {
+        "description": "Stop the address.",
+        "operationId": "stop_calendar_address_me_calendar_address_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Stop Calendar Address",
+        "tags": [
+          "live sessions"
+        ]
+      },
+      "get": {
+        "description": "Whether the caller has a calendar address, and since when.",
+        "operationId": "my_calendar_address_me_calendar_address_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CalendarAddressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Calendar Address",
+        "tags": [
+          "live sessions"
+        ]
+      },
+      "post": {
+        "description": "Make a new address; the one before it stops at once.",
+        "operationId": "make_calendar_address_me_calendar_address_post",
+        "responses": {
+          "201": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/NewCalendarAddressOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "Make Calendar Address",
+        "tags": [
+          "live sessions"
         ]
       }
     },

@@ -153,6 +153,21 @@ class CohortMessage(IdMixin, TimestampMixin, TenantMixin, Base):
     deleted_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
+class CalendarAddress(IdMixin, TimestampMixin, TenantMixin, Base):
+    """The private address a person's calendar reads their lectures from (#457).
+
+    Only the hash is stored: the address is shown once, when it is made.
+    """
+
+    __tablename__ = "calendar_addresses"
+
+    # One each: a new address replaces the old one.
+    user_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("users.id", ondelete="CASCADE"), unique=True
+    )
+    token_hash: Mapped[str] = mapped_column(String(64), unique=True)
+
+
 class CourseAlert(IdMixin, TimestampMixin, TenantMixin, Base):
     """Someone who wants one email when a course has a group to book (#371).
 

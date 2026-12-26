@@ -1,6 +1,6 @@
 /**
  * Account settings (#226): name and email language, changing the email (#435) and
- * password (#251), and downloading or deleting my data (#159). Login required; linked
+ * password (#251), and the calendar address (#457), downloading or deleting my data (#159). Login required; linked
  * from the account menu and from the footer of every email.
  */
 import type { Metadata } from "next";
@@ -8,6 +8,7 @@ import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
 
+import { CalendarAddress } from "@/components/settings/calendar-address";
 import { EmailForm } from "@/components/settings/email-form";
 import { OwnAccount } from "@/components/settings/own-account";
 import { PasswordForm } from "@/components/settings/password-form";
@@ -17,7 +18,9 @@ import { SettingsForm } from "@/components/settings/settings-form";
 import { ButtonLink } from "@/components/ui/button";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
+import { getCalendarSince } from "@/lib/calendar";
 import { canOwnAccount } from "@/lib/family-server";
+import { publicApiUrl } from "@/lib/runtime-config";
 import { requireUser } from "@/lib/session";
 
 /** Private page: titled, never indexed. */
@@ -90,7 +93,7 @@ async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
   await connection();
   const user = await requireUser(locale, `/${locale}/settings`);
   // Only an account of a guardian or a school can be taken over (#412).
-  const canOwn = user.managed && (await canOwnAccount());
+  const [canOwn, since] = await Promise.all([user.managed && canOwnAccount(), getCalendarSince()]);
   return (
     <div className="flex flex-col gap-8">
       {canOwn && (
@@ -123,6 +126,13 @@ async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
           </ButtonLink>
         </div>
       )}
+      {/* A calendar that follows the schedule (#457). */}
+      <CalendarAddress
+        since={since}
+        apiUrl={publicApiUrl()}
+        locale={locale}
+        t={{ calendar: t.calendar, errors: t.errors }}
+      />
       <PrivacySection
         locale={locale}
         hasPassword={user.has_password}

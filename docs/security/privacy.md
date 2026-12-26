@@ -18,6 +18,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | MFA recovery codes (hashed) | `auth_mfa_recovery_codes` (auth) | While MFA is on | Deleted with the account |
 | Children's accounts: username, guardian, date of birth | `users` (auth), `young_students` (family) | While the account is open | Anonymised or deleted at once when the guardian deletes the child's account or their own |
 | Tries at exercises: answers, right or wrong, time | `exercise_attempts` (exercises) | While the account is open | Deleted at once with the account |
+| Calendar address: a hash and when it was made | `calendar_addresses` (cohorts) | Until the person stops it | Deleted at once with the account |
 | Homework: text, links, files, the instructor's answer | `homework_works`, `homework_files` (homework) and private storage | While the account is open | Rows deleted at once with the account; the files by a job right after (`homework.delete_files`) |
 | Points, nickname and board choices of students aged 9 to 17 | `point_entries`, `point_profiles` (points) | While the account is open | Deleted at once with the account |
 | A guardian's choice about the weekly email, and the last week sent | `weekly_emails` (reports) | While the account is open | Deleted at once with the account |
@@ -54,7 +55,7 @@ confirmed by the lawyer; until then nothing purges orders.
   `new_emails`, `attendance`, `lecture_feedback`,
   `community_posts`, `community_comments`, `community_images`, `community_likes`,
   `community_reports`, `community_suspension`, `community_notices`,
-  `young_student`, `guardian_consents`, `exercise_attempts`, `homework`, `homework_files`, `points`, `weekly_email`, plus `exported_at`.
+  `young_student`, `guardian_consents`, `calendar_address`, `exercise_attempts`, `homework`, `homework_files`, `points`, `weekly_email`, plus `exported_at`.
 - Each module registers its own exporter (`core/privacy.py`), so a new table
   with personal data adds a section in its module's `privacy.py`.
 - Never exported: password hash, MFA secret, token hashes.

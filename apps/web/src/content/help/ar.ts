@@ -83,6 +83,14 @@ export const helpAr: HelpTopic[] = [
         ],
       },
       {
+        id: "calendar",
+        question: "هل يمكن أن يتابع تقويمي المواعيد؟",
+        answer: [
+          "نعم. أنشئ عنوان التقويم من صفحة الإعدادات وأضفه إلى تقويم Google أو Apple أو Outlook. عندما يتغيّر موعد محاضرة يتغيّر في تقويمك أيضًا، وعادةً خلال بضع ساعات.",
+        ],
+        link: { href: "/settings", label: "الإعدادات" },
+      },
+      {
         id: "switch",
         question: "هل يمكنني الانتقال إلى مجموعة أخرى؟",
         answer: [

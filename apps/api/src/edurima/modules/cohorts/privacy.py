@@ -17,6 +17,7 @@ from edurima.core.privacy import personal_data_eraser, personal_data_exporter, r
 from edurima.core.tenancy import current_tenant
 from edurima.modules.cohorts.models import (
     ACTIVE_WAITLIST_STATUSES,
+    CalendarAddress,
     CourseAlert,
     LaunchAlert,
     SessionAttendance,
@@ -142,5 +143,26 @@ async def erase_launch_alerts(session: AsyncSession, user_id: UUID) -> None:
     await session.execute(
         delete(LaunchAlert).where(
             LaunchAlert.tenant_id == current_tenant(), LaunchAlert.user_id == user_id
+        )
+    )
+
+
+@personal_data_exporter("calendar_address")
+async def export_calendar_address(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """When the user made their calendar address (#457); the address itself isn't stored."""
+    rows = await session.scalars(
+        select(CalendarAddress).where(
+            CalendarAddress.tenant_id == current_tenant(), CalendarAddress.user_id == user_id
+        )
+    )
+    return rows_to_json(list(rows), ("created_at",))
+
+
+@personal_data_eraser("cohorts.calendar_address")
+async def erase_calendar_address(session: AsyncSession, user_id: UUID) -> None:
+    """The address stops with the account."""
+    await session.execute(
+        delete(CalendarAddress).where(
+            CalendarAddress.tenant_id == current_tenant(), CalendarAddress.user_id == user_id
         )
     )

@@ -2453,6 +2453,28 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/calendar/{token}.ics": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Calendar Feed
+         * @description The timetable behind a private address: the person's groups as they are now.
+         *
+         *     No login. An unknown address, a replaced one and a closed account all get 404.
+         */
+        get: operations["calendar_feed_calendar__token__ics_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalog/cohorts": {
         parameters: {
             query?: never;
@@ -4085,6 +4107,34 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/me/calendar-address": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Calendar Address
+         * @description Whether the caller has a calendar address, and since when.
+         */
+        get: operations["my_calendar_address_me_calendar_address_get"];
+        put?: never;
+        /**
+         * Make Calendar Address
+         * @description Make a new address; the one before it stops at once.
+         */
+        post: operations["make_calendar_address_me_calendar_address_post"];
+        /**
+         * Stop Calendar Address
+         * @description Stop the address.
+         */
+        delete: operations["stop_calendar_address_me_calendar_address_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6788,6 +6838,14 @@ export interface components {
             points: number;
         };
         /**
+         * CalendarAddressOut
+         * @description Whether the caller has an address; the address itself can't be shown again.
+         */
+        CalendarAddressOut: {
+            /** Since */
+            since: string | null;
+        };
+        /**
          * CandidateOut
          * @description A student with what they did, for the admin who decides.
          */
@@ -9162,6 +9220,14 @@ export interface components {
             consent: components["schemas"]["SchoolConsentIn"];
             /** Students */
             students: components["schemas"]["NewAccountIn"][];
+        };
+        /**
+         * NewCalendarAddressOut
+         * @description A new address, shown this once: its path on the API's own host.
+         */
+        NewCalendarAddressOut: {
+            /** Path */
+            path: string;
         };
         /**
          * NewClassIn
@@ -15904,6 +15970,35 @@ export interface operations {
             };
         };
     };
+    calendar_feed_calendar__token__ics_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                token: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_cohorts_catalog_cohorts_get: {
         parameters: {
             query?: {
@@ -18858,6 +18953,64 @@ export interface operations {
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
                 };
+            };
+        };
+    };
+    my_calendar_address_me_calendar_address_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CalendarAddressOut"];
+                };
+            };
+        };
+    };
+    make_calendar_address_me_calendar_address_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["NewCalendarAddressOut"];
+                };
+            };
+        };
+    };
+    stop_calendar_address_me_calendar_address_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
         };
     };

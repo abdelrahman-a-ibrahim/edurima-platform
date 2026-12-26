@@ -175,4 +175,5 @@ def configure_tracing(app: FastAPI, settings: Settings) -> None:
         )
     )
     trace.set_tracer_provider(provider)
-    FastAPIInstrumentor.instrument_app(app, excluded_urls="healthz,readyz,metrics")
+    # /calendar/: the address itself is the secret (#457).
+    FastAPIInstrumentor.instrument_app(app, excluded_urls="healthz,readyz,metrics,/calendar/")
