@@ -33,7 +33,13 @@ async function Groups({ params }: Props) {
   const note = "border-stroke text-ink-muted rounded-2xl border-2 border-dashed p-6";
   return (
     <>
-      <h1 className="font-display mb-8 text-4xl font-extrabold">{g.title}</h1>
+      <div className="mb-8 flex flex-wrap items-center justify-between gap-3">
+        <h1 className="font-display text-4xl font-extrabold">{g.title}</h1>
+        {/* What visitors read about them (#466). */}
+        <Link href={`/${lang}/teaching/profile`} className="text-accent font-semibold">
+          {t.instructors.mine}
+        </Link>
+      </div>
       {!groups.ok && <p className={note}>{g.unavailable}</p>}
       {groups.ok && groups.data.length === 0 && <p className={note}>{g.none}</p>}
       {groups.ok && groups.data.length > 0 && (

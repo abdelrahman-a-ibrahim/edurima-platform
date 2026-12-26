@@ -973,6 +973,66 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/admin/instructor-profiles": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Admin Profiles
+         * @description Every profile, those that wait first. Admin only.
+         */
+        get: operations["admin_profiles_admin_instructor_profiles_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/instructor-profiles/{profile_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Profile
+         * @description Show the version the admin read; audited.
+         */
+        post: operations["publish_profile_admin_instructor_profiles__profile_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/instructor-profiles/{profile_id}/take-down": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Take Profile Down
+         * @description Hide a profile from visitors at once, or refuse one that waits; audited.
+         */
+        post: operations["take_profile_down_admin_instructor_profiles__profile_id__take_down_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/launch-alerts": {
         parameters: {
             query?: never;
@@ -2597,6 +2657,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/catalog/cohorts/{slug}/instructors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Group Instructors
+         * @description Who teaches this group, as far as their profile is published. Public.
+         */
+        get: operations["group_instructors_catalog_cohorts__slug__instructors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/catalog/courses/{slug}/reviews": {
         parameters: {
             query?: never;
@@ -2649,6 +2729,46 @@ export interface paths {
          * @description One game with how to play it.
          */
         get: operations["get_game_catalog_games__slug__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/instructors": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * List Instructors
+         * @description Everybody with a published profile. Public.
+         */
+        get: operations["list_instructors_catalog_instructors_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/catalog/instructors/{slug}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Instructor
+         * @description One instructor and the groups they teach now. Public.
+         */
+        get: operations["get_instructor_catalog_instructors__slug__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4001,6 +4121,94 @@ export interface paths {
         put?: never;
         post?: never;
         delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instructor/profile": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * My Profile
+         * @description Your own profile; 404 until you write one.
+         */
+        get: operations["my_profile_instructor_profile_get"];
+        /**
+         * Write Profile
+         * @description Write your profile; it shows once an admin has published it.
+         */
+        put: operations["write_profile_instructor_profile_put"];
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instructor/profile/photo": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Start Photo
+         * @description Ask where to upload a new photo.
+         */
+        post: operations["start_photo_instructor_profile_photo_post"];
+        /**
+         * Remove Photo
+         * @description Take the photo out of what you wrote; visitors see it until the next publication.
+         */
+        delete: operations["remove_photo_instructor_profile_photo_delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instructor/profile/photo/uploaded": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Photo Uploaded
+         * @description The file has arrived: check it.
+         */
+        post: operations["photo_uploaded_instructor_profile_photo_uploaded_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/instructor/profile/published": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /**
+         * Hide My Profile
+         * @description Hide your profile from visitors at once. What you wrote stays.
+         */
+        delete: operations["hide_my_profile_instructor_profile_published_delete"];
         options?: never;
         head?: never;
         patch?: never;
@@ -6232,6 +6440,44 @@ export interface components {
             state: "active" | "suspended" | "unconfirmed" | "waiting_consent";
             /** Username */
             username: string | null;
+        };
+        /**
+         * AdminProfileOut
+         * @description An admin's view, with whose it is.
+         */
+        AdminProfileOut: {
+            /** Account Name */
+            account_name: string;
+            /**
+             * Id
+             * Format: uuid
+             */
+            id: string;
+            /**
+             * Photo Status
+             * @enum {string}
+             */
+            photo_status: "none" | "uploading" | "processing" | "ready" | "rejected";
+            /** Photo Url */
+            photo_url: string;
+            /** Published */
+            published: boolean;
+            shown: components["schemas"]["ProfileText"] | null;
+            /** Slug */
+            slug: string;
+            text: components["schemas"]["ProfileText"];
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
+            /**
+             * Version
+             * Format: date-time
+             */
+            version: string;
+            /** Waiting */
+            waiting: boolean;
         };
         /**
          * AdminQuestion
@@ -8527,6 +8773,50 @@ export interface components {
             url: string;
         };
         /**
+         * InstructorCardOut
+         * @description An instructor on a group's page. Public.
+         */
+        InstructorCardOut: {
+            /** Headline Ar */
+            headline_ar: string;
+            /** Headline En */
+            headline_en: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Photo Url */
+            photo_url: string;
+            /** Slug */
+            slug: string;
+        };
+        /**
+         * InstructorOut
+         * @description An instructor's page. Public.
+         */
+        InstructorOut: {
+            /** Bio Ar */
+            bio_ar: string;
+            /** Bio En */
+            bio_en: string;
+            /** Groups */
+            groups: components["schemas"]["TaughtOut"][];
+            /** Headline Ar */
+            headline_ar: string;
+            /** Headline En */
+            headline_en: string;
+            /** Links */
+            links: components["schemas"]["Link"][];
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Photo Url */
+            photo_url: string;
+            /** Slug */
+            slug: string;
+        };
+        /**
          * InvitationOut
          * @description An invitation that waits for an answer.
          */
@@ -8802,6 +9092,19 @@ export interface components {
         LikesOut: {
             /** Like Count */
             like_count: number;
+        };
+        /**
+         * Link
+         * @description One link of the profile.
+         */
+        Link: {
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "linkedin" | "github" | "youtube" | "website";
+            /** Url */
+            url: string;
         };
         /**
          * LoginIn
@@ -9338,6 +9641,26 @@ export interface components {
             /** Total */
             total: number;
             values: components["schemas"]["PointValues"];
+        };
+        /**
+         * MyProfileOut
+         * @description The instructor's own view.
+         */
+        MyProfileOut: {
+            /**
+             * Photo Status
+             * @enum {string}
+             */
+            photo_status: "none" | "uploading" | "processing" | "ready" | "rejected";
+            /** Photo Url */
+            photo_url: string;
+            /** Published */
+            published: boolean;
+            /** Slug */
+            slug: string;
+            text: components["schemas"]["ProfileText"];
+            /** Waiting */
+            waiting: boolean;
         };
         /**
          * MyRefundOut
@@ -10012,6 +10335,33 @@ export interface components {
             username: string | null;
         };
         /**
+         * PhotoIn
+         * @description The file the browser is about to send.
+         */
+        PhotoIn: {
+            /** Content Type */
+            content_type: string;
+            /** Size */
+            size: number;
+        };
+        /**
+         * PhotoUploadOut
+         * @description Where to ``PUT`` the file.
+         */
+        PhotoUploadOut: {
+            /**
+             * Expires At
+             * Format: date-time
+             */
+            expires_at: string;
+            /** Headers */
+            headers: {
+                [key: string]: string;
+            };
+            /** Url */
+            url: string;
+        };
+        /**
          * PlaceIn
          * @description A group or a recorded course (exactly one), and why; the reason is audited.
          */
@@ -10274,6 +10624,29 @@ export interface components {
             locale: "en" | "ar";
         };
         /**
+         * ProfileText
+         * @description What the instructor writes, in both languages. Plain text.
+         */
+        ProfileText: {
+            /** Bio Ar */
+            bio_ar: string;
+            /** Bio En */
+            bio_en: string;
+            /** Headline Ar */
+            headline_ar: string;
+            /** Headline En */
+            headline_en: string;
+            /**
+             * Links
+             * @default []
+             */
+            links: components["schemas"]["Link"][];
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+        };
+        /**
          * ProgressCourseOut
          * @description A course of a class and how much there is to do in it.
          */
@@ -10524,6 +10897,17 @@ export interface components {
             rating: number;
             /** Text */
             text: string;
+        };
+        /**
+         * PublishIn
+         * @description Publish exactly the version that was read.
+         */
+        PublishIn: {
+            /**
+             * Seen
+             * Format: date-time
+             */
+            seen: string;
         };
         /**
          * QuestionOut
@@ -11447,6 +11831,27 @@ export interface components {
             timezone: string;
         };
         /**
+         * TaughtOut
+         * @description A group they teach that is on sale or running. Public.
+         */
+        TaughtOut: {
+            /** Course Title Ar */
+            course_title_ar: string;
+            /** Course Title En */
+            course_title_en: string;
+            /** Name Ar */
+            name_ar: string;
+            /** Name En */
+            name_en: string;
+            /** Slug */
+            slug: string;
+            /**
+             * Starts On
+             * Format: date
+             */
+            starts_on: string;
+        };
+        /**
          * ToReturnOut
          * @description A paid place: refund it, or move the student to another group.
          */
@@ -12121,7 +12526,7 @@ export interface operations {
             query?: {
                 /** @description Last id of the previous page */
                 before?: string | null;
-                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch") | null;
+                target_type?: ("order" | "coupon" | "course" | "cohort" | "session" | "lead" | "video" | "lesson" | "series" | "user" | "community_space" | "community_post" | "community_comment" | "exercise" | "homework" | "review" | "instructor_profile" | "game" | "points" | "organisation" | "agreement" | "project" | "sales" | "launch") | null;
                 target_id?: string | null;
                 limit?: number;
             };
@@ -13833,6 +14238,88 @@ export interface operations {
                 content: {
                     "text/html": unknown;
                 };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    admin_profiles_admin_instructor_profiles_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["AdminProfileOut"][];
+                };
+            };
+        };
+    };
+    publish_profile_admin_instructor_profiles__profile_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PublishIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    take_profile_down_admin_instructor_profiles__profile_id__take_down_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                profile_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
             };
             /** @description Validation Error */
             422: {
@@ -16586,6 +17073,37 @@ export interface operations {
             };
         };
     };
+    group_instructors_catalog_cohorts__slug__instructors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructorCardOut"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     course_reviews_catalog_courses__slug__reviews_get: {
         parameters: {
             query?: never;
@@ -16655,6 +17173,57 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["GameDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_instructors_catalog_instructors_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructorCardOut"][];
+                };
+            };
+        };
+    };
+    get_instructor_catalog_instructors__slug__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                slug: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["InstructorOut"];
                 };
             };
             /** @description Validation Error */
@@ -19175,6 +19744,152 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    my_profile_instructor_profile_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfileOut"];
+                };
+            };
+        };
+    };
+    write_profile_instructor_profile_put: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfileText"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfileOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    start_photo_instructor_profile_photo_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["PhotoIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["PhotoUploadOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_photo_instructor_profile_photo_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfileOut"];
+                };
+            };
+        };
+    };
+    photo_uploaded_instructor_profile_photo_uploaded_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfileOut"];
+                };
+            };
+        };
+    };
+    hide_my_profile_instructor_profile_published_delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["MyProfileOut"];
                 };
             };
         };

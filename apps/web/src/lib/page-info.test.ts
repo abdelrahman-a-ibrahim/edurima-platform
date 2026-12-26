@@ -14,6 +14,9 @@ vi.mock("@/lib/catalog", () => ({
   getYoungCourse: vi.fn(),
 }));
 
+const getInstructor = vi.hoisted(() => vi.fn());
+vi.mock("@/lib/instructors", () => ({ getInstructor }));
+
 const { pageInfo, pageMetadata, pictureOf, pictureUrl } = await import("./page-info");
 
 const cohort = {
@@ -51,6 +54,21 @@ describe("fixed pages", () => {
       "/a/b/c",
     ])
       expect(await pageInfo(path, "en"), path).toBeNull();
+  });
+});
+
+describe("an instructor", () => {
+  it("is named by the published profile, and has no page without one", async () => {
+    getInstructor.mockResolvedValue({
+      ok: true,
+      data: { name_en: "Mona", name_ar: "منى", headline_en: "SRE", headline_ar: "مهندسة" },
+    });
+    expect(await pageInfo("/instructors/mona-1a2b", "ar")).toMatchObject({
+      title: "منى",
+      description: "مهندسة",
+    });
+    getInstructor.mockResolvedValue({ ok: false, reason: "missing" });
+    expect(await pageInfo("/instructors/mona-1a2b", "ar")).toBeNull();
   });
 });
 

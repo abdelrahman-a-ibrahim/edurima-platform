@@ -14,6 +14,7 @@ import {
   ReceiptIcon,
   ShieldIcon,
   StarIcon,
+  TeachIcon,
   TicketIcon,
   TrophyIcon,
   UsersIcon,
@@ -41,6 +42,7 @@ const ICONS = {
   organisations: BuildingIcon,
   projects: ClipboardIcon,
   reviews: StarIcon,
+  instructors: TeachIcon,
   audit: ShieldIcon,
 } as const;
 

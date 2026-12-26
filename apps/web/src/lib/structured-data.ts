@@ -14,6 +14,7 @@ import type {
   YoungCourseDetail,
 } from "@/lib/catalog";
 import { plainAmount, utcToZoned } from "@/lib/format";
+import type { Instructor, InstructorCard } from "@/lib/instructors";
 import type { CourseReviews } from "@/lib/reviews";
 
 /** One schema.org object; `undefined` values disappear when it is written out. */
@@ -171,7 +172,11 @@ export function ratings(reviews: CourseReviews | null): Schema {
 }
 
 /** A live course or workshop: the page of one group, with its lectures. */
-export function liveCourse(place: Place, c: CohortDetail): Schema {
+export function liveCourse(
+  place: Place,
+  c: CohortDetail,
+  instructors: InstructorCard[] = [],
+): Schema {
   const url = address(place, place.path);
   const minutes = c.sessions.reduce((sum, s) => sum + s.duration_minutes, 0);
   const last = c.sessions.at(-1);
@@ -185,8 +190,34 @@ export function liveCourse(place: Place, c: CohortDetail): Schema {
         // The day of the last lecture, where the group is.
         endDate: last && utcToZoned(last.starts_at, c.timezone).date,
         courseWorkload: minutes > 0 ? isoDuration(minutes) : undefined,
+        // Those with a published profile (#466).
+        instructor: instructors.length
+          ? instructors.map((x) => personOf({ ...place, path: `/instructors/${x.slug}` }, x))
+          : undefined,
       },
     ],
+  };
+}
+
+/** A person, by the address of their page. */
+function personOf(place: Place, x: InstructorCard): Schema {
+  const ar = place.locale === "ar";
+  return {
+    "@type": "Person",
+    "@id": address(place, place.path),
+    name: ar ? x.name_ar : x.name_en,
+    description: ar ? x.headline_ar : x.headline_en,
+    url: address(place, place.path),
+  };
+}
+
+/** The page of an instructor (#466). No photo: its address expires within minutes. */
+export function person(place: Place, x: Instructor): Schema {
+  return {
+    "@context": CONTEXT,
+    ...personOf(place, x),
+    sameAs: x.links.length ? x.links.map((link) => link.url) : undefined,
+    worksFor: provider(place.site),
   };
 }
 

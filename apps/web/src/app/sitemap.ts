@@ -16,6 +16,7 @@ import {
   listSeries,
   listYoungCourses,
 } from "@/lib/catalog";
+import { listInstructors } from "@/lib/instructors";
 import { siteUrl } from "@/lib/runtime-config";
 
 /** One entry per path, with Arabic and English alternates. */
@@ -42,6 +43,10 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
   const games = await listGames();
   const gamePaths = games.ok ? games.data.map((g) => `/nextgen/games/${g.slug}`) : [];
   const youngPaths = young.ok ? young.data.map((c) => `/nextgen/courses/${c.slug}`) : [];
+  const instructors = await listInstructors();
+  const instructorPaths = instructors.ok
+    ? instructors.data.map((x) => `/instructors/${x.slug}`)
+    : [];
   return [
     ...STATIC_PATHS,
     ...cohortPaths,
@@ -49,5 +54,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     ...seriesPaths,
     ...youngPaths,
     ...gamePaths,
+    ...instructorPaths,
   ].map(entry);
 }

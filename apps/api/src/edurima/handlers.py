@@ -17,6 +17,7 @@ def register_all_handlers() -> None:
     import edurima.modules.community.handlers
     import edurima.modules.family.handlers
     import edurima.modules.homework.handlers
+    import edurima.modules.instructors.handlers
     import edurima.modules.leads.handlers
     import edurima.modules.media.handlers
     import edurima.modules.notifications.handlers
@@ -35,6 +36,7 @@ def register_privacy_modules() -> None:
     import edurima.modules.exercises.privacy
     import edurima.modules.family.privacy
     import edurima.modules.homework.privacy
+    import edurima.modules.instructors.privacy
     import edurima.modules.leads.privacy
     import edurima.modules.learning.privacy
     import edurima.modules.organisations.privacy

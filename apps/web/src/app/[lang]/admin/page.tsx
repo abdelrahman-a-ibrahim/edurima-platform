@@ -28,6 +28,7 @@ import {
   listSeries,
 } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
+import { listAdminProfiles } from "@/lib/instructors";
 import { listAdminReviews } from "@/lib/reviews";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): Promise<Metadata> {
@@ -50,6 +51,7 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
     reports,
     organisations,
     reviews,
+    profiles,
   ] = await Promise.all([
     listOrders("pending"),
     listCourses(),
@@ -62,6 +64,7 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
     listCommunityReports(),
     listOrganisations({ limit: 200 }),
     listAdminReviews("waiting"),
+    listAdminProfiles(),
   ]);
   const n = (count: number) => formatNumber(count, locale);
   return {
@@ -112,6 +115,9 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
       ? interpolate(t.admin.reviewsStat, {
           n: reviews.data.length >= 50 ? `${n(50)}+` : n(reviews.data.length),
         })
+      : null,
+    instructors: profiles.ok
+      ? interpolate(t.admin.reviewsStat, { n: n(profiles.data.filter((x) => x.waiting).length) })
       : null,
     audit: t.admin.auditStat,
   };

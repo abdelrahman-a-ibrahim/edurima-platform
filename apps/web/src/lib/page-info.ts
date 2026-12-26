@@ -25,6 +25,7 @@ import {
   getYoungCourse,
 } from "@/lib/catalog";
 import { formatDate, formatDay, formatNumber, interpolate } from "@/lib/format";
+import { getInstructor } from "@/lib/instructors";
 import { siteUrl } from "@/lib/runtime-config";
 
 export type PageInfo = {
@@ -130,10 +131,23 @@ function fixedPage(path: string, locale: Locale, t: Dictionary): PageInfo | null
   return null;
 }
 
+/** The page of an instructor (#466); null while the profile isn't published. */
+async function instructorPage(slug: string, ar: boolean, t: Dictionary): Promise<PageInfo | null> {
+  const result = await getInstructor(slug);
+  if (!result.ok) return null;
+  const x = result.data;
+  return {
+    title: ar ? x.name_ar : x.name_en,
+    description: ar ? x.headline_ar : x.headline_en,
+    picture: { badge: t.instructors.one },
+  };
+}
+
 /** Pages of one course, series or game: their texts come from the API. */
 async function itemPage(path: string, locale: Locale, t: Dictionary): Promise<PageInfo | null> {
   const ar = locale === "ar";
   const [section, kind, slug, ...rest] = path.slice(1).split("/");
+  if (section === "instructors" && kind && !slug) return instructorPage(kind, ar, t);
   if (!slug || rest.length > 0) return null;
 
   switch (`${section}/${kind}`) {

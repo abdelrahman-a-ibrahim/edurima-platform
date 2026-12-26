@@ -711,6 +711,10 @@ WAITING = {
         },
     ),
     "requests": ("admin/requests", {"en": "Requests and questions", "ar": "طلبات وأسئلة"}),
+    "profiles": (
+        "admin/instructors",
+        {"en": "Instructor profiles to read", "ar": "ملفات مدرّبين للقراءة"},
+    ),
     "reviews": ("admin/reviews", {"en": "Course reviews to read", "ar": "آراء عن الدورات للقراءة"}),
     "reports": (
         "admin/community",

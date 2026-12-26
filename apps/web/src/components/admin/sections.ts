@@ -32,6 +32,7 @@ export type AdminSection = {
     | "organisations"
     | "projects"
     | "reviews"
+    | "instructors"
     | "audit";
   tone: string;
 };
@@ -164,6 +165,14 @@ export const ADMIN_SECTIONS: AdminSection[] = [
     ready: true,
     icon: "reviews",
     tone: "bg-sun",
+  },
+  {
+    path: "/instructors",
+    label: "instructorProfiles",
+    body: "instructorProfilesBody",
+    ready: true,
+    icon: "instructors",
+    tone: "bg-teal",
   },
   {
     path: "/community",

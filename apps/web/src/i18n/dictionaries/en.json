@@ -212,7 +212,9 @@
     "conflict_review_changed": "The student changed this review just now. Read it again, then decide.",
     "conflict_group_cancelled": "This group was cancelled. That can't be changed; make a copy of it instead.",
     "conflict_group_over": "This group is completed, so it can't be cancelled.",
-    "conflict_lecture_live": "A lecture is running now. End it first."
+    "conflict_lecture_live": "A lecture is running now. End it first.",
+    "conflict_profile_changed": "The profile changed since you opened this page. Read it again.",
+    "conflict_photo_checking": "The photo is still being checked. Try again in a moment."
   },
   "products": {
     "title": "Everything you need to grow as an engineer",
@@ -691,7 +693,9 @@
     "salesBody": "Paid, refunded and net, per month and per course.",
     "reviews": "Reviews",
     "reviewsBody": "Publish what students say about a course, or hide what breaks the rules.",
-    "reviewsStat": "To read: {n}"
+    "reviewsStat": "To read: {n}",
+    "instructorProfiles": "Instructor profiles",
+    "instructorProfilesBody": "Read and publish what instructors write about themselves."
   },
   "adminOrders": {
     "title": "Orders",
@@ -1171,7 +1175,8 @@
       "sales": "Sales",
       "launch": "Launches",
       "homework": "Homework",
-      "review": "Reviews"
+      "review": "Reviews",
+      "instructor_profile": "Instructor profile"
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
@@ -1255,7 +1260,9 @@
       "homework_answer": "Answered homework",
       "review_publish": "Published a review",
       "review_hide": "Hid a review",
-      "cohort_cancel": "Cancelled a group"
+      "cohort_cancel": "Cancelled a group",
+      "instructor_profile_publish": "Published an instructor's profile",
+      "instructor_profile_take_down": "Took down an instructor's profile"
     },
     "emptyValue": "(empty)"
   },
@@ -3082,5 +3089,63 @@
     "unavailable": "The list of paid places can't be loaded now. Refresh the page.",
     "mineTitle": "This group was cancelled",
     "mineBody": "If you paid for it, you get your money back for what was not delivered, or you can move to another group. We wrote to you by email; reply to that email with any question."
+  },
+  "instructors": {
+    "one": "Instructor",
+    "yours": "Your instructor",
+    "yoursMany": "Your instructors",
+    "more": "Read more",
+    "teaches": "Teaches now",
+    "see": "See the public page",
+    "unavailable": "This page can't be loaded now. Try again in a moment.",
+    "links": {
+      "linkedin": "LinkedIn",
+      "github": "GitHub",
+      "youtube": "YouTube",
+      "website": "Website"
+    },
+    "mine": "My public profile",
+    "mineBody": "Students read this on the page of your group before they book. It shows after somebody at Edurima has read it, and you can hide it at any time.",
+    "stateWaiting": "Waiting to be read. Nobody sees it yet.",
+    "stateChanged": "Your profile is public. Your last change waits to be read.",
+    "statePublished": "Your profile is public.",
+    "stateHidden": "Nobody sees your profile. Change something and save it to send it in again.",
+    "hide": "Hide it now",
+    "inLanguage": {
+      "en": "In English",
+      "ar": "In Arabic"
+    },
+    "name": "Name",
+    "headline": "One line about you",
+    "headlineHint": "For example: Site reliability engineer who teaches what breaks in production.",
+    "bio": "About you",
+    "linksTitle": "Links",
+    "linksHint": "All optional. Full addresses that start with https://.",
+    "save": "Save and send",
+    "saved": "Saved. It shows once it has been read.",
+    "checkFields": "Something isn't right. Check that both languages are filled in and each link goes to the site it names.",
+    "photo": "Photo",
+    "photoHint": "JPEG, PNG or WebP. A square picture of your face works best. Position and camera data are removed.",
+    "photoChoose": "Choose a photo",
+    "photoRemove": "Remove the photo",
+    "photoSending": "Sending the photo…",
+    "photoChecking": "Checking the photo. This takes a few seconds.",
+    "photoRejected": "This photo can't be used. Choose another file."
+  },
+  "adminInstructors": {
+    "title": "Instructor profiles",
+    "body": "Read what an instructor wrote about themselves in both languages, then publish it. Only published text and photos are public.",
+    "empty": "No instructor has written a profile yet.",
+    "unavailable": "The profiles can't be loaded now. Refresh the page.",
+    "waiting": "Waits to be read. Not public.",
+    "changed": "Public. A change waits to be read.",
+    "published": "Public.",
+    "hidden": "Not public.",
+    "account": "Account:",
+    "photoChecking": "The photo is still being checked.",
+    "photoRejected": "The new photo was refused by the check.",
+    "publish": "Publish this version",
+    "refuse": "Don't publish",
+    "takeDown": "Take off the site"
   }
 }

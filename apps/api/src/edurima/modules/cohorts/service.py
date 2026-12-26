@@ -210,6 +210,22 @@ async def list_listed_cohorts(
     return [_info(c, first) for c, first in (await session.execute(stmt)).all()]
 
 
+async def list_listed_by_id(session: AsyncSession, cohort_ids: set[UUID]) -> list[CohortInfo]:
+    """Those of ``cohort_ids`` that visitors can see, the next to start first."""
+    if not cohort_ids:
+        return []
+    rows = await session.execute(
+        select(Cohort, FIRST_LECTURE_AT)
+        .where(
+            Cohort.tenant_id == current_tenant(),
+            Cohort.id.in_(cohort_ids),
+            Cohort.status.in_(LISTED_STATUSES),
+        )
+        .order_by(Cohort.starts_on, Cohort.id)
+    )
+    return [_info(c, first) for c, first in rows]
+
+
 async def get_listed_cohort_by_slug(session: AsyncSession, slug: str) -> CohortInfo:
     """Return a publicly listed cohort by slug.
 
