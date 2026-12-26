@@ -71,7 +71,8 @@ async function confirmAsAdmin(browser: Browser, orderNumber: string) {
   await expect(page.getByRole("heading", { name: "Save your recovery codes" })).toBeVisible();
   await expect(page.locator("ul li")).toHaveCount(10);
   await page.getByRole("button", { name: "I saved them, continue" }).click();
-  await page.waitForURL(/\/en\/dashboard/);
+  // An admin starts on the admin page (#482).
+  await page.waitForURL(/\/en\/admin/);
 
   // Find the order in the InstaPay queue and mark it paid.
   await page.goto(`/en/admin/orders?order_number=${orderNumber}`);
