@@ -6,9 +6,25 @@ structlog's context variables by the middleware in ``core.middleware``.
 """
 
 import logging
+import re
 import sys
 
 import structlog
+
+# The rest of these addresses is a secret: whoever has it can read a timetable (#457).
+_SECRET_PATH = re.compile(r"(/calendar/)[^\s?]+")
+
+
+class HideSecretPaths(logging.Filter):
+    """Takes private addresses out of uvicorn's access log."""
+
+    def filter(self, record: logging.LogRecord) -> bool:
+        """Rewrite the request's path; the line itself stays."""
+        if isinstance(record.args, tuple):
+            record.args = tuple(
+                _SECRET_PATH.sub(r"\1***", x) if isinstance(x, str) else x for x in record.args
+            )
+        return True
 
 
 def configure_logging(level: str = "INFO", pretty: bool = False) -> None:
@@ -46,6 +62,10 @@ def configure_logging(level: str = "INFO", pretty: bool = False) -> None:
     root = logging.getLogger()
     root.handlers = [handler]
     root.setLevel(level.upper())
+    access = logging.getLogger("uvicorn.access")
+    # Once, however often this runs (every app of the tests configures logging).
+    if not any(isinstance(f, HideSecretPaths) for f in access.filters):
+        access.addFilter(HideSecretPaths())
 
 
 def get_logger(name: str | None = None) -> structlog.stdlib.BoundLogger:

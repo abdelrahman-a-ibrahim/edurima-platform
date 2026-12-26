@@ -26,7 +26,7 @@ from edurima.modules.cohorts import alerts, live, service
 from edurima.modules.cohorts.access import ensure_access, ensure_teaches
 from edurima.modules.cohorts.feedback_router import MyFeedbackOut, my_feedback
 from edurima.modules.cohorts.files_router import SessionFileOut, files_of
-from edurima.modules.cohorts.ics import build_calendar
+from edurima.modules.cohorts.ics import GroupLectures, build_calendar
 from edurima.modules.cohorts.messages_router import CohortMessageOut, messages_of
 from edurima.modules.family.places import student_for
 from edurima.modules.family.service import is_young
@@ -251,12 +251,10 @@ async def cohort_calendar(
     """Download the cohort schedule for Google Calendar, Outlook or Apple Calendar."""
     await ensure_access(session, user, cohort_id)
     cohort = await service.get_cohort(session, cohort_id)
-    sessions = [
-        s for s in await service.get_schedule(session, cohort_id) if s.status != "cancelled"
-    ]
+    schedule = await service.get_schedule(session, cohort_id)
     body = build_calendar(
-        cohort_name=cohort.name_en,
-        sessions=sessions,
+        name=cohort.name_en,
+        groups=[GroupLectures(cohort.name_en, schedule)],
         dashboard_url=f"{settings.web_base_url}/dashboard",
     )
     return Response(

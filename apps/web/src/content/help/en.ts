@@ -83,6 +83,14 @@ export const helpEn: HelpTopic[] = [
         ],
       },
       {
+        id: "calendar",
+        question: "Can my calendar follow the schedule?",
+        answer: [
+          "Yes. In Settings, make your calendar address and add it to Google Calendar, Apple Calendar or Outlook. When a lecture moves, your calendar changes too, usually within a few hours.",
+        ],
+        link: { href: "/settings", label: "Settings" },
+      },
+      {
         id: "switch",
         question: "Can I move to another group?",
         answer: [

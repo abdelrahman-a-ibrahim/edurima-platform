@@ -13,7 +13,7 @@ from edurima.core.queue.models import Job
 from edurima.core.queue.registry import JobContext
 from edurima.modules.auth.models import User
 from edurima.modules.cohorts import admin, changes
-from edurima.modules.cohorts.ics import build_calendar
+from edurima.modules.cohorts.ics import GroupLectures, build_calendar
 from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.cohorts.service import get_schedule
 from edurima.modules.learning.models import Enrollment
@@ -252,7 +252,9 @@ def test_the_calendar_file_moves_events() -> None:
     def sequences() -> list[int]:
         """SEQUENCE of every event in the file."""
         lectures = _db(lambda s: get_schedule(s, cohort_id))
-        body = build_calendar(cohort_name="G", sessions=lectures, dashboard_url="https://x")
+        body = build_calendar(
+            name="G", groups=[GroupLectures("G", lectures)], dashboard_url="https://x"
+        )
         return [int(x.split(":")[1]) for x in body.split("\r\n") if x.startswith("SEQUENCE:")]
 
     # Pretend the lectures were made an hour ago, then move one.

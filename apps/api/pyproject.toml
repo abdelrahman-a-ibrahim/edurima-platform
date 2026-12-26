@@ -191,6 +191,10 @@ ignore_imports = [
     "edurima.modules.cohorts.messages_router -> edurima.modules.admin.service",
     "edurima.modules.cohorts.messages_router -> edurima.modules.auth.deps",
     # Who answers about a lecture, and their names for admins (#437).
+    "edurima.modules.cohorts.calendar_router -> edurima.modules.auth.deps",
+    "edurima.modules.cohorts.calendar_router -> edurima.modules.auth.service",
+    "edurima.modules.cohorts.calendar_router -> edurima.modules.auth.tokens",
+    "edurima.modules.cohorts.calendar_router -> edurima.modules.learning.service",
     "edurima.modules.cohorts.feedback_router -> edurima.modules.auth.deps",
     "edurima.modules.cohorts.feedback_router -> edurima.modules.auth.service",
     "edurima.modules.cohorts.messages_router -> edurima.modules.auth.service",

@@ -2949,5 +2949,26 @@
     "needComment": "Say what to improve, so the student knows what to do.",
     "yourAnswer": "Your answer",
     "noAnswerText": "Accepted, without a comment."
+  },
+  "calendar": {
+    "title": "Your lectures in your calendar",
+    "body": "Add your private address to Google Calendar, Apple Calendar or Outlook once. All your lectures show there, and when a lecture moves or is cancelled, your calendar follows by itself. Most calendars look for changes every few hours.",
+    "make": "Make my address",
+    "since": "You have an address since {date}. For your safety we can't show it again. If you need it on another device, make a new one.",
+    "renew": "Make a new address",
+    "renewConfirm": "The old address stops at once. Calendars that use it need the new one.",
+    "renewYes": "Yes, make a new one",
+    "stop": "Stop the address",
+    "cancel": "Cancel",
+    "once": "Copy it or add it now: we show it only once.",
+    "address": "Your private address",
+    "copy": "Copy",
+    "copied": "Copied",
+    "google": "Add to Google Calendar",
+    "app": "Open in Apple Calendar or Outlook",
+    "secret": "Don't share it: whoever has it can see your timetable. It opens nothing else.",
+    "stopped": "The address has stopped.",
+    "keep": "Keep my calendar up to date",
+    "unavailable": "We couldn't load this. Try again in a moment."
   }
 }
