@@ -21,6 +21,7 @@ from edurima.core.tenancy import current_tenant
 from edurima.modules.auth import service
 from edurima.modules.auth.models import User
 from edurima.modules.auth.passwords import hash_password
+from edurima.modules.terms.service import TermsIn, check_version, record
 
 log = get_logger(__name__)
 
@@ -290,6 +291,8 @@ async def open_instructor(
     locale: str,
     full_name: str | None,
     password: str | None,
+    terms: TermsIn | None,
+    ip: str | None,
 ) -> UUID:
     """The instructor's account for an address its owner has just proved (#482).
 
@@ -299,8 +302,9 @@ async def open_instructor(
 
     Raises:
         BadRequestError: ``password_needed``: a new account needs a name and a password.
+            ``terms_needed``: and to agree to the terms (#486).
         WeakPasswordError: The password is too weak or known from a leak.
-        ConflictError: This account can't teach (``WHY_NOT``).
+        ConflictError: This account can't teach (``WHY_NOT``), or ``terms_changed``.
     """
     user = await _by_email(session, email, lock=True)
     if user is not None and user.email_verified_at is not None:
@@ -308,6 +312,9 @@ async def open_instructor(
         return user.id
     if not full_name or not password:
         raise BadRequestError("A name and a password are needed.", reason="password_needed")
+    if terms is None:
+        raise BadRequestError("Agree to the terms first.", reason="terms_needed")
+    check_version(terms)
     if user is not None and (reason := await why_not_invite(session, email)):
         raise ConflictError(WHY_NOT[reason], reason=reason)
     await service.validate_password(settings, password, email)
@@ -317,6 +324,7 @@ async def open_instructor(
     user.full_name, user.password_hash = full_name, hash_password(password)
     user.email_verified_at, user.role = datetime.now(UTC), "instructor"
     await session.flush()
+    await record(session, user_id=user.id, place="instructor", locale=terms.locale, ip=ip)
     await service.logout_everywhere(session, user.id)
     log.info("instructor_account_opened", user_id=str(user.id))
     return user.id

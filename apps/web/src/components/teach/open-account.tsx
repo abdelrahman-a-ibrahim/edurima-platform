@@ -7,8 +7,10 @@ import Link from "next/link";
 import { useSearchParams } from "next/navigation";
 import { type FormEvent, useEffect, useState } from "react";
 
+import { AccountAgreement } from "@/components/auth/agree";
 import { Alert } from "@/components/forms/alert";
 import { Field } from "@/components/forms/field";
+import { agreedTerms } from "@/components/legal/agreement";
 import { Button, buttonClass } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import type { Dictionary } from "@/i18n/get-dictionary";
@@ -53,7 +55,9 @@ export function OpenAccount({
     if (!invitation) return;
     setBusy(true);
     setProblem(null);
-    const mine = invitation.has_account ? {} : { full_name: name, password };
+    const mine = invitation.has_account
+      ? {}
+      : { full_name: name, password, terms: agreedTerms(locale) };
     const { response, error } = await api
       .POST("/instructor-invitations/accept", { body: { token, ...mine } })
       .catch(() => ({ response: null, error: {} }));
@@ -139,6 +143,12 @@ export function OpenAccount({
             value={password}
             onChange={(e) => setPassword(e.target.value)}
           />
+          <label className="flex items-start gap-3 text-sm">
+            <input type="checkbox" required className="accent-accent mt-0.5 size-4" />
+            <span>
+              <AccountAgreement locale={locale} t={t} />
+            </span>
+          </label>
         </>
       )}
       {problem && <Alert tone="error">{errorMessage(t, problem)}</Alert>}

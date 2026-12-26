@@ -16,7 +16,7 @@ from edurima.modules.billing.models import Order
 from edurima.modules.catalog.models import Course, YoungProfile
 from edurima.modules.learning.models import Enrollment
 from edurima.modules.notifications.render import render
-from tests.conftest import requires_db
+from tests.conftest import AGREED, requires_db
 from tests.modules.test_auth import _ensure_default_tenant
 from tests.modules.test_billing import _admin_headers, _db, app_settings
 from tests.modules.test_family import _add, _login
@@ -68,7 +68,7 @@ def _buy(client: TestClient, course_id: UUID, **body: Any) -> Any:
     """Order the recorded course."""
     return client.post(
         "/checkout",
-        json={"course_id": str(course_id), **body},
+        json={"terms": AGREED, "course_id": str(course_id), **body},
         headers={"Idempotency-Key": uuid4().hex},
     )
 

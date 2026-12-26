@@ -173,6 +173,8 @@ async def signup(
         password=body.password,
         full_name=body.full_name,
         locale=body.locale,
+        terms=body.terms,
+        ip=ip,
     )
     return ACCEPTED
 

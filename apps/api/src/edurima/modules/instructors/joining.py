@@ -94,7 +94,9 @@ async def open_invitation(session: AsyncSession, token: str) -> OpenInvitationOu
     )
 
 
-async def accept(session: AsyncSession, settings: Settings, body: AcceptInvitationIn) -> None:
+async def accept(
+    session: AsyncSession, settings: Settings, body: AcceptInvitationIn, ip: str | None
+) -> None:
     """Open the instructor's account; the link is used up.
 
     Raises:
@@ -110,6 +112,8 @@ async def accept(session: AsyncSession, settings: Settings, body: AcceptInvitati
         locale=row.locale,
         full_name=body.full_name,
         password=body.password,
+        terms=body.terms,
+        ip=ip,
     )
     row.accepted_at, row.user_id, row.token_hash = datetime.now(UTC), user_id, None
     await session.flush()

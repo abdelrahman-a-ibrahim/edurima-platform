@@ -147,6 +147,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
             list: [
               "Account data: your name, email address and a secure hash of your password (we never store the password itself). If you sign in with Google, Google gives us your name, your email address and an account number, and nothing else from your Google account.",
               "Purchase data: what you bought, the amount, the payment method and the transfer reference you give us. Card details are handled by the payment provider and never reach us.",
+              "Agreements: each time you agree to our terms, which texts and version, when, in which language, from which IP address, and for which order. We keep this with the purchase records, to be able to show what was agreed.",
               "Learning data: your enrollments, which sessions you joined and when, and your progress.",
               "Requests and questions: if you ask for a consultation, a review or training, or write to us from the help page, the name, email, company, phone and message you send. We delete them after one year.",
               "Applications to teach: if you apply to teach, your name and email address, what you write about yourself and what you want to teach, and our answer. If we invite you, your email address. We delete these 180 days after the decision, and an unanswered invitation 30 days after it ends.",
@@ -205,7 +206,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
         id: "retention",
         heading: "How long we keep it",
         body: [
-          "We keep account and learning data while your account is open. When you delete your account we anonymise it straight away, and remove it from backups within 90 days. Purchase records are the exception: we keep them, without your name or email, as long as tax and accounting law requires. Payment screenshots you send us are deleted after 90 days. Security logs (sign-ins) are kept for up to 12 months. Emails we've sent are logged for 30 days.",
+          "We keep account and learning data while your account is open. When you delete your account we anonymise it straight away, and remove it from backups within 90 days. Purchase records are the exception: we keep them, without your name, email or IP address, as long as tax and accounting law requires. Payment screenshots you send us are deleted after 90 days. Security logs (sign-ins) are kept for up to 12 months. Emails we've sent are logged for 30 days.",
         ],
       },
       {

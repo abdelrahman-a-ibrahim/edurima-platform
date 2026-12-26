@@ -135,6 +135,7 @@ modules = [
     "edurima.modules.protection",
     "edurima.modules.reports",
     "edurima.modules.reviews",
+    "edurima.modules.terms",
 ]
 # Allowed cross-module calls: only into another module's public `service`.
 ignore_imports = [
@@ -142,6 +143,15 @@ ignore_imports = [
     # One rule for the price of a group, for the catalogue and the checkout (#485).
     "edurima.modules.cohorts.pricing -> edurima.modules.catalog.service",
     "edurima.modules.billing.items -> edurima.modules.cohorts.pricing",
+    # Whoever opens an account or orders agrees to the legal texts (#486).
+    "edurima.modules.auth.schemas -> edurima.modules.terms.service",
+    "edurima.modules.auth.service -> edurima.modules.terms.service",
+    "edurima.modules.auth.google -> edurima.modules.terms.service",
+    "edurima.modules.auth.people -> edurima.modules.terms.service",
+    "edurima.modules.instructors.schemas -> edurima.modules.terms.service",
+    "edurima.modules.billing.schemas -> edurima.modules.terms.service",
+    "edurima.modules.billing.router -> edurima.modules.terms.service",
+    "edurima.modules.admin.people_router -> edurima.modules.terms.service",
     # "My cohorts" and recordings ask whether the course is app-only (#170).
     "edurima.modules.cohorts.student_router -> edurima.modules.catalog.service",
     "edurima.modules.billing.items -> edurima.modules.catalog.service",

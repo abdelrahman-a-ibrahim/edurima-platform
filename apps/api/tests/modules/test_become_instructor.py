@@ -24,7 +24,8 @@ from edurima.modules.instructors.models import InstructorApplication, Instructor
 from edurima.modules.notifications import handlers
 from edurima.modules.notifications.mailer import MemoryMailer
 from edurima.modules.reports import team
-from tests.conftest import requires_db
+from edurima.modules.terms.models import TermsRecord
+from tests.conftest import AGREED, requires_db
 from tests.modules.test_billing import _admin_headers, _db, app_settings  # noqa: F401
 
 pytestmark = requires_db
@@ -178,9 +179,20 @@ def test_a_visitor_applies_is_approved_and_teaches(desk: Desk) -> None:
     # A new account needs a name and a good password; a mistake doesn't use the link up.
     assert desk.visit(ACCEPT, token=token).json()["reason"] == "password_needed"
     for weak in ("password", f"{email.split('@')[0]}-1"):
-        assert desk.visit(ACCEPT, token=token, full_name="Mona", password=weak).status_code == 422
-    done = desk.visit(ACCEPT, token=token, full_name="Mona A.", password=PASSWORD)
+        assert (
+            desk.visit(
+                ACCEPT, token=token, full_name="Mona", password=weak, terms=AGREED
+            ).status_code
+            == 422
+        )
+    # Without the terms there is no account (#486).
+    unsure = desk.visit(ACCEPT, token=token, full_name="Mona A.", password=PASSWORD)
+    assert unsure.json()["reason"] == "terms_needed"
+    done = desk.visit(ACCEPT, token=token, full_name="Mona A.", password=PASSWORD, terms=AGREED)
     assert done.status_code == 204
+    recorded = select(TermsRecord).join(User).where(User.email == email)
+    agreed = _db(lambda s: s.scalar(recorded))
+    assert (agreed.place, agreed.documents) == ("instructor", ["terms", "privacy"])
     user = _user(email)
     assert user is not None
     assert (user.role, user.full_name) == ("instructor", "Mona A.")
@@ -267,7 +279,10 @@ def test_a_student_who_is_invited_keeps_their_account(desk: Desk) -> None:
     assert desk.visit(OPEN, token=token).json()["has_account"] is True
     # Whoever has the link can't change the password of an account.
     other = "another long password 77"
-    assert desk.visit(ACCEPT, token=token, full_name="X Y", password=other).status_code == 204
+    assert (
+        desk.visit(ACCEPT, token=token, full_name="X Y", password=other, terms=AGREED).status_code
+        == 204
+    )
     user = _user(email)
     assert user is not None
     assert (user.id, user.role, user.full_name) == (user_id, "instructor", "Mona of before")
@@ -289,7 +304,10 @@ def test_an_unconfirmed_account_belongs_to_who_opens_the_link(desk: Desk) -> Non
     token = _token("send_instructor_invitation", email)
     assert desk.visit(OPEN, token=token).json()["has_account"] is False
     mine = "a password only Mona knows 5"
-    assert desk.visit(ACCEPT, token=token, full_name="Mona", password=mine).status_code == 204
+    assert (
+        desk.visit(ACCEPT, token=token, full_name="Mona", password=mine, terms=AGREED).status_code
+        == 204
+    )
     # The stranger's password doesn't open it.
     assert desk.visit("/auth/login", email=email, password=PASSWORD).status_code == 401
     assert desk.visit("/auth/login", email=email, password=mine).status_code == 200
@@ -312,7 +330,7 @@ def test_a_link_ends(desk: Desk) -> None:
     )
     for token in (*tokens, "x" * 43):
         assert desk.visit(OPEN, token=token).status_code == 404
-        done = desk.visit(ACCEPT, token=token, full_name="Mona", password=PASSWORD)
+        done = desk.visit(ACCEPT, token=token, full_name="Mona", password=PASSWORD, terms=AGREED)
         assert done.status_code == 404
     assert _user(cancelled) is None
     # The admin still sees the expired one, to send it again.

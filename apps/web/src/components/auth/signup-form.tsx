@@ -12,6 +12,7 @@ import { z } from "zod";
 
 import { Alert } from "@/components/forms/alert";
 import { Field } from "@/components/forms/field";
+import { agreedTerms } from "@/components/legal/agreement";
 import { Button } from "@/components/ui/button";
 import type { Locale } from "@/i18n/config";
 import { api } from "@/lib/api/client";
@@ -19,6 +20,7 @@ import { errorMessage, type Problem } from "@/lib/api/errors";
 import { formatNumber, interpolate } from "@/lib/format";
 import { PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH } from "@/lib/password";
 
+import { AccountAgreement } from "./agree";
 import type { AuthText } from "./types";
 
 export function SignupForm({
@@ -38,6 +40,7 @@ export function SignupForm({
     password: z.string().min(PASSWORD_MIN_LENGTH, t.auth.passwordTooShort).max(PASSWORD_MAX_LENGTH),
     locale: z.enum(["ar", "en"]),
     old_enough: z.literal(true, { message: t.auth.oldEnoughRequired }),
+    agree: z.literal(true, { message: t.auth.agreeRequired }),
   });
   type Values = z.infer<typeof schema>;
 
@@ -49,9 +52,11 @@ export function SignupForm({
   });
 
   // Submit to the API; show server errors (e.g. weak or breached password).
-  async function onSubmit(values: Values) {
+  async function onSubmit({ agree: _, ...values }: Values) {
     setProblem(null);
-    const { response, error } = await api.POST("/auth/signup", { body: values });
+    const { response, error } = await api.POST("/auth/signup", {
+      body: { ...values, terms: agreedTerms(locale) },
+    });
     if (response.ok) setDoneFor(values.email);
     else setProblem((error as Problem) ?? {});
   }
@@ -118,6 +123,19 @@ export function SignupForm({
         {formState.errors.old_enough && (
           <p role="alert" className="text-danger text-xs font-medium">
             {formState.errors.old_enough.message}
+          </p>
+        )}
+      </div>
+      <div className="flex flex-col gap-1">
+        <label className="flex items-start gap-3 text-sm">
+          <input type="checkbox" className="accent-accent mt-0.5 size-4" {...register("agree")} />
+          <span>
+            <AccountAgreement locale={locale} t={t} />
+          </span>
+        </label>
+        {formState.errors.agree && (
+          <p role="alert" className="text-danger text-xs font-medium">
+            {formState.errors.agree.message}
           </p>
         )}
       </div>

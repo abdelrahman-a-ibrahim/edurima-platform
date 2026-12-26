@@ -105,7 +105,8 @@ test("a new student books a seat with InstaPay and can join the lecture", async 
     await page.getByLabel("Email").fill(student.email);
     await page.getByLabel("Password").fill(student.password);
     await page.getByLabel("English").check();
-    await page.getByRole("checkbox").check();
+    await page.getByLabel(/or older/).check();
+    await page.getByLabel(/I agree to the/).check();
     await page.getByRole("button", { name: "Create account" }).click();
     await expect(page.getByText("Check your email")).toBeVisible();
   });

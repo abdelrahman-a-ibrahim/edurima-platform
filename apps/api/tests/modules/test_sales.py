@@ -17,7 +17,7 @@ from edurima.modules.billing import sales
 from edurima.modules.billing.models import Order, OrderRefund
 from edurima.modules.catalog.models import Course
 from edurima.modules.cohorts.models import Cohort
-from tests.conftest import requires_db
+from tests.conftest import AGREED, requires_db
 from tests.modules.test_billing import (  # noqa: F401
     _admin_headers,
     _db,
@@ -138,7 +138,9 @@ def test_what_is_no_sale(
     group, _ = _group()
     # Not paid yet.
     student.post(
-        "/checkout", json={"cohort_id": str(group)}, headers={"Idempotency-Key": uuid4().hex}
+        "/checkout",
+        json={"terms": AGREED, "cohort_id": str(group)},
+        headers={"Idempotency-Key": uuid4().hex},
     )
     # A course that closed without money going back is no refund.
     order, sold = _sell(student, datetime(2027, 6, 1, 10, tzinfo=UTC))

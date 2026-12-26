@@ -50,6 +50,7 @@ from edurima.modules.auth.tokens import (
     new_opaque_token,
     verify_mfa_token,
 )
+from edurima.modules.terms.service import TermsIn, check_version, record
 
 log = get_logger(__name__)
 
@@ -330,12 +331,18 @@ async def signup(
     password: str,
     full_name: str,
     locale: str,
+    terms: TermsIn,
+    ip: str | None,
 ) -> None:
     """Create an unverified account and send the verification email.
 
     If the email already exists, nothing is created (an unverified account gets
     a fresh verification email), and the caller returns the same response.
+
+    Raises:
+        ConflictError: ``terms_changed``: the page showed older legal texts (#486).
     """
+    check_version(terms)
     existing = await _user_by_email(session, email)
     if existing is not None:
         # Help people who lost the first email, without revealing anything to others.
@@ -354,6 +361,7 @@ async def signup(
     )
     session.add(user)
     await session.flush()
+    await record(session, user_id=user.id, place="signup", locale=terms.locale, ip=ip)
     await _send_verification(session, user)
 
 

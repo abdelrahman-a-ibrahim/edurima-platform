@@ -61,7 +61,7 @@ async def accept_invitation(
     """Open the instructor's account (public; the token is the proof, and works once)."""
     ip = client_ip(request, settings)
     await enforce_rate_limit(request, f"instructor-accept:ip:{ip}", limit=10, window_seconds=60)
-    await joining.accept(session, settings, body)
+    await joining.accept(session, settings, body, ip)
 
 
 # --- Admins: applications -----------------------------------------------------------------

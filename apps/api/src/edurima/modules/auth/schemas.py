@@ -12,6 +12,8 @@ from uuid import UUID
 
 from pydantic import AfterValidator, BaseModel, EmailStr, Field, TypeAdapter
 
+from edurima.modules.terms.service import TermsIn
+
 # OWASP ASVS 2.1.1 (L2): at least 12 characters (#250). Existing shorter passwords
 # still log in; the rule applies when a password is set. Cap length to bound hashing cost.
 PASSWORD_MIN_LENGTH = 12
@@ -44,6 +46,8 @@ class SignupIn(BaseModel):
     # The person says they are old enough to sign up alone (#373); younger
     # students get their account from a guardian.
     old_enough: Literal[True]
+    # They agree to the terms and the privacy policy (#486).
+    terms: TermsIn
 
 
 class LoginIn(BaseModel):

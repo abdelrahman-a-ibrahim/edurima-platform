@@ -43,4 +43,5 @@ def register_privacy_modules() -> None:
     import edurima.modules.points.privacy
     import edurima.modules.protection.privacy
     import edurima.modules.reports.privacy
-    import edurima.modules.reviews.privacy  # noqa: F401
+    import edurima.modules.reviews.privacy
+    import edurima.modules.terms.privacy  # noqa: F401

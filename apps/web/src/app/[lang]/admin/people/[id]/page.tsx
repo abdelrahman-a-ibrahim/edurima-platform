@@ -12,10 +12,11 @@ import { type ReactNode, Suspense } from "react";
 import { PersonActions } from "@/components/admin/person-actions";
 import { GivePlace, PlaceActions } from "@/components/admin/person-places";
 import { PersonStateBadge } from "@/components/admin/person-state";
+import { getLegalDoc, LEGAL_DOCS } from "@/content/legal";
 import { isLocale, type Locale } from "@/i18n/config";
 import { type Dictionary, getDictionary } from "@/i18n/get-dictionary";
 import { getPerson, listCohorts, listCourses, type PersonDetail } from "@/lib/admin";
-import { formatDateTime, formatMoney, formatNumber } from "@/lib/format";
+import { formatDate, formatDateTime, formatMoney, formatNumber, interpolate } from "@/lib/format";
 
 type Params = PageProps<"/[lang]/admin/people/[id]">["params"];
 
@@ -145,6 +146,10 @@ async function PersonView({ params }: { params: Params }) {
   const placeTexts = { adminPlaces: t.adminPlaces, errors: t.errors };
 
   const auditNames: Record<string, string> = t.adminAudit.actions;
+  // The titles of the legal pages, by the keys that the records hold (#486).
+  const legalNames: Record<string, string> = Object.fromEntries(
+    LEGAL_DOCS.map((key) => [key, getLegalDoc(lang, key).title]),
+  );
   const orderStatus: Record<string, string> = {
     pending: t.adminOrders.statusPending,
     paid: t.adminOrders.statusPaid,
@@ -275,6 +280,39 @@ async function PersonView({ params }: { params: Params }) {
           </ul>
         </Card>
       )}
+      <Card title={a.terms}>
+        {p.terms.length === 0 ? (
+          <p className="text-ink-muted text-sm">{a.noTerms}</p>
+        ) : (
+          <ul className="flex flex-col gap-2 text-sm">
+            {p.terms.map((r) => (
+              <li key={r.created_at}>
+                <span className="font-semibold">
+                  {r.documents.map((d) => legalNames[d] ?? d).join(" · ")}
+                </span>
+                <span className="text-ink-muted block">
+                  {[
+                    formatDateTime(r.created_at, lang, ZONE),
+                    a.termsPlaces[r.place],
+                    interpolate(a.termsVersion, {
+                      date: formatDate(r.text_version, lang, ZONE),
+                      language: r.locale === "ar" ? t.auth.arabic : t.auth.english,
+                    }),
+                  ].join(" · ")}
+                  {r.order_number && (
+                    <>
+                      {" · "}
+                      <bdi dir="ltr" className="font-mono">
+                        #{r.order_number}
+                      </bdi>
+                    </>
+                  )}
+                </span>
+              </li>
+            ))}
+          </ul>
+        )}
+      </Card>
       <Card title={a.changes}>
         {p.changes.length === 0 ? (
           <p className="text-ink-muted text-sm">{a.noChanges}</p>

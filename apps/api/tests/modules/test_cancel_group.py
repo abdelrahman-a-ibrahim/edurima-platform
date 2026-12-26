@@ -18,7 +18,7 @@ from edurima.modules.cohorts.models import Cohort, CohortInstructor, CohortSessi
 from edurima.modules.notifications import handlers
 from edurima.modules.notifications.mailer import MemoryMailer
 from edurima.modules.reports import team
-from tests.conftest import requires_db
+from tests.conftest import AGREED, requires_db
 from tests.modules.test_billing import _admin_headers, _buy, _db, app_settings  # noqa: F401
 from tests.modules.test_family import _add as _add_child
 from tests.modules.test_places import Desk, _second_group, _status
@@ -202,7 +202,7 @@ def test_an_unpaid_series_ends_with_all_its_seats(
     series_id, client = _series(a, b, _recorded()), make_student().client
     order = client.post(
         "/checkout",
-        json={"series_id": series_id, "cohort_ids": [str(first), str(second)]},
+        json={"terms": AGREED, "series_id": series_id, "cohort_ids": [str(first), str(second)]},
         headers={"Idempotency-Key": uuid4().hex},
     )
     assert order.status_code == 201, order.text

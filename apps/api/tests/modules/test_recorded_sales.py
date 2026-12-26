@@ -14,7 +14,7 @@ from edurima.modules.billing import service
 from edurima.modules.catalog.models import Course
 from edurima.modules.cohorts.models import Cohort, CohortSession
 from edurima.modules.media.models import Video
-from tests.conftest import requires_db
+from tests.conftest import AGREED, requires_db
 from tests.modules.test_billing import _admin_headers, _db, app_settings, student  # noqa: F401
 from tests.modules.test_catalog_and_seats import _make_cohort
 from tests.modules.test_lessons import _clean, _course, _lesson, _video, admin  # noqa: F401
@@ -36,7 +36,9 @@ def _for_sale(client: TestClient, price: int = 150_000) -> UUID:
 
 def _buy(client: TestClient, **body: Any) -> Any:
     """POST /checkout with a fresh key."""
-    return client.post("/checkout", json=body, headers={"Idempotency-Key": uuid4().hex})
+    return client.post(
+        "/checkout", json={"terms": AGREED, **body}, headers={"Idempotency-Key": uuid4().hex}
+    )
 
 
 def _slug(course_id: UUID) -> str:

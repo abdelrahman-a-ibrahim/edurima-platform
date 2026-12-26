@@ -3,6 +3,7 @@ import { cleanup, fireEvent, render, screen, waitFor } from "@testing-library/re
 import { afterEach, expect, test, vi } from "vitest";
 
 import { LoginForm } from "@/components/auth/login-form";
+import { LEGAL_UPDATED } from "@/content/legal";
 import en from "@/i18n/dictionaries/en.json";
 import type { Dictionary } from "@/i18n/get-dictionary";
 
@@ -74,12 +75,17 @@ test("somebody new chooses a password behind the link", async () => {
   render(<OpenAccount locale="en" t={t} />);
   await waitFor(() => screen.getByText("mona@example.com"));
   type(en.auth.password, "a long password 12");
+  // The browser stops the form until the terms are accepted (#486).
+  press(x.openSubmit);
+  expect(post).toHaveBeenCalledTimes(1);
+  fireEvent.click(screen.getByRole("checkbox"));
   press(x.openSubmit);
   await waitFor(() => screen.getByText(x.openDoneTitle));
   expect(post.mock.calls[1]![1].body).toEqual({
     token: "secret",
     full_name: "Mona Adel",
     password: "a long password 12",
+    terms: { version: LEGAL_UPDATED, locale: "en" },
   });
   // Somebody else's session in this browser stays.
   expect(post).toHaveBeenCalledTimes(2);

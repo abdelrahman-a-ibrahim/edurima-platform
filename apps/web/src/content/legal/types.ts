@@ -27,7 +27,10 @@ export type LegalDoc = {
   sections: LegalSection[];
 };
 
-/** Date the current texts took effect (ISO). Bump it when any text changes. */
+/**
+ * Date the current texts took effect (ISO). Bump it when any text changes, together
+ * with TERMS_VERSION in the API's `terms/service.py`: people agree to this version (#486).
+ */
 export const LEGAL_UPDATED = "2026-12-26";
 
 /** Where people send legal and privacy requests. */

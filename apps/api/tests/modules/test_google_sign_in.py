@@ -19,7 +19,7 @@ from edurima.main import create_app
 from edurima.modules.auth import google
 from edurima.modules.auth import router as auth_router
 from edurima.modules.auth.models import User
-from tests.conftest import AS_EDURIMA, TEST_DATABASE_URL, requires_db
+from tests.conftest import AGREED, AS_EDURIMA, TEST_DATABASE_URL, requires_db
 from tests.modules.test_auth import PASSWORD, _ensure_default_tenant, _signup_and_verify
 
 pytestmark = requires_db
@@ -146,7 +146,9 @@ def test_linking_an_unverified_account_kills_the_password_set_before(
     fake.identity = _person()
     body = {"email": fake.identity.email, "password": PASSWORD}
     assert (
-        client.post("/auth/signup", json={**body, "full_name": "X", "old_enough": True}).status_code
+        client.post(
+            "/auth/signup", json={"terms": AGREED, **body, "full_name": "X", "old_enough": True}
+        ).status_code
         == 202
     )
     assert _sign_in(client) == "/en/dashboard"
