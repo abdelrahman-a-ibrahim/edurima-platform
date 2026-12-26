@@ -1,0 +1,18 @@
+Hi {{ name }},
+
+{% if part == "instructor" %}The group you teach was cancelled. Its lectures are off, and its students were told.{% elif part == "waitlist" %}The group you were waiting for was cancelled, so there is no waitlist any more.{% elif part == "unpaid" %}The group you ordered a place in was cancelled, and so was your order {{ order_number }}. Please don't pay for it. If you already sent the money, reply to this email and we return it.{% elif student %}We had to cancel the group {{ student }} is in. Its next lectures will not take place.{% else %}We had to cancel your group. Its next lectures will not take place.{% endif %}{% if part != "instructor" %} We are sorry.{% endif %}
+
+
+Course: {{ course_title }}
+Group: {{ cohort_name }}
+
+The reason:
+{% for line in lines %}
+{{ line }}
+{% endfor %}
+{% if part == "paid" %}
+
+You paid for this place, so you get your money back for everything that was not delivered. You don't have to ask. Would you rather move to another group? Reply to this email.
+{% endif %}
+
+{% if part == "instructor" %}Open my groups{% elif student %}Open the family page{% elif part in ("paid", "free") %}Open my learning{% else %}See other courses{% endif %}: {{ link }}

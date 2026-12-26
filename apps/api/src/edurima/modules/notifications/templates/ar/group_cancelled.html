@@ -1,0 +1,13 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button, facts %}
+{% block headline %}أُلغيت المجموعة{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>{% if part == "instructor" %}أُلغيت المجموعة التي تدرّسها. لن تُعقد محاضراتها، وقد أبلغنا طلابها.{% elif part == "waitlist" %}أُلغيت المجموعة التي كنت في قائمة انتظارها، فلم تعد هناك قائمة انتظار.{% elif part == "unpaid" %}أُلغيت المجموعة التي طلبت مكانًا فيها، وأُلغي معها طلبك {{ order_number }}. من فضلك لا تدفع. وإذا كنت قد حوّلت المبلغ بالفعل فردّ على هذه الرسالة وسنعيده إليك.{% elif student %}اضطررنا إلى إلغاء مجموعة {{ student }}، ولن تُعقد محاضراتها القادمة.{% else %}اضطررنا إلى إلغاء مجموعتك، ولن تُعقد محاضراتها القادمة.{% endif %}{% if part != "instructor" %} نعتذر لك.{% endif %}</p>
+{{ facts([("الدورة", course_title), ("المجموعة", cohort_name)]) }}
+<p>السبب:</p>
+<div style="margin:20px 0;padding:16px 20px;border:1px solid #d7e2ee;border-radius:12px;">{% for line in lines %}<div dir="auto">{{ line or "\u00a0" }}</div>{% endfor %}</div>
+{% if part == "paid" %}<p>دفعت ثمن هذا المكان، لذلك نعيد إليك ثمن كل ما لم يُقدَّم، ولا تحتاج إلى طلب ذلك. هل تفضّل الانتقال إلى مجموعة أخرى؟ ردّ على هذه الرسالة.</p>{% endif %}
+{% set label %}{% if part == "instructor" %}افتح مجموعاتي{% elif student %}افتح صفحة العائلة{% elif part in ("paid", "free") %}افتح تعلّمي{% else %}شاهد دورات أخرى{% endif %}{% endset %}
+{{ button(link, label) }}
+{% endblock %}

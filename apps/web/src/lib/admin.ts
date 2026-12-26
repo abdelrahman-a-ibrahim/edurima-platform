@@ -9,6 +9,7 @@ import { userApi } from "./api/server";
 import type { Loaded } from "./catalog";
 import type { LeadSource, LeadStatus } from "./leads";
 
+type Cancellation = components["schemas"]["CancellationOut"];
 export type AdminOrder = components["schemas"]["AdminOrderOut"];
 /** Why money went back (#421). */
 export type RefundReason = components["schemas"]["RefundIn"]["reason"];
@@ -63,6 +64,19 @@ export async function listCohorts(): Promise<Loaded<AdminCohort[]>> {
     return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };
   } catch {
     return { ok: false, reason: "unavailable" };
+  }
+}
+
+/** What a cancelled group leaves to do (#465); null when it can't be read. */
+export async function getCancellation(id: string): Promise<Cancellation | null> {
+  try {
+    const client = await userApi();
+    const { data } = await client.GET("/admin/cohorts/{cohort_id}/cancellation", {
+      params: { path: { cohort_id: id } },
+    });
+    return data ?? null;
+  } catch {
+    return null;
   }
 }
 

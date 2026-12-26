@@ -4238,6 +4238,68 @@
         "title": "CalendarAddressOut",
         "type": "object"
       },
+      "CancelIn": {
+        "description": "Why; everybody in the group reads it.",
+        "properties": {
+          "reason": {
+            "maxLength": 1000,
+            "minLength": 10,
+            "pattern": "^[^\\x00]+$",
+            "title": "Reason",
+            "type": "string"
+          }
+        },
+        "required": [
+          "reason"
+        ],
+        "title": "CancelIn",
+        "type": "object"
+      },
+      "CancellationOut": {
+        "description": "What cancelling this group means, or what is left to do after it.",
+        "properties": {
+          "reason": {
+            "title": "Reason",
+            "type": "string"
+          },
+          "sent": {
+            "items": {
+              "$ref": "#/components/schemas/SentOut"
+            },
+            "title": "Sent",
+            "type": "array"
+          },
+          "students": {
+            "title": "Students",
+            "type": "integer"
+          },
+          "to_return": {
+            "items": {
+              "$ref": "#/components/schemas/ToReturnOut"
+            },
+            "title": "To Return",
+            "type": "array"
+          },
+          "unpaid": {
+            "title": "Unpaid",
+            "type": "integer"
+          },
+          "waiting": {
+            "title": "Waiting",
+            "type": "integer"
+          }
+        },
+        "required": [
+          "reason",
+          "students",
+          "unpaid",
+          "waiting",
+          "to_return",
+          "sent"
+        ],
+        "title": "CancellationOut",
+        "type": "object"
+      },
       "CandidateOut": {
         "description": "A student with what they did, for the admin who decides.",
         "properties": {
@@ -8528,6 +8590,11 @@
             "title": "App Only",
             "type": "boolean"
           },
+          "cancel_reason": {
+            "default": "",
+            "title": "Cancel Reason",
+            "type": "string"
+          },
           "id": {
             "format": "uuid",
             "title": "Id",
@@ -12734,6 +12801,41 @@
         "title": "SchoolConsentIn",
         "type": "object"
       },
+      "SentOut": {
+        "description": "An ended order whose student says they transferred the money.",
+        "properties": {
+          "amount_minor": {
+            "title": "Amount Minor",
+            "type": "integer"
+          },
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "order_number": {
+            "title": "Order Number",
+            "type": "string"
+          },
+          "payer": {
+            "title": "Payer",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "order_number",
+          "currency",
+          "amount_minor",
+          "payer"
+        ],
+        "title": "SentOut",
+        "type": "object"
+      },
       "SeriesBadgeOut": {
         "description": "Where a course sits in its series, e.g. \"Level 1\" of \"Kubernetes\" (#325).",
         "properties": {
@@ -13694,6 +13796,63 @@
           "exercises"
         ],
         "title": "TaughtGroupOut",
+        "type": "object"
+      },
+      "ToReturnOut": {
+        "description": "A paid place: refund it, or move the student to another group.",
+        "properties": {
+          "currency": {
+            "title": "Currency",
+            "type": "string"
+          },
+          "item_id": {
+            "format": "uuid",
+            "title": "Item Id",
+            "type": "string"
+          },
+          "left_minor": {
+            "title": "Left Minor",
+            "type": "integer"
+          },
+          "order_id": {
+            "format": "uuid",
+            "title": "Order Id",
+            "type": "string"
+          },
+          "order_number": {
+            "title": "Order Number",
+            "type": "string"
+          },
+          "payer": {
+            "title": "Payer",
+            "type": "string"
+          },
+          "series": {
+            "title": "Series",
+            "type": "boolean"
+          },
+          "student": {
+            "title": "Student",
+            "type": "string"
+          },
+          "user_id": {
+            "format": "uuid",
+            "title": "User Id",
+            "type": "string"
+          }
+        },
+        "required": [
+          "order_id",
+          "order_number",
+          "currency",
+          "left_minor",
+          "series",
+          "item_id",
+          "user_id",
+          "student",
+          "payer"
+        ],
+        "title": "ToReturnOut",
         "type": "object"
       },
       "TokenIn": {
@@ -15505,6 +15664,104 @@
           }
         },
         "summary": "Admin Update Cohort",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/cohorts/{cohort_id}/cancel": {
+      "post": {
+        "description": "Call the group off and tell its people. Repeating it changes nothing; audited.",
+        "operationId": "cancel_cohort_admin_cohorts__cohort_id__cancel_post",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/CancelIn"
+              }
+            }
+          },
+          "required": true
+        },
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cancel Cohort",
+        "tags": [
+          "admin"
+        ]
+      }
+    },
+    "/admin/cohorts/{cohort_id}/cancellation": {
+      "get": {
+        "description": "Whom cancelling concerns; after it, the paid places that still wait.",
+        "operationId": "cohort_cancellation_admin_cohorts__cohort_id__cancellation_get",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "cohort_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Cohort Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/CancellationOut"
+                }
+              }
+            },
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "Cohort Cancellation",
         "tags": [
           "admin"
         ]

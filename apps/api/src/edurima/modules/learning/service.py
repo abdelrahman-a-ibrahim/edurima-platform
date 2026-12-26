@@ -179,6 +179,38 @@ async def move_enrollment(
     await session.flush()
 
 
+@dataclass(frozen=True)
+class PaidPlace:
+    """An open place in a group that an order paid for."""
+
+    user_id: UUID
+    cohort_id: UUID
+    order_id: UUID
+    # What the order names: another group when an admin moved the student (#434).
+    item_id: UUID
+
+
+async def list_paid_places(session: AsyncSession, cohort_ids: set[UUID]) -> list[PaidPlace]:
+    """The open places of these groups that an order paid for, oldest first."""
+    if not cohort_ids:
+        return []
+    rows = await session.scalars(
+        select(Enrollment)
+        .where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.cohort_id.in_(cohort_ids),
+            Enrollment.status == "active",
+            Enrollment.order_id.is_not(None),
+        )
+        .order_by(Enrollment.id)
+    )
+    return [
+        PaidPlace(e.user_id, e.cohort_id, e.order_id, e.bought_cohort_id or e.cohort_id)
+        for e in rows
+        if e.cohort_id is not None and e.order_id is not None
+    ]
+
+
 async def end_free_place(session: AsyncSession, *, user_id: UUID, item_id: UUID) -> bool:
     """Close a place that no order paid for (#434); False if an order did."""
     row = await _own_place(session, user_id, item_id)

@@ -65,6 +65,8 @@ class MyCohortOut(BaseModel):
     name_en: str
     name_ar: str
     status: str
+    # Why the group was called off; empty unless it was (#465).
+    cancel_reason: str = ""
     timezone: str
     # Its recordings play only in our apps (#170).
     app_only: bool
@@ -170,6 +172,7 @@ async def my_cohorts(
                 name_en=cohort.name_en,
                 name_ar=cohort.name_ar,
                 status=cohort.status,
+                cancel_reason=cohort.cancel_reason or "",
                 timezone=cohort.timezone,
                 app_only=course.app_only,
                 sessions=await _sessions_out(

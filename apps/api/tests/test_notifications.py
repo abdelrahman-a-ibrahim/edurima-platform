@@ -213,6 +213,16 @@ CONTEXTS["homework_waiting"] = {
     "rows": [("24 January 2027 group", 2), ("February group", 1)],
     "link": "https://x/y",
 }
+CONTEXTS["group_cancelled"] = {
+    "name": "Sara",
+    "part": "paid",
+    "student": "",
+    "order_number": "",
+    "course_title": "Kubernetes",
+    "cohort_name": "24 January 2027 group",
+    "lines": ["Too few students <3", "", "Sorry!"],
+    "link": "https://x/y",
+}
 CONTEXTS["payment_waiting"] = {
     "order_number": "1A2B3C4D",
     "amount": "4,500 EGP",

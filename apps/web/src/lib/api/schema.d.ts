@@ -276,6 +276,46 @@ export interface paths {
         patch: operations["admin_update_cohort_admin_cohorts__cohort_id__patch"];
         trace?: never;
     };
+    "/admin/cohorts/{cohort_id}/cancel": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Cancel Cohort
+         * @description Call the group off and tell its people. Repeating it changes nothing; audited.
+         */
+        post: operations["cancel_cohort_admin_cohorts__cohort_id__cancel_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/admin/cohorts/{cohort_id}/cancellation": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Cohort Cancellation
+         * @description Whom cancelling concerns; after it, the paid places that still wait.
+         */
+        get: operations["cohort_cancellation_admin_cohorts__cohort_id__cancellation_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/admin/cohorts/{cohort_id}/copy": {
         parameters: {
             query?: never;
@@ -6995,6 +7035,32 @@ export interface components {
             since: string | null;
         };
         /**
+         * CancelIn
+         * @description Why; everybody in the group reads it.
+         */
+        CancelIn: {
+            /** Reason */
+            reason: string;
+        };
+        /**
+         * CancellationOut
+         * @description What cancelling this group means, or what is left to do after it.
+         */
+        CancellationOut: {
+            /** Reason */
+            reason: string;
+            /** Sent */
+            sent: components["schemas"]["SentOut"][];
+            /** Students */
+            students: number;
+            /** To Return */
+            to_return: components["schemas"]["ToReturnOut"][];
+            /** Unpaid */
+            unpaid: number;
+            /** Waiting */
+            waiting: number;
+        };
+        /**
          * CandidateOut
          * @description A student with what they did, for the admin who decides.
          */
@@ -8963,6 +9029,11 @@ export interface components {
             /** App Only */
             app_only: boolean;
             /**
+             * Cancel Reason
+             * @default
+             */
+            cancel_reason: string;
+            /**
              * Id
              * Format: uuid
              */
@@ -10905,6 +10976,25 @@ export interface components {
             version: string;
         };
         /**
+         * SentOut
+         * @description An ended order whose student says they transferred the money.
+         */
+        SentOut: {
+            /** Amount Minor */
+            amount_minor: number;
+            /** Currency */
+            currency: string;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Number */
+            order_number: string;
+            /** Payer */
+            payer: string;
+        };
+        /**
          * SeriesBadgeOut
          * @description Where a course sits in its series, e.g. "Level 1" of "Kubernetes" (#325).
          */
@@ -11355,6 +11445,39 @@ export interface components {
             students: number;
             /** Timezone */
             timezone: string;
+        };
+        /**
+         * ToReturnOut
+         * @description A paid place: refund it, or move the student to another group.
+         */
+        ToReturnOut: {
+            /** Currency */
+            currency: string;
+            /**
+             * Item Id
+             * Format: uuid
+             */
+            item_id: string;
+            /** Left Minor */
+            left_minor: number;
+            /**
+             * Order Id
+             * Format: uuid
+             */
+            order_id: string;
+            /** Order Number */
+            order_number: string;
+            /** Payer */
+            payer: string;
+            /** Series */
+            series: boolean;
+            /** Student */
+            student: string;
+            /**
+             * User Id
+             * Format: uuid
+             */
+            user_id: string;
         };
         /**
          * TokenIn
@@ -12311,6 +12434,72 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["AdminCohortDetailOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cancel_cohort_admin_cohorts__cohort_id__cancel_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["CancelIn"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationOut"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    cohort_cancellation_admin_cohorts__cohort_id__cancellation_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                cohort_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["CancellationOut"];
                 };
             };
             /** @description Validation Error */

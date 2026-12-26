@@ -15,6 +15,7 @@ Everything about money: what something costs, holding a seat while the student p
 | Lost webhooks (#103) | Every 5 minutes, unpaid Paymob orders older than 15 minutes are asked about at Paymob, one job each (`reconciliation.py`), and the answer is applied like a webhook. Every 10 minutes for the first 2 hours, then every 2 hours, for 2 days. A paid order whose webhook was lost is settled within 30 minutes. If Paymob can't be asked, the job is retried and then raises `JobsGivenUp`. |
 | Cancel | `POST /orders/{id}/cancel` ends the student's own unpaid order at once (it becomes `expired`) and releases its seats, e.g. to pay in another way. Refused with `payment_started` after a transfer reference, a screenshot or an opened payment page: money may be on its way. |
 | A guardian buys (#374) | `student_id` in `POST /checkout` is the caller's child: the place goes to them (`Order.learner_id`), the order, its emails and its payment stay with the payer. Who may take which course is decided by `family/places.py`; a refusal is `not_eligible` with a reason. `GET /checkout/students` lists the possible students for the page; it takes `cohort_id`, or `course_id` for a recorded course (#403). `POST /checkout/ask-guardian` takes the same and emails the guardian of a child's account a link to buy, once a day for each item. A student and their guardian can't both hold an order for the same place. |
+| Cancel a group (#465) | `POST /admin/cohorts/{id}/cancel` `{reason}` ends a live group with everything attached to it; `GET /admin/cohorts/{id}/cancellation` shows whom it concerns before, and what is left to return after: see below. |
 | State machine (#97) | `pending → paid / failed / expired`, `paid → refunded`, plus `expired → paid` for late payments. Transitions are idempotent (`state.py`). |
 | Checkout (#98) | Requires `Idempotency-Key`. Refuses if already enrolled; reuses a live pending order; computes the price from the database (`items.py`: cohort override, else course; a recorded course has one price); applies a coupon; reserves the seat atomically; creates the pending order. |
 | Coupons (#99) | Percent or fixed, start and expiry, total uses, per-user limit, optional item restriction, case-insensitive codes; each failure has a precise `reason`. Total and per-user limits count paid orders plus unpaid orders still holding the coupon, under a row lock, so two buyers can't take its last use (#122). `used_count` goes up when paid; a late payment on a coupon used up meanwhile still enrolls and logs `coupon_over_limit_late_payment`. |
@@ -73,6 +74,19 @@ Personal data (#159): `privacy.py` exports the user's orders for `GET /me/export
 - **Courses:** all groups of a course are one line. A series is its own line, because its one price can't be divided over its courses.
 - **What isn't a sale:** free places, unpaid orders, and refunds of 0 (a course that closed without money going back).
 - **The file** has one row per payment and per refund, with the refund in its own column and no email addresses. Cells that start like a formula are neutralised (`core/spreadsheet.py`). Every download is in the audit log (`sales.export`).
+
+## Cancelling a group (#465)
+
+`cancellations.py` and `cancel_router.py`, admins only, audited as `cohort.cancel`. One transaction:
+
+1. The group becomes `cancelled` with the admin's reason, and its lectures to come are cancelled (`cohorts.admin.cancel`). Refused while a lecture is live (`lecture_live`) and after completion (`group_over`). It can't be undone.
+2. The waitlist ends and nobody is offered a seat.
+3. Unpaid orders with this group expire, series included, and release every seat they held. Money that arrives later needs a person, like any late payment.
+4. Each person gets one email (`notifications.send_group_cancelled`), about the most important thing they had with the group: a paid or free place, an unpaid order, the waitlist, or teaching it. The guardian reads for a child. Repeating the request sends nothing.
+
+No money moves. `list_to_return` lists the paid places whose order still has money left, until the refund is recorded or the student is moved to another group; the team's morning email counts them. Ended orders with a transfer that nobody confirmed are listed apart (`sent`), because only the bank app knows whether the money arrived.
+
+Locks are taken in the order the rest of billing uses: orders, then groups by id.
 
 ## Refunds (#421)
 `refunds.record_refund` writes one `order_refunds` row in the same transaction as everything that follows from it. It never moves money.

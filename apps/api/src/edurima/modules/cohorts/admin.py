@@ -14,7 +14,7 @@ Rules that keep running cohorts safe:
 """
 
 import secrets
-from datetime import UTC, date, datetime
+from datetime import UTC, date, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
@@ -29,8 +29,9 @@ from edurima.modules.cohorts.models import Cohort, CohortInstructor, CohortSessi
 from edurima.modules.media.service import lecture_prefix
 from edurima.modules.media.videos import delete_files_later
 
-# Statuses an admin may set by hand ("full" is automatic, see reserve_seat).
-ADMIN_STATUSES = ("draft", "open", "running", "private", "completed", "cancelled")
+# Statuses an admin may set by hand ("full" is automatic, see reserve_seat; a group is
+# cancelled by ``cancel``, which also tells its students).
+ADMIN_STATUSES = ("draft", "open", "running", "private", "completed")
 
 
 def new_room_name() -> str:
@@ -175,9 +176,12 @@ async def _apply_status(
     """Move a cohort to ``target`` if the rules allow it."""
     if target not in ADMIN_STATUSES:
         raise BadRequestError("Unknown cohort status.", reason="bad_status")
+    # Its students were told that it is over.
+    if cohort.status == "cancelled":
+        raise ConflictError("A cancelled group stays cancelled.", reason="group_cancelled")
     # Private is a one-way street: nobody who paid gets in, and no class ends up on sale.
     if (target == "private" and cohort.status != "draft") or (
-        cohort.status == "private" and target not in ("completed", "cancelled")
+        cohort.status == "private" and target != "completed"
     ):
         raise ConflictError("A private group is never on sale.", reason="private_group")
     if target == "draft" and cohort.seats_taken > 0:
@@ -205,6 +209,63 @@ async def _apply_status(
             .values(announced_starts_at=CohortSession.starts_at, changed_at=None)
         )
     cohort.status = target
+
+
+async def lock(session: AsyncSession, cohort_ids: set[UUID]) -> None:
+    """Hold several groups, in the order every checkout locks them (no deadlock)."""
+    await session.execute(
+        select(Cohort.id)
+        .where(Cohort.tenant_id == current_tenant(), Cohort.id.in_(cohort_ids))
+        .order_by(Cohort.id)
+        .with_for_update()
+    )
+
+
+async def cancel(session: AsyncSession, cohort_id: UUID, reason: str) -> Cohort | None:
+    """Call a group off with every lecture still to come (#465); None if it already is.
+
+    Orders and emails are the caller's work (``billing.cancellations``).
+
+    Raises:
+        NotFoundError: Unknown cohort.
+        ConflictError: ``group_over``: it was completed; ``lecture_live``: people are in
+            its room right now.
+    """
+    # Locked: a checkout that takes a seat at this moment is seen, or finds it closed.
+    cohort = await session.scalar(
+        select(Cohort)
+        .where(Cohort.tenant_id == current_tenant(), Cohort.id == cohort_id)
+        .with_for_update()
+        .execution_options(populate_existing=True)
+    )
+    if cohort is None:
+        raise NotFoundError("Cohort not found.")
+    if cohort.status == "cancelled":
+        return None
+    if cohort.status == "completed":
+        raise ConflictError("This group is over.", reason="group_over")
+    lectures = await list_session_rows(session, cohort_id)
+    if any(x.status == "live" for x in lectures):
+        raise ConflictError("A lecture is running now. End it first.", reason="lecture_live")
+    now = datetime.now(UTC)
+    cohort.status, cohort.cancelled_at, cohort.cancel_reason = "cancelled", now, reason
+    for lecture in lectures:
+        # One whose time is over and that nobody started may have taken place elsewhere.
+        over = lecture.starts_at + timedelta(minutes=lecture.duration_minutes) <= now
+        if lecture.status == "scheduled" and not over:
+            lecture.status = "cancelled"
+        # One email says it all: none about each lecture (#423).
+        lecture.changed_at = None
+    await session.flush()
+    return cohort
+
+
+async def cancelled_ids(session: AsyncSession) -> set[UUID]:
+    """Every group that was called off."""
+    rows = await session.scalars(
+        select(Cohort.id).where(Cohort.tenant_id == current_tenant(), Cohort.status == "cancelled")
+    )
+    return set(rows)
 
 
 async def _renumber(session: AsyncSession, cohort_id: UUID) -> None:

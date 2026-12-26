@@ -50,6 +50,7 @@ describe("nextLecture", () => {
       name_ar: id,
       status: "running",
       timezone: "Africa/Cairo",
+      cancel_reason: "",
       app_only: false,
       messages: [],
       sessions,

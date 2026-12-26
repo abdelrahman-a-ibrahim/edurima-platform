@@ -28,6 +28,8 @@ export function RefundOrder({
   leftMinor,
   currency,
   courses,
+  reason = "window",
+  suggest = true,
   locale,
   t,
 }: {
@@ -37,6 +39,10 @@ export function RefundOrder({
   currency: string;
   /** The groups and recorded courses of the order that are still open. */
   courses: { id: string; name: string }[];
+  /** The reason chosen at first. */
+  reason?: RefundReason;
+  /** Fill in everything that is left; false when only a part is due. */
+  suggest?: boolean;
   locale: string;
   t: Pick<Dictionary, "adminOrders" | "errors">;
 }) {
@@ -109,12 +115,12 @@ export function RefundOrder({
           inputMode="decimal"
           dir="ltr"
           autoComplete="off"
-          defaultValue={String(leftMinor / 100)}
+          defaultValue={suggest ? String(leftMinor / 100) : ""}
         />
-        <Select label={a.refundReason} name="reason" defaultValue="window">
-          {REASONS.map((reason) => (
-            <option key={reason} value={reason}>
-              {a.refundReasons[reason]}
+        <Select label={a.refundReason} name="reason" defaultValue={reason}>
+          {REASONS.map((x) => (
+            <option key={x} value={x}>
+              {a.refundReasons[x]}
             </option>
           ))}
         </Select>
