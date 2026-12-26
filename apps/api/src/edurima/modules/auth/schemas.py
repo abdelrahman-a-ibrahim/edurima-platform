@@ -53,6 +53,8 @@ class LoginIn(BaseModel):
     password: str = Field(min_length=1, max_length=128)
     # At the device limit: end the least recently used session to make room (#168).
     sign_out_oldest: bool = False
+    # "Log in as an instructor" was chosen: other accounts are refused (#482).
+    as_instructor: bool = False
 
 
 class EmailIn(BaseModel):

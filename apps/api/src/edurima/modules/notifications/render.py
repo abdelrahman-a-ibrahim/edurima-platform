@@ -192,9 +192,9 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "An invitation to teach at Edurima",
         "ar": "دعوة للتدريس في إديوريما",
     },
-    "instructor_welcome": {
-        "en": "Congratulations! You're now an instructor at Edurima",
-        "ar": "تهانينا! أصبحت مدرّبًا في إديوريما",
+    "instructor_approved": {
+        "en": "Congratulations! You're joining Edurima as an instructor",
+        "ar": "تهانينا! قبلنا طلبك للتدريس في إديوريما",
     },
     "instructor_refused": {
         "en": "Your application to teach at Edurima",

@@ -48,9 +48,7 @@ function Application({
     <>
       <div>
         <p className="font-display text-lg font-bold">
-          <Link href={`/${locale}/admin/people/${x.user_id}`} className="underline">
-            <bdi>{x.full_name}</bdi>
-          </Link>
+          <bdi>{x.full_name}</bdi>
         </p>
         <p className="text-ink-muted text-sm break-all">
           <bdi dir="ltr">{x.email}</bdi>

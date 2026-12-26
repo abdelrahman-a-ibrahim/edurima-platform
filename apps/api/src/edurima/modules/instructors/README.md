@@ -1,6 +1,6 @@
 # instructors
 
-Public profiles of the people who teach (#466), and the two ways to become one of them (#476). An instructor writes a profile, an admin publishes it, and the page of a group shows who teaches it.
+Public profiles of the people who teach (#466), and the two ways to become one of them (#476, #482). An instructor writes a profile, an admin publishes it, and the page of a group shows who teaches it.
 
 ## Endpoints
 
@@ -14,19 +14,21 @@ Public profiles of the people who teach (#466), and the two ways to become one o
 | `POST /instructor/profile/photo`, `POST .../photo/uploaded`, `DELETE .../photo` | The instructor | The photo |
 | `GET /admin/instructor-profiles` | Admins | Every profile, those that wait first |
 | `POST /admin/instructor-profiles/{id}/publish`, `.../take-down` | Admins | Decide; in the audit log |
-| `GET /me/instructor-application` | Everybody with an account | Their application, their invitation, and whether the account can teach |
-| `POST`, `DELETE /me/instructor-application` | Everybody with an account | Apply (5 a day); take it back while it waits |
-| `POST /me/instructor-invitation/accept`, `DELETE /me/instructor-invitation` | The invited person | Say yes or no |
+| `POST /instructor-applications` | Everybody, no account | Apply (5 an hour from one address) |
+| `POST /instructor-invitations/open` | Whoever has the emailed link | Whose link it is, and whether that address has an account |
+| `POST /instructor-invitations/accept` | Whoever has the emailed link | Open the instructor's account; works once |
 | `GET /admin/instructor-applications`, `POST .../{id}/approve`, `POST .../{id}/reject` | Admins | Read and decide; in the audit log |
 | `GET`, `POST /admin/instructor-invitations`, `DELETE .../{id}` | Admins | Invite, send again, take back; in the audit log |
 
-## Becoming an instructor (`joining.py`, #476)
+## Becoming an instructor (`joining.py`, #476, #482)
 
-- **By application:** a student account sends what it wants to teach, a few words about the person, and maybe a link. An admin approves or refuses. Refusing needs a reason, which the person reads by email and on the page. After a refusal they may apply again; the new application has a new id, so an old admin page can't decide about it.
-- **By invitation:** an admin gives an address. The email has no secret link: only an account with the same, confirmed address can accept, within 14 days. Sending it again starts the 14 days again.
-- **Both** end in `auth.people.change_role`: the account needs its own confirmed address and no children under it, every session ends, and the next sign-in sets up the second step. A welcome email lists what to do next.
-- **Kept for 180 days** after the decision, and deleted with the account. The audit log has no words or addresses.
-- Applications that wait are counted for the admin overview and the team's morning email. One of a suspended account, or of somebody who teaches already, doesn't wait.
+- **By application:** a visitor without an account sends their name, email, what they want to teach, a few words about themselves, and maybe a link. The answer is the same whether or not the address has an account, and a form with the hidden `website` field filled in is dropped. An admin approves or refuses. Refusing needs a reason, which the person reads by email; they may apply again.
+- **By invitation:** an admin gives an address.
+- **Both** send one email with a personal link, valid for 14 days. We store only the hash of its token. Sending an invitation again replaces the link, and an email that is still in the queue is dropped.
+- **Behind the link** (`auth.people.open_instructor`): somebody new chooses a name and a password and gets an instructor's account with a confirmed address. A confirmed account only changes its role and keeps its password, so the link can't be used to take it over. An account that was never confirmed may belong to somebody else, so it gets the new name and password. The next sign-in sets up the second step.
+- **Who can't:** accounts with children under them, children, suspended accounts, and people who teach already. The admin is told when they approve or invite.
+- **Kept for 180 days** after the decision, or 30 days after an unanswered invitation ended, and deleted with the account that uses the same confirmed address. The audit log has no words or addresses.
+- Applications that wait are counted for the admin overview and the team's morning email.
 
 ## Rules of profiles
 
@@ -39,4 +41,4 @@ Public profiles of the people who teach (#466), and the two ways to become one o
 
 ## Uses
 
-`auth` (accounts, roles), `catalog` and `cohorts` (groups), `media` (uploads, clean copies) and `admin` (audit). `reports` counts the applications and profiles that wait for the team's morning email. Emails go through `notifications`. Screens in the web app: `/teach-with-us`, `/instructors/{slug}`, `/teaching/profile` and `/admin/instructors`.
+`auth` (accounts, roles), `catalog` and `cohorts` (groups), `media` (uploads, clean copies) and `admin` (audit). `reports` counts the applications and profiles that wait for the team's morning email. Emails go through `notifications`. Screens in the web app: `/teach-with-us`, `/instructor-invitation`, `/instructors/{slug}`, `/teaching/profile` and `/admin/instructors`.

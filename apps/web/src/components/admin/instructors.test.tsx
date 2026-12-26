@@ -36,7 +36,7 @@ test("approving asks once more, by name", async () => {
   render(<ApplicationDecision application={mona} t={t} />);
   fireEvent.click(button(a.approve));
   expect(post).not.toHaveBeenCalled();
-  expect(screen.getByText(/Mona Adel becomes an instructor/)).toBeTruthy();
+  expect(screen.getByText(/We send Mona Adel a congratulations email/)).toBeTruthy();
   fireEvent.click(button(a.approveYes));
   await waitFor(() => expect(refresh).toHaveBeenCalled());
   expect(post.mock.calls[0]![0]).toContain("/approve");
@@ -75,6 +75,7 @@ const invitation = {
   locale: "ar",
   expires_at: "2027-01-09T10:00:00Z",
   accepted_at: null,
+  expired: false,
   user_id: null,
 };
 

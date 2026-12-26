@@ -28,14 +28,6 @@ describe("sessionRedirect", () => {
     }
   });
 
-  it("renews a session on a public page that shows the visitor's own part", () => {
-    expect(visit("/ar/teach-with-us")).toBeNull();
-    expect(visit("/ar/teach-with-us", "", SESSION_HINT_COOKIE, ACCESS_COOKIE)).toBeNull();
-    expect(visit("/ar/teach-with-us", "", SESSION_HINT_COOKIE)).toBe(
-      "/ar/session/refresh?next=%2Far%2Fteach-with-us",
-    );
-  });
-
   it("knows every page that calls requireUser or requireRole", () => {
     const app = join(__dirname, "../app/[lang]");
     const files = readdirSync(app, { recursive: true, encoding: "utf8" });

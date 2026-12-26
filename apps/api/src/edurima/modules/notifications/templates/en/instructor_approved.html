@@ -1,0 +1,15 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}Congratulations!{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>We read your application, and we're happy to have you as an instructor at Edurima.</p>
+<p>What to do now:</p>
+<ol>
+  <li>Open the link below and choose a password. If you already have a student account with this email, just confirm.</li>
+  <li>Log in as an instructor and set up two-step sign-in.</li>
+  <li>Write your profile. We read it, then students see it.</li>
+</ol>
+{{ button(link, "Open my instructor account") }}
+<p style="font-size:13px;color:#5b6b80;">The link is only for you and works once, until {{ until }}. After that, our team adds you to the group you will teach.</p>
+{% endblock %}

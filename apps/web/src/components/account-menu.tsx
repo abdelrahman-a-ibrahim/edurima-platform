@@ -1,9 +1,9 @@
 "use client";
 /**
  * Logged-in account area of the header (#219), the way large learning sites
- * do it: "My learning" as a plain link (highlighted on its pages) and a round
- * initial that opens a small menu with My learning, Community, My groups (instructors), Admin (admins only) and
- * Log out. The current page is highlighted in the menu too.
+ * do it: "My learning" ("My groups" for instructors, #482) as a plain link
+ * (highlighted on its pages) and a round initial that opens a small menu with the
+ * pages this person can use, and Log out. The current page is highlighted in the menu too.
  *
  * Built on <details> (works before JavaScript loads); a click on any link or
  * outside the menu closes it.
@@ -16,6 +16,7 @@ import {
   BookIcon,
   ChatIcon,
   ChevronDownIcon,
+  ClipboardIcon,
   LogoutIcon,
   ReceiptIcon,
   SettingsIcon,
@@ -37,7 +38,7 @@ type Props = {
     /** Null while the community is switched off. */
     community: string | null;
     /** Null for people who don't teach (#405). */
-    teaching: string | null;
+    teaching: { groups: string; profile: string } | null;
     admin: string;
     /** Null for accounts that never pay (#444). */
     payments: string | null;
@@ -53,13 +54,17 @@ export function AccountMenu({ name, login, isAdmin, locale, labels }: Props) {
   const pathname = usePathname() ?? "";
   const dashboard = `/${locale}/dashboard`;
   const admin = `/${locale}/admin`;
+  const teaching = `/${locale}/teaching`;
   const items = [
+    ...(labels.teaching
+      ? [
+          { href: teaching, label: labels.teaching.groups, icon: <TeachIcon /> },
+          { href: `${teaching}/profile`, label: labels.teaching.profile, icon: <ClipboardIcon /> },
+        ]
+      : []),
     { href: dashboard, label: labels.dashboard, icon: <BookIcon /> },
     ...(labels.community
       ? [{ href: `/${locale}/community`, label: labels.community, icon: <ChatIcon /> }]
-      : []),
-    ...(labels.teaching
-      ? [{ href: `/${locale}/teaching`, label: labels.teaching, icon: <TeachIcon /> }]
       : []),
     ...(isAdmin ? [{ href: admin, label: labels.admin, icon: <ShieldIcon /> }] : []),
     ...(labels.payments
@@ -68,6 +73,10 @@ export function AccountMenu({ name, login, isAdmin, locale, labels }: Props) {
     { href: `/${locale}/settings`, label: labels.settings, icon: <SettingsIcon /> },
   ];
   const active = activeHref(items, pathname);
+  // Where this person's work is.
+  const main = labels.teaching
+    ? { href: teaching, label: labels.teaching.groups }
+    : { href: dashboard, label: labels.dashboard };
   const initial = (name.trim()[0] ?? "?").toUpperCase();
 
   // Close when clicking outside the open menu.
@@ -81,18 +90,18 @@ export function AccountMenu({ name, login, isAdmin, locale, labels }: Props) {
 
   return (
     <div className="ms-2 hidden items-center gap-2 lg:flex">
-      {/* "My learning", highlighted while you're on it. */}
+      {/* The main page, highlighted while you're on it. */}
       <Link
-        href={dashboard}
-        aria-current={active === dashboard ? "page" : undefined}
+        href={main.href}
+        aria-current={active === main.href ? "page" : undefined}
         className={cn(
           "rounded-full border-2 px-3.5 py-1.5 text-sm font-semibold whitespace-nowrap transition",
-          active === dashboard
+          active === main.href
             ? "border-ink bg-surface text-accent -translate-y-0.5 shadow-[var(--shadow-chunky-sm)]"
             : "hover:bg-surface-2 hover:text-accent border-transparent",
         )}
       >
-        {labels.dashboard}
+        {main.label}
       </Link>
 
       <details ref={ref} className="relative">

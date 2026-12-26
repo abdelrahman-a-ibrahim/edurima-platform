@@ -7,6 +7,7 @@ from uuid import UUID
 
 from pydantic import BaseModel, EmailStr, Field, StringConstraints, model_validator
 
+from edurima.modules.auth.schemas import PASSWORD_MAX_LENGTH, PASSWORD_MIN_LENGTH
 from edurima.modules.instructors.models import ApplicationStatus, PhotoStatus
 
 Name = Annotated[
@@ -151,10 +152,21 @@ class InstructorOut(InstructorCardOut):
     groups: list[TaughtOut]
 
 
-# --- Becoming an instructor (#476) --------------------------------------------------------
-class ApplicationIn(BaseModel):
-    """What somebody who wants to teach tells us. Plain text."""
+# --- Becoming an instructor (#476, #482) --------------------------------------------------
+PersonName = Annotated[
+    str,
+    StringConstraints(
+        strip_whitespace=True, min_length=2, max_length=120, pattern=r"^[^\x00-\x1f<>]+$"
+    ),
+]
 
+
+class ApplicationIn(BaseModel):
+    """What somebody who wants to teach tells us; no account needed. Plain text."""
+
+    full_name: PersonName
+    email: Annotated[EmailStr, Field(max_length=254)]
+    locale: Literal["en", "ar"]
     topic: Annotated[
         str,
         StringConstraints(
@@ -177,12 +189,21 @@ class ApplicationIn(BaseModel):
         ]
         | None
     ) = None
+    # A trap: the form hides this field, so only a bot fills it in.
+    website: str = Field(default="", max_length=300)
 
 
-class ApplicationOut(BaseModel):
-    """An application, for the person who wrote it."""
+class ApplicationReceivedOut(BaseModel):
+    """The same answer for every accepted form, whoever has an account."""
+
+
+class AdminApplicationOut(BaseModel):
+    """An application, for admins."""
 
     id: UUID
+    full_name: str
+    email: str
+    locale: str
     topic: str
     about: str
     link: str | None
@@ -191,32 +212,6 @@ class ApplicationOut(BaseModel):
     reason: str
     created_at: datetime
     decided_at: datetime | None
-
-
-class OpenInvitationOut(BaseModel):
-    """An open invitation to the caller's own address."""
-
-    id: UUID
-    expires_at: datetime
-
-
-class JoiningOut(BaseModel):
-    """Where the caller stands on the way to teaching."""
-
-    application: ApplicationOut | None
-    invitation: OpenInvitationOut | None
-    # Why this account can't teach (a key of ``auth.people.WHY_NOT``); null if it can.
-    blocked: (
-        Literal["not_own_account", "unconfirmed_account", "has_children", "already_staff"] | None
-    )
-
-
-class AdminApplicationOut(ApplicationOut):
-    """An application, for admins, with whose it is."""
-
-    user_id: UUID
-    full_name: str
-    email: str
 
 
 class RejectIn(BaseModel):
@@ -238,12 +233,42 @@ class TeachingInviteIn(BaseModel):
 
 
 class TeachingInvitationOut(BaseModel):
-    """An invitation, for admins."""
+    """An invitation, for admins. Never its link."""
 
     id: UUID
     email: str
     locale: str
     expires_at: datetime
+    # Nobody opened the link in time; it can be sent again.
+    expired: bool
     accepted_at: datetime | None
     # Their account, once they accepted.
     user_id: UUID | None
+
+
+Token = Annotated[str, Field(min_length=20, max_length=200)]
+
+
+class InvitationTokenIn(BaseModel):
+    """The token of the link in the email."""
+
+    token: Token
+
+
+class OpenInvitationOut(BaseModel):
+    """What the page behind the link shows its owner."""
+
+    email: str
+    full_name: str
+    # They have a confirmed account: it changes, and keeps its password.
+    has_account: bool
+    expires_at: datetime
+
+
+class AcceptInvitationIn(InvitationTokenIn):
+    """Open the account. Name and password only when there is no account yet."""
+
+    full_name: PersonName | None = None
+    password: str | None = Field(
+        default=None, min_length=PASSWORD_MIN_LENGTH, max_length=PASSWORD_MAX_LENGTH
+    )

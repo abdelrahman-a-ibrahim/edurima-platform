@@ -118,7 +118,7 @@ export function InstructorInvitations({
                     <bdi dir="ltr">{i.email}</bdi>
                   </p>
                   <p className="text-ink-muted">
-                    {interpolate(a.until, { date: day(i.expires_at) })}
+                    {interpolate(i.expired ? a.expired : a.until, { date: day(i.expires_at) })}
                   </p>
                 </div>
                 <div className="flex flex-wrap gap-4 text-sm font-semibold">

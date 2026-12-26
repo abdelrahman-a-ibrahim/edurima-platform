@@ -1,0 +1,13 @@
+Hi {{ name }},
+
+We read your application, and we're happy to have you as an instructor at Edurima.
+
+What to do now:
+
+1. Open the link below and choose a password. If you already have a student account with this email, just confirm.
+2. Log in as an instructor and set up two-step sign-in.
+3. Write your profile. We read it, then students see it.
+
+{{ link }}
+
+The link is only for you and works once, until {{ until }}. After that, our team adds you to the group you will teach.

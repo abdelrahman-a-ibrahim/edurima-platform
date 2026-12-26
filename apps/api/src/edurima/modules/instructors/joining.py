@@ -1,16 +1,14 @@
-"""The two ways to become an instructor (#476).
+"""The two ways to become an instructor (#476, #482).
 
-An admin invites an address, or a person applies and an admin decides. Both end in
-``auth.people.change_role``, so the same conditions hold and the next sign-in asks
-for the second step.
-
-Whoever changes a role locks the account first, then the application or invitation.
+An admin invites an address, or a visitor applies without an account and an admin
+approves. Both send a personal link; the person behind it opens the instructor's
+account. Nothing here shows to students: teaching starts outside the login.
 """
 
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import delete, func, or_, select, update
+from sqlalchemy import delete, func, or_, select
 from sqlalchemy.dialects.postgresql import insert
 from sqlalchemy.ext.asyncio import AsyncSession
 
@@ -19,14 +17,13 @@ from edurima.core.errors import ConflictError, NotFoundError
 from edurima.core.logging import get_logger
 from edurima.core.queue.jobs import drop_queued, enqueue_job
 from edurima.core.tenancy import current_tenant
-from edurima.modules.auth import managed, people
-from edurima.modules.auth.service import find_user_by_email
+from edurima.modules.auth import people
+from edurima.modules.auth.tokens import hash_token, new_opaque_token
 from edurima.modules.instructors.models import InstructorApplication, InstructorInvitation
 from edurima.modules.instructors.schemas import (
+    AcceptInvitationIn,
     AdminApplicationOut,
     ApplicationIn,
-    ApplicationOut,
-    JoiningOut,
     OpenInvitationOut,
     TeachingInvitationOut,
 )
@@ -34,325 +31,246 @@ from edurima.modules.instructors.schemas import (
 log = get_logger(__name__)
 
 INVITATION_DAYS = 14
+# An admin still sees an expired invitation for a while, to send it again.
+EXPIRED_DAYS = 30
 # How long a decided application and an accepted invitation stay.
 KEEP_DAYS = 180
 # More than an admin reads on one page.
 LIST_LIMIT = 200
 INVITATION_EMAIL = "notifications.send_instructor_invitation"
-WELCOME_EMAIL = "notifications.send_instructor_welcome"
+APPROVED_EMAIL = "notifications.send_instructor_approved"
 REFUSED_EMAIL = "notifications.send_instructor_refused"
 
 
-# --- Reading rows -----------------------------------------------------------------------
-async def _application_of(session: AsyncSession, user_id: UUID) -> InstructorApplication | None:
-    """The application of one account."""
-    found: InstructorApplication | None = await session.scalar(
-        select(InstructorApplication).where(
-            InstructorApplication.tenant_id == current_tenant(),
-            InstructorApplication.user_id == user_id,
-        )
-    )
-    return found
+# --- Visitors: applying ---------------------------------------------------------------------
+async def apply(session: AsyncSession, body: ApplicationIn) -> None:
+    """Keep an application for the admins.
 
-
-async def _get_application(
-    session: AsyncSession, application_id: UUID, *, lock: bool = False
-) -> InstructorApplication:
-    """One application, for an admin.
-
-    Raises:
-        NotFoundError: Unknown, or taken back.
+    A filled trap field means a bot: nothing is stored, and the bot gets the same
+    answer as everybody. Neither does the answer say whether the address has an account.
     """
-    query = select(InstructorApplication).where(
-        InstructorApplication.tenant_id == current_tenant(),
-        InstructorApplication.id == application_id,
-    )
-    if lock:
-        query = query.with_for_update().execution_options(populate_existing=True)
-    row = await session.scalar(query)
-    if row is None:
-        raise NotFoundError("Application not found.")
-    return row
-
-
-async def _my_email(session: AsyncSession, user_id: UUID) -> str:
-    """The caller's own, proven address; empty for an account without one."""
-    account = (await managed.get_accounts(session, {user_id})).get(user_id)
-    if account is None or account.email is None or account.email_verified_at is None:
-        return ""
-    return account.email
-
-
-async def _invitation_to(
-    session: AsyncSession, user_id: UUID, *, lock: bool = False
-) -> InstructorInvitation | None:
-    """The open invitation to the caller's address."""
-    email = await _my_email(session, user_id)
-    if not email:
-        return None
-    query = select(InstructorInvitation).where(
-        InstructorInvitation.tenant_id == current_tenant(),
-        InstructorInvitation.email == email,
-        InstructorInvitation.accepted_at.is_(None),
-        InstructorInvitation.expires_at > datetime.now(UTC),
-    )
-    if lock:
-        query = query.with_for_update().execution_options(populate_existing=True)
-    found: InstructorInvitation | None = await session.scalar(query)
-    return found
-
-
-def _out(row: InstructorApplication) -> ApplicationOut:
-    """The applicant's view."""
-    return ApplicationOut(
-        id=row.id,
-        topic=row.topic,
-        about=row.about,
-        link=row.link,
-        status=row.status,
-        reason=row.reason or "",
-        created_at=row.created_at,
-        decided_at=row.decided_at,
-    )
-
-
-# --- The person ---------------------------------------------------------------------------
-async def mine(session: AsyncSession, user_id: UUID) -> JoiningOut:
-    """Where the caller stands: application, invitation, and what stops them."""
-    row = await _application_of(session, user_id)
-    invitation = await _invitation_to(session, user_id)
-    return JoiningOut.model_validate(
-        {
-            "application": _out(row) if row else None,
-            "invitation": OpenInvitationOut(id=invitation.id, expires_at=invitation.expires_at)
-            if invitation
-            else None,
-            "blocked": await people.why_not_teach(session, user_id),
-        }
-    )
-
-
-async def apply(session: AsyncSession, user_id: UUID, body: ApplicationIn) -> ApplicationOut:
-    """Send an application. A refused one makes room for a new one.
-
-    Raises:
-        ConflictError: This account can't teach (``people.WHY_NOT``), or
-            ``application_waiting``: one is being read already.
-    """
-    # The lock makes a double click follow the first one.
-    if reason := await people.why_not_teach(session, user_id, lock=True):
-        raise ConflictError(people.WHY_NOT[reason], reason=reason)
-    old = await _application_of(session, user_id)
-    if old is not None:
-        if old.status == "waiting":
-            raise ConflictError("One is waiting already.", reason="application_waiting")
-        # A new row has a new id: an admin's old page can't decide about new words.
-        await session.delete(old)
-        await session.flush()
+    if body.website:
+        log.info("instructor_application_trap")
+        return
     row = InstructorApplication(
-        tenant_id=current_tenant(),
-        user_id=user_id,
-        topic=body.topic,
-        about=body.about,
-        link=body.link,
-        status="waiting",
+        tenant_id=current_tenant(), status="waiting", **body.model_dump(exclude={"website"})
     )
     session.add(row)
     await session.flush()
     log.info("instructor_application_sent", application_id=str(row.id))
-    return _out(row)
 
 
-async def withdraw(session: AsyncSession, user_id: UUID) -> None:
-    """Take back an application nobody decided about yet."""
-    await session.execute(
-        delete(InstructorApplication).where(
-            InstructorApplication.tenant_id == current_tenant(),
-            InstructorApplication.user_id == user_id,
-            InstructorApplication.status == "waiting",
-        )
+# --- The person behind a link -----------------------------------------------------------------
+async def _by_token(
+    session: AsyncSession, token: str, *, lock: bool = False
+) -> InstructorInvitation:
+    """The open invitation a link belongs to.
+
+    Raises:
+        NotFoundError: Used, taken back, replaced by a newer email, or expired.
+    """
+    query = select(InstructorInvitation).where(
+        InstructorInvitation.tenant_id == current_tenant(),
+        InstructorInvitation.token_hash == hash_token(token),
+        InstructorInvitation.accepted_at.is_(None),
+        InstructorInvitation.expires_at > datetime.now(UTC),
+    )
+    row: InstructorInvitation | None = await session.scalar(
+        query.with_for_update() if lock else query
+    )
+    if row is None:
+        raise NotFoundError("This link doesn't work any more.")
+    return row
+
+
+async def open_invitation(session: AsyncSession, token: str) -> OpenInvitationOut:
+    """What the page behind the link shows."""
+    row = await _by_token(session, token)
+    return OpenInvitationOut(
+        email=row.email,
+        full_name=row.full_name or "",
+        has_account=await people.has_account(session, row.email),
+        expires_at=row.expires_at,
     )
 
 
-async def accept(session: AsyncSession, settings: Settings, user_id: UUID) -> None:
-    """Accept the invitation to the caller's address: their account teaches from now on.
+async def accept(session: AsyncSession, settings: Settings, body: AcceptInvitationIn) -> None:
+    """Open the instructor's account; the link is used up.
 
     Raises:
-        NotFoundError: There is none, it expired, or an admin took it back.
-        ConflictError: This account can't teach (``people.WHY_NOT``).
+        NotFoundError: The link doesn't work any more.
+        BadRequestError, WeakPasswordError, ConflictError: See ``people.open_instructor``.
     """
-    if await _invitation_to(session, user_id) is None:
-        raise NotFoundError("No invitation.")
-    await _make_instructor(session, settings, user_id, applied=False)
-    # Taken back or answered in another window meanwhile: nothing of this stays.
-    invitation = await _invitation_to(session, user_id, lock=True)
-    if invitation is None:
-        raise NotFoundError("No invitation.")
-    invitation.accepted_at, invitation.user_id = datetime.now(UTC), user_id
-    # An application that waited has its answer.
-    await session.execute(
-        update(InstructorApplication)
-        .where(
-            InstructorApplication.tenant_id == current_tenant(),
-            InstructorApplication.user_id == user_id,
-            InstructorApplication.status == "waiting",
-        )
-        .values(status="approved", decided_at=func.now())
-    )
-    log.info("instructor_invitation_accepted", invitation_id=str(invitation.id))
-
-
-async def decline(session: AsyncSession, user_id: UUID) -> None:
-    """Say no: the invitation is gone."""
-    invitation = await _invitation_to(session, user_id, lock=True)
-    if invitation is not None:
-        await session.delete(invitation)
-
-
-async def _make_instructor(
-    session: AsyncSession, settings: Settings, user_id: UUID, *, applied: bool
-) -> bool:
-    """Change the role and queue the welcome email; False if they teach already.
-
-    Raises:
-        ConflictError: This account can't teach.
-    """
-    if not await people.change_role(session, user_id, "instructor"):
-        return False
-    account = (await managed.get_accounts(session, {user_id}))[user_id]
-    # Through the login page: an open browser holds a student's session for some minutes.
-    home = f"/{account.locale}/teaching/profile"
-    await enqueue_job(
+    # The lock makes a double click wait, and then find the link used.
+    row = await _by_token(session, body.token, lock=True)
+    user_id = await people.open_instructor(
         session,
-        WELCOME_EMAIL,
-        {
-            "email": account.email,
-            "locale": account.locale,
-            "name": account.full_name,
-            "applied": applied,
-            "link": f"{settings.web_base_url}/{account.locale}/login?next={home}",
-        },
-        tenant_id=current_tenant(),
+        settings,
+        email=row.email,
+        locale=row.locale,
+        full_name=body.full_name,
+        password=body.password,
     )
-    return True
+    row.accepted_at, row.user_id, row.token_hash = datetime.now(UTC), user_id, None
+    await session.flush()
+    log.info("instructor_invitation_accepted", invitation_id=str(row.id))
 
 
 # --- Admins: applications -----------------------------------------------------------------
-async def _waiting(session: AsyncSession) -> set[UUID]:
-    """Ids of applications to decide about.
+async def _waiting(session: AsyncSession, application_id: UUID) -> InstructorApplication:
+    """One application to decide about, locked.
 
-    One of a suspended account, or of somebody who teaches already, isn't among them.
+    Raises:
+        NotFoundError: Unknown.
+        ConflictError: ``application_decided``: somebody was faster.
     """
-    rows = (
-        await session.execute(
-            select(InstructorApplication.id, InstructorApplication.user_id).where(
-                InstructorApplication.tenant_id == current_tenant(),
-                InstructorApplication.status == "waiting",
-            )
+    row: InstructorApplication | None = await session.scalar(
+        select(InstructorApplication)
+        .where(
+            InstructorApplication.tenant_id == current_tenant(),
+            InstructorApplication.id == application_id,
         )
-    ).all()
-    accounts = await managed.get_accounts(session, {user_id for _, user_id in rows})
-    return {
-        application_id
-        for application_id, user_id in rows
-        if (account := accounts.get(user_id)) is not None
-        and account.is_active
-        and account.role == "student"
-    }
+        .with_for_update()
+    )
+    if row is None:
+        raise NotFoundError("Application not found.")
+    if row.status != "waiting":
+        raise ConflictError("Decided already.", reason="application_decided")
+    return row
 
 
 async def count_waiting(session: AsyncSession) -> int:
     """How many applications an admin still has to decide about."""
-    return len(await _waiting(session))
+    return (
+        await session.scalar(
+            select(func.count())
+            .select_from(InstructorApplication)
+            .where(
+                InstructorApplication.tenant_id == current_tenant(),
+                InstructorApplication.status == "waiting",
+            )
+        )
+        or 0
+    )
 
 
 async def list_applications(session: AsyncSession) -> list[AdminApplicationOut]:
     """Those that wait, the oldest first; then the decided ones, the newest first."""
-    waiting = await _waiting(session)
-    rows = list(
-        await session.scalars(
-            select(InstructorApplication)
-            .where(
-                InstructorApplication.tenant_id == current_tenant(),
-                or_(
-                    InstructorApplication.id.in_(waiting),
-                    InstructorApplication.status != "waiting",
-                ),
-            )
-            .order_by(
-                InstructorApplication.decided_at.desc().nulls_first(), InstructorApplication.id
-            )
-            .limit(LIST_LIMIT)
-        )
+    rows = await session.scalars(
+        select(InstructorApplication)
+        .where(InstructorApplication.tenant_id == current_tenant())
+        .order_by(InstructorApplication.decided_at.desc().nulls_first(), InstructorApplication.id)
+        .limit(LIST_LIMIT)
     )
-    accounts = await managed.get_accounts(session, {row.user_id for row in rows})
     return [
         AdminApplicationOut(
-            **_out(row).model_dump(),
-            user_id=row.user_id,
-            full_name=accounts[row.user_id].full_name,
-            email=accounts[row.user_id].email or "",
+            id=row.id,
+            full_name=row.full_name,
+            email=row.email,
+            locale=row.locale,
+            topic=row.topic,
+            about=row.about,
+            link=row.link,
+            status=row.status,
+            reason=row.reason or "",
+            created_at=row.created_at,
+            decided_at=row.decided_at,
         )
         for row in rows
-        if row.user_id in accounts
     ]
 
 
-async def approve(session: AsyncSession, settings: Settings, application_id: UUID) -> UUID | None:
-    """Make the applicant an instructor and congratulate them.
-
-    Returns:
-        The account whose role changed, or None if it taught already.
+async def approve(session: AsyncSession, settings: Settings, application_id: UUID) -> None:
+    """Congratulate the applicant and send the link that opens their account.
 
     Raises:
-        NotFoundError: Unknown, or taken back.
-        ConflictError: ``application_decided``, or the account can't teach any more.
+        NotFoundError: Unknown.
+        ConflictError: ``application_decided``, or the address has an account that
+            can't teach (``people.WHY_NOT``).
     """
-    row = await _get_application(session, application_id)
-    if row.status != "waiting":
-        raise ConflictError("Decided already.", reason="application_decided")
-    changed = await _make_instructor(session, settings, row.user_id, applied=True)
-    row = await _get_application(session, application_id, lock=True)
-    if row.status != "waiting":
-        raise ConflictError("Decided already.", reason="application_decided")
+    row = await _waiting(session, application_id)
     row.status, row.decided_at = "approved", datetime.now(UTC)
-    # An invitation to the same person has nothing left to offer.
-    if invitation := await _invitation_to(session, row.user_id, lock=True):
-        await cancel_invitation(session, invitation.id)
-    await session.flush()
-    return row.user_id if changed else None
+    await _send_link(
+        session, settings, APPROVED_EMAIL, row.email, row.locale, full_name=row.full_name
+    )
 
 
-async def reject(
-    session: AsyncSession, settings: Settings, application_id: UUID, reason: str
-) -> None:
+async def reject(session: AsyncSession, application_id: UUID, reason: str) -> None:
     """Refuse an application; the reason goes to the applicant.
 
     Raises:
-        NotFoundError: Unknown, or taken back.
+        NotFoundError: Unknown.
         ConflictError: ``application_decided``.
     """
-    row = await _get_application(session, application_id, lock=True)
-    if row.status != "waiting":
-        raise ConflictError("Decided already.", reason="application_decided")
+    row = await _waiting(session, application_id)
     row.status, row.reason, row.decided_at = "rejected", reason, datetime.now(UTC)
-    account = (await managed.get_accounts(session, {row.user_id}))[row.user_id]
     await enqueue_job(
         session,
         REFUSED_EMAIL,
-        {
-            "email": account.email or "",
-            "locale": account.locale,
-            "name": account.full_name,
-            "reason": reason,
-            "link": f"{settings.web_base_url}/{account.locale}/teach-with-us",
-        },
+        {"email": row.email, "locale": row.locale, "name": row.full_name, "reason": reason},
         tenant_id=current_tenant(),
     )
     await session.flush()
 
 
 # --- Admins: invitations ------------------------------------------------------------------
+async def _send_link(
+    session: AsyncSession,
+    settings: Settings,
+    email_job: str,
+    email: str,
+    locale: str,
+    *,
+    full_name: str | None = None,
+) -> InstructorInvitation:
+    """Make or renew the invitation of an address, and queue the email with its link.
+
+    Raises:
+        ConflictError: The address has an account that can't teach (``people.WHY_NOT``).
+    """
+    if reason := await people.why_not_invite(session, email):
+        raise ConflictError(people.WHY_NOT[reason], reason=reason)
+    token = new_opaque_token()
+    again = {
+        "locale": locale,
+        "token_hash": hash_token(token),
+        "expires_at": datetime.now(UTC) + timedelta(days=INVITATION_DAYS),
+        "accepted_at": None,
+        "user_id": None,
+    }
+    # Sending an invitation again doesn't forget the name of the application.
+    named = {"full_name": full_name} if full_name else {}
+    row: InstructorInvitation | None = await session.scalar(
+        insert(InstructorInvitation)
+        .values(tenant_id=current_tenant(), email=email.lower(), **again, **named)
+        .on_conflict_do_update(index_elements=["tenant_id", "email"], set_={**again, **named})
+        .returning(InstructorInvitation)
+        .execution_options(populate_existing=True)
+    )
+    assert row is not None  # noqa: S101 - an upsert always returns its row
+    await _forget_emails(session, row.id)
+    await enqueue_job(
+        session,
+        email_job,
+        {
+            "invitation_id": str(row.id),
+            "email": row.email,
+            "locale": locale,
+            "name": row.full_name or "",
+            "expires_at": row.expires_at.isoformat(),
+            "link": f"{settings.web_base_url}/{locale}/instructor-invitation?token={token}",
+        },
+        tenant_id=current_tenant(),
+    )
+    return row
+
+
+async def _forget_emails(session: AsyncSession, invitation_id: UUID) -> None:
+    """Don't send an email whose link stopped working while it was in the queue."""
+    for kind in (INVITATION_EMAIL, APPROVED_EMAIL):
+        await drop_queued(session, kind, {"invitation_id": str(invitation_id)})
+
+
 def _invitation_out(row: InstructorInvitation) -> TeachingInvitationOut:
     """The admin's view."""
     return TeachingInvitationOut(
@@ -360,22 +278,17 @@ def _invitation_out(row: InstructorInvitation) -> TeachingInvitationOut:
         email=row.email,
         locale=row.locale,
         expires_at=row.expires_at,
+        expired=row.accepted_at is None and row.expires_at <= datetime.now(UTC),
         accepted_at=row.accepted_at,
         user_id=row.user_id,
     )
 
 
 async def list_invitations(session: AsyncSession) -> list[TeachingInvitationOut]:
-    """Open invitations and accepted ones, the open ones first."""
+    """Invitations without an answer, the newest first, then accepted ones."""
     rows = await session.scalars(
         select(InstructorInvitation)
-        .where(
-            InstructorInvitation.tenant_id == current_tenant(),
-            or_(
-                InstructorInvitation.accepted_at.is_not(None),
-                InstructorInvitation.expires_at > datetime.now(UTC),
-            ),
-        )
+        .where(InstructorInvitation.tenant_id == current_tenant())
         .order_by(
             InstructorInvitation.accepted_at.desc().nulls_first(), InstructorInvitation.id.desc()
         )
@@ -387,44 +300,12 @@ async def list_invitations(session: AsyncSession) -> list[TeachingInvitationOut]
 async def invite(
     session: AsyncSession, settings: Settings, email: str, locale: str
 ) -> TeachingInvitationOut:
-    """Invite an address, or send its invitation again with a new date.
+    """Invite an address, or send its invitation again with a new link and date.
 
     Raises:
-        ConflictError: The address has an account that can't teach: ``already_staff``,
-            ``has_children``, ``not_own_account``.
+        ConflictError: The address has an account that can't teach (``people.WHY_NOT``).
     """
-    email = email.lower()
-    account = await find_user_by_email(session, email)
-    if account is not None:
-        reason = await people.why_not_teach(session, account.user_id)
-        # An address that isn't confirmed yet will be by the time they accept.
-        if reason and not (reason == "unconfirmed_account" and account.is_active):
-            raise ConflictError(people.WHY_NOT[reason], reason=reason)
-    expires_at = datetime.now(UTC) + timedelta(days=INVITATION_DAYS)
-    again = {"locale": locale, "expires_at": expires_at, "accepted_at": None, "user_id": None}
-    row = await session.scalar(
-        insert(InstructorInvitation)
-        .values(tenant_id=current_tenant(), email=email, locale=locale, expires_at=expires_at)
-        .on_conflict_do_update(index_elements=["tenant_id", "email"], set_=again)
-        .returning(InstructorInvitation)
-        .execution_options(populate_existing=True)
-    )
-    assert row is not None  # noqa: S101 - an upsert always returns its row
-    # An email with the old date may still be in the queue.
-    await drop_queued(session, INVITATION_EMAIL, {"invitation_id": str(row.id)})
-    await enqueue_job(
-        session,
-        INVITATION_EMAIL,
-        {
-            "invitation_id": str(row.id),
-            "email": email,
-            "locale": locale,
-            "expires_at": expires_at.isoformat(),
-            "link": f"{settings.web_base_url}/{locale}/teach-with-us",
-        },
-        tenant_id=current_tenant(),
-    )
-    return _invitation_out(row)
+    return _invitation_out(await _send_link(session, settings, INVITATION_EMAIL, email, locale))
 
 
 async def cancel_invitation(session: AsyncSession, invitation_id: UUID) -> bool:
@@ -438,13 +319,13 @@ async def cancel_invitation(session: AsyncSession, invitation_id: UUID) -> bool:
         )
         .returning(InstructorInvitation.id)
     )
-    await drop_queued(session, INVITATION_EMAIL, {"invitation_id": str(invitation_id)})
+    await _forget_emails(session, invitation_id)
     return gone is not None
 
 
 # --- Cleaning up ----------------------------------------------------------------------------
 async def purge(session: AsyncSession) -> int:
-    """Delete invitations nobody answered in time, and what was settled long ago."""
+    """Delete invitations nobody answered, and what was settled long ago."""
     now = datetime.now(UTC)
     old = now - timedelta(days=KEEP_DAYS)
     invitations = await session.scalars(
@@ -454,7 +335,7 @@ async def purge(session: AsyncSession) -> int:
             or_(
                 InstructorInvitation.accepted_at < old,
                 InstructorInvitation.accepted_at.is_(None)
-                & (InstructorInvitation.expires_at <= now),
+                & (InstructorInvitation.expires_at < now - timedelta(days=EXPIRED_DAYS)),
             ),
         )
         .returning(InstructorInvitation.id)

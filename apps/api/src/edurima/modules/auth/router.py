@@ -236,6 +236,7 @@ async def login(
         sign_out_oldest=body.sign_out_oldest,
         current_refresh=request.cookies.get(REFRESH_COOKIE),
         browser=request.cookies.get(BROWSER_COOKIE),
+        as_instructor=body.as_instructor,
     )
     if isinstance(issued, service.MfaChallenge):
         return MfaChallengeOut(mfa=issued.step, mfa_token=issued.mfa_token)  # type: ignore[arg-type]

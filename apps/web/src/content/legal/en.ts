@@ -149,7 +149,7 @@ export const legalEn: Record<LegalDocKey, LegalDoc> = {
               "Purchase data: what you bought, the amount, the payment method and the transfer reference you give us. Card details are handled by the payment provider and never reach us.",
               "Learning data: your enrollments, which sessions you joined and when, and your progress.",
               "Requests and questions: if you ask for a consultation, a review or training, or write to us from the help page, the name, email, company, phone and message you send. We delete them after one year.",
-              "Applications to teach: if you apply to teach, what you write about yourself and what you want to teach, and our answer. If we invite you, your email address. We delete these 180 days after the decision, and an unanswered invitation after 14 days.",
+              "Applications to teach: if you apply to teach, your name and email address, what you write about yourself and what you want to teach, and our answer. If we invite you, your email address. We delete these 180 days after the decision, and an unanswered invitation 30 days after it ends.",
               "Technical data: IP address, approximate country, browser and device type, and security logs (for example sign-ins).",
               "Content-protection data: an invisible identifier linked to your account is added to the videos you watch, so a leaked copy can be traced.",
             ],
