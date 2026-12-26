@@ -423,6 +423,11 @@ ignore_imports = [
     "edurima.modules.reports.service -> edurima.modules.learning.service",
     "edurima.modules.reports.service -> edurima.modules.points.service",
     "edurima.modules.reports.router -> edurima.modules.auth.managed",
+    # The team's morning email counts what waits in each module (#464).
+    "edurima.modules.reports.team -> edurima.modules.billing.service",
+    "edurima.modules.reports.team -> edurima.modules.community.moderation",
+    "edurima.modules.reports.team -> edurima.modules.leads.service",
+    "edurima.modules.reports.team -> edurima.modules.reviews.service",
     "edurima.modules.reports.weekly -> edurima.modules.auth.managed",
     "edurima.modules.reports.weekly -> edurima.modules.auth.service",
     "edurima.modules.reports.weekly -> edurima.modules.catalog.service",

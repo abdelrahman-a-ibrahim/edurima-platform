@@ -20,10 +20,10 @@ from datetime import UTC, datetime, timedelta
 from typing import Any
 from uuid import UUID
 
-from sqlalchemy import ColumnElement, func, or_, select, update
+from sqlalchemy import ColumnElement, and_, func, or_, select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from edurima.core.config import Settings
+from edurima.core.config import Settings, get_settings
 from edurima.core.errors import AppError, BadRequestError, ConflictError, NotFoundError
 from edurima.core.logging import get_logger
 from edurima.core.queue.jobs import enqueue_job
@@ -450,7 +450,57 @@ async def submit_payment_reference(
     if order.status != "pending":
         raise ConflictError("This order is no longer waiting for payment.", reason=order.status)
     order.customer_reference = reference.strip()[:120]
+    await tell_team(session, order)
     return order
+
+
+async def tell_team(session: AsyncSession, order: Order) -> None:
+    """Email the team that a payment waits for them (#464).
+
+    Once per order: a new reference or a second screenshot is the same payment.
+    The email names no student and no reference; those stay behind the admin login.
+    """
+    locale = get_settings().team_locale
+    item = (await items.describe_orders(session, [order])).get(order.id)
+    await enqueue_job(
+        session,
+        "notifications.send_payment_waiting",
+        {
+            "order_number": order_number(order.id),
+            **item_payload(order, item, locale),
+            "amount_minor": order.amount_minor,
+            "currency": order.currency,
+        },
+        tenant_id=current_tenant(),
+        dedupe_key=f"payment-waiting:{order.id}",
+    )
+
+
+async def count_waiting(session: AsyncSession, *, late_days: int) -> tuple[int, int]:
+    """Payments the team has to check in this tenant (#464).
+
+    Returns:
+        Pending orders with a transfer reference or a screenshot, then orders that
+        expired like that in the last ``late_days``: the money may be here and the
+        place is gone.
+    """
+    rows = await session.execute(
+        select(Order.status, func.count())
+        .where(
+            Order.tenant_id == current_tenant(),
+            or_(Order.customer_reference.is_not(None), Order.proof_status == "clean"),
+            or_(
+                Order.status == "pending",
+                and_(
+                    Order.status == "expired",
+                    Order.expires_at >= _now() - timedelta(days=late_days),
+                ),
+            ),
+        )
+        .group_by(Order.status)
+    )
+    counts = {status: count for status, count in rows}
+    return counts.get("pending", 0), counts.get("expired", 0)
 
 
 async def mark_paid(

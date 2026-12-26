@@ -1,0 +1,16 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}Waiting for you today{% endblock %}
+{% block content %}
+<p>This is what students and visitors wait for:</p>
+<table role="presentation" width="100%" cellspacing="0" cellpadding="0" border="0" style="margin:20px 0;border-collapse:collapse;">
+  {% for label, count, page in rows %}
+  <tr>
+    <td style="padding:10px 0;border-top:1px solid #d7e2ee;"><a href="{{ page }}" style="color:#0956ff;font-weight:600;">{{ label }}</a></td>
+    <td align="center" width="60" style="width:60px;padding:10px 0;border-top:1px solid #d7e2ee;font-weight:700;">{{ count }}</td>
+  </tr>
+  {% endfor %}
+</table>
+{{ button(link, "Open the admin panel") }}
+<p style="font-size:13px;color:#5b6b80;">You get this email once in the morning, and only when something waits.</p>
+{% endblock %}

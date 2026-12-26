@@ -25,7 +25,7 @@ from edurima.core.queue.jobs import enqueue_job
 from edurima.core.storage import ObjectStorage
 from edurima.core.tenancy import current_tenant
 from edurima.modules.billing.models import Order
-from edurima.modules.billing.service import get_order
+from edurima.modules.billing.service import get_order, tell_team
 from edurima.modules.media import service as media
 
 log = get_logger(__name__)
@@ -132,6 +132,9 @@ async def scan_proof(
     order.proof_status = verdict
     if verdict == "clean" and stored is not None:
         order.proof_etag = stored.etag
+        # A refused file is nothing to look at, so the team hears after the scan (#464).
+        if order.status == "pending":
+            await tell_team(session, order)
     else:
         order.proof_key = None
         await storage.delete(key)

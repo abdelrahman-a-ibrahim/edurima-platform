@@ -3,7 +3,7 @@
 from datetime import UTC, datetime, timedelta
 from uuid import UUID
 
-from sqlalchemy import delete, select
+from sqlalchemy import delete, func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.config import Settings
@@ -63,6 +63,18 @@ async def list_leads(
     if before_id is not None:
         query = query.where(Lead.id < before_id)
     return list(await session.scalars(query.order_by(Lead.id.desc()).limit(limit)))
+
+
+async def count_new(session: AsyncSession) -> int:
+    """How many requests and questions nobody has looked at yet."""
+    return (
+        await session.scalar(
+            select(func.count())
+            .select_from(Lead)
+            .where(Lead.tenant_id == current_tenant(), Lead.status == "new")
+        )
+        or 0
+    )
 
 
 async def get_lead(session: AsyncSession, lead_id: UUID) -> Lead:

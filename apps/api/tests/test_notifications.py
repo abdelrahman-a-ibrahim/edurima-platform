@@ -213,6 +213,19 @@ CONTEXTS["homework_waiting"] = {
     "rows": [("24 January 2027 group", 2), ("February group", 1)],
     "link": "https://x/y",
 }
+CONTEXTS["payment_waiting"] = {
+    "order_number": "1A2B3C4D",
+    "amount": "4,500 EGP",
+    "course_title": "Kubernetes",
+    "cohort_name": "24 January 2027 group",
+    "contents": [],
+    "link": "https://x/y",
+}
+CONTEXTS["team_digest"] = {
+    "total": 3,
+    "rows": [("Payments to confirm", 2, "https://x/1"), ("Reviews", 1, "https://x/2")],
+    "link": "https://x/y",
+}
 CONTEXTS["guardian_request"] = {**CONTEXTS["waitlist_offer"], "student": "Omar"}
 CONTEXTS["product_open"] = {
     "name": "Sara",

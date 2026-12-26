@@ -74,8 +74,8 @@ class Settings(BaseSettings):
     # receipts and password links need too (#414). 0: no limit.
     mail_waiting_per_day: int = Field(default=0, ge=0)
 
-    # Our own inbox for requests from the "For teams" page (#32), and its language.
-    # Unset: no email, the requests are only in the admin panel.
+    # Our own inbox: payments to confirm and the morning email (#464), requests and
+    # questions (#32), and its language. Unset: no email, all only in the admin panel.
     team_email: str | None = None
     team_locale: Literal["en", "ar"] = "ar"
 

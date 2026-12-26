@@ -1,0 +1,10 @@
+This is what students and visitors wait for:
+
+{% for label, count, page in rows %}
+{{ label }}: {{ count }}
+{{ page }}
+
+{% endfor %}
+Open the admin panel: {{ link }}
+
+You get this email once in the morning, and only when something waits.

@@ -290,6 +290,18 @@ async def list_for_admin(session: AsyncSession, status: ReviewStatus) -> list[Ad
     return await _for_admin(session, rows)
 
 
+async def count_waiting(session: AsyncSession) -> int:
+    """How many reviews nobody has read yet."""
+    return (
+        await session.scalar(
+            select(func.count())
+            .select_from(Review)
+            .where(Review.tenant_id == current_tenant(), Review.status == "waiting")
+        )
+        or 0
+    )
+
+
 async def _for_admin(session: AsyncSession, rows: Sequence[Review]) -> list[AdminReviewOut]:
     """Reviews with their course and student."""
     courses = await get_courses(session, {row.course_id for row in rows})

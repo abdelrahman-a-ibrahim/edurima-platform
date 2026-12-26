@@ -29,6 +29,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_weekly_report` (enqueued by `reports`: a guardian's summary of their children's last week, on Saturday, #378).
 - `notifications.send_waitlist_offer` (enqueued by `cohorts` when a freed seat is held for the next student on a waitlist: course, group, hold deadline in the cohort's time zone, link to book; one per offer, #127).
 - `notifications.send_community_activity` (enqueued by `community`: a comment, reply or accepted answer the member has not read after five minutes, #359).
+- `notifications.send_payment_waiting` (enqueued by `billing` when a student sent a transfer reference or a clean screenshot, once per order) and `notifications.send_team_digest` (enqueued by `reports` each morning), both to `TEAM_EMAIL` (#464). Neither names a student.
 - `notifications.send_lead_received` (event `leads.received`: a consulting or training request, sent to `TEAM_EMAIL` with the visitor's address in Reply-To, #32).
 
 ### Emails that can wait (#414)
@@ -58,7 +59,7 @@ No tables. Job payloads are redacted by the queue after sending.
 | `SMTP_STARTTLS` | `false` | `true` for Brevo on port 587 |
 | `MAIL_FROM` | `Edurima <no-reply@edurima.com>` | Sender |
 | `MAIL_WAITING_PER_DAY` | `0` (no limit) | Invitations, weekly reports, certificates and "now open" emails sent in one day (#414); keep it below the relay's daily limit. `200` in production |
-| `TEAM_EMAIL` / `TEAM_LOCALE` | unset / `ar` | Our inbox for consulting requests, and the language of that email (#32) |
+| `TEAM_EMAIL` / `TEAM_LOCALE` | unset / `ar` | Our inbox for payments to confirm, the morning email (#464) and requests (#32), and the language of these emails |
 | `WEB_BASE_URL` | `http://localhost:3000` | Used to build links |
 
 ## How to test
