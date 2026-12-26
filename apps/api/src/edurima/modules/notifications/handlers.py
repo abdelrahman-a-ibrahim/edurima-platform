@@ -387,12 +387,13 @@ async def send_payment_reminder(ctx: JobContext, payload: dict[str, Any]) -> Non
 
 @job_handler("notifications.send_recording_available")
 async def send_recording_available(ctx: JobContext, payload: dict[str, Any]) -> None:
-    """Email that a lecture's recording is ready (wired up with recordings, #30)."""
+    """Email that a lecture's recording is ready (enqueued by cohorts, #455)."""
     await _send(
         "recording_available",
         payload,
         {
-            **{k: payload[k] for k in ("name", "session_title", "link")},
+            # "student" is the child's name when a guardian reads it, else empty.
+            **{k: payload[k] for k in ("name", "session_title", "link", "student")},
             **_group(payload, payload.get("locale", "ar")),
         },
     )

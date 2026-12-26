@@ -63,7 +63,7 @@ export const helpEn: HelpTopic[] = [
         id: "recordings",
         question: "I missed a lecture. Can I watch it later?",
         answer: [
-          "Yes. The recording appears next to the lecture in My learning after we prepare it, with the lecture's files. Recordings are for your own learning, so they can't be downloaded or shared.",
+          "Yes. We email you when the recording is ready. It is next to the lecture in My learning, with the lecture's files. Recordings are for your own learning, so they can't be downloaded or shared.",
         ],
         link: { href: "/dashboard", label: "My learning" },
       },

@@ -108,6 +108,8 @@ class CohortSession(IdMixin, TimestampMixin, TenantMixin, Base):
     room_name: Mapped[str] = mapped_column(String(80))
     # Private object-storage key of the recording (never a public link).
     recording_key: Mapped[str | None] = mapped_column(String(300))
+    # Set while the lecture has a first recording its students weren't told about (#455).
+    recording_news_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # The start time people were told; empty for a lecture nobody heard of yet (#423).
     announced_starts_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
     # Set while the lecture has a change nobody was emailed about.
