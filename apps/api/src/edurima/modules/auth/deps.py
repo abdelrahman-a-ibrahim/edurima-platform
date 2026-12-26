@@ -33,6 +33,7 @@ from edurima.modules.auth.tokens import verify_access_token
 ACCESS_COOKIE = "edurima_access"
 REFRESH_COOKIE = "edurima_refresh"
 CSRF_COOKIE = "edurima_csrf"
+BROWSER_COOKIE = "edurima_browser"
 CSRF_HEADER = "X-CSRF-Token"
 
 # Methods that never change state and therefore don't need CSRF protection.

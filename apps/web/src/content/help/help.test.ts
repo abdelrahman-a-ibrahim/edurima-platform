@@ -28,7 +28,9 @@ describe("help page", () => {
     for (const { link } of items(helpEn)) {
       if (!link) continue;
       const legal = LEGAL_DOCS.some((d) => link.href === `/legal/${d}`);
-      const page = ["", "(auth)"].some((g) => existsSync(join(app, g, link.href, "page.tsx")));
+      // Without the place on the page (#468).
+      const path = link.href.split("#")[0]!;
+      const page = ["", "(auth)"].some((g) => existsSync(join(app, g, path, "page.tsx")));
       expect(legal || page, link.href).toBe(true);
     }
   });

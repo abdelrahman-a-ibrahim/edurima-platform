@@ -185,6 +185,23 @@ async def send_password_changed_email(ctx: JobContext, payload: dict[str, Any]) 
     await _send("password_changed", payload, {"name": payload["name"], "link": link})
 
 
+@job_handler("notifications.send_new_browser_email")
+async def send_new_browser_email(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Tell the owner that a new browser signed in, with the place to end it (#468)."""
+    locale = payload.get("locale", "ar")
+    # A guardian gives the child a new password; everybody else sees the list of sign-ins.
+    path = "family" if payload["student"] else "settings#sign-ins"
+    await _send(
+        "new_browser",
+        payload,
+        {
+            **{k: payload[k] for k in ("name", "student", "browser", "system")},
+            "when": format_when(payload["at"], "Africa/Cairo", locale),
+            "link": f"{get_settings().web_base_url}/{locale}/{path}",
+        },
+    )
+
+
 @job_handler("notifications.send_second_step_email")
 async def send_second_step_email(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Tell the owner the second step was turned on or off, with a way out (#402)."""
@@ -755,6 +772,7 @@ subscribe("auth.password_reset_requested", "notifications.send_password_reset_em
 subscribe("auth.own_email_requested", "notifications.send_own_email")
 subscribe("auth.new_email_requested", "notifications.send_new_email")
 subscribe("auth.email_change_announced", "notifications.send_email_change")
+subscribe("auth.new_browser", "notifications.send_new_browser_email")
 subscribe("auth.password_changed", "notifications.send_password_changed_email")
 subscribe("auth.second_step_changed", "notifications.send_second_step_email")
 subscribe("leads.received", "notifications.send_lead_received")

@@ -13,7 +13,7 @@ its executive regulations. GDPR basics are followed too, for students abroad.
 | Data | Where | Kept | How it ends |
 | --- | --- | --- | --- |
 | Account: email, name, language, role, password hash, MFA secret | `users` (auth) | While the account is open | Owner deletes the account: anonymised at once (see below) |
-| Sign-in records: time, browser, IP, country | `auth_refresh_tokens` (auth) | 12 months after the session ended | `auth.purge_old_records` (hourly); deleted at once with the account |
+| Sign-in records: time, browser, IP, country, hash that recognises the browser | `auth_refresh_tokens` (auth) | 12 months after the session ended | `auth.purge_old_records` (hourly); deleted at once with the account |
 | One-time links (verify email, reset password) | `auth_one_time_tokens` (auth) | 7 days after expiry | `auth.purge_old_records`; deleted with the account |
 | MFA recovery codes (hashed) | `auth_mfa_recovery_codes` (auth) | While MFA is on | Deleted with the account |
 | Children's accounts: username, guardian, date of birth | `users` (auth), `young_students` (family) | While the account is open | Anonymised or deleted at once when the guardian deletes the child's account or their own |

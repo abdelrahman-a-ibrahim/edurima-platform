@@ -151,6 +151,7 @@ async def sign_in(
     country: str | None,
     sign_out_oldest: bool,
     current_refresh: str | None,
+    browser: str | None = None,
 ) -> service.IssuedSession:
     """Find, link or create the account for ``identity`` and start a session.
 
@@ -172,6 +173,7 @@ async def sign_in(
         country=country,
         sign_out_oldest=sign_out_oldest,
         current_refresh=current_refresh,
+        browser=browser,
     )
 
 

@@ -13751,6 +13751,74 @@
         "title": "SignInMethodsOut",
         "type": "object"
       },
+      "SignInOut": {
+        "description": "One place where the account is signed in (#468).",
+        "properties": {
+          "browser": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Browser"
+          },
+          "country": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "Country"
+          },
+          "current": {
+            "title": "Current",
+            "type": "boolean"
+          },
+          "first_used_at": {
+            "format": "date-time",
+            "title": "First Used At",
+            "type": "string"
+          },
+          "id": {
+            "format": "uuid",
+            "title": "Id",
+            "type": "string"
+          },
+          "last_used_at": {
+            "format": "date-time",
+            "title": "Last Used At",
+            "type": "string"
+          },
+          "system": {
+            "anyOf": [
+              {
+                "type": "string"
+              },
+              {
+                "type": "null"
+              }
+            ],
+            "title": "System"
+          }
+        },
+        "required": [
+          "id",
+          "browser",
+          "system",
+          "country",
+          "first_used_at",
+          "last_used_at",
+          "current"
+        ],
+        "title": "SignInOut",
+        "type": "object"
+      },
       "SignupIn": {
         "description": "Create an account. A verification email is sent before the account can log in.",
         "properties": {
@@ -28080,6 +28148,82 @@
         "summary": "Series Quote",
         "tags": [
           "billing"
+        ]
+      }
+    },
+    "/me/sign-ins": {
+      "delete": {
+        "description": "Sign out every session of the caller except this one (needs CSRF header).",
+        "operationId": "end_my_other_sign_ins_me_sign_ins_delete",
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          }
+        },
+        "summary": "End My Other Sign Ins",
+        "tags": [
+          "auth"
+        ]
+      },
+      "get": {
+        "description": "The caller's live sessions, last used first: no token and no IP address.",
+        "operationId": "my_sign_ins_me_sign_ins_get",
+        "responses": {
+          "200": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "items": {
+                    "$ref": "#/components/schemas/SignInOut"
+                  },
+                  "title": "Response My Sign Ins Me Sign Ins Get",
+                  "type": "array"
+                }
+              }
+            },
+            "description": "Successful Response"
+          }
+        },
+        "summary": "My Sign Ins",
+        "tags": [
+          "auth"
+        ]
+      }
+    },
+    "/me/sign-ins/{sign_in_id}": {
+      "delete": {
+        "description": "Sign out one of the caller's own sessions (needs CSRF header); 404 for any other.",
+        "operationId": "end_my_sign_in_me_sign_ins__sign_in_id__delete",
+        "parameters": [
+          {
+            "in": "path",
+            "name": "sign_in_id",
+            "required": true,
+            "schema": {
+              "format": "uuid",
+              "title": "Sign In Id",
+              "type": "string"
+            }
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            },
+            "description": "Validation Error"
+          }
+        },
+        "summary": "End My Sign In",
+        "tags": [
+          "auth"
         ]
       }
     },
