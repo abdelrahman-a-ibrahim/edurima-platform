@@ -10,6 +10,7 @@ from edurima.core.tenancy import current_tenant
 from edurima.modules.billing import cancellations
 from edurima.modules.billing import service as billing
 from edurima.modules.community import moderation
+from edurima.modules.instructors import joining
 from edurima.modules.instructors import service as instructors
 from edurima.modules.leads import service as leads
 from edurima.modules.notifications.team import get_inbox
@@ -33,6 +34,7 @@ async def waiting(session: AsyncSession) -> dict[str, int]:
         "refunds": len(await cancellations.list_to_return(session)),
         "requests": await leads.count_new(session),
         "reviews": await reviews.count_waiting(session),
+        "applications": await joining.count_waiting(session),
         "profiles": await instructors.count_waiting(session),
         "reports": len(await moderation.queue(session)),
     }

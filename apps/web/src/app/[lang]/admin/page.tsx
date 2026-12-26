@@ -29,7 +29,7 @@ import {
   listSeries,
 } from "@/lib/admin";
 import { formatNumber, interpolate } from "@/lib/format";
-import { listAdminProfiles } from "@/lib/instructors";
+import { listAdminProfiles, listApplications } from "@/lib/instructors";
 import { listAdminReviews } from "@/lib/reviews";
 
 export async function generateMetadata({ params }: PageProps<"/[lang]/admin">): Promise<Metadata> {
@@ -53,6 +53,7 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
     organisations,
     reviews,
     profiles,
+    applications,
   ] = await Promise.all([
     listOrders("pending"),
     listCourses(),
@@ -66,6 +67,7 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
     listOrganisations({ limit: 200 }),
     listAdminReviews("waiting"),
     listAdminProfiles(),
+    listApplications(),
   ]);
   const n = (count: number) => formatNumber(count, locale);
   return {
@@ -117,9 +119,16 @@ async function stats(locale: Locale, t: Dictionary): Promise<Record<string, stri
           n: reviews.data.length >= 50 ? `${n(50)}+` : n(reviews.data.length),
         })
       : null,
-    instructors: profiles.ok
-      ? interpolate(t.admin.reviewsStat, { n: n(profiles.data.filter((x) => x.waiting).length) })
-      : null,
+    // Applications to decide about, and profiles to publish.
+    instructors:
+      profiles.ok && applications.ok
+        ? interpolate(t.admin.reviewsStat, {
+            n: n(
+              profiles.data.filter((x) => x.waiting).length +
+                applications.data.filter((x) => x.status === "waiting").length,
+            ),
+          })
+        : null,
     audit: t.admin.auditStat,
   };
 }

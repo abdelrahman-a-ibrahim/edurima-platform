@@ -555,6 +555,34 @@ async def send_organisation_invitation(ctx: JobContext, payload: dict[str, Any])
     )
 
 
+@job_handler("notifications.send_instructor_invitation")
+async def send_instructor_invitation(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email an admin's invitation to teach (enqueued by instructors, #476)."""
+    expires_at = datetime.fromisoformat(payload["expires_at"])
+    until = format_date(expires_at.date().isoformat(), payload["locale"])
+    await _send(
+        "instructor_invitation",
+        payload,
+        {"email": payload["email"], "until": until, "link": payload["link"]},
+    )
+
+
+@job_handler("notifications.send_instructor_welcome")
+async def send_instructor_welcome(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email a new instructor what to do first (enqueued by instructors, #476)."""
+    keys = ("name", "applied", "link")
+    await _send("instructor_welcome", payload, {k: payload[k] for k in keys})
+
+
+@job_handler("notifications.send_instructor_refused")
+async def send_instructor_refused(ctx: JobContext, payload: dict[str, Any]) -> None:
+    """Email why an application to teach was refused (enqueued by instructors, #476)."""
+    # Plain text, line by line as the admin wrote it.
+    lines = payload["reason"].splitlines()
+    context = {"name": payload["name"], "lines": lines, "link": payload["link"]}
+    await _send("instructor_refused", payload, context)
+
+
 @job_handler("notifications.send_group_open")
 async def send_group_open(ctx: JobContext, payload: dict[str, Any]) -> None:
     """Email that a course has a group open for booking (enqueued by cohorts, #371)."""
@@ -738,6 +766,10 @@ WAITING = {
         },
     ),
     "requests": ("admin/requests", {"en": "Requests and questions", "ar": "طلبات وأسئلة"}),
+    "applications": (
+        "admin/instructors",
+        {"en": "People who want to teach", "ar": "طلبات للانضمام إلى المدرّبين"},
+    ),
     "profiles": (
         "admin/instructors",
         {"en": "Instructor profiles to read", "ar": "ملفات مدرّبين للقراءة"},

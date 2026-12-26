@@ -1,0 +1,10 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}درّس معنا{% endblock %}
+{% block content %}
+<p>أهلًا،</p>
+<p>يدعوك فريق إديوريما إلى التدريس على المنصة.</p>
+<p>افتح الدعوة بحساب مسجّل بهذا البريد: <bdi dir="ltr">{{ email }}</bdi>. إن لم يكن لديك حساب، فأنشئ واحدًا بالبريد نفسه، وستجد الدعوة في انتظارك في صفحة «تعلّمي».</p>
+{{ button(link, "افتح الدعوة") }}
+<p style="font-size:13px;color:#5b6b80;">الدعوة صالحة حتى {{ until }}. إن لم تكن تتوقعها، فتجاهل هذه الرسالة.</p>
+{% endblock %}

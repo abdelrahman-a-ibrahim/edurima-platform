@@ -188,6 +188,18 @@ SUBJECTS: dict[str, dict[str, str]] = {
         "en": "Your order {order_number} was refunded or changed",
         "ar": "طلبك {order_number}: استرداد أو تغيير",
     },
+    "instructor_invitation": {
+        "en": "An invitation to teach at Edurima",
+        "ar": "دعوة للتدريس في إديوريما",
+    },
+    "instructor_welcome": {
+        "en": "Congratulations! You're now an instructor at Edurima",
+        "ar": "تهانينا! أصبحت مدرّبًا في إديوريما",
+    },
+    "instructor_refused": {
+        "en": "Your application to teach at Edurima",
+        "ar": "طلبك للتدريس في إديوريما",
+    },
     "team_inbox_set": {
         "en": "This address now gets Edurima's team emails",
         "ar": "هذا العنوان يستقبل الآن رسائل فريق إديوريما",

@@ -94,6 +94,8 @@ function fixedPage(path: string, locale: Locale, t: Dictionary): PageInfo | null
       return { title: t.institutions.title, description: t.institutions.metaBody };
     case "/institutions/curriculum":
       return { title: t.curriculum.title, description: t.curriculum.body };
+    case "/teach-with-us":
+      return { title: t.teach.title, description: t.teach.metaBody };
     case "/help":
       return { title: t.help.title, description: t.help.body, picture: { detail: t.help.body } };
     case "/login":

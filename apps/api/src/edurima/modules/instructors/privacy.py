@@ -1,12 +1,16 @@
-"""Personal data held by ``instructors`` (#159): the public profile and its photo."""
+"""Personal data held by ``instructors`` (#159): the profile, the application, the invitation."""
 
 from typing import Any
 from uuid import UUID
 
+from sqlalchemy import or_, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.privacy import personal_data_eraser, personal_data_exporter, rows_to_json
+from edurima.core.tenancy import current_tenant
+from edurima.modules.auth.managed import get_accounts
 from edurima.modules.instructors import photos, service
+from edurima.modules.instructors.models import InstructorApplication, InstructorInvitation
 
 FIELDS = ("slug", "draft", "photo_status", "waiting", "published", "published_at")
 
@@ -24,4 +28,48 @@ async def erase_profile(session: AsyncSession, user_id: UUID) -> None:
     row = await service.own(session, user_id, lock=True)
     if row is not None:
         await photos.delete_files(session, photos.folder(row))
+        await session.delete(row)
+
+
+async def _joining(
+    session: AsyncSession, user_id: UUID
+) -> tuple[list[InstructorApplication], list[InstructorInvitation]]:
+    """Their application, and invitations they accepted or that wait at their address (#476)."""
+    applications = await session.scalars(
+        select(InstructorApplication).where(
+            InstructorApplication.tenant_id == current_tenant(),
+            InstructorApplication.user_id == user_id,
+        )
+    )
+    account = (await get_accounts(session, {user_id})).get(user_id)
+    theirs = InstructorInvitation.user_id == user_id
+    if account and account.email:
+        theirs = or_(theirs, InstructorInvitation.email == account.email)
+    invitations = await session.scalars(
+        select(InstructorInvitation).where(
+            InstructorInvitation.tenant_id == current_tenant(), theirs
+        )
+    )
+    return list(applications), list(invitations)
+
+
+@personal_data_exporter("instructor_application")
+async def export_application(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """What they told us when they applied to teach, and the answer."""
+    fields = ("created_at", "topic", "about", "link", "status", "reason", "decided_at")
+    return rows_to_json((await _joining(session, user_id))[0], fields)
+
+
+@personal_data_exporter("instructor_invitation")
+async def export_invitation(session: AsyncSession, user_id: UUID) -> list[dict[str, Any]]:
+    """Invitations to teach."""
+    fields = ("created_at", "email", "expires_at", "accepted_at")
+    return rows_to_json((await _joining(session, user_id))[1], fields)
+
+
+@personal_data_eraser("instructor_application")
+async def erase_joining(session: AsyncSession, user_id: UUID) -> None:
+    """Delete the application and the invitations."""
+    applications, invitations = await _joining(session, user_id)
+    for row in (*applications, *invitations):
         await session.delete(row)

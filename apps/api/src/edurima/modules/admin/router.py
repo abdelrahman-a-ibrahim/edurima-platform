@@ -60,6 +60,8 @@ async def admin_audit_log(
         "homework",
         "review",
         "instructor_profile",
+        "instructor_application",
+        "instructor_invitation",
         "game",
         "points",
         "organisation",

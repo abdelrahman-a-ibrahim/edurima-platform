@@ -1,0 +1,15 @@
+{% extends "en/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}Congratulations!{% endblock %}
+{% block content %}
+<p>Hi {{ name }},</p>
+<p>{% if applied %}We read your application and we're happy to have you: you're now an instructor at Edurima.{% else %}You accepted our invitation: you're now an instructor at Edurima.{% endif %}</p>
+<p>What to do now:</p>
+<ol>
+  <li>Log in again. We signed you out so that your account opens as an instructor's.</li>
+  <li>Set up two-step sign-in. The login page guides you.</li>
+  <li>Write your profile. We read it, then students see it.</li>
+</ol>
+<p>After that, our team adds you to the group you will teach.</p>
+{{ button(link, "Log in and write my profile") }}
+{% endblock %}

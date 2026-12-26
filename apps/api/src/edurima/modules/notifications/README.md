@@ -24,6 +24,7 @@ Everything Edurima sends to people: emails today; calendar invites and reminders
 - `notifications.send_homework_new`, `notifications.send_homework_answered` (enqueued by `homework`, #456; for a child they go to the guardian) and `notifications.send_homework_waiting` (once a day to each instructor with work to answer).
 - `notifications.send_recording_available` (enqueued by cohorts, ten minutes after a lecture's first recording is attached, #455; for a child it goes to the guardian).
 - `notifications.send_group_open` (enqueued by `cohorts` when a course has a group open for booking, for people who asked, #371).
+- `notifications.send_instructor_invitation`, `notifications.send_instructor_welcome` and `notifications.send_instructor_refused` (enqueued by `instructors`, #476). The welcome lists the next steps; `applied` says whether the person applied or was invited. The reason of a refusal is plain text and is escaped.
 - `notifications.send_organisation_invitation` (enqueued by `organisations`, #382). A payload without an address is dropped: accounts made by a school have none.
 - `notifications.send_guardian_request` (enqueued by `billing` when a child asks their guardian to buy a place, #374).
 - `notifications.send_weekly_report` (enqueued by `reports`: a guardian's summary of their children's last week, on Saturday, #378).

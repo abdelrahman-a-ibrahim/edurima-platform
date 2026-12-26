@@ -169,8 +169,8 @@ export const ADMIN_SECTIONS: AdminSection[] = [
   },
   {
     path: "/instructors",
-    label: "instructorProfiles",
-    body: "instructorProfilesBody",
+    label: "instructors",
+    body: "instructorsBody",
     ready: true,
     icon: "instructors",
     tone: "bg-teal",
