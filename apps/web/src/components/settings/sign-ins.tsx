@@ -64,7 +64,7 @@ export function SignIns({
             <li key={row.id} className="flex flex-wrap items-center justify-between gap-3 py-4">
               <div className="min-w-0">
                 <p className="flex flex-wrap items-center gap-2 font-bold">
-                  <bdi>{row.title}</bdi>
+                  {row.title}
                   {row.current && (
                     <span className="bg-surface-2 rounded-full px-3 py-0.5 text-xs">{s.here}</span>
                   )}

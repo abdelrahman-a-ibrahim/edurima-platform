@@ -1802,7 +1802,7 @@
   "family": {
     "title": "Family",
     "body": "Create and manage your children's accounts. Our emails about them come to you.",
-    "open": "Manage my children's accounts",
+    "open": "My children's accounts",
     "rule": "Under {n}, your child's account works only while you agree to it.",
     "forGuardians": "This page is for your parent or guardian: they manage your account.",
     "notForStaff": "This page is for parents and guardians. Use a personal account that isn't an admin or instructor account.",

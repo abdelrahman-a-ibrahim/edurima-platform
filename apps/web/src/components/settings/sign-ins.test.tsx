@@ -6,6 +6,7 @@ import en from "@/i18n/dictionaries/en.json";
 import type { Dictionary } from "@/i18n/get-dictionary";
 import { signInRow } from "@/lib/sign-ins";
 
+import { ScrollToLinked } from "./scroll-to-linked";
 import { SignIns } from "./sign-ins";
 
 // The API client is the edge; the server-only marker has no meaning here.
@@ -90,4 +91,18 @@ test("all the others go at once, and a failure keeps them", async () => {
 test("a list that can't be read says so", () => {
   render(<SignIns rows={null} t={t} />);
   expect(screen.getByText(s.unavailable)).toBeTruthy();
+});
+
+test("a link to a card goes there once the cards arrive", () => {
+  const scroll = vi.fn();
+  Element.prototype.scrollIntoView = scroll;
+  window.location.hash = "#sign-ins";
+  render(
+    <>
+      <ScrollToLinked />
+      <SignIns rows={rows} t={t} />
+    </>,
+  );
+  expect(scroll).toHaveBeenCalledOnce();
+  window.location.hash = "";
 });

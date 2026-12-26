@@ -14,6 +14,7 @@ import { EmailForm } from "@/components/settings/email-form";
 import { OwnAccount } from "@/components/settings/own-account";
 import { PasswordForm } from "@/components/settings/password-form";
 import { PrivacySection } from "@/components/settings/privacy-section";
+import { ScrollToLinked } from "@/components/settings/scroll-to-linked";
 import { SecondStepOff } from "@/components/settings/second-step-off";
 import { SettingsForm } from "@/components/settings/settings-form";
 import { SignIns } from "@/components/settings/sign-ins";
@@ -103,6 +104,7 @@ async function Settings({ locale, t }: { locale: Locale; t: Dictionary }) {
   ]);
   return (
     <div className="flex flex-col gap-8">
+      <ScrollToLinked />
       {canOwn && (
         <OwnAccount
           t={{
