@@ -15,9 +15,12 @@ export type AdminOrder = components["schemas"]["AdminOrderOut"];
 export type RefundReason = components["schemas"]["RefundIn"]["reason"];
 export const ORDER_STATUSES = ["pending", "paid", "expired", "failed", "refunded"] as const;
 export type OrderStatus = (typeof ORDER_STATUSES)[number];
+/** The tabs of the orders page: a status, or the refund requests that wait (#487). */
+export type OrderTab = OrderStatus | "refund_requests";
 
-/** Narrow a ?status= value to a known order status (default: the pending queue). */
-export function orderStatus(value: string | string[] | undefined): OrderStatus {
+/** Narrow a ?status= value to a known tab (default: the pending queue). */
+export function orderTab(value: string | string[] | undefined): OrderTab {
+  if (value === "refund_requests") return value;
   return (ORDER_STATUSES as readonly string[]).includes(String(value))
     ? (value as OrderStatus)
     : "pending";
@@ -25,14 +28,18 @@ export function orderStatus(value: string | string[] | undefined): OrderStatus {
 
 /** Orders in one status (pending: oldest first; others: newest first), or one by number. */
 export async function listOrders(
-  status: OrderStatus,
+  tab: OrderTab,
   orderNumber?: string,
 ): Promise<Loaded<AdminOrder[]>> {
   try {
     const client = await userApi();
     const { data, response } = await client.GET("/admin/orders", {
       params: {
-        query: { status, limit: 100, ...(orderNumber ? { order_number: orderNumber } : {}) },
+        query: {
+          ...(tab === "refund_requests" ? { refund_requested: true } : { status: tab }),
+          limit: 100,
+          ...(orderNumber ? { order_number: orderNumber } : {}),
+        },
       },
     });
     return response.ok && data ? { ok: true, data } : { ok: false, reason: "unavailable" };

@@ -117,6 +117,22 @@ Locks are taken in the order the rest of billing uses: orders, then groups by id
 
 Tests: `uv run pytest tests/modules/test_refunds.py`.
 
+## Asking for a refund (#487)
+A student asks from the page of a paid order. Nothing here moves money, and nothing is decided by itself.
+
+- **Policy:** `refund_policy.verdict` applies the public text at `/legal/refunds` to the order: for each course the rule, the last moment and whether it is inside, and the money the policy promises. Change the text and the rules together. A student who was moved is judged by the group they are in now; a cancelled group is always inside. For part of a series it is what was paid minus the single price now of the courses that stay.
+- **Request:** `refund_requests.py`, one open request per order. It keeps the policy as it was when the student asked, so waiting for us never costs them their window.
+- **Answer:** `record_refund` answers it, or an admin declines with a reason (`notifications.send_refund_declined`, audited as `order.refund_declined` without the texts). The student can take it back, and can ask again after an answer.
+- **Finding them:** `GET /admin/orders?refund_requested=true`, longest waiting first, and the team's morning email.
+
+| Endpoint | Who | What |
+| --- | --- | --- |
+| `GET /orders/{id}/refund-request` | Payer | The policy for this order and the last request |
+| `POST`, `DELETE /orders/{id}/refund-request` | Payer | Ask (10 a day), take it back |
+| `POST /admin/orders/{id}/refund-request/decline` | Admin | Say no, with a reason |
+
+Tests: `uv run pytest tests/modules/test_refund_requests.py`.
+
 ## Series (#326)
 `POST /checkout` also takes `series_id` with `cohort_ids`: the chosen group of each live course and workshop. `items.plan` turns any order into **lines** (seats and recorded courses), and every step works on the lines.
 

@@ -220,6 +220,8 @@
     "not_instructor": "This isn't an instructor's account. Choose “Student” to log in with it.",
     "conflict_terms_changed": "Our terms changed while this page was open. Refresh the page, read them and try again.",
     "bad_request_terms_needed": "Tick the box to agree to the terms.",
+    "conflict_nothing_to_refund": "There is nothing left to refund for this order. Refresh the page.",
+    "conflict_request_closed": "This request was answered or taken back meanwhile. Refresh the page.",
     "price_changed": "The price changed while this page was open. Check the new price, then book again."
   },
   "products": {
@@ -722,6 +724,31 @@
     "instructorsBody": "Read applications, invite people to teach, and publish their profiles.",
     "transfersMissing": "Set your InstaPay address: students can't pay by InstaPay on the live site without it."
   },
+  "refundRequest": {
+    "title": "Refund",
+    "inside": "Within the refund policy.",
+    "outside": "Outside the refund policy.",
+    "rules": {
+      "midpoint": "A live course shorter than 4 weeks: full refund until the middle of its schedule, {when}.",
+      "second_week": "A live course of 4 weeks or longer: full refund until the end of its second week, {when}.",
+      "workshop": "A workshop: full refund until it starts, {when}.",
+      "recorded": "A recorded course: full refund for 14 days, until {when}, with less than 25% completed. Completed: {percent}%.",
+      "cancelled": "We cancelled this group.",
+      "not_scheduled": "This group has no lectures scheduled."
+    },
+    "promise": "The policy gives back {amount}. We check every request before we send the money.",
+    "byHand": "You can still ask: we read these requests one by one, and a refund isn't guaranteed.",
+    "policyLink": "Read the refund policy",
+    "ask": "Ask for a refund",
+    "reason": "Why do you want a refund?",
+    "reasonHint": "It helps us improve. For a series, also write which courses you want to return.",
+    "send": "Send the request",
+    "cancel": "Cancel",
+    "openTitle": "You asked for a refund on {when}.",
+    "openBody": "We'll answer by email. The day you asked is the one that counts, and your courses stay open until then.",
+    "withdraw": "Take the request back",
+    "declinedTitle": "We declined your request on {when}:"
+  },
   "adminOrders": {
     "title": "Orders",
     "body": "Match each InstaPay transfer in the bank app to an order, then confirm it. The student is enrolled and gets the receipt by email.",
@@ -756,6 +783,16 @@
     "proofRejected": "Rejected by the scan and deleted",
     "proofView": "Open screenshot",
     "proofFailed": "Can't open it now. Refresh the page and try again.",
+    "statusAsked": "Refund requests",
+    "asked": "The student asked for a refund on {when}",
+    "askedPolicy": "What the policy said when they asked",
+    "askedPromise": "The policy gives back {amount}. You decide.",
+    "askedNone": "The policy doesn't promise anything here. You decide.",
+    "askedDecline": "Decline the request",
+    "askedAnswer": "Why not?",
+    "askedAnswerHint": "The student gets this text by email, exactly as you write it.",
+    "askedDeclineYes": "Decline and send the reason",
+    "askedDeclined": "Declined. The student gets the reason by email.",
     "refund": "Record a refund",
     "refundTitle": "Record a refund",
     "refundBody": "First send the money back from the bank app or the payment provider's page. This form doesn't move money: it records the refund, closes the courses you choose and emails the payer.",
@@ -1271,6 +1308,7 @@
     },
     "actions": {
       "order_mark_paid": "Confirmed a payment",
+      "order_refund_declined": "Declined a refund request",
       "order_refund": "Recorded a refund",
       "coupon_create": "Created a coupon",
       "coupon_update": "Changed a coupon",

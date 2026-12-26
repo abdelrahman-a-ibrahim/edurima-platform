@@ -131,6 +131,19 @@ async def end_enrollment(session: AsyncSession, *, order_id: UUID, item_id: UUID
     return (ended.cohort_id or ended.course_id) if ended else None
 
 
+async def groups_of_order(session: AsyncSession, order_id: UUID) -> dict[UUID, UUID]:
+    """The group each bought group became, for students an admin moved (#434, #487)."""
+    rows = await session.execute(
+        select(Enrollment.bought_cohort_id, Enrollment.cohort_id).where(
+            Enrollment.tenant_id == current_tenant(),
+            Enrollment.order_id == order_id,
+            Enrollment.bought_cohort_id.is_not(None),
+            Enrollment.status == "active",
+        )
+    )
+    return {bought: now for bought, now in rows if bought and now}
+
+
 async def _own_place(session: AsyncSession, user_id: UUID, item_id: UUID) -> Enrollment:
     """The person's own open place in a group or recorded course, locked.
 

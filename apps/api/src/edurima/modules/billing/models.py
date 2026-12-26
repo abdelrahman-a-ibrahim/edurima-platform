@@ -6,6 +6,7 @@ are always computed by the server, never taken from the client.
 """
 
 from datetime import datetime
+from typing import Any
 from uuid import UUID
 
 from sqlalchemy import (
@@ -19,7 +20,7 @@ from sqlalchemy import (
     UniqueConstraint,
     text,
 )
-from sqlalchemy.dialects.postgresql import ARRAY
+from sqlalchemy.dialects.postgresql import ARRAY, JSONB
 from sqlalchemy.dialects.postgresql import UUID as PG_UUID
 from sqlalchemy.orm import Mapped, mapped_column
 
@@ -36,6 +37,8 @@ CURRENCIES = ("EGP", "USD")
 # Why money went back (#421): inside the policy's window, a course or lectures we
 # didn't deliver, our own choice, or something else.
 REFUND_REASONS = ("window", "not_delivered", "goodwill", "other")
+# "refunded": an admin recorded a refund while the request was open.
+REFUND_REQUEST_STATUSES = ("open", "withdrawn", "declined", "refunded")
 
 # What the antivirus job said about the payment screenshot (#152).
 PROOF_STATUSES = ("scanning", "clean", "infected", "invalid")
@@ -184,6 +187,34 @@ class OrderRefund(IdMixin, TimestampMixin, TenantMixin, Base):
     # The groups and recorded courses of the order that closed with this refund.
     item_ids: Mapped[list[UUID]] = mapped_column(ARRAY(PG_UUID(as_uuid=True)), default=list)
     idempotency_key: Mapped[str] = mapped_column(String(80))
+
+
+class RefundRequest(IdMixin, TimestampMixin, TenantMixin, Base):
+    """A student asks for the money of an order back (#487). A person answers."""
+
+    __tablename__ = "refund_requests"
+    __table_args__ = (
+        one_of("status", REFUND_REQUEST_STATUSES, "status"),
+        # One open request per order; older ones stay as history.
+        Index(
+            "uq_refund_requests_open_order",
+            "order_id",
+            unique=True,
+            postgresql_where=text("status = 'open'"),
+        ),
+        Index("ix_refund_requests_order_id", "order_id"),
+    )
+
+    order_id: Mapped[UUID] = mapped_column(
+        PG_UUID(as_uuid=True), ForeignKey("orders.id", ondelete="CASCADE")
+    )
+    status: Mapped[str] = mapped_column(String(10))
+    reason: Mapped[str] = mapped_column(Text)
+    # What the policy said when they asked (``refund_policy.Verdict``).
+    policy: Mapped[dict[str, Any]] = mapped_column(JSONB)
+    # Why the team said no.
+    answer: Mapped[str | None] = mapped_column(Text)
+    answered_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True))
 
 
 class TransferSettings(IdMixin, TimestampMixin, TenantMixin, Base):

@@ -33,27 +33,40 @@ from edurima.modules.billing import (
     coupons_admin,
     items,
     proofs,
+    refund_requests,
     refunds,
     service,
     students,
     transfers,
 )
-from edurima.modules.billing.models import ORDER_STATUSES, Coupon, Order, OrderRefund
+from edurima.modules.billing.models import (
+    ORDER_STATUSES,
+    Coupon,
+    Order,
+    OrderRefund,
+    RefundRequest,
+)
 from edurima.modules.billing.pricing import quote
 from edurima.modules.billing.providers.instapay import instructions
+from edurima.modules.billing.refund_policy import Verdict, verdict
 from edurima.modules.billing.schemas import (
     AdminCouponIn,
     AdminCouponOut,
     AdminCouponPatch,
     AdminOrderOut,
+    AdminRefundRequestOut,
     AskGuardianIn,
+    AskRefundIn,
     CheckoutIn,
     CheckoutStudentsOut,
+    DeclineRefundIn,
     MarkPaidOut,
     MyOrderOut,
     MyRefundOut,
+    MyRefundRequestOut,
     OrderItemOut,
     OrderOut,
+    OrderRefundViewOut,
     PayIn,
     PaymentOut,
     PaymentReferenceIn,
@@ -63,6 +76,7 @@ from edurima.modules.billing.schemas import (
     ProofViewOut,
     RefundIn,
     RefundOut,
+    RefundPolicyOut,
     RefundResultOut,
     SeriesQuoteOut,
 )
@@ -94,6 +108,11 @@ async def _item_out(session: AsyncSession, order: Order) -> OrderItemOut | None:
     """Describe what was bought (titles and groups) for the order pages."""
     item = (await items.describe_orders(session, [order])).get(order.id)
     return OrderItemOut(**asdict(item)) if item else None
+
+
+def _policy_out(found: Verdict) -> RefundPolicyOut:
+    """What the policy says, without the prices it was worked out from."""
+    return RefundPolicyOut.model_validate(found, from_attributes=True)
 
 
 async def _order_out(session: AsyncSession, order: Order, settings: Settings) -> OrderOut:
@@ -292,6 +311,37 @@ async def get_order(
     return await _order_out(session, order, settings)
 
 
+@router.get("/orders/{order_id}/refund-request")
+async def refund_view(
+    order_id: UUID, user: CurrentUser, session: ReadSession
+) -> OrderRefundViewOut:
+    """What the refund policy says about the caller's order, and their last request (#487)."""
+    order = await service.get_order(session, order_id, user_id=user.user_id)
+    can_ask, last = refund_requests.can_ask(order), await refund_requests.latest(session, order.id)
+    return OrderRefundViewOut(
+        can_ask=can_ask and (last is None or last.status != "open"),
+        policy=_policy_out(await verdict(session, order)) if can_ask else None,
+        request=MyRefundRequestOut.model_validate(last, from_attributes=True) if last else None,
+    )
+
+
+@router.post("/orders/{order_id}/refund-request", status_code=204)
+async def ask_refund(
+    order_id: UUID, body: AskRefundIn, request: Request, user: CurrentUser, session: WriteSession
+) -> None:
+    """Ask for the money back. A person answers; a repeated click changes nothing."""
+    await enforce_rate_limit(
+        request, f"refund-request:user:{user.user_id}", limit=10, window_seconds=86400
+    )
+    await refund_requests.ask(session, user.user_id, order_id, body.reason)
+
+
+@router.delete("/orders/{order_id}/refund-request", status_code=204)
+async def withdraw_refund(order_id: UUID, user: CurrentUser, session: WriteSession) -> None:
+    """Take the open request back."""
+    await refund_requests.withdraw(session, user.user_id, order_id)
+
+
 @router.post("/orders/{order_id}/pay")
 async def start_payment(
     order_id: UUID,
@@ -396,6 +446,7 @@ def _admin_order_out(
     contacts: dict[UUID, UserContact],
     names: dict[UUID, items.ItemInfo],
     given_back: list[OrderRefund],
+    asked: RefundRequest | None = None,
 ) -> AdminOrderOut:
     """One row of the admin orders table."""
     contact = contacts.get(o.user_id)
@@ -423,6 +474,13 @@ def _admin_order_out(
         item=OrderItemOut(**asdict(item)) if item else None,
         refunded_minor=o.refunded_minor,
         refunds=[RefundOut.model_validate(r, from_attributes=True) for r in given_back],
+        refund_request=AdminRefundRequestOut(
+            reason=asked.reason,
+            created_at=asked.created_at,
+            policy=_policy_out(refund_requests.policy_of(asked)),
+        )
+        if asked
+        else None,
     )
 
 
@@ -432,6 +490,8 @@ async def admin_list_orders(
     session: ReadSession,
     status: Annotated[str, Query(pattern="^(" + "|".join(ORDER_STATUSES) + ")$")] = "pending",
     limit: Annotated[int, Query(ge=1, le=100)] = 50,
+    # Only orders whose student waits for an answer about a refund (#487).
+    refund_requested: bool = False,
     # The short number students quote to support (any status when given).
     order_number: Annotated[str | None, Query(pattern="^[0-9A-Fa-f]{8}$")] = None,
 ) -> list[AdminOrderOut]:
@@ -446,14 +506,18 @@ async def admin_list_orders(
         )
     else:
         query = query.where(Order.status == status)
-    rows = list(await session.scalars(query.order_by(order_by).limit(limit)))
+    if refund_requested:
+        rows = await refund_requests.list_open_orders(session, limit=limit)
+    else:
+        rows = list(await session.scalars(query.order_by(order_by).limit(limit)))
     # Names, emails and cohort titles in a few batched lookups (not per row).
     contacts = await get_user_contacts(
         session, {o.user_id for o in rows} | {o.learner_id for o in rows}
     )
     names = await items.describe_orders(session, rows)
     given_back = await refunds.of_orders(session, {o.id for o in rows})
-    return [_admin_order_out(o, contacts, names, given_back[o.id]) for o in rows]
+    asked = await refund_requests.open_for(session, {o.id for o in rows})
+    return [_admin_order_out(o, contacts, names, given_back[o.id], asked.get(o.id)) for o in rows]
 
 
 @router.post("/admin/orders/{order_id}/mark-paid")
@@ -532,6 +596,24 @@ async def admin_refund(
             },
         )
     return RefundResultOut(changed=done, status=order.status, refunded_minor=order.refunded_minor)
+
+
+@router.post("/admin/orders/{order_id}/refund-request/decline", status_code=204)
+async def admin_decline_refund(
+    order_id: UUID, body: DeclineRefundIn, request: Request, admin: AdminUser, session: WriteSession
+) -> None:
+    """Say no to a refund request; the student gets the reason by email. Audited (#487)."""
+    asked = await refund_requests.decline(session, order_id, body.answer)
+    await audit(
+        session,
+        request,
+        admin,
+        action="order.refund_declined",
+        target_type="order",
+        target_id=order_id,
+        # The texts are personal: they stay with the request.
+        after={"inside": asked.policy["inside"], "amount_minor": asked.policy["amount_minor"]},
+    )
 
 
 # ---------------------------------------------------------------- Coupons (#115)

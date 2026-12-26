@@ -30,6 +30,7 @@ export function RefundOrder({
   courses,
   reason = "window",
   suggest = true,
+  promise,
   locale,
   t,
 }: {
@@ -43,13 +44,17 @@ export function RefundOrder({
   reason?: RefundReason;
   /** Fill in everything that is left; false when only a part is due. */
   suggest?: boolean;
+  /** What the policy promises for a request (#487): that amount, for these courses. */
+  promise?: { amountMinor: number; courses: string[] };
   locale: string;
   t: Pick<Dictionary, "adminOrders" | "errors">;
 }) {
   const a = t.adminOrders;
   const [step, setStep] = useState<"idle" | "open" | "busy" | "done">("idle");
   const [error, setError] = useState<string | null>(null);
-  const [closing, setClosing] = useState(() => new Set(courses.map((c) => c.id)));
+  const [closing, setClosing] = useState(
+    () => new Set(promise?.courses ?? courses.map((c) => c.id)),
+  );
   // The same key for every retry of this form, so a lost answer can't refund twice.
   const [key] = useState(() => crypto.randomUUID());
   const max = formatMoney(leftMinor, currency, locale);
@@ -115,7 +120,7 @@ export function RefundOrder({
           inputMode="decimal"
           dir="ltr"
           autoComplete="off"
-          defaultValue={suggest ? String(leftMinor / 100) : ""}
+          defaultValue={suggest ? String((promise?.amountMinor ?? leftMinor) / 100) : ""}
         />
         <Select label={a.refundReason} name="reason" defaultValue={reason}>
           {REASONS.map((x) => (

@@ -1,0 +1,14 @@
+Hi {{ name }},
+
+You asked for a refund for order {{ order_number }}. We read your request, and we can't give this money back.
+
+The reason:
+{% for line in lines %}
+{{ line }}
+{% endfor %}
+
+Your order stays as it is.
+
+Open your order: {{ link }}
+
+Do you think we missed something? Write to us from your order's page.

@@ -188,6 +188,13 @@ ignore_imports = [
     "edurima.modules.billing.transfers_router -> edurima.modules.auth.service",
     "edurima.modules.billing.router -> edurima.modules.auth.service",
     "edurima.modules.billing.refunds -> edurima.modules.auth.service",
+    # What the refund policy says depends on the schedule, the price and the progress (#487).
+    "edurima.modules.billing.refund_requests -> edurima.modules.auth.service",
+    "edurima.modules.billing.refund_policy -> edurima.modules.catalog.service",
+    "edurima.modules.billing.refund_policy -> edurima.modules.cohorts.pricing",
+    "edurima.modules.billing.refund_policy -> edurima.modules.cohorts.service",
+    "edurima.modules.billing.refund_policy -> edurima.modules.learning.progress",
+    "edurima.modules.billing.refund_policy -> edurima.modules.learning.service",
     # Paymob's webhook reads the settings through auth's dependency (#102).
     "edurima.modules.billing.webhook_router -> edurima.modules.auth.deps",
     # Payment screenshots (#152): upload checks and signed URLs live in media.
@@ -478,6 +485,7 @@ ignore_imports = [
     "edurima.modules.reports.router -> edurima.modules.auth.managed",
     # The team's morning email counts what waits in each module (#464).
     "edurima.modules.reports.team -> edurima.modules.billing.cancellations",
+    "edurima.modules.reports.team -> edurima.modules.billing.refund_requests",
     "edurima.modules.reports.team -> edurima.modules.billing.service",
     "edurima.modules.reports.team -> edurima.modules.community.moderation",
     "edurima.modules.reports.team -> edurima.modules.leads.service",

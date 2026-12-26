@@ -1,0 +1,12 @@
+{% extends "ar/base.html" %}
+{% from "macros.html" import button %}
+{% block headline %}بخصوص طلب الاسترداد{% endblock %}
+{% block content %}
+<p>أهلًا {{ name }}،</p>
+<p>طلبت استرداد مبلغ الطلب {{ order_number }}. قرأنا طلبك، ولا نستطيع إعادة هذا المبلغ.</p>
+<p>السبب:</p>
+<div style="margin:20px 0;padding:16px 20px;border:1px solid #d7e2ee;border-radius:12px;">{% for line in lines %}<div dir="auto">{{ line or "\u00a0" }}</div>{% endfor %}</div>
+<p>يبقى طلبك كما هو.</p>
+{{ button(link, "افتح طلبك") }}
+<p style="font-size:13px;color:#5b6b80;">هل ترى أن هناك شيئًا فاتنا؟ راسلنا من صفحة الطلب.</p>
+{% endblock %}

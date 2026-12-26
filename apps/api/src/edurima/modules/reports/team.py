@@ -7,7 +7,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.queue.jobs import enqueue_job
 from edurima.core.tenancy import current_tenant
-from edurima.modules.billing import cancellations
+from edurima.modules.billing import cancellations, refund_requests
 from edurima.modules.billing import service as billing
 from edurima.modules.community import moderation
 from edurima.modules.instructors import joining
@@ -31,6 +31,7 @@ async def waiting(session: AsyncSession) -> dict[str, int]:
     counts = {
         "payments": payments,
         "late_payments": late,
+        "refund_requests": await refund_requests.count_open(session),
         "refunds": len(await cancellations.list_to_return(session)),
         "requests": await leads.count_new(session),
         "reviews": await reviews.count_waiting(session),

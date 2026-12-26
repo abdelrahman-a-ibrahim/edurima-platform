@@ -11,9 +11,10 @@ until every course in it is returned.
 
 from collections import defaultdict
 from dataclasses import dataclass
+from datetime import UTC, datetime
 from uuid import UUID
 
-from sqlalchemy import select
+from sqlalchemy import select, update
 from sqlalchemy.ext.asyncio import AsyncSession
 
 from edurima.core.errors import BadRequestError, ConflictError, NotFoundError
@@ -22,7 +23,7 @@ from edurima.core.queue.jobs import enqueue_job
 from edurima.core.tenancy import current_tenant
 from edurima.modules.auth.service import get_user_contact
 from edurima.modules.billing import items
-from edurima.modules.billing.models import Order, OrderRefund
+from edurima.modules.billing.models import Order, OrderRefund, RefundRequest
 from edurima.modules.billing.service import order_number, student_name
 from edurima.modules.billing.state import check_transition
 
@@ -131,6 +132,16 @@ async def record_refund(
     if closing and refund.item_ids == open_now:
         check_transition(order.status, "refunded")
         order.status = "refunded"
+    # The student asked for it: this is the answer (#487).
+    await session.execute(
+        update(RefundRequest)
+        .where(
+            RefundRequest.tenant_id == current_tenant(),
+            RefundRequest.order_id == order.id,
+            RefundRequest.status == "open",
+        )
+        .values(status="refunded", answered_at=datetime.now(UTC))
+    )
     await session.flush()
 
     await _enqueue_email(session, order, refund, closing, idempotency_key)
