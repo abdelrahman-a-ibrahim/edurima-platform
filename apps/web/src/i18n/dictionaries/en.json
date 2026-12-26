@@ -181,7 +181,7 @@
     "admin_account": "Admin accounts can't be changed here.",
     "conflict_not_own_account": "This account belongs to a child or a school's student, so it can't teach.",
     "conflict_unconfirmed_account": "Confirm the email and restore the account first.",
-    "conflict_has_children": "This is a parent's account, with a child's account under it. To teach, use another account with another email.",
+    "conflict_has_children": "This is a parent's account, so it can't be an instructor's.",
     "conflict_teaches_groups": "They still teach groups. Assign another instructor first.",
     "conflict_group_closed": "This group has no students to write to.",
     "conflict_messages_today": "This group already got 3 messages today. Try again tomorrow.",
@@ -3359,10 +3359,11 @@
     "staffBody": "Your groups and your public profile are on the teaching pages.",
     "staffLink": "Open my groups",
     "blockedTitle": "This account can't teach",
+    "parentTitle": "Yours is a parent's account",
     "blocked": {
       "not_own_account": "It belongs to a child or a school's student. An instructor needs an account of their own.",
       "unconfirmed_account": "Confirm its email first.",
-      "has_children": "This is a parent's account, with a child's account under it. To teach, use another account with another email."
+      "has_children": "Follow your children's courses and progress on the Family page."
     },
     "noticeBody": "Open the invitation and answer it."
   }

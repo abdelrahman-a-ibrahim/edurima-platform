@@ -87,6 +87,14 @@ async function MyPart({ locale, t }: { locale: Locale; t: Dictionary }) {
       </Notice>
     );
   }
+  // Parents are here for their children: show them that, not a way to teach.
+  if (blocked === "has_children") {
+    return (
+      <Notice title={x.parentTitle} body={x.blocked.has_children}>
+        <ButtonLink href={`/${locale}/family`}>{t.family.open}</ButtonLink>
+      </Notice>
+    );
+  }
   if (blocked) return <Notice title={x.blockedTitle} body={x.blocked[blocked]} />;
   const texts = { teach: x, errors: t.errors };
   const day = (value: string) => formatDate(value, locale, "Africa/Cairo");
